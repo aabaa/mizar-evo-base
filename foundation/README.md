@@ -12,6 +12,8 @@ Shared mathematical foundation for Mizar Evolution. This directory records the p
 
 An actual source-level subset-transitivity proof, with membership, quantified reasoning, genuine authorized premises and cross-module citation. Follow the approved M1a/M1b/M1c processor and independent-assurance milestones; development evidence, strict acceptance and independent correspondence are distinct. Initial work must use the frozen language specification and the approved Phase 4/5 contracts, without unproved additions to the foundation, artificial evidence or fixture-specific acceptance.
 
+The [Foundation design proposal](design.md) sketches the TG interpretation, Boolean bootstrap and first source checks.
+
 ## Status
 
-Documentation only. Exact Cargo package name, source module layout, mathematical foundation correspondence and compatible revision pins are not yet frozen. No axioms, definitions, accepted proofs or G2/G3 credit are registered here. See the [repository scope](../README.md) and [Batch 19A decisions](https://github.com/aabaa/mizar-evo/blob/34ce7334ca03d3fa4f9d90aced431e5952d76b77/doc/design/spec_phase4_19a_decisions.md).
+Documentation only. Exact Cargo package name, source module layout, mathematical foundation correspondence and compatible revision pins are not yet frozen. No axioms, definitions, accepted proofs or G2/G3 credit are registered here. See the [repository scope](../README.md) and [Batch 19A decisions](https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase4_19a_decisions.md).
