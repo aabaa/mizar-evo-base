@@ -1,148 +1,184 @@
 # Foundation design for the first two consumers
 
-**English canonical · Research proposal · 2026-12-12.** The [owner decision][owner]
-accepts the staged handoffs and draft Boolean declaration order. The
-[original study][study] retains source fingerprints and prior observations.
-[Base at review][base] contains documentation only. The encoding, bootstrap
-route and package layout need review. All source blocks are **unchecked**.
-No declaration, proof, execution or coverage is claimed.
+**English canonical · Documentation only · 2026-12-12.** The [Base decision][decision]
+adopts [processor #32][correction]. Every mathematical object is a set in
+Tarski–Grothendieck set theory (TG). The language keeps distinct static
+`object` and `set` types. One primitive predicate denotes TG membership.
+Other predicates may use the same written head `in`.
 
-The [specification][spec] at `092f6fc3c688420c1fa8e80d789cb806d91ab37f`
-controls language meaning. Read it with [Phase 3E §3.1][phase3e] and the
-[19A decisions][decisions]. The [plan][plan] at
-`7f5d58ad9d4c2bd4267d9b0b5d1a9e790ea7d37f` supplies the reviewed
-dependencies. [PR #28][review] is review-only. Nothing here authorizes
-implementation, changes the plan or establishes admission to main.
+This decision supersedes the conflicting M-04/M-05 provisions of
+[Phase 3E §3.1][phase3e] and their consequences, including the singleton-image
+proposal in the [previous draft][history]. That draft and the [original
+study][study] remain historical records. The [earlier decision][owner] on
+staging and Boolean declaration order stands.
 
-## A candidate interpretation in TG
+The [specification baseline][spec] is `092f6fc3c688420c1fa8e80d789cb806d91ab37f`.
+Its §§3.4–3.5, 3.7, 9.7–9.10, 14.2, 14.5, 14.8 and Appendix A still
+contain affected rules.
+Use #32 for the corrected design and retain the other requirements and
+[19A decisions][decisions]. Reconcile the exact reviewed normative revision
+before freezing any source contract. The [plan][plan] at
+`7f5d58ad9d4c2bd4267d9b0b5d1a9e790ea7d37f` ([PR #28][review]) is review-only.
+[Base at review][base] has no admitted library. All examples are **unchecked**.
 
-[§3.4][types] gives one classical first-order domain with equality.
-`G_object(x)` holds everywhere. A source set must have its own guard.
-The following construction uses ordinary Tarski–Grothendieck (TG) formulas.
-In this section braces, `∈₀` and union are **raw TG** operations. No variable
-ranges over a set of all objects.
+## TG semantics and static typing
 
-```text
-s(x)         = {x}
-G_set(A)     ↔ ∀u (u ∈₀ A → ∃x (u = s(x)))
-Mem(x,A)     ↔ G_set(A) ∧ s(x) ∈₀ A
-pack(D)      = {s(x) | x ∈₀ D}
-unpack(A)    = ⋃A
-```
+| Question | Foundation answer |
+| --- | --- |
+| What values exist? | One classical first-order TG domain with logical identity. For every value `v`, including a Structure, both `G_object(v)` and `G_set(v)` hold. This expresses the mathematical content of TARSKI_0:1 / TARSKI:1. There is no universal set of all such values. |
+| What type can an occurrence use? | Resolve the declared type, actuals and view. Require an admitted static derivation at that occurrence. `set` widens to `object`. The converse needs independent typing evidence. A numeral initially has type `object`. Neither a number nor a Structure automatically widens to `set`. |
+| Which relation is primitive? | Write `Mem` here for the designated `object × set → formula` root. Its interpretation is exactly `Mem(x,A) ↔ x ∈ A` in TG. Only occurrences resolved to that identity receive primitive rules. `=` is logical equality and `<>` its negation. Both remain primitive. |
 
-The source `in` takes an object and a set. An unguarded right operand is
-ill-typed even though the displayed TG relation has a truth value there.
-Equality is logical identity throughout and `<>` its negation.
+The mathematical implication between guards in [Chapter 3][types] can hold
+in both directions without making static signatures interchangeable. Keep
+the declared direction of compatibility for formation, widening and
+specificity. Neither a theorem that all objects are sets nor a local
+hypothesis `R is set` supplies a registration, a type alias or a new
+overload preference. A justified [`reconsider`][retype] can expose that
+same value with a new static type in scope.
 
-**Proof sketch.** Pairing and extensionality give unique
-singletons. If `s(x) = s(y)`, membership of `x` gives `x = y`. For a raw set
-`D`, Replacement gives the image `pack(D)`. Every entry is a singleton, so
-`G_set(pack(D))` and `Mem(x,pack(D)) ↔ x ∈₀ D`. Union gives `unpack(A)`.
-For guarded `A`, every entry containing `x` must equal `s(x)`, hence
-`x ∈₀ unpack(A) ↔ Mem(x,A)`. Thus both round trips hold on their stated
-domains by TG extensionality. In particular two guarded sets with the same
-source members are equal. Allowing extra nonsingletons would break this last
-step. For example `{∅}` and `∅` would both have no visible members.
+### Resolving membership
 
-For **any** admitted Structure value `r`, `pack({r})` contains `r` by that
-same law, even without `G_set(r)`. The raw object `{∅}` fails the guard.
-There is room for aggregates outside the guard, since even `{∅,s(p)}`
-recovers an arbitrary payload `p` from its unique nonempty entry. This is
-a capacity argument only. [§5.8][structures] still requires the actual
-aggregate, projection, image, view, property and equality proofs. No
-Structure tag, universal disjointness or carrier projection follows.
-Reject `{} in R` for a Ring lacking set evidence.
+The [HIDDEN][hidden] declarations give the primitive operand types.
+[STRUCT_0:def 5][struct0] defines another predicate through the carrier of a
+1-sorted Structure. These examples in Mizar 8.1.15 / MML 5.94.1493 document
+distinct identities. The target resolution rules come from #32 and the
+specification. A schematic library declaration, outside the minimal X-BASE
+inputs, is `pred CarrierIn: x in R means x in R.carrier;` for `x` declared
+`object` and `R` declared `OneSorted` with a `set` field `carrier`. Admit
+the parameters, field and noncircular definition first. The body must
+resolve to `Mem` in its declaration environment. Only then expose the new
+root with its guarded equivalence. Write `C₁` for this ordinary predicate
+root and keep `CarrierIn` as its definition label. For admitted arguments,
+`C₁(x,R) ↔ Mem(x,R.carrier)`.
 
-### Bootstrap authority and minimum evidence
+1. Parse `in` in context. Predicate definitions and applications may use it.
+   Binder and iteration syntax such as `for x in S processed V do` keeps its
+   own role. Preserve token reservation, precedence, equality and existing
+   chain restrictions. The baseline [grammar][grammar] still separates
+   `builtin_pred` from `def_predicate_symbol`. Confirm the revised head,
+   application and qualification productions with #32 before testing.
+2. Resolve the role, lexical activation, imports and qualification. Finish
+   prerequisite subterms first. Use only the [finite static closure][closure]
+   for the subject and view, matching active registrations to existing
+   actuals and dependencies. Never invent a witness or feed a result back
+   into an operand. Keep the full candidate identity including root, complete
+   instantiated actuals and ordered operand correspondence. Deduplicate only
+   identical candidates. Coherent redefinitions refine the selected root.
+3. Apply [§19.4][selection] to all statically viable candidates, including
+   the primitive when applicable. Compare aligned declared parameters against
+   every viable candidate. Among those dominating all others, apply the
+   identical-signature local preference and the equally specific non-Template
+   preference independently. Require one survivor common to both. Defer
+   decisions that depend on pending evidence. Check the selected obligations
+   afterwards. A failed proof cannot trigger another lookup. Never insert
+   an implicit carrier projection. For example, if a more specific root
+   wins over a general one but its domain proof fails, reject the selected
+   application even if the general one would have succeeded.
 
-1. **Open owner decision.** Identify the existing trusted TG presentation,
-   its versioned axiom and inference references, and the authorized means of
-   checking ordinary definitional extensions and proofs against it. Decide
-   whether to adopt this interpretation. Phase 3E leaves the coding open.
-   A source definition using `in` to define its own underlying TG
-   membership would be circular. No universe restriction is needed.
-2. **Proposed route.** Foundation supplies the expanded raw formulas and
-   derivations. Eliminate predicate abbreviations by expansion. For a new
-   function establish existence and uniqueness first, or use its graph under
-   the proven domain. Replay each derivation from the fixed basis and
-   earlier checked results. Key a built-in by specification revision,
-   role and arity. Link it to one versioned interpretation and retain exact
-   formulas, binders, dependencies, assumptions, proofs and checking authority.
-   No invented source spans or raw membership overloads. Formal must be
-   able to reconstruct the interpretation independently. The basis inventory,
-   admission route and evidence are missing. A source pin alone cannot enable use.
-3. **M-SEQ minimum.** Admit the guard and membership definitions, their
-   guarded meaning, and the empty witness `e = ∅` from TG emptiness
-   (or Separation on an existing set). Vacuity gives `G_set(e)` and no
-   `Mem(x,e)`. This also witnesses `object`. The definition's typed `let`
-   needs this [independent inhabitation][registration]. The transitivity
-   sequent itself needs no inhabitant, extensionality or set construction.
-4. **A-BOOL addition.** Admit the finite cases below, their exact membership
-   and uniqueness, then the numeral and Boolean bridge. Finite images here
-   use empty set and pairing directly. The general image theorem need not
-   be a premise of either consumer.
+Assume `x,u` have static type `object`, `A` has `set` and `R` has
+`OneSorted` only. Each row changes just the indicated context. These are
+expected outcomes for review, including the stage at which they apply.
 
-### Construction and correspondence beyond the minimum
+| Source fragment and context | Expected result and obligation |
+| --- | --- |
+| `x in A` and `R in {R}`, primitive only | Both type-check as `Mem`. The first still needs a premise or proof to assert it. The second follows by the singleton law and reflexivity. |
+| `x in u` or `x in R`, primitive only, even given `R is set` | Reject at static selection for lack of a set-typed right operand. No claim of mathematical non-sethood follows. `x in R.carrier` is well formed via the admitted field. |
+| `x in R` with the ordinary overload visible | Select `C₁`. Unfold by `CarrierIn` to `Mem(x,R.carrier)`. Truth still needs proof. Removing the import restores the primitive-only refusal. |
+| `import lib.members as M;` and a reference qualified through `M` | If the module exports that overload, restrict lookup to its visible identity. A missing or private declaration fails lookup. An alias or re-export cannot create another root. Check the exact qualified spelling against #32. |
+| `reconsider S = R as set by AllSets;` then `x in S` with only the primitive in scope | Here `AllSets` stands for a visible admitted sethood justification. Prove the full target guard and retain `S = R`. The new occurrence denotes `Mem(x,R)` on the same value. It says nothing about `R.carrier`. Reject missing justification without static evidence. |
+| `R = R`, `R <> R` and a hypothesis `u = A` | Reflexivity proves the first and refutes the second. Substitution in logic preserves identity. The hypothesis alone cannot make `x in u` statically viable for the primitive. |
+| `x in D` for a descendant of `OneSorted` with the library root visible | Require a unique admitted same-value path for implicit use. A value-changing path needs an explicit view such as `x in (D qua OneSorted)` on a unique path. Prove the carrier correspondence for that view. |
+| Two ordinary signatures `p(object)` and `p(set)` | `p(u)` has only the first candidate. For `p(A)` the second is more specific under the declared direction. Equal guard extensions never collapse the signatures. |
+| `x in t` where both `set` and `OneSorted` uses of `t` are independently statically justified | With the two incomparable roots and no greatest candidate, report ambiguity. This conditional control assumes both typings. Mere sethood of `R` cannot create it. |
 
-These are further proof obligations before the corresponding uses. Write
-`D(A) = unpack(A)` for guarded `A`. Each construction first obtains a raw
-set, then packs it. The membership law supplies both directions and the
-guard. Source extensionality above supplies uniqueness.
+### Authority and minimum evidence
 
-- Finite enumeration packs exactly the listed objects, ignoring repetitions.
-  For larger lists use pairing and union by finite induction. Binary union
-  and intersection pack `D(A) ∪ D(B)` and `D(A) ∩ D(B)`. For a family
-  of sets, take the union of the image under `D` first.
-- Separation packs the subset of `D(A)` satisfying the translated formula
-  with its captures. Replacement packs the image under a proved total,
-  single-valued relation on that domain. Each instance needs a legitimate
-  TG formula, including all application guards.
-- For [dependent generators][sets], start with the singleton empty tuple.
-  At each admitted prefix prove a bound `G_set(A) ∧ ∀x (Gᵢ(x) → Mem(x,A))`
-  for the next full guard. Inhabitation cannot supply this.
-  Separate the satisfying values from its unpacked bound and append them to
-  the prefix. The extension set is unique even when bounds differ, since
-  each contains every satisfying value. Replacement on prefixes followed by
-  union therefore needs no choice of bounds. Filter complete tuples by `P`,
-  take the justified mapper image and pack. This gives exactly
-  `Mem(y,C) ↔ ∃x₁…xₙ (G₁ ∧ … ∧ Gₙ ∧ P ∧ y = t)` with ordered substitutions.
-  Keep the independent outer bound and filter in the single `object`
-  membership form. Under the proposed certification of Element, an empty parameter
-  gives the empty-set value, so identity comprehension gives `{e}` without
-  the membership filter and `e` with it (source notation).
-- For a pure-set comparison, try well-founded recursion
-  `J(a) = pack({J(x) | x ∈₀ a})`. Establish existence on transitive closures,
-  compatibility on overlaps and injectivity by rank induction and
-  extensionality. Then `Mem(J(x),J(a)) ↔ x ∈₀ a`. This does not transport
-  arbitrary object quantifiers onto the whole domain. For the set-operation
-  pilot compare each set argument via `D` and each tested member unchanged.
-  Subset, union and intersection then commute directly. Mixed roles and
-  stronger theories need separate correspondence proofs.
+[TARSKI][tarski] cites TARSKI_0:1–4 for sethood, extensionality, pairing
+and union (TARSKI:1–2 and defs 2, 4). Its scheme 1 states Replacement
+with a functionality premise. These are reference points for the existing
+TG basis. HIDDEN explicitly documents primitives outside ordinary article
+verification. Neither article supplies a new axiom or a processor receipt.
+
+- **Authority still to pin.** Identify the trusted TG presentation, exact
+  axiom and scheme instances, logic and inference rules, versions and
+  authorized checking route. Bind the two built-in type IDs and primitive
+  predicate ID to the reviewed specification, role, arity, operand types
+  and interpretation. Record source locations only for actual declarations.
+  Keep exact formulas, binders, dependencies, assumptions and derivations.
+  Justify predicate extensions by expansion and function definitions by
+  existence and uniqueness on their domains. Formal must be able to check
+  the correspondence independently of processor acceptance.
+- **M-SEQ.** Establish the ordinary foundation judgments, including the
+  [independent inhabitation][registration] required by typed declaration
+  parameters. The empty set `e = ∅` witnesses both base types. For example,
+  separate by a false condition on an existing set, using the identity
+  relation restricted to that condition in Replacement. Extensionality gives
+  uniqueness. The transitivity proof itself uses only logic, its hypotheses
+  and the admitted subset definition.
+- **A-BOOL.** Add ordinary pairing and the finite cases below, with exact
+  numeral, attribute, Mode and literal evidence. Neither consumer requires
+  general arithmetic, all registrations or a carrier-membership library.
+
+### Further construction and representation laws
+
+- Empty set, singleton and unordered pair have their ordinary TG membership
+  laws (TARSKI:defs 1–2 for the nonempty cases). Extend finite enumerations
+  by pairing and union. Repeated entries have no effect. For sets `A,B`,
+  `⋃{A,B}` gives binary union and Separation on `A` by membership in `B`
+  gives intersection. Prove membership in both directions, uniqueness by
+  extensionality and the declared static result for each constructor.
+- For [comprehension][sets] supply an actual set bound for each full guard
+  at every admitted prefix, `∀x (Gᵢ(x) → Mem(x,Aᵢ))`. Inhabitation or
+  sethood of each value supplies neither a bound nor an exact carrier.
+  Start with the singleton of the empty tuple. Separate satisfying values
+  from the bound and append each to its prefix. The extension set is
+  independent of the chosen bound by extensionality. Use Replacement over
+  prefixes and union, then filter complete tuples and take the image under
+  the justified total single-valued mapper. Check scopes, dependent
+  substitutions, captures, application guards and scheme premises. Thus
+  `Mem(y,C) ↔ ∃x₁…xₙ (G₁ ∧ … ∧ Gₙ ∧ P ∧ y = t)`.
+- For `{ x where x is object : x in A }`, require the independent outer
+  set `A` and keep the primitive filter. A same-spelled overload supplies
+  no such bound by itself. Under certified `Element of A` semantics,
+  `A = {}` gives only the empty-set value. With a justified bound,
+  `{ x where x is Element of A }` yields `{{}}`, and adding the filter
+  `x in A` gives `{}`. For nonempty `A` both yield `A`.
+- [Structure laws][structures] remain obligations in TG. Prove dependent
+  field projections, property implementation and inherited correspondence.
+  Implicit ancestor use requires a unique path with proved value identity.
+  For a changing view use explicit `qua`. Forgetting constructs the ancestor
+  aggregate separately. Equality of all stored fields characterizes equality
+  only within the justified constructor image of the same instance.
+  A descendant may have extra fields. Different types or paths alone imply
+  no inequality.
+- [Reflection][reflection] keeps the resolved head, ordered children,
+  binders and UIDs in raw syntax. Refuse an unresolved overloaded head.
+  Swapping `Mem` for `C₁` changes the code even with identical text.
+  Semantic admission also fixes the represented guard `T`, interpretation
+  `I` and context `G`. Prove scope, capture, coverage, functionality and
+  source-to-Eval correspondence for compatible valuations. Equal raw code
+  cannot transfer an incompatible interpretation or context.
 
 ## Boolean without circular typing
 
-The [literal rules][literals] and [§13.1.4][terms] start numerals at
-`object`. The following is a proposed interpretation and proof order for
-`foundation/src/truth.miz`. Let `E(a,b) = pack({a,b})` with raw braces.
-Pairing gives the raw result `{s(a),s(b)}`, and singleton injectivity gives
-`Mem(x,E(a,b)) ↔ x = a ∨ x = b`. No general comprehension is needed.
+The [literal rules][literals] and [§13.1.4][terms] give numerals initial
+type `object`. The following is a proposed proof order for
+`foundation/src/truth.miz`.
 
-1. For a digit string denoting natural number n, propose the image of its
-   finite ordinal. The two closed cases need only the empty and singleton
-   clauses of `J`. Zero gives `z = e`. One gives `o = E(z,z)` since the
-   successor of the empty ordinal contains exactly zero. Check the lexer
-   value and the translation of each occurrence to these closed TG terms
-   against that interpretation. Here `o` is raw `{{∅}}`, so `Mem(z,o)`
-   holds while `z ∈₀ o` and `Mem(z,z)` are false. Substitution gives `z ≠ o`.
-   The later Nat construction must extend these very cases and justify the
-   general numeral rule. No arithmetic or integer representation enters.
-2. Set `B = E(z,o)`. Its guarded membership law is exactly the two cases
-   above. Define the attribute on `object` by those same equalities.
-   Reflexivity gives the left disjunct at `z`. Introduce the disjunction,
-   use the admitted definition backwards and introduce the existential
-   `∃x (G_object(x) ∧ truth_value(x))`. Check that proof with the
-   registration inactive. If the short `by` cannot produce that proof,
-   try an explicit proof with `take 0;` under the same obligations.
+1. Interpret natural numerals as ordinary finite ordinals. For the two
+   required cases `z = 0 = ∅` and `o = 1 = {∅}`, check the digit value and
+   each occurrence's denotation. Pairing gives `z ∈ o` and emptiness gives
+   `z ∉ z`, so `z ≠ o` by substitution. These are TG formulas. A source
+   occurrence such as `0 in 1` still lacks static `set` typing on the right
+   under the initial numeral rules. X-NUM must extend these cases by
+   `succ(n) = n ∪ {n}` and justify general numeral interpretation.
+2. Pairing gives the exact membership law for `B = {0,1}`,
+   `Mem(x,B) ↔ x = z ∨ x = o`. Admit the attribute on `object` using
+   these equalities. Reflexivity at `z` gives the left disjunct. Apply the
+   definition backwards and introduce `∃x (G_object(x) ∧ truth_value(x))`.
+   Check this proof with the registration inactive. If the short `by`
+   fails, try an explicit proof with `take 0;` under the same obligations.
 3. Activate only the checked, visible registration for the **full**
    normalized RHS. Then admit the parameterless Mode under [§7.8][mode].
    Its guard is `G_object(x) ∧ (x = z ∨ x = o)`, equivalent to `Mem(x,B)`.
@@ -203,7 +239,7 @@ imports here), package and module context, original and appended spans,
 and separate original and combined digests. Neither client is thereby
 published. The observations below are **required outcomes, all pending**.
 
-**Static check at the specification pin.** [Appendix A][grammar] admits
+**Static inspection of the baseline.** [Appendix A][grammar] admits
 Boolean literal terms and requires a return RHS. The [primary-term
 parser][primary] has no explicit Boolean literal arm and the [return
 parser][returns] can skip its operand. This source inspection leaves actual
@@ -214,7 +250,9 @@ early cannot satisfy an intended negative test.
 
 Proposed `foundation/src/subset.miz`, following [§9.1][predicate].
 Distinguish the binary predicate root from its definition label. Both
-refer to one declaration.
+refer to one declaration. Resolve both uses of `in` to the primitive in
+this module. Pin those applications in the definition. A caller importing a
+carrier overload cannot change the meaning of subset.
 
 ```mizar
 definition
@@ -238,9 +276,10 @@ Generalize and fold for `X,Z`.
 - **M-SEQ** sends exactly the authorized background, guards, hypotheses
   and definition with the negated goal through Checker, Core and VC to real
   ATP. Retain binders, occurrences, origin and polarity. Delete only
-  `& Y c= Z` to reach a well-formed failed proof (take `X = Y = o`, `Z = e`).
-  An invalid right operand of `in` should fail typing instead. Excess complete
-  premises trigger E0321 before search, without pruning.
+  `& Y c= Z` to reach a well-formed failed proof (take `X = Y = {∅}`, `Z = ∅`).
+  A right operand with no admitted `set` typing fails static selection
+  in the primitive-only environment. Excess complete premises trigger E0321
+  before search, without pruning.
 - **M1a → M1b** checks substitutions and freshness in Kernel, records dev
   trust, then checks strict closure, atomic publication and a second module's
   citation of the same theorem for a three-link inclusion chain. Recheck the
@@ -250,7 +289,9 @@ Generalize and fold for `X,Z`.
 - **M-EXPORT → M1c** preserves the strict case for independent source/AST
   interpretation and reference obligations `R`. Check complete production
   coverage, `P ⇒ R` under justified common assumptions and separate validity
-  of production evidence. Mutate bindings, omit a row or alter evidence.
+  of production evidence. Mutate bindings, replace a primitive root with a
+  same-spelled overload, omit a row or alter evidence. Require detection of
+  each change even where the original conclusion remains true.
 
 ### Boolean identity
 
@@ -312,12 +353,13 @@ and `stdlib/` (`evo_stdlib`), each with `Cargo.toml` and `src/`. Use narrow
 native availability only. Under [§23.0][packages] bind only unique bodyless
 Algorithms. Executing a mathematical functor needs a justified `impl`.
 Retain read/move, value preservation, safety, lifetime and effect checks.
+A Structure's TG sethood supplies no enumeration, finite collection,
+executable conversion or Rust binding. Check its recursive storage,
+normalization and fixed points under the declared type. Reject substituting
+a collection representation without an admitted mapping.
 
-The [TODO][plan] and [DAG][dag] own scheduling. R0 still requires reviewed
-recovery, unfiltered full success with real solver jobs, independent checks,
-prior-main admission with fresh signed evidence for the exact integration
-commit/tree and separate owner permission for Phase 5b. Only then freeze
-S-PKG with Base. Keep sealed custody and recovery resources separate.
+The [TODO][plan] and [DAG][dag] own scheduling. The five handoffs stay
+unchanged.
 
 | Supplier | Supplier F | Supplier I | Consumer | Consumer F | Consumer I | Consumer V |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -347,9 +389,57 @@ of I inputs. V adds final verification inputs only.
   invalidate dependent computations. Reuse independent proofs only after
   checking semantics, dependencies, provenance and policy.
 
+### What changes on a new pin
+
+Keep static type IDs even where TG guards coincide. Pin the reviewed #32
+revision, contextual grammar, active declaration environment and effective
+registrations. Carry the resolved root, complete actuals, operand map, view
+and source occurrence through Core, VC, ATP, proof export and artifacts.
+Keep the primitive interpretation version separate from a library predicate's
+definition digest. Track these dependencies in semantic, proof and cache
+keys, including Reflection code, `T/I/G` and the evidence policy where used.
+Reject reuse on a changed dependency even when the printed text is unchanged.
+
+- **X-BASE → M-SEQ and A-BOOL.** Use one Foundation pin with separate
+  `subset` and `truth` inputs. A carrier overload is unnecessary for either.
+  Check that both `in` occurrences in `SubsetDef` still denote `Mem`.
+  Recheck ordinal, literal and mapping identities for Boolean even if
+  source bytes match.
+- **X-REL → M-DEF and X-NUM → A-NUM.** Inherit those primitive and numeral
+  identities. Review the common pair definition once. A changed import
+  resolving `in` to another predicate requires rechecking the affected
+  definition and its clients. Refuse a different zero or pair identity.
+- **X-DATA → A-DATA → X-STD.** Reconcile both extensions in one lock,
+  including exact domains, index conventions and mappings. Reject mixed
+  versions. Revalidate dependent contracts, codecs and execution evidence
+  against that combined revision before Stdlib acceptance.
+
+### Phase 5a coordination
+
+Under [#30][recovery] the approved repairs continue independently. This
+proposal changes no frozen contract, baseline failure, test expectation,
+admitted source, custody input or receipt. Keep the 133-word R-WORD
+reservation checks separate from new contextual predicate grammar and
+source-derived controls. Preserve R-DIAG diagnostics and R-ATP reliability
+tests. Review changed identity and stale-evidence cases with R-TRUST
+without changing its acceptance policy or [#29's SAT direction][sat].
+Keep R-ENV reproduction evidence intact. The plan pin predates #30's
+addition of R-ATP to recovery. Its absence from that snapshot does not
+waive the repair or its R0 gate.
+
+Before R0, Muse must reconcile the reviewed specification and repair
+commit/tree, affected tests and publication route. Any overlap requiring a
+different scope, base or custody transition stays blocked pending separate
+review and authorization. Retain independent reviews, approved renewal,
+unfiltered full regression with real solvers and fresh signed admission
+of the exact integrated commit/tree under trusted prior-main. Require
+explicit owner permission for Phase 5b. Only after R0 freeze S-PKG with
+Base. No direct merge or ordinary implementation follows from this note.
+
 ### Shared mathematics after X-BASE
 
-A single `pairs` module can define `[a,b] = {{a},{a,b}}` in **source** sets.
+A single `pairs` module can define the ordinary Kuratowski pair
+`[a,b] = {{a},{a,b}}` (TARSKI:def 5).
 For injectivity, `a` is the unique object in every member. If any other
 object occurs in some member it is exactly `b`, otherwise `b = a`.
 This argument needs only finite enumeration laws and equality. Whichever
@@ -358,54 +448,77 @@ reuses that source. Neither needs the other's relations or arithmetic.
 
 | Handoff | Proposed modules and mathematical checks |
 | --- | --- |
-| X-REL | `sets`, `pairs`, `relations`, `functions`. Check empty, union and intersection, then products, graphs, domain/range, single-valuedness and application. Prove intersection projection without nonemptiness. Reject unconditional union projection. A partial function from A to B has domain within A and range within B. For `Function of A,B` require `B = ∅ ⇒ A = ∅` before claiming exact domain A. An empty result alone cannot establish domain membership. |
-| X-NUM | `nat`, `integer`. Extend the same ordinals by successor. Prove induction, recursion, exact order, arithmetic and closure. Compare negative `[0,n]` for positive n with Formal, proving disjointness and uniqueness. Embed Nat unchanged and invert only for nonnegatives. Check `rug::Integer` / GMP against mathematical values, including `2^130 + 1`, rejecting wrap and lossy conversion. |
-| X-DATA | Reconcile both extensions in one Foundation revision and lock. Check `seq` as graphs on exactly `0 ≤ i < n` with half-open slices, `array` length including zero, pairs and tuples through 12, disjoint Option/Result cases, finite Set/Map with exact keys, bytes, scalar characters and UTF-8 strings. Check holes, None/Err, duplicate keys, Eq/Hash/Ord/Clone laws, byte lengths, borrowing and preservation of old nested values. |
+| X-REL | `sets`, `pairs`, `relations`, `functions`. Check empty, union and intersection, then products, graphs, domain/range, single-valuedness and application. Prove intersection projection without nonemptiness. Reject unconditional union projection. A partial function from A to B has domain within A and range within B. Prove the empty value outside the domain under §20.5.3. For `Function of A,B` require `B = ∅ ⇒ A = ∅` before claiming exact domain A. An empty result alone cannot establish domain membership. |
+| X-NUM | `nat`, `integer`. Use the same finite ordinals as Boolean and extend by successor. Prove induction, recursion, exact order, arithmetic and closure. Compare negative `[0,n]` for positive n with Formal, proving disjointness and uniqueness. Embed Nat unchanged and invert only for nonnegatives. Check `rug::Integer` / GMP against mathematical values, including `2^130 + 1`, rejecting wrap and lossy conversion. |
+| X-DATA | Reconcile both extensions in one Foundation revision and lock. Check `seq` as single-valued graphs on the ordinal `n` (exactly `0 ≤ i < n`) with half-open slices, `array` length including zero, pairs and tuples through 12, disjoint Option/Result cases, finite Set/Map with exact keys, bytes, scalar characters and UTF-8 strings. Check holes, None/Err, duplicate keys, Eq/Hash/Ord/Clone laws, byte lengths, borrowing and preservation of old nested values. |
 | X-STD | F none, I A-DATA, V A-EVID and M1b. Verify reuse through M-DEF and M1b. Check contracts, lemmas and actual runs for sorting, searching, map, filter, fold and iterate over the combined declarations. |
 
 ## Provenance and remaining cost
 
-- **[MML #3][mml]** owns the ordered first 100 articles and G2 ledger.
-  Its [lock][lock] is Mizar 8.1.15 / MML **5.106.1517**, separate from
-  §20.5.3. The [set pilot][pilot] concerns set operations. Map TARSKI:def 3
-  and XBOOLE_1:1 to the subset slice, XBOOLE_0:def 1–4 and
-  XBOOLE_1:2,7,17,19,23 to X-REL. Reuse cases 10, 13 and 14. Do not
-  transfer TARSKI_0:1 (every object a set). The [pilot][record] stopped
-  at prerequisites with zero accepted results and zero invalid-premise
-  rejections.
+- **[MML #3][mml]** owns the authentic first 100 articles and G2 ledger.
+  Its [lock][lock] is Mizar 8.1.15 / MML **5.106.1517**. Preserve order,
+  items, evidence and the historical [set pilot][pilot]. The asserted
+  domain mismatch for TARSKI_0:1 / TARSKI:1 is superseded. Recheck case 13
+  as a static refusal at a set-only interface. Retain cases 10 and 14 for
+  failed proof and import reuse. The [pilot record][record] reports zero
+  accepted results and zero invalid-premise rejections.
+- Follow the [proposed allocation][allocation] for native work. Base aligns
+  TARSKI:def 3 and XBOOLE_1:1 with the subset slice. Prove reflexivity for
+  the full correspondence separately. X-REL covers XBOOLE_0:def 1–4 and
+  XBOOLE_1:2,7,17,19, including the declared operation properties.
+  **XBOOLE_1:23 (distributivity) stays with MML** unless a reviewed shared
+  Base need emerges. No item transfers automatically.
 - **[Formal #60][formal]** retains independent semantics and validation.
-  Compare [FolSubsetDef][fol] under the same guards and membership. Check
-  set-only graphs as restrictions. [LIB-01/v1][lib] uses MizarSystem/MML
+  Compare [FolSubsetDef][fol] with the same static signatures and primitive
+  membership. Reconstruct source typing separately from evaluating TG
+  guards. Check set-typed graph arguments, record laws and finite decision
+  procedures. [LIB-01/v1][lib] uses MizarSystem/MML
   `047822c4d814630b28eec8ca6b455e9eb912d5ff` (**7.13.01_4.181.1147**).
-  Its draft pairs, signed integers and zero-based sequences need proofs,
-  including the shift to one-based FINSEQ_1 for empty and nonempty domains.
-- Write original MIT material, marking original lemmas and recording edition,
+  Preserve its historical targets. Prove pair, signed integer and sequence
+  correspondence, including the shift to one-based FINSEQ_1 for empty
+  and nonempty domains.
+- Write original MIT material. Mark original lemmas and record edition,
   item, hypotheses and evidence for each reference. Exclude copied or
   translated legacy sources. Count proved Base coverage once. Keep G1–G3
   and compatible four-repository pins, including G3 prerequisite coverage.
 
-**Re-estimate.** The [plan's allowance][cost] covers source alignment and
-pins. It looks too small for the missing proof families. These are marginal
-active hours (low / base / high) using its large-unit review and repair
-[proxy][method]. They assume a usable TG proof route. They are neither
-measurements nor new scheduling rows.
+**Re-estimate.** Retain the [plan allowances][cost]. The marginal estimates
+below assume an existing authorized TG checking route and use the plan's
+[large-unit proxy][method] for active hours including review and repair.
+They exclude all work specific to the withdrawn representation. These
+estimates do not change the schedule or authorize a new contract.
 
-| Scope | Large units | Hours |
+| Scope | Large units | Low / base / high hours |
 | --- | ---: | ---: |
-| Existing X-BASE through X-DATA, including X-BASE at 2.0 / 3.1 / 10.6 | 14 | 8.7 / 14.5 / 48.7 |
-| Extra Base work on basis references, coding laws, empty witness and primitive correspondence | 4 | 2.0 / 4.2 / 12.7 |
-| Extra Base work on finite constructors, numerals, edition correspondence, declaration proofs and Boolean mapping | 5 | 2.7 / 5.2 / 16.9 |
-| Later Base proofs for general images, separation, generators, relative interpretation, structures and pilot transfer | 6 | 3.3 / 6.3 / 19.0 |
+| Existing X-BASE through X-DATA source and pins, including X-BASE at 2.0 / 3.1 / 10.6 | 14 | 8.7 / 14.5 / 48.7 |
+| Additional initial Base work on trusted primitive references and the ordinary empty witness | 2 | 1.3 / 2.1 / 6.3 |
+| Additional initial Base proofs for finite numerals, edition correspondence, declaration admission and Boolean mapping | 4 | 2.0 / 4.2 / 12.7 |
+| Later Base proofs for set constructions, dependent bounds and images, Structure laws and pilot correspondence | 4 | 2.0 / 4.2 / 12.7 |
 | Separate processor contingency for local declaration checks and witness proof support if missing | 2 | 1.3 / 2.1 / 6.3 |
 | Existing X-STD, separate | 12 | 6.0 / 12.6 / 38.0 |
 
-The first two additions total **4.7 / 9.4 / 29.6** beyond the source
-budget, summing displayed estimates. Charge only missing work after
-checking overlap with processor and Formal owners. A missing trusted
-basis or new proof infrastructure requires fresh scoping. Re-estimate
-from the first real derivations, proof lengths, rejection cases and
-cold, warm and edited consumer costs.
+The first two additions total **3.3 / 6.3 / 19.0 hours** beyond the
+source budget, summing displayed values. They replace the previous draft's
+4.7 / 9.4 / 29.6. Emptiness and ordinary pairing suffice for the two numerals.
+The later estimate retains the constructor and representation proofs.
+Charge only work still missing after checking overlap with processor and
+Formal owners. Scope any missing trusted basis separately. Re-estimate from
+the first real derivations, rejection cases and cold, warm and edited
+consumer costs.
 
+[decision]: https://github.com/aabaa/mizar-evo-base/issues/1#issuecomment-7649612108
+[correction]: https://github.com/aabaa/mizar-evo/issues/32
+[history]: https://github.com/aabaa/mizar-evo-base/blob/88822d861a07d76ce689100cb05bdb67c83c36ec/foundation/design.md
+[retype]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en/15.statements.md#1551-type-reconsideration-reconsider
+[hidden]: https://mizar.uwb.edu.pl/version/8.1.15_5.94.1493/html/hidden.html
+[struct0]: https://mizar.uwb.edu.pl/version/8.1.15_5.94.1493/html/struct_0.html
+[closure]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en/17.clusters_and_registrations.md#177-cluster-resolution-rules
+[selection]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en/19.overload_resolution.md#194-overload-resolution-algorithm
+[tarski]: https://mizar.uwb.edu.pl/version/8.1.15_5.94.1493/html/tarski.html
+[reflection]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en/13.term_expression.md#13111-raw-syntax-and-indexed-meaning
+[recovery]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7649613722
+[sat]: https://github.com/aabaa/mizar-evo/issues/29#issuecomment-7649613322
+[allocation]: https://github.com/aabaa/mizar-evo-mml/blob/cb2acd1c73f12855a136fdf623827096799a84f4/doc/design/first100.md#L27-L33
 [owner]: https://github.com/aabaa/mizar-evo-base/issues/1#issuecomment-7648567665
 [study]: https://github.com/aabaa/mizar-evo-base/issues/1#issuecomment-7648165154
 [base]: https://github.com/aabaa/mizar-evo-base/blob/65c5d3ee4e222708cb98bb49598f79ff61a2abf6/README.md
@@ -431,11 +544,11 @@ cold, warm and edited consumer costs.
 [modules]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en/12.modules_and_namespaces.md#122-repository-layout-and-naming
 [packages]: https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en/23.package_management_and_build_system.md#230-rust-ecosystem-integration
 [dag]: https://github.com/aabaa/mizar-evo/blob/7f5d58ad9d4c2bd4267d9b0b5d1a9e790ea7d37f/doc/design/phase4/dag.tsv
-[mml]: https://github.com/aabaa/mizar-evo-mml/issues/3
+[mml]: https://github.com/aabaa/mizar-evo-mml/issues/3#issuecomment-7649612512
 [lock]: https://github.com/aabaa/mizar-evo-mml/blob/71bdc7d6979c9caf7163af3415418218689c31dd/provenance/mml-source.lock.json
 [pilot]: https://github.com/aabaa/mizar-evo-mml/blob/71bdc7d6979c9caf7163af3415418218689c31dd/mathematics/set_theory/boolean_sets/README.md
 [record]: https://github.com/aabaa/mizar-evo-mml/blob/71bdc7d6979c9caf7163af3415418218689c31dd/reports/MML-PORT-PILOT.json
-[formal]: https://github.com/aabaa/mizar-evo-formal/issues/60
+[formal]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7649612913
 [fol]: https://github.com/aabaa/mizar-evo-formal/blob/17616255f9ab56e7e230ecc6f3c26bc1ef07a215/formal/fol/syntax.miz
 [lib]: https://github.com/aabaa/mizar-evo-formal/blob/17616255f9ab56e7e230ecc6f3c26bc1ef07a215/formal/foundation/README.md
 [cost]: https://github.com/aabaa/mizar-evo/blob/7f5d58ad9d4c2bd4267d9b0b5d1a9e790ea7d37f/report.md#item-estimates

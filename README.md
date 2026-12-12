@@ -13,7 +13,7 @@ The planned Cargo workspace has two separate package roles:
 
 Advanced algebra, topology, analysis and other general mathematical theories belong in MML. Do not duplicate mathematical domains solely for execution. Keep the dependency footprint small; add shared material only when needed by the approved common interfaces and executable scope. Package names, exact module layout and dependency pins are implementation-design work.
 
-See the [Foundation design proposal](foundation/design.md) for the candidate set and Boolean interpretations, unchecked source examples and staged handoffs to the processor and Stdlib.
+See the [Foundation design proposal](foundation/design.md) for TG membership, static typing, Boolean values, unchecked source examples and staged handoffs to the processor and Stdlib.
 
 ## Related repositories
 
@@ -21,7 +21,7 @@ See the [Foundation design proposal](foundation/design.md) for the candidate set
 - [mizar-evo-mml](https://github.com/aabaa/mizar-evo-mml): mathematical library and ordered first-100 MML coverage inventory.
 - [mizar-evo-formal](https://github.com/aabaa/mizar-evo-formal): independent formalization and translation validation.
 
-The adopted design is recorded in the [Batch 19A decisions](https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase4_19a_decisions.md). The frozen [language specification](https://github.com/aabaa/mizar-evo/tree/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en) controls language semantics.
+The adopted design is recorded in the [Batch 19A decisions](https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase4_19a_decisions.md). Read the [language specification baseline](https://github.com/aabaa/mizar-evo/tree/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en) with the [owner correction on sethood and membership](https://github.com/aabaa/mizar-evo/issues/32). Source contracts await the reviewed specification revision.
 
 ## Initial status
 

@@ -10,9 +10,9 @@ Shared mathematical foundation for Mizar Evolution. This directory records the p
 
 ## First delivery
 
-An actual source-level subset-transitivity proof, with membership, quantified reasoning, genuine authorized premises and cross-module citation. Follow the approved M1a/M1b/M1c processor and independent-assurance milestones; development evidence, strict acceptance and independent correspondence are distinct. Initial work must use the frozen language specification and the approved Phase 4/5 contracts, without unproved additions to the foundation, artificial evidence or fixture-specific acceptance.
+An actual source-level subset-transitivity proof, with membership, quantified reasoning, genuine authorized premises and cross-module citation. Follow the approved M1a/M1b/M1c processor and independent-assurance milestones; development evidence, strict acceptance and independent correspondence are distinct. Initial work must use the reviewed language specification and the approved Phase 4/5 contracts, without unproved additions to the foundation, artificial evidence or fixture-specific acceptance.
 
-The [Foundation design proposal](design.md) sketches the TG interpretation, Boolean bootstrap and first source checks.
+Every object is a mathematical TG set. Static `object` and `set` types remain distinct. The [Foundation design proposal](design.md) explains how to distinguish primitive membership from another predicate written `in`, justify Boolean values and check the first two consumers.
 
 ## Status
 
