@@ -21,7 +21,7 @@ See the [Foundation design proposal](foundation/design.md) for TG membership, st
 - [mizar-evo-mml](https://github.com/aabaa/mizar-evo-mml): mathematical library and ordered first-100 MML coverage inventory.
 - [mizar-evo-formal](https://github.com/aabaa/mizar-evo-formal): independent formalization and translation validation.
 
-The adopted design is recorded in the [Batch 19A decisions](https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase4_19a_decisions.md). Read the [language specification baseline](https://github.com/aabaa/mizar-evo/tree/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en) with the [owner correction on sethood and membership](https://github.com/aabaa/mizar-evo/issues/32). Source contracts await the reviewed specification revision.
+The [last admitted language specification](https://github.com/aabaa/mizar-evo/tree/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/spec/en) and [Batch 19A decisions](https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase4_19a_decisions.md) record the baseline. The Foundation proposal follows the [owner correction on sethood and membership](https://github.com/aabaa/mizar-evo/issues/32) as specified in the [approved #33 design](https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/design/spec_32_tg_membership.md). That draft still awaits integration and admission. Source contracts remain open.
 
 ## Initial status
 

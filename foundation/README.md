@@ -10,7 +10,7 @@ Shared mathematical foundation for Mizar Evolution. This directory records the p
 
 ## First delivery
 
-An actual source-level subset-transitivity proof, with membership, quantified reasoning, genuine authorized premises and cross-module citation. Follow the approved M1a/M1b/M1c processor and independent-assurance milestones; development evidence, strict acceptance and independent correspondence are distinct. Initial work must use the reviewed language specification and the approved Phase 4/5 contracts, without unproved additions to the foundation, artificial evidence or fixture-specific acceptance.
+The [subset-transitivity pilot](design.md#subset-transitivity) proves `SubsetTrans` by `SubsetDef` locally for M-SEQ and M1a. At M1b a second module imports the admitted definition and proves the same theorem under strict policy. M1c independently checks that importing client. Each stage needs its own evidence under the admitted specification and approved contracts. No unproved additions to the foundation, artificial evidence or fixture-specific acceptance.
 
 Every object is a mathematical TG set. Static `object` and `set` types remain distinct. The [Foundation design proposal](design.md) explains how to distinguish primitive membership from another predicate written `in`, justify Boolean values and check the first two consumers.
 

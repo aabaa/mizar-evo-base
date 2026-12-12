@@ -12,13 +12,16 @@ proposal in the [previous draft][history]. That draft and the [original
 study][study] remain historical records. The [earlier decision][owner] on
 staging and Boolean declaration order stands.
 
-The [specification baseline][spec] is `092f6fc3c688420c1fa8e80d789cb806d91ab37f`.
-Its §§3.4–3.5, 3.7, 9.7–9.10, 14.2, 14.5, 14.8 and Appendix A still
-contain affected rules.
-Use #32 for the corrected design and retain the other requirements and
-[19A decisions][decisions]. Reconcile the exact reviewed normative revision
-before freezing any source contract. The [plan][plan] at
-`7f5d58ad9d4c2bd4267d9b0b5d1a9e790ea7d37f` ([PR #28][review]) is review-only.
+The [last admitted processor specification][spec] is
+`092f6fc3c688420c1fa8e80d789cb806d91ab37f`. Its [type rules][types],
+[predicate syntax][predicate] and [overload algorithm][selection] record
+the baseline. Retain the unaffected requirements and [19A decisions][decisions].
+
+This proposal follows the [owner-approved #33 design][approved] at
+`5e1d429ed1ef6654bcad767369b020c870c42dbe`, stacked on the [#28 plan][plan]
+at `7f5d58ad9d4c2bd4267d9b0b5d1a9e790ea7d37f` ([draft][review]).
+Both drafts await integration and admission. The [Base review][alignment]
+requests documentation alignment only. No dependency or contract pin changes.
 [Base at review][base] has no admitted library. All examples are **unchecked**.
 
 ## TG semantics and static typing
@@ -29,21 +32,31 @@ before freezing any source contract. The [plan][plan] at
 | What type can an occurrence use? | Resolve the declared type, actuals and view. Require an admitted static derivation at that occurrence. `set` widens to `object`. The converse needs independent typing evidence. A numeral initially has type `object`. Neither a number nor a Structure automatically widens to `set`. |
 | Which relation is primitive? | Write `Mem` here for the designated `object × set → formula` root. Its interpretation is exactly `Mem(x,A) ↔ x ∈ A` in TG. Only occurrences resolved to that identity receive primitive rules. `=` is logical equality and `<>` its negation. Both remain primitive. |
 
-The mathematical implication between guards in [Chapter 3][types] can hold
-in both directions without making static signatures interchangeable. Keep
-the declared direction of compatibility for formation, widening and
-specificity. Neither a theorem that all objects are sets nor a local
-hypothesis `R is set` supplies a registration, a type alias or a new
-overload preference. A justified [`reconsider`][retype] can expose that
-same value with a new static type in scope.
+Under [#33 §3.4][radix], retain the distinct radix identities `object` and
+`set` through normalization even though their TG guards coincide. Use the
+declared direction for formation, widening and specificity. Neither a
+theorem that all objects are sets nor a local hypothesis `R is set`
+supplies a registration, a type alias or a new overload preference.
+A justified [`reconsider`][retype] can expose that same value with a
+new static type in scope.
 
 ### Resolving membership
+
+**Primitive identity.** Before every module's import prelude, including
+Foundation's, the language supplies the public virtual module
+[`miz_core`][prelude]. Its [identity][authority] is
+`(language edition, authenticated TG interface digest, miz_core)`.
+Authenticate its sole `in` export, the designated non-Template predicate
+`miz_core.in` of signature `object × set → formula`, against the trusted
+TG basis and Foundation correspondence. Reject missing, conflicting or
+stale authority. Track this semantic dependency through imports. It adds
+no Cargo package, lock entry, source file or proof. `TGMembership` names
+the declaration only as a `coherence with` target.
 
 The [HIDDEN][hidden] declarations give the primitive operand types.
 [STRUCT_0:def 5][struct0] defines another predicate through the carrier of a
 1-sorted Structure. These examples in Mizar 8.1.15 / MML 5.94.1493 document
-distinct identities. The target resolution rules come from #32 and the
-specification. A schematic library declaration, outside the minimal X-BASE
+distinct identities. A schematic library declaration, outside the minimal X-BASE
 inputs, is `pred CarrierIn: x in R means x in R.carrier;` for `x` declared
 `object` and `R` declared `OneSorted` with a `set` field `carrier`. Admit
 the parameters, field and noncircular definition first. The body must
@@ -52,29 +65,33 @@ root with its guarded equivalence. Write `C₁` for this ordinary predicate
 root and keep `CarrierIn` as its definition label. For admitted arguments,
 `C₁(x,R) ↔ Mem(x,R.carrier)`.
 
-1. Parse `in` in context. Predicate definitions and applications may use it.
-   Binder and iteration syntax such as `for x in S processed V do` keeps its
-   own role. Preserve token reservation, precedence, equality and existing
-   chain restrictions. The baseline [grammar][grammar] still separates
-   `builtin_pred` from `def_predicate_symbol`. Confirm the revised head,
-   application and qualification productions with #32 before testing.
-2. Resolve the role, lexical activation, imports and qualification. Finish
-   prerequisite subterms first. Use only the [finite static closure][closure]
+1. Parse reserved `in` under the [ordinary predicate rules][chains] for
+   declarations, references, Templates, argument lists and chains. Keep
+   the collection delimiter in `for x in S processed V do` separate.
+   Determine active roles from lexical scope and qualification. With only
+   the primitive, `x in [a,b]` has a bracket term. For a Template-capable head,
+   prefer a suffix that completes the syntax, even in postfix `x P[a,b]`.
+   Write `x P ([a,b])` to force the term. Preserve term, functor, selector
+   and grouping precedence. Reject residual ambiguity without retry by
+   arity, type or proof.
+2. Collect visible roots and finish prerequisite subterms first. Use only
+   the [finite static closure][closure]
    for the subject and view, matching active registrations to existing
    actuals and dependencies. Never invent a witness or feed a result back
-   into an operand. Keep the full candidate identity including root, complete
-   instantiated actuals and ordered operand correspondence. Deduplicate only
-   identical candidates. Coherent redefinitions refine the selected root.
-3. Apply [§19.4][selection] to all statically viable candidates, including
-   the primitive when applicable. Compare aligned declared parameters against
-   every viable candidate. Among those dominating all others, apply the
+   into an operand. Keep the root, complete actual vector (explicit or
+   inferred), ordered operand map and composed sign. Deduplicate only
+   identical candidates, retaining every notation origin for local ties.
+3. Apply [#33 §19.4][greatest] to all viable roots. The primitive competes
+   as an ordinary import. Compare instantiated declared parameters in
+   written operand order against every viable candidate. Reject an empty
+   candidate set. Among those dominating all others, apply the
    identical-signature local preference and the equally specific non-Template
-   preference independently. Require one survivor common to both. Defer
-   decisions that depend on pending evidence. Check the selected obligations
-   afterwards. A failed proof cannot trigger another lookup. Never insert
-   an implicit carrier projection. For example, if a more specific root
-   wins over a general one but its domain proof fails, reject the selected
-   application even if the general one would have succeeded.
+   preference independently. Require exactly one common survivor or report
+   ambiguity. Defer decisions that depend on pending evidence. Check the
+   selected obligations afterwards. A failed proof cannot trigger another
+   lookup. Never insert an implicit carrier projection. If a more specific
+   root wins but its domain proof fails, reject the selected application
+   even if a more general one would have succeeded.
 
 Assume `x,u` have static type `object`, `A` has `set` and `R` has
 `OneSorted` only. Each row changes just the indicated context. These are
@@ -85,12 +102,54 @@ expected outcomes for review, including the stage at which they apply.
 | `x in A` and `R in {R}`, primitive only | Both type-check as `Mem`. The first still needs a premise or proof to assert it. The second follows by the singleton law and reflexivity. |
 | `x in u` or `x in R`, primitive only, even given `R is set` | Reject at static selection for lack of a set-typed right operand. No claim of mathematical non-sethood follows. `x in R.carrier` is well formed via the admitted field. |
 | `x in R` with the ordinary overload visible | Select `C₁`. Unfold by `CarrierIn` to `Mem(x,R.carrier)`. Truth still needs proof. Removing the import restores the primitive-only refusal. |
-| `import lib.members as M;` and a reference qualified through `M` | If the module exports that overload, restrict lookup to its visible identity. A missing or private declaration fails lookup. An alias or re-export cannot create another root. Check the exact qualified spelling against #32. |
+| `import lib.members as M;` then `x M.in R` | Restrict lookup to the public overload in that module. A missing or private declaration fails lookup. An alias or re-export cannot create another root. |
+| Add local `pred LocalIn: x in A means x = A;` | The identical-signature local root wins for `x in A`. Explicit `x miz_core.in A` selects positive `Mem(x,A)`. Qualification still rejects `x miz_core.in R` on static grounds. |
+| `import miz_core as C;` in the prelude, then a variable named `miz_core` in scope | The alias adds no candidate. The variable hides the original qualifier. Use `x C.in A` with fresh `C`. If `C` is hidden too, use another fresh prelude alias. Reject hidden or unresolved paths without unqualified fallback. |
+| Local `antonym x in A for x miz_core.in A;` | Keep the two signs distinct. The local notation wins the tie and `x in A` means `¬Mem(x,A)`. The qualified core application remains positive. |
+| A different source root or namespace alias named `miz_core` | Reject the collision. The virtual module has no relative paths or submodules. |
 | `reconsider S = R as set by AllSets;` then `x in S` with only the primitive in scope | Here `AllSets` stands for a visible admitted sethood justification. Prove the full target guard and retain `S = R`. The new occurrence denotes `Mem(x,R)` on the same value. It says nothing about `R.carrier`. Reject missing justification without static evidence. |
 | `R = R`, `R <> R` and a hypothesis `u = A` | Reflexivity proves the first and refutes the second. Substitution in logic preserves identity. The hypothesis alone cannot make `x in u` statically viable for the primitive. |
 | `x in D` for a descendant of `OneSorted` with the library root visible | Require a unique admitted same-value path for implicit use. A value-changing path needs an explicit view such as `x in (D qua OneSorted)` on a unique path. Prove the carrier correspondence for that view. |
 | Two ordinary signatures `p(object)` and `p(set)` | `p(u)` has only the first candidate. For `p(A)` the second is more specific under the declared direction. Equal guard extensions never collapse the signatures. |
 | `x in t` where both `set` and `OneSorted` uses of `t` are independently statically justified | With the two incomparable roots and no greatest candidate, report ambiguity. This conditional control assumes both typings. Mere sethood of `R` cannot create it. |
+
+**Aliases and refinements.** Compose [operand maps and signs][aliases]
+through every reference. With `synonym A contains x for x miz_core.in A;`
+and `antonym A exclude x for A contains x;`, the written operands `A,x`
+map to `x,A`. The first application denotes `Mem(x,A)`, the second its
+negation. `A does not exclude x` restores the positive sign. Retain all
+domain guards. Apply TG membership laws to the authenticated positive
+atom on the mapped operands, preserving any surrounding negation.
+
+A [`redefine pred`][refine] must identify one earlier application,
+including its instance, map and sign. Without an explicit target label,
+require unique strict sharpening. A label cannot settle a remaining map
+or sign ambiguity. Prove the original conditions and guarded equivalence
+to the signed application in the old signature, excluding all pending
+facts. Check overlap after restoring operand order and polarity. For
+example, restricting the primitive to two sets still needs coherence.
+Replacing membership by equality fails at two empty sets. A refinement
+adds no competing root or primitive definiens. Check each additional
+property separately and retain the coherence proofs used.
+
+**Chains.** Expand to a left-associated conjunction in source order.
+Each continuation takes only the last written ordinary term of the
+preceding segment, before permutation, then its own nonempty argument
+list. Template actuals never supply that term. Resolve, type and admit
+each link independently, including both roles of the shared term. With
+sets `A,B` and primitive membership, `x in A in B` gives
+`Mem(x,A) ∧ Mem(A,B)`, using `A` first as set and then as object.
+`A contains x in B` expands to `x miz_core.in A & x in B`, sharing
+`x` and resolving the second head afresh. For admitted arities,
+`(a,b) P (c,d) do not Q (e,f) = g` expands to
+`((a,b) P (c,d) & d do not Q (e,f)) & f = g`.
+`x in A in R` fails on the second link with only the primitive visible.
+Segment negation affects just its application. An outer `not` negates
+the whole chain. Fixed binary `=` and `<>` may participate, so
+`a <> b = c` gives `a ≠ b ∧ b = c`.
+No transitivity or truth follows from the syntax. Executable conditions
+retain ordered short-circuiting under §20.2.1. Reject execution if the
+shared occurrence and both uses of its result cannot be accounted for.
 
 ### Authority and minimum evidence
 
@@ -102,7 +161,10 @@ verification. Neither article supplies a new axiom or a processor receipt.
 
 - **Authority still to pin.** Identify the trusted TG presentation, exact
   axiom and scheme instances, logic and inference rules, versions and
-  authorized checking route. Bind the two built-in type IDs and primitive
+  authorized checking route. Audit sethood, extensionality, pairing,
+  union, regularity, Replacement and the Tarski universe axiom against
+  that basis. Distinguish derived Separation, emptiness, finite ordinals
+  and dependent images. Bind the two built-in type IDs and primitive
   predicate ID to the reviewed specification, role, arity, operand types
   and interpretation. Record source locations only for actual declarations.
   Keep exact formulas, binders, dependencies, assumptions and derivations.
@@ -128,9 +190,10 @@ verification. Neither article supplies a new axiom or a processor receipt.
   `⋃{A,B}` gives binary union and Separation on `A` by membership in `B`
   gives intersection. Prove membership in both directions, uniqueness by
   extensionality and the declared static result for each constructor.
-- For [comprehension][sets] supply an actual set bound for each full guard
-  at every admitted prefix, `∀x (Gᵢ(x) → Mem(x,Aᵢ))`. Inhabitation or
-  sethood of each value supplies neither a bound nor an exact carrier.
+- In the general [comprehension][sets] construction supply a set bound for
+  each full guard at every admitted prefix, `∀x (Gᵢ(x) → Mem(x,Aᵢ))`.
+  Inhabitation or sethood of each value supplies neither a bound nor
+  an exact carrier.
   Start with the singleton of the empty tuple. Separate satisfying values
   from the bound and append each to its prefix. The extension set is
   independent of the chosen bound by extensionality. Use Replacement over
@@ -138,9 +201,14 @@ verification. Neither article supplies a new axiom or a processor receipt.
   the justified total single-valued mapper. Check scopes, dependent
   substitutions, captures, application guards and scheme premises. Thus
   `Mem(y,C) ↔ ∃x₁…xₙ (G₁ ∧ … ∧ Gₙ ∧ P ∧ y = t)`.
-- For `{ x where x is object : x in A }`, require the independent outer
-  set `A` and keep the primitive filter. A same-spelled overload supplies
-  no such bound by itself. Under certified `Element of A` semantics,
+- The [direct filter rule][bound] bounds the **filtered** generator in
+  `{ x where x is object : x in A }`. Require a direct positive `Mem(x,A)`
+  after mapping and sign composition, with the binder in the first slot
+  and an independently admitted static set `A` free of `x`. Keep the full
+  guard and filter. Thus `A contains x` can qualify. Reject `A exclude x`,
+  a wrong binder, a carrier overload or a chain merely containing the
+  atom as direct evidence. Require all alias and refinement guards.
+- Under certified `Element of A` semantics and primitive filter resolution,
   `A = {}` gives only the empty-set value. With a justified bound,
   `{ x where x is Element of A }` yields `{{}}`, and adding the filter
   `x in A` gives `{}`. For nonempty `A` both yield `A`.
@@ -154,6 +222,8 @@ verification. Neither article supplies a new axiom or a processor receipt.
   no inequality.
 - [Reflection][reflection] keeps the resolved head, ordered children,
   binders and UIDs in raw syntax. Refuse an unresolved overloaded head.
+  Encode the ordered `&` expansion with both occurrences of each shared
+  term and its binding identities.
   Swapping `Mem` for `C₁` changes the code even with identical text.
   Semantic admission also fixes the represented guard `T`, interpretation
   `I` and context `G`. Prove scope, capture, coverage, functionality and
@@ -228,16 +298,19 @@ Reuse that machinery in M-DEF and M-REG, which retain dependent declarations
 and general registration closure. M-SEQ needs the analogous simple predicate
 case. If checking is unavailable that early, hold the affected use and
 review moving only the necessary local proof capability into the consuming
-contract. Future publication cannot supply a premise. No new DAG edge is
-assumed.
+contract. Future publication cannot supply a premise. This early scope
+assumes no additional dependency beyond the #33 projection.
 
 ## First source observations
 
-For the [planned pairs][pairs], append the client to its exact local
-Foundation source before S-IMPORT. Preserve the prelude (no explicit
-imports here), package and module context, original and appended spans,
-and separate original and combined digests. Neither client is thereby
-published. The observations below are **required outcomes, all pending**.
+The [#33 source pairs][first] retain the [#28 examples][pairs]. Before
+S-IMPORT append each local client to its exact Foundation source. Preserve
+the implicit prelude, package and module context, original and appended
+spans, and separate original and combined digests. Neither client is
+thereby published. X-BASE can use a prelude with only primitive membership.
+Require unique resolution and refuse unsupported competition or forms.
+General overload and chain support at M-ROOT and M-PROOF need not delay
+this pair or SAT-CHECK. All outcomes are **pending**.
 
 **Static inspection of the baseline.** [Appendix A][grammar] admits
 Boolean literal terms and requires a return RHS. The [primary-term
@@ -248,11 +321,11 @@ early cannot satisfy an intended negative test.
 
 ### Subset transitivity
 
-Proposed `foundation/src/subset.miz`, following [§9.1][predicate].
-Distinguish the binary predicate root from its definition label. Both
-refer to one declaration. Resolve both uses of `in` to the primitive in
-this module. Pin those applications in the definition. A caller importing a
-carrier overload cannot change the meaning of subset.
+Only Foundation owns the proposed `foundation/src/subset.miz` definition.
+Distinguish its binary predicate root from the definition label. In that
+module authenticate both `in` applications as positive `miz_core.in` with
+ordered operands `(x,X)` and `(x,Y)`. Preserve the antecedent and consequent
+roles in the implication. A caller's imports cannot rebind either atom.
 
 ```mizar
 definition
@@ -273,25 +346,36 @@ Under `G_set(X) ∧ G_set(Y)`, the only defining equivalence is
 For arbitrary `x` in `X`, unfold twice to reach `Y` then `Z`.
 Generalize and fold for `X,Z`.
 
-- **M-SEQ** sends exactly the authorized background, guards, hypotheses
+- **M-SEQ** checks the local `SubsetTrans` by `SubsetDef` above.
+  Send exactly the authorized background, guards, hypotheses
   and definition with the negated goal through Checker, Core and VC to real
   ATP. Retain binders, occurrences, origin and polarity. Delete only
-  `& Y c= Z` to reach a well-formed failed proof (take `X = Y = {∅}`, `Z = ∅`).
+  `& Y c= Z`, retaining all binders and the same citation. Require a
+  well-formed unproved obligation (take `X = Y = {∅}`, `Z = ∅`).
   A right operand with no admitted `set` typing fails static selection
   in the primitive-only environment. Excess complete premises trigger E0321
   before search, without pruning.
-- **M1a → M1b** checks substitutions and freshness in Kernel, records dev
-  trust, then checks strict closure, atomic publication and a second module's
-  citation of the same theorem for a three-link inclusion chain. Recheck the
-  published source and import it without redeclaration. Reject foreign
-  substitutions, changed dependency identity, stale evidence and interrupted
-  publication. SAT-dependent strict use needs independent evidence.
-- **M-EXPORT → M1c** preserves the strict case for independent source/AST
-  interpretation and reference obligations `R`. Check complete production
-  coverage, `P ⇒ R` under justified common assumptions and separate validity
-  of production evidence. Mutate bindings, replace a primitive root with a
-  same-spelled overload, omit a row or alter evidence. Require detection of
-  each change even where the original conclusion remains true.
+- **M1a** checks quantified substitutions, freshness and equality instances
+  in Kernel and records the local theorem with its development trust.
+- **M1b** rechecks strict closure and atomic publication. In a second
+  module, use a contract-only import of the admitted subset definition.
+  Prove the **same** `SubsetTrans` above by `SubsetDef`, without redeclaring
+  the definition or citing the local theorem. Repeat the missing-premise
+  control. Change only the import dependency identity and reject reuse of
+  the original receipt. Reject foreign substitutions, stale evidence and
+  interrupted publication. Check adequate non-SAT evidence first. A
+  SAT-dependent strict variant needs an independent witness.
+- **M-EXPORT → M1c** uses exactly that strict importing client. Preserve
+  source bytes, unresolved syntax and maps, contexts, prerequisites,
+  production obligations `P` and separate validity receipts. Formal checks
+  source fidelity, independently resolves and interprets the source and
+  builds reference obligations `R`. Check complete coverage and `P ⇒ R`
+  under justified common assumptions. Verify production validity separately.
+  Detect binding or root swaps, missing or duplicate rows and altered
+  evidence even where the original conclusion remains true.
+- **X-MML** can additionally cite the admitted `SubsetTrans` in a
+  three-link proof from `X c= Y`, `Y c= Z` and `Z c= W` to `X c= W`.
+  This downstream client cannot substitute for M1b or M1c.
 
 ### Boolean identity
 
@@ -358,14 +442,16 @@ executable conversion or Rust binding. Check its recursive storage,
 normalization and fixed points under the declared type. Reject substituting
 a collection representation without an admitted mapping.
 
-The [TODO][plan] and [DAG][dag] own scheduling. The five handoffs stay
-unchanged.
+The [#28 planning DAG][dag] records the historical inputs. The table
+follows the [#33 draft DAG][amended] for the same five handoffs. M-DEF
+also needs S-FRONT for predicate reference syntax. This change leaves
+the two early consumers' prerequisites intact.
 
 | Supplier | Supplier F | Supplier I | Consumer | Consumer F | Consumer I | Consumer V |
 | --- | --- | --- | --- | --- | --- | --- |
 | X-BASE | S-PKG | R0 | M-SEQ | X-BASE | S-LOCAL X-BASE | - |
 | X-BASE | S-PKG | R0 | A-BOOL | X-BASE | S-LOCAL X-BASE | - |
-| X-REL | - | X-BASE | M-DEF | X-REL | M-ACT M1a X-REL | - |
+| X-REL | - | X-BASE | M-DEF | X-REL | M-ACT M1a X-REL S-FRONT | - |
 | X-NUM | - | X-BASE | A-NUM | X-NUM | A-MAP X-NUM | - |
 | X-DATA | - | X-REL X-NUM | A-DATA | X-DATA | A-NUM A-STATE X-DATA | - |
 
@@ -391,14 +477,18 @@ of I inputs. V adds final verification inputs only.
 
 ### What changes on a new pin
 
-Keep static type IDs even where TG guards coincide. Pin the reviewed #32
-revision, contextual grammar, active declaration environment and effective
-registrations. Carry the resolved root, complete actuals, operand map, view
-and source occurrence through Core, VC, ATP, proof export and artifacts.
+At each authorized handoff check the admitted edition, TG interface,
+distinct static type IDs, grammar, prelude, active declarations and
+registrations. Through Core, VC, ATP, Kernel, export and reuse, bind
+each segment and both source roles at every shared boundary to the
+ordered expansion, notation owner, root, complete actuals, operand map,
+sign, views, guards, substitutions and coherence dependencies.
 Keep the primitive interpretation version separate from a library predicate's
 definition digest. Track these dependencies in semantic, proof and cache
 keys, including Reflection code, `T/I/G` and the evidence policy where used.
-Reject reuse on a changed dependency even when the printed text is unchanged.
+Check the [atom map and canonical CNF][evidence]. Reject reuse after
+swapping a link, origin or signed mapping or changing a relied-on proof,
+even if the printed goal and clauses are unchanged.
 
 - **X-BASE → M-SEQ and A-BOOL.** Use one Foundation pin with separate
   `subset` and `truth` inputs. A carrier overload is unnecessary for either.
@@ -416,16 +506,17 @@ Reject reuse on a changed dependency even when the printed text is unchanged.
 
 ### Phase 5a coordination
 
-Under [#30][recovery] the approved repairs continue independently. This
-proposal changes no frozen contract, baseline failure, test expectation,
+Under [#30][recovery] and its [coordination update][coordination] the
+approved repairs continue independently. This proposal changes no
+frozen contract, baseline failure, test expectation,
 admitted source, custody input or receipt. Keep the 133-word R-WORD
 reservation checks separate from new contextual predicate grammar and
 source-derived controls. Preserve R-DIAG diagnostics and R-ATP reliability
 tests. Review changed identity and stale-evidence cases with R-TRUST
 without changing its acceptance policy or [#29's SAT direction][sat].
-Keep R-ENV reproduction evidence intact. The plan pin predates #30's
-addition of R-ATP to recovery. Its absence from that snapshot does not
-waive the repair or its R0 gate.
+Keep R-ENV reproduction evidence intact. The #33 projection retains
+#28's recovery rows. Reconcile the separately approved R-ENV → R-ATP → R0
+prerequisite during integration.
 
 Before R0, Muse must reconcile the reviewed specification and repair
 commit/tree, affected tests and publication route. Any overlap requiring a
@@ -469,6 +560,9 @@ reuses that source. Neither needs the other's relations or arithmetic.
   **XBOOLE_1:23 (distributivity) stays with MML** unless a reviewed shared
   Base need emerges. No item transfers automatically.
 - **[Formal #60][formal]** retains independent semantics and validation.
+  Its [registered follow-up][followup] requires compatible exact pins
+  and actual executable, runtime and codec readiness for M1c. A schedule
+  change needs separate approval.
   Compare [FolSubsetDef][fol] with the same static signatures and primitive
   membership. Reconstruct source typing separately from evaluating TG
   guards. Check set-typed graph arguments, record laws and finite decision
@@ -501,11 +595,32 @@ The first two additions total **3.3 / 6.3 / 19.0 hours** beyond the
 source budget, summing displayed values. They replace the previous draft's
 4.7 / 9.4 / 29.6. Emptiness and ordinary pairing suffice for the two numerals.
 The later estimate retains the constructor and representation proofs.
-Charge only work still missing after checking overlap with processor and
-Formal owners. Scope any missing trusted basis separately. Re-estimate from
-the first real derivations, rejection cases and cold, warm and edited
-consumer costs.
+The [#33 amendment][pricing] already allows **3.33 / 8.37 / 25.32**
+additional processor hours over #28 for S-FRONT, M-DEF, M-ROOT, M-RAW
+and M-PROOF under its stated assumptions. Do not add those hours to
+Base or charge the processor contingency automatically. Check local
+declaration and witness support against that scope and the existing
+M-SEQ and A-BOOL budgets first. Charge only verified gaps after review
+with processor and Formal owners. Scope any missing trusted basis
+separately. Re-estimate from the first real derivations, rejection
+cases and cold, warm and edited consumer costs.
 
+[alignment]: https://github.com/aabaa/mizar-evo-base/pull/2#issuecomment-7651579629
+[coordination]: https://github.com/aabaa/mizar-evo/issues/30#issuecomment-7651586563
+[followup]: https://github.com/aabaa/mizar-evo-formal/issues/60#issuecomment-7651586042
+[approved]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/design/spec_32_tg_membership.md
+[radix]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/03.type_system.md#34-built-in-types
+[prelude]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/12.modules_and_namespaces.md#123-import-statements
+[authority]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/23.package_management_and_build_system.md#232-versioning-and-dependency-resolution
+[chains]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/14.formulas.md#1421-predicate-applications
+[greatest]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/19.overload_resolution.md#194-overload-resolution-algorithm
+[aliases]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/11.symbol_management.md#1111-predicate-synonyms-and-antonyms
+[refine]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/09.predicates.md#96-predicate-redefinition
+[bound]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/13.term_expression.md#1342-set-comprehension-fraenkel-operator
+[evidence]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/spec/en/21.source_code_annotation_and_atp.md#2175-kernel-evidence-format
+[first]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/design/todo.md#first-source-pairs-to-freeze
+[amended]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/design/phase4/dag.tsv
+[pricing]: https://github.com/aabaa/mizar-evo/blob/5e1d429ed1ef6654bcad767369b020c870c42dbe/doc/design/todo.md#membership-amendment-proposal
 [decision]: https://github.com/aabaa/mizar-evo-base/issues/1#issuecomment-7649612108
 [correction]: https://github.com/aabaa/mizar-evo/issues/32
 [history]: https://github.com/aabaa/mizar-evo-base/blob/88822d861a07d76ce689100cb05bdb67c83c36ec/foundation/design.md
