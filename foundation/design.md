@@ -432,9 +432,10 @@ declarations and their standard representations. Stdlib supplies Algorithms,
 contracts, supporting lemmas and thin adapters over those identities.
 Pure mathematical verification needs no Rust compilation.
 
-**Example layout.** One workspace and lock, `foundation/` (`evo_foundation`)
-and `stdlib/` (`evo_stdlib`), each with `Cargo.toml` and `src/`. Use narrow
-[imports][modules] such as `evo_foundation.subset`. Cargo features affect
+**Example layout.** One workspace and lock, `foundation/` (`base`)
+and the planned Mizar-facing `std` library in `stdlib/`. Its Cargo naming remains
+implementation work. Use explicit [imports][modules] such as `base.subset` or
+`base.boolean`; only `core` is implicit. Cargo features affect
 native availability only. Under [§23.0][packages] bind only unique bodyless
 Algorithms. Executing a mathematical functor needs a justified `impl`.
 Retain read/move, value preservation, safety, lifetime and effect checks.

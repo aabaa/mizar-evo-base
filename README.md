@@ -6,8 +6,8 @@ The small shared mathematical and executable library for Mizar Evolution.
 
 Base is independently distributed from the large mathematical library, so ordinary mathematical formalization and software verification need not fetch the entire MML repository.
 
-- **[Foundation](foundation/README.md):** the shared TG-based mathematical foundation, elementary sets, relations, functions, basic types and definitions, and the laws required by the initial executable library. It has no dependency on Stdlib or MML.
-- **[Stdlib](stdlib/README.md):** the initial executable algorithms and Native Bindings over the same Foundation declarations, with admitted mathematical contracts, representation mappings and correspondence. Reuse Rust libraries under the specified trust and value-semantics rules.
+- **[Foundation](foundation/README.md):** the explicitly imported `base` mathematical foundation, elementary sets, relations, functions, basic types and definitions, and the laws required by the initial executable library. It has no dependency on Stdlib or MML.
+- **[Stdlib](stdlib/README.md):** the explicitly imported Mizar-facing `std` library of executable algorithms and Native Bindings over the same Foundation declarations, with admitted mathematical contracts, representation mappings and correspondence. Reuse Rust libraries under the specified trust and value-semantics rules.
 
 Advanced algebra, topology, analysis and other general mathematical theories belong in MML. Do not duplicate mathematical domains solely for execution. Keep the dependency footprint small; add shared material only when needed by the approved common interfaces and executable scope.
 

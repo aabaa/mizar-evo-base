@@ -1,6 +1,6 @@
 # Foundation
 
-Shared mathematical foundation for Mizar Evolution, packaged as dependency-free `evo_foundation` 0.1.0; mathematical declaration admission remains pending.
+Shared mathematical foundation for Mizar Evolution, packaged as dependency-free `base` 0.1.0; mathematical declaration admission remains pending.
 
 ## Scope and dependencies
 
@@ -13,3 +13,5 @@ Shared mathematical foundation for Mizar Evolution, packaged as dependency-free 
 The [subset-transitivity pilot](design.md#subset-transitivity) proves `SubsetTrans` by `SubsetDef` locally for M-SEQ and M1a. At M1b a second module imports the admitted definition and proves the same theorem under strict policy. M1c independently checks that importing client. Each stage needs its own evidence under the admitted specification and approved contracts. No unproved additions to the foundation, artificial evidence or fixture-specific acceptance.
 
 Every object is a mathematical TG set. Static `object` and `set` types remain distinct. The [Foundation design proposal](design.md) explains how to distinguish primitive membership from another predicate written `in`, justify Boolean values and check the first two consumers.
+
+Import `base.subset` or `base.boolean` explicitly; only the processor prelude `core` is implicit. These are ordinary package roots under the [Owner namespace decision](https://github.com/aabaa/mizar-evo/issues/62).
