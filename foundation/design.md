@@ -44,10 +44,11 @@ new static type in scope.
 
 **Primitive identity.** Before every module's import prelude, including
 Foundation's, the language supplies the public virtual module
-[`miz_core`][prelude]. Its [identity][authority] is
-`(language edition, authenticated TG interface digest, miz_core)`.
+`core`. Its identity is
+`(language edition, authenticated TG interface digest, core)`.
+The [replacement TG-PIN approval](https://github.com/aabaa/mizar-evo/pull/59#issuecomment-7694594562) supersedes the historical [prelude][prelude] and [authority][authority] binding.
 Authenticate its sole `in` export, the designated non-Template predicate
-`miz_core.in` of signature `object × set → formula`, against the trusted
+`core.in` of signature `object × set → formula`, against the trusted
 TG basis and Foundation correspondence. Reject missing, conflicting or
 stale authority. Track this semantic dependency through imports. It adds
 no Cargo package, lock entry, source file or proof. `TGMembership` names
@@ -103,10 +104,10 @@ expected outcomes for review, including the stage at which they apply.
 | `x in u` or `x in R`, primitive only, even given `R is set` | Reject at static selection for lack of a set-typed right operand. No claim of mathematical non-sethood follows. `x in R.carrier` is well formed via the admitted field. |
 | `x in R` with the ordinary overload visible | Select `C₁`. Unfold by `CarrierIn` to `Mem(x,R.carrier)`. Truth still needs proof. Removing the import restores the primitive-only refusal. |
 | `import lib.members as M;` then `x M.in R` | Restrict lookup to the public overload in that module. A missing or private declaration fails lookup. An alias or re-export cannot create another root. |
-| Add local `pred LocalIn: x in A means x = A;` | The identical-signature local root wins for `x in A`. Explicit `x miz_core.in A` selects positive `Mem(x,A)`. Qualification still rejects `x miz_core.in R` on static grounds. |
-| `import miz_core as C;` in the prelude, then a variable named `miz_core` in scope | The alias adds no candidate. The variable hides the original qualifier. Use `x C.in A` with fresh `C`. If `C` is hidden too, use another fresh prelude alias. Reject hidden or unresolved paths without unqualified fallback. |
-| Local `antonym x in A for x miz_core.in A;` | Keep the two signs distinct. The local notation wins the tie and `x in A` means `¬Mem(x,A)`. The qualified core application remains positive. |
-| A different source root or namespace alias named `miz_core` | Reject the collision. The virtual module has no relative paths or submodules. |
+| Add local `pred LocalIn: x in A means x = A;` | The identical-signature local root wins for `x in A`. Explicit `x core.in A` selects positive `Mem(x,A)`. Qualification still rejects `x core.in R` on static grounds. |
+| `import core as C;` in the prelude, then a variable named `core` in scope | The alias adds no candidate. The variable hides the original qualifier. Use `x C.in A` with fresh `C`. If `C` is hidden too, use another fresh prelude alias. Reject hidden or unresolved paths without unqualified fallback. |
+| Local `antonym x in A for x core.in A;` | Keep the two signs distinct. The local notation wins the tie and `x in A` means `¬Mem(x,A)`. The qualified core application remains positive. |
+| A different source root or namespace alias named `core` | Reject the collision. The virtual module has no relative paths or submodules. |
 | `reconsider S = R as set by AllSets;` then `x in S` with only the primitive in scope | Here `AllSets` stands for a visible admitted sethood justification. Prove the full target guard and retain `S = R`. The new occurrence denotes `Mem(x,R)` on the same value. It says nothing about `R.carrier`. Reject missing justification without static evidence. |
 | `R = R`, `R <> R` and a hypothesis `u = A` | Reflexivity proves the first and refutes the second. Substitution in logic preserves identity. The hypothesis alone cannot make `x in u` statically viable for the primitive. |
 | `x in D` for a descendant of `OneSorted` with the library root visible | Require a unique admitted same-value path for implicit use. A value-changing path needs an explicit view such as `x in (D qua OneSorted)` on a unique path. Prove the carrier correspondence for that view. |
@@ -114,7 +115,7 @@ expected outcomes for review, including the stage at which they apply.
 | `x in t` where both `set` and `OneSorted` uses of `t` are independently statically justified | With the two incomparable roots and no greatest candidate, report ambiguity. This conditional control assumes both typings. Mere sethood of `R` cannot create it. |
 
 **Aliases and refinements.** Compose [operand maps and signs][aliases]
-through every reference. With `synonym A contains x for x miz_core.in A;`
+through every reference. With `synonym A contains x for x core.in A;`
 and `antonym A exclude x for A contains x;`, the written operands `A,x`
 map to `x,A`. The first application denotes `Mem(x,A)`, the second its
 negation. `A does not exclude x` restores the positive sign. Retain all
@@ -139,7 +140,7 @@ list. Template actuals never supply that term. Resolve, type and admit
 each link independently, including both roles of the shared term. With
 sets `A,B` and primitive membership, `x in A in B` gives
 `Mem(x,A) ∧ Mem(A,B)`, using `A` first as set and then as object.
-`A contains x in B` expands to `x miz_core.in A & x in B`, sharing
+`A contains x in B` expands to `x core.in A & x in B`, sharing
 `x` and resolving the second head afresh. For admitted arities,
 `(a,b) P (c,d) do not Q (e,f) = g` expands to
 `((a,b) P (c,d) & d do not Q (e,f)) & f = g`.
@@ -234,7 +235,7 @@ verification. Neither article supplies a new axiom or a processor receipt.
 
 The [literal rules][literals] and [§13.1.4][terms] give numerals initial
 type `object`. The following is a proposed proof order for
-`foundation/src/truth.miz`.
+`foundation/src/boolean.miz`.
 
 1. Interpret natural numerals as ordinary finite ordinals. For the two
    required cases `z = 0 = ∅` and `o = 1 = {∅}`, check the digit value and
@@ -323,7 +324,7 @@ early cannot satisfy an intended negative test.
 
 Only Foundation owns the proposed `foundation/src/subset.miz` definition.
 Distinguish its binary predicate root from the definition label. In that
-module authenticate both `in` applications as positive `miz_core.in` with
+module authenticate both `in` applications as positive `core.in` with
 ordered operands `(x,X)` and `(x,Y)`. Preserve the antecedent and consequent
 roles in the implication. A caller's imports cannot rebind either atom.
 
@@ -491,7 +492,7 @@ swapping a link, origin or signed mapping or changing a relied-on proof,
 even if the printed goal and clauses are unchanged.
 
 - **X-BASE → M-SEQ and A-BOOL.** Use one Foundation pin with separate
-  `subset` and `truth` inputs. A carrier overload is unnecessary for either.
+  `subset` and `boolean` inputs. A carrier overload is unnecessary for either.
   Check that both `in` occurrences in `SubsetDef` still denote `Mem`.
   Recheck ordinal, literal and mapping identities for Boolean even if
   source bytes match.
