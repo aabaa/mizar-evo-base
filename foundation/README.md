@@ -1,6 +1,6 @@
-# Foundation (planned package)
+# Foundation
 
-Shared mathematical foundation for Mizar Evolution. This directory records the planned package role; it is not yet a Cargo package or an accepted mathematical library.
+Shared mathematical foundation for Mizar Evolution, packaged as dependency-free `base` 0.1.0; mathematical declaration admission remains pending.
 
 ## Scope and dependencies
 
@@ -14,6 +14,4 @@ The [subset-transitivity pilot](design.md#subset-transitivity) proves `SubsetTra
 
 Every object is a mathematical TG set. Static `object` and `set` types remain distinct. The [Foundation design proposal](design.md) explains how to distinguish primitive membership from another predicate written `in`, justify Boolean values and check the first two consumers.
 
-## Status
-
-Documentation only. Exact Cargo package name, source module layout, mathematical foundation correspondence and compatible revision pins are not yet frozen. No axioms, definitions, accepted proofs or G2/G3 credit are registered here. See the [repository scope](../README.md) and [Batch 19A decisions](https://github.com/aabaa/mizar-evo/blob/092f6fc3c688420c1fa8e80d789cb806d91ab37f/doc/design/spec_phase4_19a_decisions.md).
+Import `base.subset` or `base.boolean` explicitly; only the processor prelude `core` is implicit. These are ordinary package roots under the [Owner namespace decision](https://github.com/aabaa/mizar-evo/issues/62).
