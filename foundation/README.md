@@ -15,3 +15,21 @@ The [subset-transitivity pilot](design.md#subset-transitivity) proves `SubsetTra
 Every object is a mathematical TG set. Static `object` and `set` types remain distinct. The [Foundation design proposal](design.md) explains how to distinguish primitive membership from another predicate written `in`, justify Boolean values and check the first two consumers.
 
 Import `base.subset` or `base.boolean` explicitly; only the processor prelude `core` is implicit. These are ordinary package roots under the [Owner namespace decision](https://github.com/aabaa/mizar-evo/issues/62).
+
+## Elementary relations
+
+`import base.relations;` selects [five set constructors](src/relations.miz).
+The [source packet](relations.json) records their original X-REL lines,
+the inherited 2026 [context](interface.json) and the existence, uniqueness
+and property arguments to check. This is a candidate for admission.
+
+Intersection uses Separation. The unordered pair takes two objects and
+returns a set. Its nested application gives the Kuratowski ordered pair.
+Product uses two applications of Replacement and union. Range separates
+the double union of its argument, so it also applies to sets with nonpair
+members. Neither constructor requires a function graph or a registration.
+
+A downstream client can restrict R to keys in m using
+`set_intersection(R, cartesian_product(m, graph_range(R)))`.
+The prefix proof belongs to the client. This module requires only the
+implicit core and adds no package dependency or executable binding.
