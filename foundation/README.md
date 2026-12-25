@@ -16,6 +16,20 @@ Every object is a mathematical TG set. Static `object` and `set` types remain di
 
 Import `base.subset` or `base.boolean` explicitly; only the processor prelude `core` is implicit. These are ordinary package roots under the [Owner namespace decision](https://github.com/aabaa/mizar-evo/issues/62).
 
+## Equality from membership
+
+[Subset antisymmetry](src/subset_antisymmetry.miz) follows from mutual
+inclusion and [set extensionality](src/extensionality.miz). The same
+extensionality theorem gives uniqueness for the membership laws of a
+[singleton](src/singleton_uniqueness.miz), an
+[unordered pair](src/unordered_pair_uniqueness.miz) and a
+[general union](src/union_uniqueness.miz) (MML 5.106.1517 TARSKI:D1, D2
+and D4). Each law ranges over every object. The pair may have equal
+arguments and the family may be empty.
+
+These original proofs compare two given sets. Each local `take` uses the
+second set itself. Constructor existence and article completion remain open.
+
 ## Elementary relations
 
 `import base.relations;` selects [five set constructors](src/relations.miz).
