@@ -63,6 +63,28 @@ and applies set extensionality. The predicate `intersection_law` names that
 test for a given set. The theorem spells out both hypotheses and needs
 neither the intersection constructor nor an existence assumption on A ∩ B.
 
+### Product uniqueness and the ordered pair
+
+[CartesianProductUniqueness](src/product_uniqueness.miz) covers the
+uniqueness obligation of ZFMISC_1:D2 (MML 5.106.1517, lines 96–98 and
+130–136). For each object p, membership in either supplied set is equivalent
+to the existence of a ∈ A and b ∈ B with p = (a,b). Thus the sets agree on
+every object and set extensionality identifies them. The two predicates
+abbreviate this test and its universal closure. The proof needs no product
+term, coordinate injectivity or nonemptiness assumption.
+
+[KuratowskiWitness](src/kuratowski_witness.miz) connects TARSKI:D5
+(lines 125–128) to the D2 and D1 membership laws. Given sets U, S and K
+with exactly the members of {a,b}, {a} and {U,S}, respectively, pair and
+singleton uniqueness identify the inner sets, even when a = b. Pair
+uniqueness then identifies K with the outer pair. The existing
+`OrderedPairDef` gives the final equality. Its set result widens to the
+original object result.
+
+Both arguments are conditional. Independent existence for unordered
+pairs, intersections, ranges and products remains open here, as do
+declaration admission and independent certification.
+
 ### Laws using the five constructors
 
 The following native theorem modules import the existing declarations.
