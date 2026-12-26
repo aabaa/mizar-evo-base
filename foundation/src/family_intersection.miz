@@ -1,0 +1,153 @@
+:: The member A witnesses nonemptiness. The result is characterized by F alone.
+import base.subset;
+import base.membership_agreement;
+import base.extensionality;
+
+definition
+  let x be object;
+  let F be set;
+  private pred CommonMemberDef: common_to(x,F) means
+    for Y being set st Y in F holds x in Y;
+end;
+
+:: A supplies the domain of the partial identity on common objects.
+definition
+  let A, F be set;
+  private func CommonPartDef: common_part(A,F) -> set means
+    for x being object holds x in it iff x in A & common_to(x,F);
+end;
+
+definition
+  let U, F be set;
+  private pred FamilyLawDef: family_law(U,F) means
+    for x being object holds (x in U iff common_to(x,F));
+end;
+
+definition
+  let X, F be set;
+  private pred BelowEachDef: below_each(X,F) means
+    for Y being set st Y in F holds X c= Y;
+end;
+
+theorem NonemptyFamilyIntersection:
+  for F, A being set st A in F holds ex I being set st
+    (for x being object holds (x in I iff (for Y being set st Y in F holds x in Y))) &
+    (for U being set st (for x being object holds
+      (x in U iff (for Y being set st Y in F holds x in Y))) holds U = I) &
+    (for Y being set st Y in F holds I c= Y) &
+    (for X being set holds (X c= I iff (for Y being set st Y in F holds X c= Y))) &
+    ({} in F implies I = {})
+proof
+  let F, A be set;
+  assume Anchor: A in F;
+  take common_part(A,F);
+  :: Test the universal condition at A to discharge the construction bound.
+  Members: (for x being object holds (x in common_part(A,F) iff common_to(x,F)))
+  proof
+    let x be object;
+    Inside: (common_to(x,F) implies x in A)
+    proof
+      thus thesis by Anchor, CommonMemberDef;
+    end;
+    thus thesis by Inside, CommonPartDef;
+  end;
+  Lower: (for Y being set st Y in F holds common_part(A,F) c= Y)
+  proof
+    thus thesis by SubsetDef, CommonPartDef, CommonMemberDef;
+  end;
+  :: Fix an element of an arbitrary lower bound before testing the family.
+  Order: (for X being set holds (X c= common_part(A,F) iff below_each(X,F)))
+  proof
+    let X be set;
+    Forward: (X c= common_part(A,F) implies below_each(X,F))
+    proof
+      thus thesis by Lower, SubsetDef, BelowEachDef;
+    end;
+    Greatest: (below_each(X,F) implies X c= common_part(A,F))
+    proof
+      assume Bound: below_each(X,F);
+      Included: (for x being object st x in X holds x in common_part(A,F))
+      proof
+        let x be object;
+        assume Element: x in X;
+        Every: common_to(x,F)
+        proof
+          thus thesis by Bound, Element, BelowEachDef, SubsetDef, CommonMemberDef;
+        end;
+        Test: (x in common_part(A,F) iff common_to(x,F))
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Every, Test;
+      end;
+      thus thesis by Included, SubsetDef;
+    end;
+    thus thesis by Forward, Greatest;
+  end;
+  Ext: (for S, T being set st same_members(S,T) holds S = T)
+  proof
+    thus thesis by SetExtensionality, MemberAgreementDef;
+  end;
+  Unique: (for U being set st family_law(U,F) holds U = common_part(A,F))
+  proof
+    let U be set;
+    assume Law: family_law(U,F);
+    Pointwise: (for x being object holds (x in U iff x in common_part(A,F)))
+    proof
+      let x be object;
+      Candidate: (x in U iff common_to(x,F))
+      proof
+        thus thesis by Law, FamilyLawDef;
+      end;
+      Actual: (x in common_part(A,F) iff common_to(x,F))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Candidate, Actual;
+    end;
+    Agreement: (ex S being set st S = U & same_members(S,common_part(A,F)))
+    proof
+      take U;
+      thus thesis by Pointwise, MemberAgreementDef;
+    end;
+    thus thesis by Agreement, Ext;
+  end;
+  :: If a lower bound is itself a member, it is the least member.
+  Least: (for Y being set st Y in F & below_each(Y,F) holds common_part(A,F) = Y)
+  proof
+    let Y be set;
+    assume Minimum: Y in F & below_each(Y,F);
+    Up: (Y in F implies common_part(A,F) c= Y)
+    proof
+      thus thesis by Lower;
+    end;
+    Down: (Y c= common_part(A,F) iff below_each(Y,F))
+    proof
+      thus thesis by Order;
+    end;
+    Both: (common_part(A,F) c= Y & Y c= common_part(A,F))
+    proof
+      thus thesis by Minimum, Up, Down;
+    end;
+    EqualMembers: (ex T being set st T = Y & same_members(common_part(A,F),T))
+    proof
+      take Y;
+      thus thesis by Both, SubsetDef, MemberAgreementDef;
+    end;
+    thus thesis by EqualMembers, Ext;
+  end;
+  EmptyMember: ({} in F implies common_part(A,F) = {})
+  proof
+    Bottom: below_each({},F)
+    proof
+      thus thesis by BelowEachDef, SubsetDef;
+    end;
+    Instance: (({} in F & below_each({},F)) implies common_part(A,F) = {})
+    proof
+      thus thesis by Least;
+    end;
+    thus thesis by Bottom, Instance;
+  end;
+  thus thesis by Members, Unique, Lower, Order, EmptyMember,
+    FamilyLawDef, CommonMemberDef, BelowEachDef;
+end;
