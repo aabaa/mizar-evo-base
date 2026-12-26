@@ -1,0 +1,238 @@
+:: Original X-REL construction. Select rows, columns and allowed edges
+:: independently after constructing the exact set of occupied rows.
+import base.relations;
+import base.subset;
+import base.membership_agreement;
+import base.extensionality;
+
+definition
+  let R, A be set;
+  private pred RowBoundDef: row_bound(R,A) means
+    for x, y being object st ordered_pair(x,y) in R holds x in A;
+end;
+
+definition
+  let x be object;
+  let R be set;
+  private pred OccupiedDef: occupied(x,R) means
+    ex y being object st ordered_pair(x,y) in R;
+end;
+
+:: The only new description filters the given A, even when A is empty.
+definition
+  let R, A be set;
+  private func RowCutDef: row_cut(R,A) -> set means
+    for x being object holds x in it iff x in A & occupied(x,R);
+end;
+
+definition
+  let R, D be set;
+  private pred ExactRowsDef: exact_rows(R,D) means
+    for x being object holds (x in D iff occupied(x,R));
+end;
+
+definition
+  let p be object;
+  let R, M, X, Y be set;
+  private pred SelectedDef: selected(p,R,M,X,Y) means
+    p in R & p in M & (ex x, y being object st x in X & y in Y & p = ordered_pair(x,y));
+end;
+
+definition
+  let R, M, X, Y, U be set;
+  private pred ExactSelectionDef: exact_selection(R,M,X,Y,U) means
+    for p being object holds (p in U iff selected(p,R,M,X,Y));
+end;
+
+theorem BoundedDomainRestriction:
+  for R, A being set st (for x, y being object st ordered_pair(x,y) in R holds x in A)
+  holds ex D being set st D c= A &
+    (for x being object holds (x in D iff (ex y being object st ordered_pair(x,y) in R))) &
+    (for C being set st (for x being object holds
+      (x in C iff (ex y being object st ordered_pair(x,y) in R))) holds C = D) &
+    (for M, X, Y being set holds ex T being set st
+      T = set_intersection(set_intersection(R,M),cartesian_product(X,Y)) &
+      T c= cartesian_product(D,Y) &
+      (for p being object holds (p in T iff
+        (p in R & p in M & (ex x, y being object st x in X & y in Y & p = ordered_pair(x,y))))) &
+      (for x, y being object holds (ordered_pair(x,y) in T iff
+        (ordered_pair(x,y) in R & ordered_pair(x,y) in M & x in X & y in Y))) &
+      (for U being set st (for p being object holds (p in U iff
+        (p in R & p in M & (ex x, y being object st x in X & y in Y & p = ordered_pair(x,y)))))
+        holds U = T))
+proof
+  Guarded: (for R, A being set st row_bound(R,A) holds
+    ex D being set st D c= A &
+      (for x being object holds (x in D iff occupied(x,R))) &
+      (for C being set st exact_rows(R,C) holds C = D) &
+      (for M, X, Y being set holds ex T being set st
+        T = set_intersection(set_intersection(R,M),cartesian_product(X,Y)) &
+        T c= cartesian_product(D,Y) &
+        (for p being object holds (p in T iff selected(p,R,M,X,Y))) &
+        (for x, y being object holds (ordered_pair(x,y) in T iff
+          (ordered_pair(x,y) in R & ordered_pair(x,y) in M & x in X & y in Y))) &
+        (for U being set st exact_selection(R,M,X,Y,U) holds U = T)))
+  proof
+    let R, A be set;
+    assume Bound: row_bound(R,A);
+    take row_cut(R,A);
+    Keys: (for x, y being object st ordered_pair(x,y) in R holds x in A)
+    proof
+      thus thesis by Bound, RowBoundDef;
+    end;
+    Within: (row_cut(R,A) c= A)
+    proof
+      thus thesis by RowCutDef, SubsetDef;
+    end;
+    Domain: (for x being object holds (x in row_cut(R,A) iff occupied(x,R)))
+    proof
+      let x be object;
+      Covered: (occupied(x,R) implies x in A)
+      proof
+        assume Hit: occupied(x,R);
+        :: Every possible witness belongs to its own singleton.
+        Witness: (ex y being object st y in unordered_pair(y,y) & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, OccupiedDef, UnorderedPairDef;
+        end;
+        Locate: (for y being object st y in unordered_pair(y,y) holds
+          (ordered_pair(x,y) in R implies x in A))
+        proof
+          let y be object;
+          assume Guard: y in unordered_pair(y,y);
+          thus thesis by Keys;
+        end;
+        thus thesis by Witness, Locate;
+      end;
+      thus thesis by Covered, RowCutDef;
+    end;
+    Ext: (for V, W being set st same_members(V,W) holds V = W)
+    proof
+      thus thesis by SetExtensionality, MemberAgreementDef;
+    end;
+    UniqueDomain: (for C being set st exact_rows(R,C) holds C = row_cut(R,A))
+    proof
+      let C be set;
+      assume Candidate: exact_rows(R,C);
+      Pointwise: (for x being object holds (x in C iff x in row_cut(R,A)))
+      proof
+        let x be object;
+        Left: (x in C iff occupied(x,R))
+        proof
+          thus thesis by Candidate, ExactRowsDef;
+        end;
+        Right: (x in row_cut(R,A) iff occupied(x,R))
+        proof
+          thus thesis by Domain;
+        end;
+        thus thesis by Left, Right;
+      end;
+      Agreement: (ex V being set st V = C & same_members(V,row_cut(R,A)))
+      proof
+        take C;
+        thus thesis by Pointwise, MemberAgreementDef;
+      end;
+      thus thesis by Agreement, Ext;
+    end;
+    Access: (for M, X, Y being set holds ex T being set st
+      T = set_intersection(set_intersection(R,M),cartesian_product(X,Y)) &
+      T c= cartesian_product(row_cut(R,A),Y) &
+      (for p being object holds (p in T iff selected(p,R,M,X,Y))) &
+      (for x, y being object holds (ordered_pair(x,y) in T iff
+        (ordered_pair(x,y) in R & ordered_pair(x,y) in M & x in X & y in Y))) &
+      (for U being set st exact_selection(R,M,X,Y,U) holds U = T))
+    proof
+      let M, X, Y be set;
+      take set_intersection(set_intersection(R,M),cartesian_product(X,Y));
+      Members: (for p being object holds
+        (p in set_intersection(set_intersection(R,M),cartesian_product(X,Y)) iff
+          selected(p,R,M,X,Y)))
+      proof
+        thus thesis by SetIntersectionDef, CartesianProductDef, SelectedDef;
+      end;
+      Edges: (for x, y being object holds
+        (ordered_pair(x,y) in set_intersection(set_intersection(R,M),cartesian_product(X,Y)) iff
+          (ordered_pair(x,y) in R & ordered_pair(x,y) in M & x in X & y in Y)))
+      proof
+        thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      :: X may include unused rows and need not be contained in A.
+      Rows: (for x being object st x in X holds
+        for y being object st y in Y holds
+          (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(row_cut(R,A),Y)))
+      proof
+        let x be object;
+        assume Row: x in X;
+        let y be object;
+        assume Column: y in Y;
+        assume Edge: ordered_pair(x,y) in R;
+        Value: (ex b being object st ordered_pair(x,b) in R)
+        proof
+          take y;
+          thus thesis by Edge;
+        end;
+        Hit: occupied(x,R)
+        proof
+          thus thesis by Value, OccupiedDef;
+        end;
+        Test: (x in row_cut(R,A) iff occupied(x,R))
+        proof
+          thus thesis by Domain;
+        end;
+        Key: (x in row_cut(R,A))
+        proof
+          thus thesis by Hit, Test;
+        end;
+        thus thesis by Key, Column, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Location: (set_intersection(set_intersection(R,M),cartesian_product(X,Y)) c=
+        cartesian_product(row_cut(R,A),Y))
+      proof
+        Inclusion: (for p being object st
+          p in set_intersection(set_intersection(R,M),cartesian_product(X,Y))
+          holds p in cartesian_product(row_cut(R,A),Y))
+        proof
+          let p be object;
+          assume Member: p in set_intersection(set_intersection(R,M),cartesian_product(X,Y));
+          Data: (p in R & (ex x, y being object st x in X & y in Y & p = ordered_pair(x,y)))
+          proof
+            thus thesis by Member, SetIntersectionDef, CartesianProductDef;
+          end;
+          thus thesis by Data, Rows;
+        end;
+        thus thesis by Inclusion, SubsetDef;
+      end;
+      UniqueAccess: (for U being set st exact_selection(R,M,X,Y,U) holds
+        U = set_intersection(set_intersection(R,M),cartesian_product(X,Y)))
+      proof
+        let U be set;
+        assume Law: exact_selection(R,M,X,Y,U);
+        Same: (for p being object holds
+          (p in U iff p in set_intersection(set_intersection(R,M),cartesian_product(X,Y))))
+        proof
+          let p be object;
+          First: (p in U iff selected(p,R,M,X,Y))
+          proof
+            thus thesis by Law, ExactSelectionDef;
+          end;
+          Second: (p in set_intersection(set_intersection(R,M),cartesian_product(X,Y)) iff
+            selected(p,R,M,X,Y))
+          proof
+            thus thesis by Members;
+          end;
+          thus thesis by First, Second;
+        end;
+        Match: (ex V being set st V = U &
+          same_members(V,set_intersection(set_intersection(R,M),cartesian_product(X,Y))))
+        proof
+          take U;
+          thus thesis by Same, MemberAgreementDef;
+        end;
+        thus thesis by Match, Ext;
+      end;
+      thus thesis by Location, Members, Edges, UniqueAccess;
+    end;
+    thus thesis by Within, Domain, UniqueDomain, Access;
+  end;
+  thus thesis by Guarded, RowBoundDef, ExactRowsDef, OccupiedDef, ExactSelectionDef, SelectedDef;
+end;
