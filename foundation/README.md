@@ -185,3 +185,20 @@ and a separate consumer theorem stopped at `kernel.theorem.unproved`.
 These results supply no per-theorem Kernel certificates or full MML item
 acceptance. Formal pin, typing, axioms, TCB and admission remain unchanged.
 HOLD remains in effect.
+
+### Column selection with a supplied domain
+
+[ColumnSelectionPair](src/column_selection.miz) tests the concrete set
+Q = R ∩ (D × Y). Given `domain_law(R,D)`, for every two objects x and y,
+(x,y) ∈ Q iff y ∈ Y and (x,y) ∈ R. The edge (x,y) witnesses x ∈ D.
+R may contain nonpairs. There is no product bound on R.
+
+This original Base proof addresses the pair criterion in MML 5.106.1517
+RELAT_1:D12 (source label `Def10`, lines 1444–1446 of 1444–1468,
+article SHA-256 `bb589ca43c0846d48e7184960168b4fad73863f3eed2c599eaca682144a4c951`).
+The isolated comparison against Base `e419910f8a58f92c0c7420d4f590928d734a0b76`
+returned exit 0 and aggregate `success:true` with the processor above.
+The separate full membership and uniqueness unit stopped at
+`kernel.theorem.unproved` after one repair. The pair criterion alone
+cannot exclude extra nonpairs in a proposed result. No individual
+certificate, typed definition admission or article credit is claimed.
