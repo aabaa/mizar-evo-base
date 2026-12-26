@@ -35,6 +35,45 @@ obligation for TARSKI:D1 (MML 5.106.1517, lines 35–42). For any object a,
 `unordered_pair(a,a)` has exactly the members equal to a. This uses
 `UnorderedPairDef` and introduces no singleton constructor.
 
+## Empty sets and disjointness
+
+[EmptySetExists](src/empty_subset.miz) takes the primitive TG literal
+`{}` as a subset of an arbitrary set A and proves that no object belongs
+to it. A may itself be empty. The statement retains the outer quantifier
+over A. In first-order semantics the set sort is inhabited, so one can
+instantiate A to obtain an empty set. The standalone existential did
+not pass the source check.
+
+[EmptySetIdentification](src/empty_set_identity.miz) uses extensionality
+to prove that U has no members exactly when U = ∅. This identifies any
+two such sets with the same literal. These original arguments address
+the emptiness condition and existence in MML 5.106.1517 XBOOLE_0:D1
+and A39 (lines 49–66) and its relation to D2 (68–70). They introduce
+no functor or registration.
+
+[DisjointIntersectionWitness](src/disjoint_intersection.miz) takes `{}`
+and proves that it satisfies the intersection law exactly when A and B
+share no object. For a supplied intersection I,
+[IntersectionEmptyTest](src/intersection_empty_test.miz) compares I with
+an explicit empty E. Both membership agreement with E and equality to E
+are equivalent to the intersection law for E. At each object x this
+gives x ∉ I iff x does not belong to both factors. These are the disjoint
+case of XBOOLE_0:D4 (102–110) and the criterion in D7 (154–157).
+
+Two special cases of XBOOLE_0:D5 (125–133) check the difference law
+for every object. [SubsetPartition](src/subset_partition.miz) takes A
+and `{}` for the intersection and difference when A ⊆ B.
+[DisjointDifferenceWitness](src/disjoint_difference.miz) takes A for the
+difference when B and A share no object. The proofs use the existing
+membership test `intersection_law` and require no intersection constructor.
+
+All six modules passed individually as single entries against the fixed
+Base parent `e419910f8a58f92c0c7420d4f590928d734a0b76` with the series 5
+comparison processor. The results are aggregate package checks. General
+intersection, difference, subset family, bounded ordered-pair set, product
+and union existence remain open here. Declaration admission and independent
+review remain pending.
+
 ## Elementary relations
 
 `import base.relations;` selects [five set constructors](src/relations.miz).
