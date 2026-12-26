@@ -1,0 +1,125 @@
+:: Original maximality test for the constant graph using MML 5.106.1517
+:: FUNCT_1:D1. The upper bound excludes nonpairs and keys outside A.
+import base.relations;
+import base.subset;
+import base.membership_agreement;
+import base.extensionality;
+
+definition
+  let G be set;
+  private pred SingleValuedDef: single_valued(G) means
+    for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G
+    holds y = z;
+end;
+
+theorem ConstantGraphExtension:
+  for A, B, G being set holds
+    for b being object st cartesian_product(A,unordered_pair(b,b)) c= G &
+      G c= cartesian_product(A,B)
+    holds ((for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G
+      holds y = z) iff G = cartesian_product(A,unordered_pair(b,b)))
+proof
+  Criterion: (for A, B, G being set holds
+    for b being object st cartesian_product(A,unordered_pair(b,b)) c= G &
+      G c= cartesian_product(A,B)
+    holds (single_valued(G) iff G = cartesian_product(A,unordered_pair(b,b))))
+  proof
+    let A, B, G be set;
+    let b be object;
+    assume Bounds: cartesian_product(A,unordered_pair(b,b)) c= G & G c= cartesian_product(A,B);
+    Lower: (for p being object st p in cartesian_product(A,unordered_pair(b,b)) holds p in G)
+    proof
+      thus thesis by Bounds, SubsetDef;
+    end;
+    Maximal: (single_valued(G) implies G = cartesian_product(A,unordered_pair(b,b)))
+    proof
+      assume Functional: single_valued(G);
+      Law: (for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G
+        holds y = z)
+      proof
+        thus thesis by Functional, SingleValuedDef;
+      end;
+      :: Every row already contains its designated value.
+      Rows: (for x being object st x in A holds
+        for y being object st y in B holds
+          (ordered_pair(x,y) in G implies ordered_pair(x,y) in cartesian_product(A,unordered_pair(b,b))))
+      proof
+        let x be object;
+        assume Key: x in A;
+        Fixed: (ordered_pair(x,b) in cartesian_product(A,unordered_pair(b,b)))
+        proof
+          thus thesis by Key, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Transfer: (ordered_pair(x,b) in cartesian_product(A,unordered_pair(b,b)) implies
+          ordered_pair(x,b) in G)
+        proof
+          thus thesis by Lower;
+        end;
+        let y be object;
+        assume InB: y in B;
+        assume Other: ordered_pair(x,y) in G;
+        Compare: ((ordered_pair(x,y) in G & ordered_pair(x,b) in G) implies y = b)
+        proof
+          thus thesis by Law;
+        end;
+        Value: (y = b)
+        proof
+          thus thesis by Other, Fixed, Transfer, Compare;
+        end;
+        thus thesis by Value, Fixed;
+      end;
+      :: The upper bound lets us use the row test on every member.
+      Members: (for p being object holds
+        (p in G iff p in cartesian_product(A,unordered_pair(b,b))))
+      proof
+        let p be object;
+        Back: (p in G implies p in cartesian_product(A,unordered_pair(b,b)))
+        proof
+          assume Member: p in G;
+          Shape: (p in cartesian_product(A,B))
+          proof
+            thus thesis by Member, Bounds, SubsetDef;
+          end;
+          Coordinates: (ex x, y being object st x in A & y in B & p = ordered_pair(x,y))
+          proof
+            thus thesis by Shape, CartesianProductDef;
+          end;
+          thus thesis by Member, Coordinates, Rows;
+        end;
+        Forward: (p in cartesian_product(A,unordered_pair(b,b)) implies p in G)
+        proof
+          thus thesis by Lower;
+        end;
+        thus thesis by Back, Forward;
+      end;
+      Agreement: (ex U being set st U = cartesian_product(A,unordered_pair(b,b)) &
+        same_members(G,U))
+      proof
+        take cartesian_product(A,unordered_pair(b,b));
+        thus thesis by Members, MemberAgreementDef;
+      end;
+      Ext: (for X, Y being set st same_members(X,Y) holds X = Y)
+      proof
+        thus thesis by SetExtensionality, MemberAgreementDef;
+      end;
+      thus thesis by Agreement, Ext;
+    end;
+    Converse: (G = cartesian_product(A,unordered_pair(b,b)) implies single_valued(G))
+    proof
+      assume Equal: G = cartesian_product(A,unordered_pair(b,b));
+      Single: (for x, y, z being object st
+        ordered_pair(x,y) in cartesian_product(A,unordered_pair(b,b)) &
+        ordered_pair(x,z) in cartesian_product(A,unordered_pair(b,b)) holds y = z)
+      proof
+        thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Constant: single_valued(cartesian_product(A,unordered_pair(b,b)))
+      proof
+        thus thesis by Single, SingleValuedDef;
+      end;
+      thus thesis by Equal, Constant;
+    end;
+    thus thesis by Maximal, Converse;
+  end;
+  thus thesis by Criterion, SingleValuedDef;
+end;
