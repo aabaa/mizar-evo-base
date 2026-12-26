@@ -1,0 +1,201 @@
+:: Original projection laws. DomainUniqueness and RangeUniqueness address
+:: only the uniqueness clauses of MML 5.106.1517 XTUPLE_0:D12 and D13.
+import base.relations;
+import base.product_membership;
+import base.membership_agreement;
+import base.extensionality;
+
+definition
+  let R, D be set;
+  pred DomainLawDef: domain_law(R,D) means
+    for a being object holds (a in D iff (ex b being object st ordered_pair(a,b) in R));
+end;
+
+definition
+  let R, V be set;
+  pred RangeLawDef: range_law(R,V) means
+    for b being object holds (b in V iff (ex a being object st ordered_pair(a,b) in R));
+end;
+
+definition
+  let x be object;
+  let R be set;
+  pred LeftCoordinateDef: left_coordinate(x,R) means
+    ex y being object st ordered_pair(x,y) in R;
+end;
+
+theorem DomainUniqueness:
+  for R, U, V being set st domain_law(R,U) & domain_law(R,V) holds U = V
+proof
+  let R, U, V be set;
+  assume Laws: domain_law(R,U) & domain_law(R,V);
+  Pointwise: (for x being object holds (x in U iff x in V))
+  proof
+    let x be object;
+    Left: (x in U iff left_coordinate(x,R))
+    proof
+      thus thesis by Laws, DomainLawDef, LeftCoordinateDef;
+    end;
+    Right: (x in V iff left_coordinate(x,R))
+    proof
+      thus thesis by Laws, DomainLawDef, LeftCoordinateDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  Agreement: (ex C being set st C = V & same_members(U,C))
+  proof
+    take V;
+    thus thesis by Pointwise, MemberAgreementDef;
+  end;
+  Ext: (for X, Y being set st same_members(X,Y) holds X = Y)
+  proof
+    thus thesis by SetExtensionality, MemberAgreementDef;
+  end;
+  thus thesis by Agreement, Ext;
+end;
+
+definition
+  let x be object;
+  let R be set;
+  pred RightCoordinateDef: right_coordinate(x,R) means
+    ex y being object st ordered_pair(y,x) in R;
+end;
+
+theorem RangeUniqueness:
+  for R, U, V being set st range_law(R,U) & range_law(R,V) holds U = V
+proof
+  let R, U, V be set;
+  assume Laws: range_law(R,U) & range_law(R,V);
+  Pointwise: (for x being object holds (x in U iff x in V))
+  proof
+    let x be object;
+    Left: (x in U iff right_coordinate(x,R))
+    proof
+      thus thesis by Laws, RangeLawDef, RightCoordinateDef;
+    end;
+    Right: (x in V iff right_coordinate(x,R))
+    proof
+      thus thesis by Laws, RangeLawDef, RightCoordinateDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  Agreement: (ex C being set st C = V & same_members(U,C))
+  proof
+    take V;
+    thus thesis by Pointwise, MemberAgreementDef;
+  end;
+  Ext: (for X, Y being set st same_members(X,Y) holds X = Y)
+  proof
+    thus thesis by SetExtensionality, MemberAgreementDef;
+  end;
+  thus thesis by Agreement, Ext;
+end;
+
+:: Original. Two independent edges suffice for the product of the projections.
+theorem ProjectionProduct:
+  for R, D being set st domain_law(R,D) holds
+    for a, b being object holds
+      (ordered_pair(a,b) in cartesian_product(D,graph_range(R)) iff
+        (left_coordinate(a,R) & right_coordinate(b,R)))
+proof
+  let R, D be set;
+  assume Domain: domain_law(R,D);
+  let a, b be object;
+  Left: (a in D iff left_coordinate(a,R))
+  proof
+    thus thesis by Domain, DomainLawDef, LeftCoordinateDef;
+  end;
+  Right: (ex V being set st V = graph_range(R) & (b in V iff right_coordinate(b,R)))
+  proof
+    take graph_range(R);
+    thus thesis by GraphRangeDef, RightCoordinateDef;
+  end;
+  Entry: (ordered_pair(a,b) in cartesian_product(D,graph_range(R)) iff
+    (a in D & b in graph_range(R)))
+  proof
+    thus thesis by CartesianProductMembership;
+  end;
+  thus thesis by Left, Right, Entry;
+end;
+
+:: A single edge gives both witnesses, even when the graph is not functional.
+theorem EdgeProjections:
+  for R, D being set st domain_law(R,D) holds
+    for x, y being object st ordered_pair(x,y) in R holds
+      x in D & y in graph_range(R) & ordered_pair(x,y) in cartesian_product(D,graph_range(R))
+proof
+  let R, D be set;
+  assume Law: domain_law(R,D);
+  let x, y be object;
+  assume Edge: ordered_pair(x,y) in R;
+  Left: (ex b being object st ordered_pair(x,b) in R)
+  proof
+    take y;
+    thus thesis by Edge;
+  end;
+  Right: (ex a being object st ordered_pair(a,y) in R)
+  proof
+    take x;
+    thus thesis by Edge;
+  end;
+  Row: (x in D iff left_coordinate(x,R))
+  proof
+    thus thesis by Law, DomainLawDef, LeftCoordinateDef;
+  end;
+  First: left_coordinate(x,R)
+  proof
+    thus thesis by Left, LeftCoordinateDef;
+  end;
+  Column: (y in graph_range(R))
+  proof
+    thus thesis by Right, GraphRangeDef;
+  end;
+  Entry: (ordered_pair(x,y) in cartesian_product(D,graph_range(R)) iff
+    (x in D & y in graph_range(R)))
+  proof
+    thus thesis by CartesianProductMembership;
+  end;
+  thus thesis by First, Row, Column, Entry;
+end;
+
+:: Test both images with just a supplied domain. Any supplied right image
+:: must coincide with the existing range term.
+theorem ProjectionIdentification:
+  for R, D being set st domain_law(R,D) holds
+    (for V being set st range_law(R,V) holds V = graph_range(R)) &
+    (for x being object holds
+      (x in D iff left_coordinate(x,R)) & (x in graph_range(R) iff right_coordinate(x,R)))
+proof
+  let R, D be set;
+  assume Law: domain_law(R,D);
+  Canonical: (for V being set st range_law(R,V) holds V = graph_range(R))
+  proof
+    let V be set;
+    assume Supplied: range_law(R,V);
+    Native: (ex T being set st T = graph_range(R) & range_law(R,T))
+    proof
+      take graph_range(R);
+      thus thesis by GraphRangeDef, RangeLawDef;
+    end;
+    Identify: ((range_law(R,V) & range_law(R,graph_range(R))) implies V = graph_range(R))
+    proof
+      thus thesis by RangeUniqueness;
+    end;
+    thus thesis by Supplied, Native, Identify;
+  end;
+  Images: (for x being object holds
+    (x in D iff left_coordinate(x,R)) & (x in graph_range(R) iff right_coordinate(x,R)))
+  proof
+    let x be object;
+    Left: (x in D iff left_coordinate(x,R))
+    proof
+      thus thesis by Law, DomainLawDef, LeftCoordinateDef;
+    end;
+    Right: (x in graph_range(R) iff right_coordinate(x,R))
+    proof
+      thus thesis by GraphRangeDef, RightCoordinateDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Canonical, Images;
+end;

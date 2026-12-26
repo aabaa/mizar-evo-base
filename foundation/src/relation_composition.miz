@@ -1,0 +1,72 @@
+:: Original. C is supplied. Follow R first and then S.
+import base.relations;
+import base.membership_agreement;
+import base.extensionality;
+
+definition
+  let x, z be object;
+  let R, S be set;
+  pred LinkedDef: linked(x,z,R,S) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+end;
+
+definition
+  let R, S, C be set;
+  pred CompositionLawDef: composition_law(R,S,C) means
+    for p being object holds
+      (p in C iff (ex a, c being object st linked(a,c,R,S) & p = ordered_pair(a,c)));
+end;
+
+theorem CompositionEdge:
+  for R, S, C being set st composition_law(R,S,C) holds
+    for x, z being object holds (ordered_pair(x,z) in C iff linked(x,z,R,S))
+  by CompositionLawDef, OrderedPairDef, UnorderedPairDef;
+
+:: Fixing the starting object makes the set of reachable endpoints available
+:: without supplying a composite. First form the row of R, then its image under S.
+theorem CompositionFiber:
+  for R, S being set holds
+    for x, z being object holds
+      (z in graph_range(set_intersection(S,cartesian_product(
+        graph_range(set_intersection(R,cartesian_product(unordered_pair(x,x),graph_range(R)))),
+        graph_range(S)))) iff linked(x,z,R,S))
+  by GraphRangeDef, SetIntersectionDef, CartesianProductDef, OrderedPairDef,
+    UnorderedPairDef, LinkedDef;
+
+:: Compare all members, including objects with no pair representation.
+definition
+  let p be object;
+  let R, S be set;
+  pred CompositionEntryDef: composition_entry(p,R,S) means
+    ex a, b being object st linked(a,b,R,S) & p = ordered_pair(a,b);
+end;
+
+theorem CompositionUniqueness:
+  for R, S, U, V being set st composition_law(R,S,U) & composition_law(R,S,V) holds U = V
+proof
+  let R, S, U, V be set;
+  assume Laws: composition_law(R,S,U) & composition_law(R,S,V);
+  Pointwise: (for p being object holds (p in U iff p in V))
+  proof
+    let p be object;
+    Left: (p in U iff composition_entry(p,R,S))
+    proof
+      thus thesis by Laws, CompositionLawDef, CompositionEntryDef;
+    end;
+    Right: (p in V iff composition_entry(p,R,S))
+    proof
+      thus thesis by Laws, CompositionLawDef, CompositionEntryDef;
+    end;
+    thus thesis by Left, Right;
+  end;
+  Agreement: (ex C being set st C = V & same_members(U,C))
+  proof
+    take V;
+    thus thesis by Pointwise, MemberAgreementDef;
+  end;
+  Ext: (for X, Y being set st same_members(X,Y) holds X = Y)
+  proof
+    thus thesis by SetExtensionality, MemberAgreementDef;
+  end;
+  thus thesis by Agreement, Ext;
+end;

@@ -135,3 +135,53 @@ R ⊆ {a} × B and S ⊆ {a} × D. Here {a} is `unordered_pair(a,a)`.
 Single-valuedness of each graph alone would allow R = {(x,b)} and
 S = {(y,b)} with x ≠ y. The ranges then share b but the graphs are
 disjoint.
+
+### Relations and their fibers
+
+These native proofs allow empty relations, repeated entries and arbitrary
+`object` coordinates. They require neither functionality nor finiteness.
+
+- [RelationCoordinates](src/relation_coordinates.miz) takes a set whose
+  members are pairs. For each member it gives coordinate witnesses and
+  proves agreement of any two representations by `OrderedPairInjectivity`.
+  [BoundedCoordinates](src/bounded_coordinates.miz) needs only R ⊆ A × B.
+  It produces a representation in the two factors for every member and
+  bounds every representation, including the second coordinate in the range.
+- [Projections](src/relation_projections.miz) use a supplied D with
+  x ∈ D iff some (x,y) ∈ R. The right projection is `graph_range(R)`.
+  Each supplied projection is unique. Independent row and column witnesses
+  give membership in D × `graph_range(R)` and need not give an edge of R.
+  The uniqueness results correspond to MML 5.106.1517 XTUPLE_0:D12
+  (lines 354–356, 371–383) and D13 (384–386, 401–413). The other results
+  here are original Base arguments.
+- [Restriction](src/relation_restriction.miz) uses R ∩ (X × `graph_range(R)`).
+  Its range consists exactly of values reached from X. Taking X = {x}
+  gives the fiber at x. [RestrictionWitness](src/restriction_witness.miz)
+  identifies the same set from supplied product and intersection laws.
+- [Inversion](src/relation_inverse.miz) exchanges the coordinates.
+  B × A witnesses the inverse of A × B even for empty factors.
+  [Composition](src/relation_composition.miz) follows R then S through
+  one common middle object. `CompositionFiber` constructs the endpoints
+  reachable from x by taking the image under S of the fiber of R at x.
+
+The inverse and composition laws test every object of the candidate set.
+They give conditional uniqueness. General existence of a domain, inverse
+or composite remains open here. The displayed constructions use the
+existing Base terms and inherit their pending admission status.
+
+#### Series 5 comparison
+
+Base parent `fdd113ec5ca9e42c664e90123a3bcceafa4dc4ec` has tree
+`64265484c9b1577f3acfe32eb0cd2f60f1d45761`. The supplied comparison
+processor at revision `b909a5faba5cb31877c17e0d6f6359db3972eb55` had SHA-256
+`d4f752059d3ae98b2dff32e336921e0898db7e2ed8a49cb0fcd8860c8b4df03d`.
+Each new module separately returned exit 0 and aggregate `success:true`
+with `mizar verify --locked --offline --message-format json` in the
+unchanged template. Its dependency `../../../../base/foundation` resolved
+to the fixed parent clone. The extra combined check required a single
+source closure. An import-only root failed with `checker.definition.empty`
+and a separate consumer theorem stopped at `kernel.theorem.unproved`.
+
+These results supply no per-theorem Kernel certificates or full MML item
+acceptance. Formal pin, typing, axioms, TCB and admission remain unchanged.
+HOLD remains in effect.
