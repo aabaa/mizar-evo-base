@@ -98,3 +98,32 @@ R ⊆ {a} × B and S ⊆ {a} × D. Here {a} is `unordered_pair(a,a)`.
 Single-valuedness of each graph alone would allow R = {(x,b)} and
 S = {(y,b)} with x ≠ y. The ranges then share b but the graphs are
 disjoint.
+
+### Rectangular restrictions and range
+
+Write R ∩ (A × B) for `set_intersection(R,cartesian_product(A,B))` and
+rng(R) for `graph_range(R)`. The following original Base laws use
+arbitrary sets and object coordinates.
+
+- [Range membership](src/restriction_range.miz) requires a single witness.
+  A value b occurs exactly when b ∈ B and some a ∈ A has (a,b) ∈ R.
+- [Column restriction](src/restriction_columns.miz) gives
+  rng(R ∩ (A × B)) = rng(R) ∩ B if R ⊆ A × D. This bound is sufficient.
+- [Successive restrictions](src/restriction_nested.miz) by A × B and C × D
+  reduce to one restriction by (A ∩ C) × (B ∩ D).
+  [Monotonicity](src/restriction_order.miz) allows R and both factors to
+  grow simultaneously.
+- [Empty range](src/range_empty.miz) means R contains no ordered pair.
+  Nonpair members do not contribute values.
+- [Range inclusion](src/range_transfer.miz) holds exactly when every value
+  witnessed in R has a witness in S. The first coordinates can differ.
+
+[Restricted range matching](src/range_matching.miz) compares two sets on
+the columns in B. Suppose rng(S) ∩ B ⊆ rng(R). Then
+rng(S ∩ (A × B)) = rng(R) ∩ B exactly when every b ∈ rng(R) ∩ B has
+some y ∈ A with (y,b) ∈ S. No condition is imposed outside B.
+
+For example, let R = S = {(x,b),(y,b)} with x ≠ y, A = {y} and B = {b}.
+The restriction retains the value b even though no D gives R ⊆ A × D.
+If the edge (y,b) is removed from R and S, the restricted range becomes
+empty while rng(R) ∩ B still contains b.
