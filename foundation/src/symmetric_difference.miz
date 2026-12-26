@@ -1,0 +1,156 @@
+:: Original X-BASE result. C is supplied independently of A and B.
+import base.relations;
+import base.subset;
+import base.membership_agreement;
+import base.extensionality;
+
+definition
+  let x be object;
+  let A, B be set;
+  private pred DiffersDef: differs(x,A,B) means
+    (x in A & not x in B) or (x in B & not x in A);
+end;
+
+:: Only this private description uses the carrier.
+definition
+  let C, A, B be set;
+  private func DisagreementDef: disagreement(C,A,B) -> set means
+    for x being object holds x in it iff x in C & differs(x,A,B);
+end;
+
+definition
+  let A, B, U be set;
+  private pred ExactDisagreementDef: exact_disagreement(A,B,U) means
+    for x being object holds (x in U iff differs(x,A,B));
+end;
+
+definition
+  let A, I, V be set;
+  private pred DisjointCoverDef: disjoint_cover(A,I,V) means
+    for x being object holds
+      ((x in A iff (x in I or x in V)) & not (x in I & x in V));
+end;
+
+theorem SymmetricDifferencePartition:
+  for A, B, C being set st A c= C & B c= C holds
+    ex D being set st D c= C &
+      (for x being object holds
+        (x in D iff ((x in A & not x in B) or (x in B & not x in A)))) &
+      (for U being set st (for x being object holds
+        (x in U iff ((x in A & not x in B) or (x in B & not x in A)))) holds U = D) &
+      (for x being object holds
+        (x in B iff ((x in A & not x in D) or (x in D & not x in A)))) &
+      (for x being object holds
+        ((x in A iff (x in set_intersection(A,B) or x in set_intersection(A,D))) &
+          not (x in set_intersection(A,B) & x in set_intersection(A,D)))) &
+      (for V being set st (for x being object holds
+        ((x in A iff (x in set_intersection(A,B) or x in V)) &
+          not (x in set_intersection(A,B) & x in V))) holds V = set_intersection(A,D))
+proof
+  let A, B, C be set;
+  assume Bounds: A c= C & B c= C;
+  take disagreement(C,A,B);
+  Within: (disagreement(C,A,B) c= C)
+  proof
+    thus thesis by DisagreementDef, SubsetDef;
+  end;
+  :: Either way of disagreeing puts x in C.
+  Members: (for x being object holds (x in disagreement(C,A,B) iff differs(x,A,B)))
+  proof
+    let x be object;
+    Left: (x in A implies x in C)
+    proof
+      thus thesis by Bounds, SubsetDef;
+    end;
+    Right: (x in B implies x in C)
+    proof
+      thus thesis by Bounds, SubsetDef;
+    end;
+    Covered: (differs(x,A,B) implies x in C)
+    proof
+      thus thesis by Left, Right, DiffersDef;
+    end;
+    thus thesis by Covered, DisagreementDef;
+  end;
+  Ext: (for S, T being set st same_members(S,T) holds S = T)
+  proof
+    thus thesis by SetExtensionality, MemberAgreementDef;
+  end;
+  Unique: (for U being set st exact_disagreement(A,B,U) holds U = disagreement(C,A,B))
+  proof
+    let U be set;
+    assume Law: exact_disagreement(A,B,U);
+    Pointwise: (for x being object holds (x in U iff x in disagreement(C,A,B)))
+    proof
+      let x be object;
+      Candidate: (x in U iff differs(x,A,B))
+      proof
+        thus thesis by Law, ExactDisagreementDef;
+      end;
+      Actual: (x in disagreement(C,A,B) iff differs(x,A,B))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Candidate, Actual;
+    end;
+    Agreement: (ex S being set st S = U & same_members(S,disagreement(C,A,B)))
+    proof
+      take U;
+      thus thesis by Pointwise, MemberAgreementDef;
+    end;
+    thus thesis by Agreement, Ext;
+  end;
+  Cancel: (for x being object holds (x in B iff differs(x,A,disagreement(C,A,B))))
+  proof
+    let x be object;
+    Test: (x in disagreement(C,A,B) iff differs(x,A,B))
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Test, DiffersDef;
+  end;
+  :: On A, membership in D is exactly nonmembership in B.
+  Split: (for x being object holds
+    ((x in A iff (x in set_intersection(A,B) or x in set_intersection(A,disagreement(C,A,B)))) &
+      not (x in set_intersection(A,B) & x in set_intersection(A,disagreement(C,A,B)))))
+  proof
+    let x be object;
+    Test: (x in disagreement(C,A,B) iff differs(x,A,B))
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Test, DiffersDef, SetIntersectionDef;
+  end;
+  :: The competitor is specified only by coverage and disjointness.
+  UniquePart: (for V being set st disjoint_cover(A,set_intersection(A,B),V)
+    holds V = set_intersection(A,disagreement(C,A,B)))
+  proof
+    let V be set;
+    assume Cover: disjoint_cover(A,set_intersection(A,B),V);
+    EqualParts: (for x being object holds
+      (x in V iff x in set_intersection(A,disagreement(C,A,B))))
+    proof
+      let x be object;
+      Proposed: ((x in A iff (x in set_intersection(A,B) or x in V)) &
+        not (x in set_intersection(A,B) & x in V))
+      proof
+        thus thesis by Cover, DisjointCoverDef;
+      end;
+      Constructed: ((x in A iff
+        (x in set_intersection(A,B) or x in set_intersection(A,disagreement(C,A,B)))) &
+        not (x in set_intersection(A,B) & x in set_intersection(A,disagreement(C,A,B))))
+      proof
+        thus thesis by Split;
+      end;
+      thus thesis by Proposed, Constructed;
+    end;
+    Match: (ex S being set st S = V & same_members(S,set_intersection(A,disagreement(C,A,B))))
+    proof
+      take V;
+      thus thesis by EqualParts, MemberAgreementDef;
+    end;
+    thus thesis by Match, Ext;
+  end;
+  thus thesis by Within, Members, Unique, Cancel, Split, UniquePart,
+    ExactDisagreementDef, DiffersDef, DisjointCoverDef;
+end;
