@@ -28,7 +28,12 @@ and D4). Each law ranges over every object. The pair may have equal
 arguments and the family may be empty.
 
 These original proofs compare two given sets. Each local `take` uses the
-second set itself. Constructor existence and article completion remain open.
+second set itself. Article completion remains open.
+
+[Singleton existence](src/singleton_existence.miz) supplies the other
+obligation for TARSKI:D1 (MML 5.106.1517, lines 35–42). For any object a,
+`unordered_pair(a,a)` has exactly the members equal to a. This uses
+`UnorderedPairDef` and introduces no singleton constructor.
 
 ## Elementary relations
 
@@ -47,6 +52,16 @@ A downstream client can restrict R to keys in m using
 `set_intersection(R, cartesian_product(m, graph_range(R)))`.
 The prefix proof belongs to the client. This module requires only the
 implicit core and adds no package dependency or executable binding.
+
+### Uniqueness of intersection
+
+[IntersectionUniqueness](src/intersection_uniqueness.miz) compares any two
+sets U and V satisfying the membership law of XBOOLE_0:D4 (MML 5.106.1517,
+lines 102–124, uniqueness at 111–122). For each object x, both tests reduce
+to x ∈ A and x ∈ B. The proof uses V as the witness of membership agreement
+and applies set extensionality. The predicate `intersection_law` names that
+test for a given set. The theorem spells out both hypotheses and needs
+neither the intersection constructor nor an existence assumption on A ∩ B.
 
 ### Laws using the five constructors
 
