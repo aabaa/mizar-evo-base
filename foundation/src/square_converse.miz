@@ -1,0 +1,214 @@
+:: Original order result. Compare a square restriction with its converse.
+:: The two private filter clauses are shared with the BoundedInverse candidate.
+import base.relations;
+import base.subset;
+
+definition
+  let p be object;
+  let R be set;
+  private pred ReversedEdgeDef: reversed_edge(p,R) means
+    ex x, y being object st ordered_pair(x,y) in R & p = ordered_pair(y,x);
+end;
+
+definition
+  let G, R be set;
+  private func ReverseCutDef: reverse_cut(G,R) -> set means
+    for p being object holds p in it iff p in G & reversed_edge(p,R);
+end;
+
+theorem SquareConverseWitnesses:
+  for R, A being set holds ex T, D being set st
+    T = set_intersection(R,cartesian_product(A,A)) &
+    D c= cartesian_product(A,A) &
+    (for x, y being object holds (ordered_pair(x,y) in T iff ordered_pair(y,x) in D)) &
+    (for x being object st x in A & not ordered_pair(x,x) in T holds
+      x in A & not ordered_pair(x,x) in D) &
+    (for x being object st x in A & not ordered_pair(x,x) in D holds
+      x in A & not ordered_pair(x,x) in T) &
+    (for x, y, z being object st ordered_pair(x,y) in T & ordered_pair(y,z) in T &
+      not ordered_pair(x,z) in T holds
+      ordered_pair(z,y) in D & ordered_pair(y,x) in D & not ordered_pair(z,x) in D) &
+    (for x, y, z being object st ordered_pair(x,y) in D & ordered_pair(y,z) in D &
+      not ordered_pair(x,z) in D holds
+      ordered_pair(z,y) in T & ordered_pair(y,x) in T & not ordered_pair(z,x) in T) &
+    (for x, y being object st ordered_pair(x,y) in T & ordered_pair(y,x) in T & not x = y
+      holds ordered_pair(y,x) in D & ordered_pair(x,y) in D & not x = y) &
+    (for x, y being object st ordered_pair(x,y) in D & ordered_pair(y,x) in D & not x = y
+      holds ordered_pair(y,x) in T & ordered_pair(x,y) in T & not x = y)
+proof
+  let R, A be set;
+  take set_intersection(R,cartesian_product(A,A)), reverse_cut(cartesian_product(A,A),R);
+  :: A pair test alone would leave nonpair members undetected.
+  Bound: (reverse_cut(cartesian_product(A,A),R) c= cartesian_product(A,A))
+  proof
+    thus thesis by ReverseCutDef, SubsetDef;
+  end;
+  Exchange: (for x, y being object holds
+    (ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R)))
+  proof
+    let x, y be object;
+    Original: (ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) iff
+      (x in A & y in A & ordered_pair(x,y) in R))
+    proof
+      thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    :: Pair injectivity fixes the product coordinates at y,x and the R edge at x,y.
+    Transposed: (ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R) iff
+      ((y in A & x in A) & ordered_pair(x,y) in R))
+    proof
+      thus thesis by ReverseCutDef, ReversedEdgeDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Original, Transposed;
+  end;
+  :: The carrier includes isolated points, which cannot be found from edges.
+  MissingLoop: (for x being object st x in A &
+    not ordered_pair(x,x) in set_intersection(R,cartesian_product(A,A)) holds
+    x in A & not ordered_pair(x,x) in reverse_cut(cartesian_product(A,A),R))
+  proof
+    let x be object;
+    assume Absent: x in A & not ordered_pair(x,x) in set_intersection(R,cartesian_product(A,A));
+    Diagonal: (ordered_pair(x,x) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(x,x) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    thus thesis by Absent, Diagonal;
+  end;
+  RecoverLoopFailure: (for x being object st x in A &
+    not ordered_pair(x,x) in reverse_cut(cartesian_product(A,A),R) holds
+    x in A & not ordered_pair(x,x) in set_intersection(R,cartesian_product(A,A)))
+  proof
+    let x be object;
+    assume Omitted: x in A & not ordered_pair(x,x) in reverse_cut(cartesian_product(A,A),R);
+    Fixed: (ordered_pair(x,x) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(x,x) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    thus thesis by Omitted, Fixed;
+  end;
+  :: Reverse the legs in opposite order. The missing shortcut reverses too.
+  ReverseGap: (for x, y, z being object st
+    ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) &
+    ordered_pair(y,z) in set_intersection(R,cartesian_product(A,A)) &
+    not ordered_pair(x,z) in set_intersection(R,cartesian_product(A,A)) holds
+    ordered_pair(z,y) in reverse_cut(cartesian_product(A,A),R) &
+    ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R) &
+    not ordered_pair(z,x) in reverse_cut(cartesian_product(A,A),R))
+  proof
+    let x, y, z be object;
+    assume Gap: ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) &
+      ordered_pair(y,z) in set_intersection(R,cartesian_product(A,A)) &
+      not ordered_pair(x,z) in set_intersection(R,cartesian_product(A,A));
+    LastLeg: (ordered_pair(y,z) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(z,y) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    FirstLeg: (ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    Shortcut: (ordered_pair(x,z) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(z,x) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    NoReturn: (not ordered_pair(z,x) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Gap, Shortcut;
+    end;
+    ReversedPath: (ordered_pair(z,y) in reverse_cut(cartesian_product(A,A),R) &
+      ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Gap, LastLeg, FirstLeg;
+    end;
+    thus thesis by ReversedPath, NoReturn;
+  end;
+  RecoverGap: (for x, y, z being object st
+    ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R) &
+    ordered_pair(y,z) in reverse_cut(cartesian_product(A,A),R) &
+    not ordered_pair(x,z) in reverse_cut(cartesian_product(A,A),R) holds
+    ordered_pair(z,y) in set_intersection(R,cartesian_product(A,A)) &
+    ordered_pair(y,x) in set_intersection(R,cartesian_product(A,A)) &
+    not ordered_pair(z,x) in set_intersection(R,cartesian_product(A,A)))
+  proof
+    let x, y, z be object;
+    assume Broken: ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R) &
+      ordered_pair(y,z) in reverse_cut(cartesian_product(A,A),R) &
+      not ordered_pair(x,z) in reverse_cut(cartesian_product(A,A),R);
+    Start: (ordered_pair(z,y) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(y,z) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    Finish: (ordered_pair(y,x) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    Direct: (ordered_pair(z,x) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(x,z) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    NoShortcut: (not ordered_pair(z,x) in set_intersection(R,cartesian_product(A,A)))
+    proof
+      thus thesis by Broken, Direct;
+    end;
+    OriginalPath: (ordered_pair(z,y) in set_intersection(R,cartesian_product(A,A)) &
+      ordered_pair(y,x) in set_intersection(R,cartesian_product(A,A)))
+    proof
+      thus thesis by Broken, Start, Finish;
+    end;
+    thus thesis by OriginalPath, NoShortcut;
+  end;
+  :: Opposite edges exchange places. Distinctness rules out a single loop.
+  ReverseCycle: (for x, y being object st
+    ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) &
+    ordered_pair(y,x) in set_intersection(R,cartesian_product(A,A)) & not x = y holds
+    ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R) &
+    ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R) & not x = y)
+  proof
+    let x, y be object;
+    assume Cycle: ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) &
+      ordered_pair(y,x) in set_intersection(R,cartesian_product(A,A)) & not x = y;
+    Forward: (ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    Backward: (ordered_pair(y,x) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    thus thesis by Cycle, Forward, Backward;
+  end;
+  RecoverCycle: (for x, y being object st
+    ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R) &
+    ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R) & not x = y holds
+    ordered_pair(y,x) in set_intersection(R,cartesian_product(A,A)) &
+    ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) & not x = y)
+  proof
+    let x, y be object;
+    assume Opposite: ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R) &
+      ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R) & not x = y;
+    There: (ordered_pair(y,x) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    Back: (ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) iff
+      ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R))
+    proof
+      thus thesis by Exchange;
+    end;
+    thus thesis by Opposite, There, Back;
+  end;
+  thus thesis by Bound, Exchange, MissingLoop, RecoverLoopFailure,
+    ReverseGap, RecoverGap, ReverseCycle, RecoverCycle;
+end;
