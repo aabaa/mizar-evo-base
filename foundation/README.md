@@ -47,3 +47,29 @@ A downstream client can restrict R to keys in m using
 `set_intersection(R, cartesian_product(m, graph_range(R)))`.
 The prefix proof belongs to the client. This module requires only the
 implicit core and adds no package dependency or executable binding.
+
+### Laws using the five constructors
+
+The following native theorem modules import the existing declarations.
+Membership, commutativity and idempotence for intersection remain in
+`SetIntersectionDef`. Declaration admission and independent review are pending.
+
+- [Intersection bounds](src/intersection_bounds.miz) give both inclusions
+  and the equivalence C ⊆ A ∩ B iff C ⊆ A and C ⊆ B.
+- [Unordered pairs](src/pair_equality.miz) are equal exactly when their
+  entries match in either order. [Kuratowski pairs](src/ordered_pair_injectivity.miz)
+  require a match in order. Both laws allow repeated entries and arbitrary objects.
+- [Product membership](src/product_membership.miz) characterizes
+  (a,b) ∈ A × B by a ∈ A and b ∈ B.
+- [Projections](src/range_projection.miz) recover both coordinates of an
+  edge in a subset of a product. A value b occurs in the range of A × B
+  exactly when b ∈ B and some object belongs to A. For arbitrary R and S,
+  the range of R ∩ S lies in the intersection of their ranges.
+- [Range bounds](src/range_bounds.miz) show that inclusion preserves
+  range inclusion and that R ⊆ A × B implies `graph_range(R)` ⊆ B.
+  No functionality or nonemptiness premise is needed.
+
+Statement references in MML 5.106.1517 are XBOOLE_0:D4 and XBOOLE_1:T17–T19
+for intersection, TARSKI:D2 and D5 for the pair laws, XTUPLE_0:T1 for
+injectivity and XTUPLE_0:D13 and T28 for range and its intersection bound.
+The product and other supporting results are original Base arguments.
