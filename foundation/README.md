@@ -73,3 +73,28 @@ Statement references in MML 5.106.1517 are XBOOLE_0:D4 and XBOOLE_1:T17–T19
 for intersection, TARSKI:D2 and D5 for the pair laws, XTUPLE_0:T1 for
 injectivity and XTUPLE_0:D13 and T28 for range and its intersection bound.
 The product and other supporting results are original Base arguments.
+
+### Products and common range witnesses
+
+These original native proofs use the same five constructors. All factors
+are arbitrary sets and all coordinates are objects.
+
+- [Product monotonicity](src/product_order.miz) lifts A ⊆ C and B ⊆ D to
+  A × B ⊆ C × D. [Product intersection](src/product_intersection.miz)
+  gives (A × B) ∩ (C × D) = (A ∩ C) × (B ∩ D).
+- [Nonemptiness](src/product_inhabited.miz) of A × B is equivalent to
+  nonemptiness of both A and B. [Factor recovery](src/product_factors.miz)
+  uses one member of A × B to deduce A = C and B = D from A × B = C × D.
+  If B is empty, changing A leaves A × B empty.
+- [Product range](src/product_range.miz) gives `graph_range(cartesian_product(A,B)) = B`
+  when A has a member. B may be empty.
+
+For [range intersection](src/range_intersection.miz), `preimages_agree(R,S)`
+means that (x,b) ∈ R and (y,b) ∈ S imply x = y for every b, x and y.
+Under this condition the range of R ∩ S equals the intersection of the
+ranges. A [common row](src/product_range_intersection.miz) suffices when
+R ⊆ {a} × B and S ⊆ {a} × D. Here {a} is `unordered_pair(a,a)`.
+
+Single-valuedness of each graph alone would allow R = {(x,b)} and
+S = {(y,b)} with x ≠ y. The ranges then share b but the graphs are
+disjoint.
