@@ -1,0 +1,226 @@
+:: Keep values in B without renumbering. The test is on every occurrence.
+import .subset;
+import .relations;
+import .ordinals;
+import .graphs;
+import .finite;
+import .subgraph_listing;
+
+definition
+  let R, m, B be set;
+  private pred SelectsPrefixDef: selects_prefix(R,m,B) means
+    for i, x being object st ordered_pair(i,x) in R holds (i in m iff x in B);
+end;
+
+definition
+  let R, D be set;
+  let i be object;
+  private pred DomainAtDef: domain_at(R,D,i) means
+    i in D iff ex x being object st ordered_pair(i,x) in R;
+end;
+
+definition
+  let R, m, B be set;
+  let i be object;
+  private pred RetainedIndexDef: retained_index(R,m,B,i) means
+    ex x being object st ordered_pair(i,x) in set_intersection(R,cartesian_product(m,B));
+end;
+
+:: Keep the three conclusions together when applying SubgraphListing.
+definition
+  let R, A, n, S, m be set;
+  private pred ListingTransferDef: listing_transfer(R,A,n,S,m) means
+    finite_listing(S,graph_range(S),m) & finite_set(graph_range(S)) &
+    (enumerates(R,A,n) implies enumerates(S,graph_range(S),m));
+end;
+
+theorem FilteredListing:
+  for R, A, n, B, m being set st finite_listing(R,A,n) &
+    natural_ordinal(m) & m c= n &
+    (for i, x being object st ordered_pair(i,x) in R holds (i in m iff x in B))
+  holds
+    finite_listing(set_intersection(R,cartesian_product(m,B)),set_intersection(A,B),m) &
+    finite_set(set_intersection(A,B)) &
+    (enumerates(R,A,n) implies
+      enumerates(set_intersection(R,cartesian_product(m,B)),set_intersection(A,B),m))
+proof
+  Law: (for R, A, n, S, m being set st finite_listing(R,A,n) & S c= R &
+    natural_ordinal(m) & m c= n & graph_domain(S,m) holds listing_transfer(R,A,n,S,m))
+  proof
+    thus thesis by SubgraphListing, ListingTransferDef;
+  end;
+  Filter: (for R, A, n, B, m being set st finite_listing(R,A,n) &
+    natural_ordinal(m) & m c= n & selects_prefix(R,m,B) holds
+      finite_listing(set_intersection(R,cartesian_product(m,B)),set_intersection(A,B),m) &
+      finite_set(set_intersection(A,B)) &
+      (enumerates(R,A,n) implies
+        enumerates(set_intersection(R,cartesian_product(m,B)),set_intersection(A,B),m)))
+  proof
+    let R, A, n, B, m be set;
+    assume Input: finite_listing(R,A,n) & natural_ordinal(m) & m c= n &
+      selects_prefix(R,m,B);
+    Test: (for i, x being object st ordered_pair(i,x) in R holds (i in m iff x in B))
+    proof
+      thus thesis by Input, SelectsPrefixDef;
+    end;
+    Data: (graph_domain(R,n) & graph_range(R) = A)
+    proof
+      thus thesis by Input, FiniteListingDef, FiniteSequenceDef;
+    end;
+    Domain: (for i being object holds domain_at(R,n,i))
+    proof
+      thus thesis by Data, GraphDomainDef, DomainAtDef;
+    end;
+    Edges: (for i, x being object holds
+      (ordered_pair(i,x) in set_intersection(R,cartesian_product(m,B)) iff
+        ordered_pair(i,x) in R & i in m & x in B))
+    proof
+      thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Keys: (for i being object holds (i in m iff retained_index(R,m,B,i)))
+    proof
+      let i be object;
+      Forward: (i in m implies retained_index(R,m,B,i))
+      proof
+        assume Selected: i in m;
+        InDomain: (i in n)
+        proof
+          thus thesis by Selected, Input, SubsetDef;
+        end;
+        AtKey: (domain_at(R,n,i))
+        proof
+          thus thesis by Domain;
+        end;
+        :: At this key the empty domain test must fail, so a row exists.
+        Occupied: (not domain_at(R,{},i))
+        proof
+          thus thesis by InDomain, AtKey, DomainAtDef;
+        end;
+        Read: (ex x being object st ordered_pair(i,x) in R)
+        proof
+          thus thesis by Occupied, DomainAtDef;
+        end;
+        Hit: (ex x being object st x in {x} & ordered_pair(i,x) in R)
+        proof
+          thus thesis by Read;
+        end;
+        Each: (for x being object st x in {x} holds
+          (ordered_pair(i,x) in R implies retained_index(R,m,B,i)))
+        proof
+          let x be object;
+          assume Point: x in {x};
+          assume Row: ordered_pair(i,x) in R;
+          Match: (ordered_pair(i,x) in R implies (i in m iff x in B))
+          proof
+            thus thesis by Test;
+          end;
+          Edge: (ordered_pair(i,x) in set_intersection(R,cartesian_product(m,B)) iff
+            ordered_pair(i,x) in R & i in m & x in B)
+          proof
+            thus thesis by Edges;
+          end;
+          Witness: (ex y being object st
+            ordered_pair(i,y) in set_intersection(R,cartesian_product(m,B)))
+          proof
+            take x;
+            thus thesis by Row, Selected, Match, Edge;
+          end;
+          thus thesis by Witness, RetainedIndexDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Back: (retained_index(R,m,B,i) implies i in m)
+      proof
+        thus thesis by RetainedIndexDef, SetIntersectionDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Exact: (graph_domain(set_intersection(R,cartesian_product(m,B)),m))
+    proof
+      thus thesis by Keys, RetainedIndexDef, GraphDomainDef;
+    end;
+    :: Recover the original index of a selected value, even with repeats.
+    Values: (for x being object holds
+      (x in graph_range(set_intersection(R,cartesian_product(m,B))) iff x in set_intersection(A,B)))
+    proof
+      let x be object;
+      Forward: (x in graph_range(set_intersection(R,cartesian_product(m,B))) implies
+        x in set_intersection(A,B))
+      proof
+        thus thesis by Data, GraphRangeDef, SetIntersectionDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef;
+      end;
+      Back: (x in set_intersection(A,B) implies
+        x in graph_range(set_intersection(R,cartesian_product(m,B))))
+      proof
+        assume Selected: x in set_intersection(A,B);
+        Value: (x in B & x in graph_range(R))
+        proof
+          thus thesis by Selected, Data, SetIntersectionDef;
+        end;
+        Hit: (ex i being object st i in {i} & ordered_pair(i,x) in R)
+        proof
+          thus thesis by Value, GraphRangeDef;
+        end;
+        Each: (for i being object st i in {i} holds (ordered_pair(i,x) in R implies
+          x in graph_range(set_intersection(R,cartesian_product(m,B)))))
+        proof
+          let i be object;
+          assume Point: i in {i};
+          assume Row: ordered_pair(i,x) in R;
+          Match: (ordered_pair(i,x) in R implies (i in m iff x in B))
+          proof
+            thus thesis by Test;
+          end;
+          Edge: (ordered_pair(i,x) in set_intersection(R,cartesian_product(m,B)) iff
+            ordered_pair(i,x) in R & i in m & x in B)
+          proof
+            thus thesis by Edges;
+          end;
+          Witness: (ex j being object st
+            ordered_pair(j,x) in set_intersection(R,cartesian_product(m,B)))
+          proof
+            take i;
+            thus thesis by Value, Row, Match, Edge;
+          end;
+          thus thesis by Witness, GraphRangeDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Image: (graph_range(set_intersection(R,cartesian_product(m,B))) = set_intersection(A,B))
+    proof
+      thus thesis by Values;
+    end;
+    Included: (set_intersection(R,cartesian_product(m,B)) c= R)
+    proof
+      thus thesis by SetIntersectionDef, SubsetDef;
+    end;
+    Ready: (finite_listing(R,A,n) & set_intersection(R,cartesian_product(m,B)) c= R &
+      natural_ordinal(m) & m c= n & graph_domain(set_intersection(R,cartesian_product(m,B)),m))
+    proof
+      thus thesis by Input, Included, Exact;
+    end;
+    Apply: (finite_listing(R,A,n) & set_intersection(R,cartesian_product(m,B)) c= R &
+      natural_ordinal(m) & m c= n & graph_domain(set_intersection(R,cartesian_product(m,B)),m)
+      implies listing_transfer(R,A,n,set_intersection(R,cartesian_product(m,B)),m))
+    proof
+      thus thesis by Law;
+    end;
+    Result: (listing_transfer(R,A,n,set_intersection(R,cartesian_product(m,B)),m))
+    proof
+      thus thesis by Ready, Apply;
+    end;
+    Transfer: (ex T being set st T = set_intersection(A,B) &
+      finite_listing(set_intersection(R,cartesian_product(m,B)),T,m) & finite_set(T) &
+      (enumerates(R,A,n) implies enumerates(set_intersection(R,cartesian_product(m,B)),T,m)))
+    proof
+      take graph_range(set_intersection(R,cartesian_product(m,B)));
+      thus thesis by Result, ListingTransferDef, Image;
+    end;
+    thus thesis by Transfer;
+  end;
+  thus thesis by Filter, SelectsPrefixDef;
+end;

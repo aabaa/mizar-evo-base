@@ -40,3 +40,6 @@ The [2026 source packet](finite_packet.md) extends the [#48 handoff](finite_enum
 with candidate predicates and five bounded comparisons, including the
 exact cardinal of the empty set. General enumeration and length uniqueness
 remain open in Base.
+
+[Filtering a finite listing](filtered_listing.md) constructs a listing
+of an intersection when the selected occurrences form a natural prefix.
