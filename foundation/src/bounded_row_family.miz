@@ -1,0 +1,158 @@
+:: Original Base construction of the exact equivalence rows available in B.
+import .relations;
+import .subset;
+
+definition
+  let A, E be set;
+  private pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let x be object;
+  let C, E be set;
+  private pred ExactRowDef: exact_row(x,C,E) means
+    for y being object holds (y in C iff ordered_pair(x,y) in E);
+end;
+
+:: Separate a single row inside the carrier.
+definition
+  let x be object;
+  let A, E be set;
+  private func RowCutDef: row_cut(x,A,E) -> set means
+    for y being object holds y in it iff y in A & ordered_pair(x,y) in E;
+end;
+
+:: A set witness allows the row test even for an object variable z.
+definition
+  let z be object;
+  let A, E be set;
+  private pred RepresentedDef: represented(z,A,E) means
+    ex C being set st z = C & (ex x being object st x in A & exact_row(x,C,E));
+end;
+
+:: B bounds the family. Its members need not be rows.
+definition
+  let A, E, B be set;
+  private func SelectedRowsDef: selected_rows(A,E,B) -> set means
+    for z being object holds z in it iff z in B & represented(z,A,E);
+end;
+
+theorem BoundedRowFamily:
+  for A, E, B being set st
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E)
+  holds ex Q being set st
+    Q c= B &
+    (for z being object holds (z in Q iff (z in B &
+      (ex C being set st z = C & (ex x being object st x in A &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E))))))) &
+    (for U being set st (for z being object holds (z in U iff (z in B &
+      (ex C being set st z = C & (ex x being object st x in A &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E)))))))
+      holds U = Q) &
+    (for x being object st x in A holds ex C being set st
+      C c= A & x in C & (for y being object holds (y in C iff ordered_pair(x,y) in E))) &
+    (for x being object st x in A holds for C being set st
+      (for y being object holds (y in C iff ordered_pair(x,y) in E))
+      holds (C in Q iff C in B))
+proof
+  Construct: (for A, E, B being set st equivalence_on(A,E) holds ex Q being set st
+    Q c= B &
+    (for z being object holds (z in Q iff (z in B & represented(z,A,E)))) &
+    (for U being set st (for z being object holds (z in U iff (z in B & represented(z,A,E))))
+      holds U = Q) &
+    (for x being object st x in A holds ex C being set st
+      C c= A & x in C & exact_row(x,C,E)) &
+    (for x being object st x in A holds for C being set st exact_row(x,C,E)
+      holds (C in Q iff C in B)))
+  proof
+    let A, E, B be set;
+    assume Data: equivalence_on(A,E);
+    take selected_rows(A,E,B);
+    Inside: (selected_rows(A,E,B) c= B)
+    proof
+      thus thesis by SelectedRowsDef, SubsetDef;
+    end;
+    Unique: (for U being set st
+      (for z being object holds (z in U iff (z in B & represented(z,A,E))))
+      holds U = selected_rows(A,E,B))
+    proof
+      thus thesis by SelectedRowsDef;
+    end;
+
+    :: The square bound ensures that the carrier cut gives the full row.
+    Square: (for p being object st p in E holds p in cartesian_product(A,A))
+    proof
+      thus thesis by Data, EquivalenceDef, SubsetDef;
+    end;
+    Diagonal: (for x being object st x in A holds ordered_pair(x,x) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+    Rows: (for x being object st x in A holds ex C being set st
+      C c= A & x in C & exact_row(x,C,E))
+    proof
+      let x be object;
+      assume Point: x in A;
+      take row_cut(x,A,E);
+      Contained: (row_cut(x,A,E) c= A)
+      proof
+        thus thesis by RowCutDef, SubsetDef;
+      end;
+      Member: (x in row_cut(x,A,E))
+      proof
+        thus thesis by Point, Diagonal, RowCutDef;
+      end;
+      Full: (for y being object holds (y in row_cut(x,A,E) iff ordered_pair(x,y) in E))
+      proof
+        let y be object;
+        Range: (ordered_pair(x,y) in E implies y in A)
+        proof
+          assume Edge: ordered_pair(x,y) in E;
+          Bound: (ordered_pair(x,y) in E implies ordered_pair(x,y) in cartesian_product(A,A))
+          proof
+            thus thesis by Square;
+          end;
+          thus thesis by Edge, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Range, RowCutDef;
+      end;
+      thus thesis by Contained, Member, Full, ExactRowDef;
+    end;
+
+    :: Retain every available row with its original representative.
+    Retained: (for x being object st x in A holds for C being set st exact_row(x,C,E)
+      holds (C in selected_rows(A,E,B) iff C in B))
+    proof
+      let x be object;
+      assume Point: x in A;
+      let C be set;
+      assume Row: exact_row(x,C,E);
+      Origin: (ex u being object st u in A & exact_row(u,C,E))
+      proof
+        take x;
+        thus thesis by Point, Row;
+      end;
+      Witness: (ex D being set st C = D & (ex u being object st u in A & exact_row(u,D,E)))
+      proof
+        take C;
+        thus thesis by Origin;
+      end;
+      Test: (represented(C,A,E))
+      proof
+        thus thesis by Witness, RepresentedDef;
+      end;
+      thus thesis by Test, SelectedRowsDef;
+    end;
+    thus thesis by Inside, Unique, Rows, Retained, SelectedRowsDef;
+  end;
+  thus thesis by Construct, EquivalenceDef, RepresentedDef, ExactRowDef;
+end;
