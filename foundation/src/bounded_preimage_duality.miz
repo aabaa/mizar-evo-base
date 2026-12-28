@@ -1,0 +1,200 @@
+:: Original Base duality for the two preimages of a bounded relation.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let R, B be set;
+  private pred RowWithinDef: row_within(x,R,B) means
+    for y being object st ordered_pair(x,y) in R holds y in B;
+end;
+
+:: An empty row passes the test, so the source bound is essential.
+definition
+  let X, R, B be set;
+  private func UniversalCutDef: universal_cut(X,R,B) -> set means
+    for x being object holds x in it iff x in X & row_within(x,R,B);
+end;
+
+definition
+  let x be object;
+  let R, T be set;
+  private pred ReachesDef: reaches(x,R,T) means
+    ex y being object st y in T & ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R, T be set;
+  private func PreimageCutDef: preimage_cut(A,R,T) -> set means
+    for x being object holds x in it iff x in A & reaches(x,R,T);
+end;
+
+definition
+  let D, Y, B be set;
+  private pred DifferenceLawDef: difference_law(D,Y,B) means
+    for y being object holds (y in D iff (y in Y & not y in B));
+end;
+
+theorem BoundedPreimageDuality:
+  for X, Y, R being set st R c= cartesian_product(X,Y)
+  holds for B being set st B c= Y holds for D being set st
+    (for y being object holds (y in D iff (y in Y & not y in B)))
+  holds ex P, Q being set st
+    D c= Y & P c= X & Q c= X &
+    (for x being object holds (x in P iff (x in X &
+      (for y being object st ordered_pair(x,y) in R holds y in B)))) &
+    (for x being object holds (x in Q iff
+      (ex y being object st y in D & ordered_pair(x,y) in R))) &
+    (for x being object holds (x in P iff (x in X & not x in Q)))
+proof
+  let X, Y, R be set;
+  assume Graph: R c= cartesian_product(X,Y);
+  let B be set;
+  assume Target: B c= Y;
+  Law: (for D being set st difference_law(D,Y,B) holds ex P, Q being set st
+    D c= Y & P c= X & Q c= X &
+    (for x being object holds (x in P iff (x in X & row_within(x,R,B)))) &
+    (for x being object holds (x in Q iff reaches(x,R,D))) &
+    (for x being object holds (x in P iff (x in X & not x in Q))))
+  proof
+    let D be set;
+    assume Supplied: difference_law(D,Y,B);
+    Difference: (for y being object holds (y in D iff (y in Y & not y in B)))
+    proof
+      thus thesis by Supplied, DifferenceLawDef;
+    end;
+    take universal_cut(X,R,B), preimage_cut(X,R,D);
+    Outside: (D c= Y)
+    proof
+      Members: (for y being object st y in D holds y in Y)
+      proof
+        let y be object;
+        assume Member: y in D;
+        Test: (y in D iff (y in Y & not y in B))
+        proof
+          thus thesis by Difference;
+        end;
+        thus thesis by Member, Test;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    Bounds: (universal_cut(X,R,B) c= X & preimage_cut(X,R,D) c= X)
+    proof
+      thus thesis by UniversalCutDef, PreimageCutDef, SubsetDef;
+    end;
+
+    :: The first coordinate bounds every hit. The second bounds every possible violation.
+    Grid: (for p being object st p in R holds p in cartesian_product(X,Y))
+    proof
+      thus thesis by Graph, SubsetDef;
+    end;
+    Endpoints: (for x, y being object st ordered_pair(x,y) in R holds x in X & y in Y)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Bound: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(X,Y))
+      proof
+        thus thesis by Grid;
+      end;
+      thus thesis by Edge, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Exact: (for x being object holds (x in preimage_cut(X,R,D) iff reaches(x,R,D)))
+    proof
+      let x be object;
+      Source: (for y being object st y in D holds (ordered_pair(x,y) in R implies x in X))
+      proof
+        let y be object;
+        assume Value: y in D;
+        Pair: (ordered_pair(x,y) in R implies x in X & y in Y)
+        proof
+          thus thesis by Endpoints;
+        end;
+        thus thesis by Pair;
+      end;
+      Covered: (reaches(x,R,D) implies x in X)
+      proof
+        thus thesis by Source, ReachesDef;
+      end;
+      thus thesis by Covered, PreimageCutDef;
+    end;
+
+    Dual: (for x being object holds (x in universal_cut(X,R,B) iff
+      (x in X & not x in preimage_cut(X,R,D))))
+    proof
+      let x be object;
+      :: A single edge into D refutes the universal test.
+      Failure: (reaches(x,R,D) implies not row_within(x,R,B))
+      proof
+        assume Hit: reaches(x,R,D);
+        Found: (ex y being object st y in D & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, ReachesDef;
+        end;
+        Refute: (for y being object st y in D holds
+          (ordered_pair(x,y) in R implies not row_within(x,R,B)))
+        proof
+          let y be object;
+          assume Value: y in D;
+          assume Edge: ordered_pair(x,y) in R;
+          Test: (y in D iff (y in Y & not y in B))
+          proof
+            thus thesis by Difference;
+          end;
+          Required: (row_within(x,R,B) implies y in B)
+          proof
+            assume All: row_within(x,R,B);
+            Row: (for z being object st ordered_pair(x,z) in R holds z in B)
+            proof
+              thus thesis by All, RowWithinDef;
+            end;
+            AtEdge: (ordered_pair(x,y) in R implies y in B)
+            proof
+              thus thesis by Row;
+            end;
+            thus thesis by Edge, AtEdge;
+          end;
+          thus thesis by Required, Value, Test;
+        end;
+        thus thesis by Found, Refute;
+      end;
+
+      :: Without a hit in D, every edge ends in B, even if the row has no edges.
+      Success: (not reaches(x,R,D) implies row_within(x,R,B))
+      proof
+        assume Miss: not reaches(x,R,D);
+        Row: (for y being object st ordered_pair(x,y) in R holds y in B)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          Pair: (ordered_pair(x,y) in R implies x in X & y in Y)
+          proof
+            thus thesis by Endpoints;
+          end;
+          Test: (y in D iff (y in Y & not y in B))
+          proof
+            thus thesis by Difference;
+          end;
+          Witness: (y in D implies reaches(x,R,D))
+          proof
+            assume Value: y in D;
+            Found: (ex z being object st z in D & ordered_pair(x,z) in R)
+            proof
+              take y;
+              thus thesis by Value, Edge;
+            end;
+            thus thesis by Found, ReachesDef;
+          end;
+          thus thesis by Miss, Edge, Pair, Test, Witness;
+        end;
+        thus thesis by Row, RowWithinDef;
+      end;
+      Read: (x in preimage_cut(X,R,D) iff reaches(x,R,D))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by Read, Failure, Success, UniversalCutDef;
+    end;
+    thus thesis by Outside, Bounds, Exact, Dual, UniversalCutDef;
+  end;
+  thus thesis by Law, DifferenceLawDef, RowWithinDef, ReachesDef;
+end;
