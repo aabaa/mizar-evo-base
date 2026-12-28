@@ -1,0 +1,201 @@
+:: Universal preimage along a supplied composite of bounded relations.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let R, B be set;
+  private pred RowWithinDef: row_within(x,R,B) means
+    for y being object st ordered_pair(x,y) in R holds y in B;
+end;
+
+:: An empty row passes the test, so the source bound is essential.
+definition
+  let X, R, B be set;
+  private func UniversalCutDef: universal_cut(X,R,B) -> set means
+    for x being object holds x in it iff x in X & row_within(x,R,B);
+end;
+
+definition
+  let x, c be object;
+  let F, G be set;
+  private pred ThroughDef: through(x,c,F,G) means
+    ex b being object st ordered_pair(x,b) in F & ordered_pair(b,c) in G;
+end;
+
+definition
+  let F, G, H be set;
+  private pred CompositeDef: composite(F,G,H) means
+    for p being object holds (p in H iff
+      (ex x, c being object st through(x,c,F,G) & p = ordered_pair(x,c)));
+end;
+
+theorem UniversalCompositePreimage:
+  for A, B, C, F, G, H being set st
+    F c= cartesian_product(A,B) & G c= cartesian_product(B,C) &
+    (for p being object holds (p in H iff (ex x, c being object st
+      (ex b being object st ordered_pair(x,b) in F & ordered_pair(b,c) in G) &
+      p = ordered_pair(x,c))))
+  holds for T being set st T c= C holds ex Q, P, R being set st
+    Q c= B & P c= A & R c= A &
+    (for b being object holds (b in Q iff (b in B &
+      (for c being object st ordered_pair(b,c) in G holds c in T)))) &
+    (for x being object holds (x in P iff (x in A &
+      (for b being object st ordered_pair(x,b) in F holds b in Q)))) &
+    (for x being object holds (x in R iff (x in A &
+      (for c being object st ordered_pair(x,c) in H holds c in T)))) &
+    R = P
+proof
+  Law: (for A, B, C, F, G, H being set st
+    F c= cartesian_product(A,B) & G c= cartesian_product(B,C) & composite(F,G,H)
+    holds for T being set st T c= C holds ex Q, P, R being set st
+      Q c= B & P c= A & R c= A &
+      (for b being object holds (b in Q iff (b in B & row_within(b,G,T)))) &
+      (for x being object holds (x in P iff (x in A & row_within(x,F,Q)))) &
+      (for x being object holds (x in R iff (x in A & row_within(x,H,T)))) &
+      R = P)
+  proof
+    let A, B, C, F, G, H be set;
+    assume Data: F c= cartesian_product(A,B) & G c= cartesian_product(B,C) & composite(F,G,H);
+    let T be set;
+    assume Target: T c= C;
+    take universal_cut(B,G,T), universal_cut(A,F,universal_cut(B,G,T)), universal_cut(A,H,T);
+    Bounds: (universal_cut(B,G,T) c= B & universal_cut(A,F,universal_cut(B,G,T)) c= A &
+      universal_cut(A,H,T) c= A)
+    proof
+      thus thesis by UniversalCutDef, SubsetDef;
+    end;
+    Grid: (for p being object st p in F holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Edges: (for x, c being object holds (ordered_pair(x,c) in H iff through(x,c,F,G)))
+    proof
+      let x, c be object;
+      Entry: (ordered_pair(x,c) in H iff (ex u, v being object st
+        through(u,v,F,G) & ordered_pair(x,c) = ordered_pair(u,v)))
+      proof
+        thus thesis by Data, CompositeDef;
+      end;
+      thus thesis by Entry, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    Members: (for x being object holds (x in universal_cut(A,H,T) iff
+      x in universal_cut(A,F,universal_cut(B,G,T))))
+    proof
+      let x be object;
+      :: At each F edge, the bound supplies b in B even when G has no edge at b.
+      Forward: (row_within(x,H,T) implies row_within(x,F,universal_cut(B,G,T)))
+      proof
+        assume Direct: row_within(x,H,T);
+        Endpoints: (for c being object st ordered_pair(x,c) in H holds c in T)
+        proof
+          thus thesis by Direct, RowWithinDef;
+        end;
+        Outer: (for b being object st ordered_pair(x,b) in F holds b in universal_cut(B,G,T))
+        proof
+          let b be object;
+          assume First: ordered_pair(x,b) in F;
+          Bound: (ordered_pair(x,b) in F implies ordered_pair(x,b) in cartesian_product(A,B))
+          proof
+            thus thesis by Grid;
+          end;
+          Point: (b in B)
+          proof
+            thus thesis by First, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Inner: (for c being object st ordered_pair(b,c) in G holds c in T)
+          proof
+            let c be object;
+            assume Second: ordered_pair(b,c) in G;
+            Steps: (ex d being object st ordered_pair(x,d) in F & ordered_pair(d,c) in G)
+            proof
+              take b;
+              thus thesis by First, Second;
+            end;
+            Route: (through(x,c,F,G))
+            proof
+              thus thesis by Steps, ThroughDef;
+            end;
+            Path: (ordered_pair(x,c) in H iff through(x,c,F,G))
+            proof
+              thus thesis by Edges;
+            end;
+            Test: (ordered_pair(x,c) in H implies c in T)
+            proof
+              thus thesis by Endpoints;
+            end;
+            thus thesis by Route, Path, Test;
+          end;
+          All: (row_within(b,G,T))
+          proof
+            thus thesis by Inner, RowWithinDef;
+          end;
+          thus thesis by Point, All, UniversalCutDef;
+        end;
+        thus thesis by Outer, RowWithinDef;
+      end;
+
+      :: Each H edge has a middle witness. The outer test constrains every such witness.
+      Reverse: (row_within(x,F,universal_cut(B,G,T)) implies row_within(x,H,T))
+      proof
+        assume Iterated: row_within(x,F,universal_cut(B,G,T));
+        Outer: (for b being object st ordered_pair(x,b) in F holds b in universal_cut(B,G,T))
+        proof
+          thus thesis by Iterated, RowWithinDef;
+        end;
+        Endpoints: (for c being object st ordered_pair(x,c) in H holds c in T)
+        proof
+          let c be object;
+          assume Edge: ordered_pair(x,c) in H;
+          Path: (ordered_pair(x,c) in H iff through(x,c,F,G))
+          proof
+            thus thesis by Edges;
+          end;
+          Route: (through(x,c,F,G))
+          proof
+            thus thesis by Edge, Path;
+          end;
+          Steps: (ex b being object st b in unordered_pair(b,b) &
+            ordered_pair(x,b) in F & ordered_pair(b,c) in G)
+          proof
+            thus thesis by Route, ThroughDef, UnorderedPairDef;
+          end;
+          Middle: (for b being object st b in unordered_pair(b,b) holds
+            (ordered_pair(x,b) in F & ordered_pair(b,c) in G implies c in T))
+          proof
+            let b be object;
+            assume Point: b in unordered_pair(b,b);
+            assume Both: ordered_pair(x,b) in F & ordered_pair(b,c) in G;
+            Test: (ordered_pair(x,b) in F implies b in universal_cut(B,G,T))
+            proof
+              thus thesis by Outer;
+            end;
+            Member: (b in universal_cut(B,G,T))
+            proof
+              thus thesis by Both, Test;
+            end;
+            Inner: (for z being object st ordered_pair(b,z) in G holds z in T)
+            proof
+              thus thesis by Member, UniversalCutDef, RowWithinDef;
+            end;
+            Last: (ordered_pair(b,c) in G implies c in T)
+            proof
+              thus thesis by Inner;
+            end;
+            thus thesis by Both, Last;
+          end;
+          thus thesis by Steps, Middle;
+        end;
+        thus thesis by Endpoints, RowWithinDef;
+      end;
+      thus thesis by Forward, Reverse, UniversalCutDef;
+    end;
+    Equal: (universal_cut(A,H,T) = universal_cut(A,F,universal_cut(B,G,T)))
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Bounds, Equal, UniversalCutDef;
+  end;
+  thus thesis by Law, CompositeDef, ThroughDef, RowWithinDef;
+end;
