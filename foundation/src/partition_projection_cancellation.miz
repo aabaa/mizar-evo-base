@@ -1,0 +1,160 @@
+:: Original Base cancellation law for a supplied partition projection.
+import .relations;
+import .subset;
+
+:: These are the two projection clauses used to recover a block's row.
+definition
+  let A, Q, P be set;
+  private pred ProjectionRowsDef: projection_rows(A,Q,P) means
+    (for x, c, f being object st ordered_pair(x,c) in P & ordered_pair(x,f) in P
+      holds c = f) &
+    (for z being object st z in Q holds ex x being object st
+      x in A & ordered_pair(x,z) in P);
+end;
+
+definition
+  let x, y be object;
+  let P, H be set;
+  private pred BlockTestDef: block_test(x,y,P,H) means
+    ex D being set st ordered_pair(x,D) in P & ordered_pair(D,y) in H;
+end;
+
+definition
+  let P, U, V be set;
+  private pred SameTestsDef: same_tests(P,U,V) means
+    for x, y being object holds (block_test(x,y,P,U) iff block_test(x,y,P,V));
+end;
+
+:: The two clauses above are grouped with the graph bounds in the inner guard.
+theorem PartitionProjectionCancellation:
+  for A, Q, P being set st
+    (for z being object st z in Q holds ex C being set st
+      z = C & C c= A & (ex u being object st u in C)) &
+    (for x being object st x in A holds ex C being set st C in Q & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F) &
+    P c= cartesian_product(A,Q) &
+    (for p being object holds (p in P iff (p in cartesian_product(A,Q) &
+      (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C)))) &
+    (for U being set st (for p being object holds (p in U iff
+      (p in cartesian_product(A,Q) &
+        (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C))))
+      holds U = P) &
+    (for x being object st x in A holds
+      ex C being set st C in Q & ordered_pair(x,C) in P) &
+    (for C being set st C in Q holds for x being object holds
+      (ordered_pair(x,C) in P iff x in C)) &
+    (for x, y being object st x in A & y in A holds
+      for C, F being set st ordered_pair(x,C) in P & ordered_pair(y,F) in P
+      holds (C = F iff (ex G being set st G in Q & x in G & y in G))) &
+    (A = {} implies (Q = {} & P = {})) &
+    (Q = {} implies (A = {} & P = {}))
+  holds for Y, U, V being set st
+    ((for x, c, f being object st ordered_pair(x,c) in P & ordered_pair(x,f) in P
+      holds c = f) &
+    (for z being object st z in Q holds ex x being object st
+      x in A & ordered_pair(x,z) in P)) &
+    U c= cartesian_product(Q,Y) & V c= cartesian_product(Q,Y)
+  holds (U = V iff (for x, y being object holds
+    ((ex D being set st ordered_pair(x,D) in P & ordered_pair(D,y) in U) iff
+     (ex D being set st ordered_pair(x,D) in P & ordered_pair(D,y) in V))))
+proof
+  let A, Q, P be set;
+  Cancel: (for Y, U, V being set st projection_rows(A,Q,P) &
+    U c= cartesian_product(Q,Y) & V c= cartesian_product(Q,Y)
+    holds (U = V iff same_tests(P,U,V)))
+  proof
+    let Y, U, V be set;
+    assume Graphs: projection_rows(A,Q,P) &
+      U c= cartesian_product(Q,Y) & V c= cartesian_product(Q,Y);
+    Single: (for x, c, d being object st ordered_pair(x,c) in P & ordered_pair(x,d) in P
+      holds c = d)
+    proof
+      thus thesis by Graphs, ProjectionRowsDef;
+    end;
+    Onto: (for c being object st c in Q holds ex x being object st
+      x in A & ordered_pair(x,c) in P)
+    proof
+      thus thesis by Graphs, ProjectionRowsDef;
+    end;
+
+    Forward: (U = V implies same_tests(P,U,V))
+    proof
+      thus thesis by SameTestsDef;
+    end;
+    Reverse: (same_tests(P,U,V) implies U = V)
+    proof
+      assume EqualTests: same_tests(P,U,V);
+      Tests: (for x, y being object holds (block_test(x,y,P,U) iff block_test(x,y,P,V)))
+      proof
+        thus thesis by EqualTests, SameTestsDef;
+      end;
+      Rows: (for C being set st C in Q holds for y being object st y in Y holds
+        (ordered_pair(C,y) in U iff ordered_pair(C,y) in V))
+      proof
+        let C be set;
+        assume Block: C in Q;
+        let y be object;
+        assume Output: y in Y;
+        :: Recover either graph's row along any edge ending in C.
+        Along: (for x being object st x in A holds (ordered_pair(x,C) in P implies
+          (ordered_pair(C,y) in U iff ordered_pair(C,y) in V)))
+        proof
+          let x be object;
+          assume Point: x in A;
+          assume Edge: ordered_pair(x,C) in P;
+          AtPoint: (for c, d being object st ordered_pair(x,c) in P & ordered_pair(x,d) in P
+            holds c = d)
+          proof
+            thus thesis by Single;
+          end;
+          Recover: (for H being set holds (block_test(x,y,P,H) iff ordered_pair(C,y) in H))
+          proof
+            let H be set;
+            Read: (block_test(x,y,P,H) implies ordered_pair(C,y) in H)
+            proof
+              thus thesis by Edge, AtPoint, BlockTestDef;
+            end;
+            Write: (ordered_pair(C,y) in H implies block_test(x,y,P,H))
+            proof
+              assume Value: ordered_pair(C,y) in H;
+              Witness: (ex D being set st ordered_pair(x,D) in P & ordered_pair(D,y) in H)
+              proof
+                take C;
+                thus thesis by Edge, Value;
+              end;
+              thus thesis by Witness, BlockTestDef;
+            end;
+            thus thesis by Read, Write;
+          end;
+          Test: (block_test(x,y,P,U) iff block_test(x,y,P,V))
+          proof
+            thus thesis by Tests;
+          end;
+          InU: (block_test(x,y,P,U) iff ordered_pair(C,y) in U)
+          proof
+            thus thesis by Recover;
+          end;
+          InV: (block_test(x,y,P,V) iff ordered_pair(C,y) in V)
+          proof
+            thus thesis by Recover;
+          end;
+          thus thesis by Test, InU, InV;
+        end;
+        thus thesis by Block, Onto, Along;
+      end;
+      :: The bounds exclude extra objects not visible in a row.
+      Bounds: (U c= cartesian_product(Q,Y) & V c= cartesian_product(Q,Y))
+      proof
+        thus thesis by Graphs;
+      end;
+      Members: (for p being object holds (p in U iff p in V))
+      proof
+        thus thesis by Bounds, SubsetDef, CartesianProductDef, Rows;
+      end;
+      thus thesis by Members;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Cancel, ProjectionRowsDef, SameTestsDef, BlockTestDef;
+end;
