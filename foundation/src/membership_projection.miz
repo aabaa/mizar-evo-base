@@ -1,0 +1,224 @@
+:: Original Base projection onto the nonempty membership classes of A.
+import .relations;
+
+definition
+  let A, B be set;
+  private func DifferenceCutDef: difference_cut(A,B) -> set means
+    for x being object holds x in it iff x in A & not x in B;
+end;
+
+:: Separate inside the pair. The set witness types the right operand of in.
+definition
+  let I, D be set;
+  private func InhabitedPairDef: inhabited_pair(I,D) -> set means
+    for z being object holds z in it iff z in unordered_pair(I,D) &
+      (ex C being set st z = C & (ex u being object st u in C));
+end;
+
+:: Separate incident pairs inside the product, before choosing any representative.
+definition
+  let A, Q be set;
+  private func ProjectionGraphDef: projection_graph(A,Q) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,Q) &
+      (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C);
+end;
+
+theorem MembershipQuotientProjection:
+  for A, B being set holds ex I, D, Q, P being set st
+    I = set_intersection(A,B) &
+    (for x being object holds (x in D iff (x in A & not x in B))) &
+    (for z being object holds (z in Q iff ((z = I or z = D) &
+      (ex C being set st z = C & (ex u being object st u in C))))) &
+    (for p being object holds (p in P iff (p in cartesian_product(A,Q) &
+      (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C)))) &
+    (for U being set st (for p being object holds (p in U iff
+      (p in cartesian_product(A,Q) &
+       (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C))))
+      holds U = P) &
+    (for x being object st x in A holds
+      ex C being set st C in Q & ordered_pair(x,C) in P) &
+    (for x being object holds for C, F being set st
+      ordered_pair(x,C) in P & ordered_pair(x,F) in P holds C = F) &
+    (for C being set st C in Q holds
+      for x being object holds (ordered_pair(x,C) in P iff x in C)) &
+    (for C being set st C in Q holds
+      ex x being object st x in A & ordered_pair(x,C) in P) &
+    (for x, y being object st x in A & y in A holds
+      for C, F being set st ordered_pair(x,C) in P & ordered_pair(y,F) in P
+        holds (C = F iff (x in B iff y in B))) &
+    (A = {} implies (P = {} & Q = {}))
+proof
+  let A, B be set;
+  take set_intersection(A,B), difference_cut(A,B),
+    inhabited_pair(set_intersection(A,B),difference_cut(A,B)),
+    projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B)));
+
+  :: Test every object, including nonpairs.
+  Unique: (for U being set st (for p being object holds (p in U iff
+    (p in cartesian_product(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))) &
+     (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C))))
+    holds U = projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))))
+  proof
+    thus thesis by ProjectionGraphDef;
+  end;
+
+  :: In each case the input itself witnesses that its image is inhabited.
+  Total: (for x being object st x in A holds ex C being set st
+    C in inhabited_pair(set_intersection(A,B),difference_cut(A,B)) &
+    ordered_pair(x,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))))
+  proof
+    let x be object;
+    assume Input: x in A;
+    Split: (x in set_intersection(A,B) or x in difference_cut(A,B))
+    proof
+      thus thesis by Input, SetIntersectionDef, DifferenceCutDef;
+    end;
+    Positive: (for u being object st u in set_intersection(A,B) holds
+      ex C being set st C in inhabited_pair(set_intersection(A,B),difference_cut(A,B)) &
+      ordered_pair(u,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))))
+    proof
+      let u be object;
+      assume Hit: u in set_intersection(A,B);
+      take set_intersection(A,B);
+      Live: (ex v being object st v in set_intersection(A,B))
+      proof
+        take u;
+        thus thesis by Hit;
+      end;
+      thus thesis by Hit, Live, ProjectionGraphDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef, InhabitedPairDef, SetIntersectionDef;
+    end;
+    Negative: (for u being object st u in difference_cut(A,B) holds
+      ex C being set st C in inhabited_pair(set_intersection(A,B),difference_cut(A,B)) &
+      ordered_pair(u,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))))
+    proof
+      let u be object;
+      assume Miss: u in difference_cut(A,B);
+      take difference_cut(A,B);
+      LiveDifference: (ex v being object st v in difference_cut(A,B))
+      proof
+        take u;
+        thus thesis by Miss;
+      end;
+      thus thesis by Miss, LiveDifference, ProjectionGraphDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef, InhabitedPairDef, DifferenceCutDef;
+    end;
+    thus thesis by Split, Positive, Negative;
+  end;
+
+  :: Pair injectivity identifies both coordinates of an incident pair.
+  Single: (for x being object holds for C, F being set st
+    ordered_pair(x,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))) &
+    ordered_pair(x,F) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B)))
+    holds C = F)
+  proof
+    let x be object;
+    let C, F be set;
+    assume Rows:
+      ordered_pair(x,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))) &
+      ordered_pair(x,F) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B)));
+    Common: (x in C & x in F)
+    proof
+      thus thesis by Rows, ProjectionGraphDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Alternatives: ((C = set_intersection(A,B) or C = difference_cut(A,B)) &
+      (F = set_intersection(A,B) or F = difference_cut(A,B)))
+    proof
+      thus thesis by Rows, ProjectionGraphDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef, InhabitedPairDef;
+    end;
+    thus thesis by Common, Alternatives, SetIntersectionDef, DifferenceCutDef;
+  end;
+
+  Fiber: (for C being set st C in inhabited_pair(set_intersection(A,B),difference_cut(A,B))
+    holds for x being object holds
+      (ordered_pair(x,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B)))
+        iff x in C))
+  proof
+    let C be set;
+    assume Retained: C in inhabited_pair(set_intersection(A,B),difference_cut(A,B));
+    Side: (C = set_intersection(A,B) or C = difference_cut(A,B))
+    proof
+      thus thesis by Retained, InhabitedPairDef, UnorderedPairDef;
+    end;
+    Contained: (for u being object st u in C holds u in A)
+    proof
+      thus thesis by Side, SetIntersectionDef, DifferenceCutDef;
+    end;
+    thus thesis by Retained, Contained, ProjectionGraphDef, CartesianProductDef,
+      OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Every member of a retained block gives a preimage.
+  Onto: (for C being set st C in inhabited_pair(set_intersection(A,B),difference_cut(A,B))
+    holds ex x being object st x in A &
+      ordered_pair(x,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))))
+  proof
+    let C be set;
+    assume Block: C in inhabited_pair(set_intersection(A,B),difference_cut(A,B));
+    Inhabited: (ex u being object st u in C)
+    proof
+      thus thesis by Block, InhabitedPairDef;
+    end;
+    Candidate: (C = set_intersection(A,B) or C = difference_cut(A,B))
+    proof
+      thus thesis by Block, InhabitedPairDef, UnorderedPairDef;
+    end;
+    Preimage: (for u being object st u in C holds ex x being object st x in A &
+      ordered_pair(x,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))))
+    proof
+      let u be object;
+      assume Member: u in C;
+      take u;
+      Inside: (u in A)
+      proof
+        thus thesis by Member, Candidate, SetIntersectionDef, DifferenceCutDef;
+      end;
+      thus thesis by Inside, Member, Block, ProjectionGraphDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Inhabited, Preimage;
+  end;
+
+  Images: (for x, y being object st x in A & y in A holds
+    for C, F being set st
+      ordered_pair(x,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))) &
+      ordered_pair(y,F) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B)))
+      holds (C = F iff (x in B iff y in B)))
+  proof
+    let x, y be object;
+    assume Inputs: x in A & y in A;
+    let C, F be set;
+    assume Edges:
+      ordered_pair(x,C) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))) &
+      ordered_pair(y,F) in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B)));
+    Points: (x in C & y in F)
+    proof
+      thus thesis by Edges, ProjectionGraphDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Choices: ((C = set_intersection(A,B) or C = difference_cut(A,B)) &
+      (F = set_intersection(A,B) or F = difference_cut(A,B)))
+    proof
+      thus thesis by Edges, ProjectionGraphDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef, InhabitedPairDef;
+    end;
+    thus thesis by Points, Choices, SetIntersectionDef, DifferenceCutDef;
+  end;
+
+  Empty: (A = {} implies
+    (projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B))) = {} &
+     inhabited_pair(set_intersection(A,B),difference_cut(A,B)) = {}))
+  proof
+    assume Void: A = {};
+    NoRows: (for p being object st
+      p in projection_graph(A,inhabited_pair(set_intersection(A,B),difference_cut(A,B)))
+      holds p in {})
+    proof
+      thus thesis by Void, ProjectionGraphDef, CartesianProductDef;
+    end;
+    thus thesis by Void, NoRows, Onto;
+  end;
+
+  thus thesis by Unique, Total, Single, Fiber, Onto, Images, Empty,
+    DifferenceCutDef, InhabitedPairDef, UnorderedPairDef, ProjectionGraphDef;
+end;
