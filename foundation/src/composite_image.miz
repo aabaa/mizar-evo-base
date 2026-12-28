@@ -1,0 +1,191 @@
+:: Original Base image criterion. F need not reach every input of G.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  private pred TotalMapDef: total_map(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d);
+end;
+
+definition
+  let x, z be object;
+  let F, G be set;
+  private pred ViaDef: via(x,z,F,G) means
+    ex b being object st ordered_pair(x,b) in F & ordered_pair(b,z) in G;
+end;
+
+definition
+  let F, G, H be set;
+  private pred CompositeDef: composite(F,G,H) means
+    for p being object holds (p in H iff
+      (ex x, z being object st p = ordered_pair(x,z) & via(x,z,F,G)));
+end;
+
+definition
+  let z be object;
+  let A, H be set;
+  private pred HitDef: hit(z,A,H) means
+    ex x being object st x in A & ordered_pair(x,z) in H;
+end;
+
+definition
+  let z be object;
+  let A, B, F, G be set;
+  private pred AccessibleDef: accessible(z,A,B,F,G) means
+    ex b being object st b in B & ordered_pair(b,z) in G & hit(b,A,F);
+end;
+
+theorem CompositeImage:
+  for A, B, C, F, G being set st
+    (F c= cartesian_product(A,B) &
+     (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F) &
+     (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d)) &
+    (G c= cartesian_product(B,C) &
+     (for b being object st b in B holds ex z being object st z in C & ordered_pair(b,z) in G) &
+     (for b, z, w being object st ordered_pair(b,z) in G & ordered_pair(b,w) in G holds z = w))
+  holds for H being set st
+    (for p being object holds (p in H iff
+      (ex x, z being object st p = ordered_pair(x,z) &
+        (ex b being object st ordered_pair(x,b) in F & ordered_pair(b,z) in G))))
+  holds for z being object holds
+    ((ex x being object st x in A & ordered_pair(x,z) in H) iff
+      (ex b being object st b in B & ordered_pair(b,z) in G &
+        (ex x being object st x in A & ordered_pair(x,b) in F)))
+proof
+  Image: (for A, B, C, F, G being set st total_map(A,B,F) & total_map(B,C,G)
+    holds for H being set st composite(F,G,H)
+    holds for z being object holds (hit(z,A,H) iff accessible(z,A,B,F,G)))
+  proof
+    let A, B, C, F, G be set;
+    assume Maps: total_map(A,B,F) & total_map(B,C,G);
+    let H be set;
+    assume Graph: composite(F,G,H);
+    let z be object;
+    Total: (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F)
+    proof
+      thus thesis by Maps, TotalMapDef;
+    end;
+    Single: (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d)
+    proof
+      thus thesis by Maps, TotalMapDef;
+    end;
+    Members: (for p being object holds (p in H iff
+      (ex u, w being object st p = ordered_pair(u,w) & via(u,w,F,G))))
+    proof
+      thus thesis by Graph, CompositeDef;
+    end;
+    Edges: (for x being object holds (ordered_pair(x,z) in H iff via(x,z,F,G)))
+    proof
+      let x be object;
+      Entry: (ordered_pair(x,z) in H iff
+        (ex u, w being object st ordered_pair(x,z) = ordered_pair(u,w) & via(u,w,F,G)))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Entry, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    :: At an input hitting z, the total F-value is the middle of any path.
+    Forward: (hit(z,A,H) implies accessible(z,A,B,F,G))
+    proof
+      assume Found: hit(z,A,H);
+      Lift: (for x being object st x in A holds
+        (ordered_pair(x,z) in H implies accessible(z,A,B,F,G)))
+      proof
+        let x be object;
+        assume Input: x in A;
+        assume Edge: ordered_pair(x,z) in H;
+        Read: (ordered_pair(x,z) in H iff via(x,z,F,G))
+        proof
+          thus thesis by Edges;
+        end;
+        Path: (via(x,z,F,G))
+        proof
+          thus thesis by Edge, Read;
+        end;
+        Choose: (for b being object st b in B holds
+          (ordered_pair(x,b) in F implies accessible(z,A,B,F,G)))
+        proof
+          let b be object;
+          assume Middle: b in B;
+          assume Start: ordered_pair(x,b) in F;
+          AtInput: (for d, e being object st ordered_pair(x,d) in F & ordered_pair(x,e) in F
+            holds d = e)
+          proof
+            thus thesis by Single;
+          end;
+          Last: (ordered_pair(b,z) in G)
+          proof
+            thus thesis by Path, Start, AtInput, ViaDef;
+          end;
+          Source: (ex u being object st u in A & ordered_pair(u,b) in F)
+          proof
+            take x;
+            thus thesis by Input, Start;
+          end;
+          Reached: (hit(b,A,F))
+          proof
+            thus thesis by Source, HitDef;
+          end;
+          Witness: (ex d being object st d in B & ordered_pair(d,z) in G & hit(d,A,F))
+          proof
+            take b;
+            thus thesis by Middle, Last, Reached;
+          end;
+          thus thesis by Witness, AccessibleDef;
+        end;
+        thus thesis by Input, Total, Choose;
+      end;
+      thus thesis by Found, HitDef, Lift;
+    end;
+
+    :: A reachable middle value supplies an actual input for the composite.
+    Reverse: (accessible(z,A,B,F,G) implies hit(z,A,H))
+    proof
+      assume Found: accessible(z,A,B,F,G);
+      Lift: (for b being object st b in B holds
+        (ordered_pair(b,z) in G & hit(b,A,F) implies hit(z,A,H)))
+      proof
+        let b be object;
+        assume Middle: b in B;
+        assume Data: ordered_pair(b,z) in G & hit(b,A,F);
+        Source: (ex x being object st x in A & ordered_pair(x,b) in F)
+        proof
+          thus thesis by Data, HitDef;
+        end;
+        Extend: (for x being object st x in A holds (ordered_pair(x,b) in F implies hit(z,A,H)))
+        proof
+          let x be object;
+          assume Input: x in A;
+          assume Start: ordered_pair(x,b) in F;
+          Witness: (ex d being object st ordered_pair(x,d) in F & ordered_pair(d,z) in G)
+          proof
+            take b;
+            thus thesis by Start, Data;
+          end;
+          Path: (via(x,z,F,G))
+          proof
+            thus thesis by Witness, ViaDef;
+          end;
+          Read: (ordered_pair(x,z) in H iff via(x,z,F,G))
+          proof
+            thus thesis by Edges;
+          end;
+          Output: (ex u being object st u in A & ordered_pair(u,z) in H)
+          proof
+            take x;
+            thus thesis by Input, Path, Read;
+          end;
+          thus thesis by Output, HitDef;
+        end;
+        thus thesis by Source, Extend;
+      end;
+      thus thesis by Found, AccessibleDef, Lift;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Image, TotalMapDef, CompositeDef, ViaDef, HitDef, AccessibleDef;
+end;

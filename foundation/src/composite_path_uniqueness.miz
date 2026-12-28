@@ -1,0 +1,270 @@
+:: Original Base criterion for uniqueness of a path ending at a fixed object.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  private pred TotalMapDef: total_map(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d);
+end;
+
+definition
+  let x, z be object;
+  let F, G be set;
+  private pred ViaDef: via(x,z,F,G) means
+    ex b being object st ordered_pair(x,b) in F & ordered_pair(b,z) in G;
+end;
+
+definition
+  let F, G, H be set;
+  private pred CompositeDef: composite(F,G,H) means
+    for p being object holds (p in H iff
+      (ex x, z being object st p = ordered_pair(x,z) & via(x,z,F,G)));
+end;
+
+definition
+  let z be object;
+  let A, H be set;
+  private pred UniqueStartDef: unique_start(z,A,H) means
+    for x, u being object st x in A & u in A &
+      ordered_pair(x,z) in H & ordered_pair(u,z) in H holds x = u;
+end;
+
+definition
+  let x, u be object;
+  let A be set;
+  private pred PointsDef: points(x,u,A) means x in A & u in A;
+end;
+
+definition
+  let x, b, z be object;
+  let F, G be set;
+  private pred StepsDef: steps(x,b,z,F,G) means ordered_pair(x,b) in F & ordered_pair(b,z) in G;
+end;
+
+definition
+  let z be object;
+  let A, B, F, G be set;
+  private pred UniquePathDef: unique_path(z,A,B,F,G) means
+    for x, u, b, d being object st (x in A & u in A) & (b in B & d in B) &
+      (ordered_pair(x,b) in F & ordered_pair(b,z) in G) &
+      (ordered_pair(u,d) in F & ordered_pair(d,z) in G) holds x = u & b = d;
+end;
+
+theorem CompositePathUniqueness:
+  for A, B, C, F, G being set st
+    (F c= cartesian_product(A,B) &
+     (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F) &
+     (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d)) &
+    (G c= cartesian_product(B,C) &
+     (for b being object st b in B holds ex z being object st z in C & ordered_pair(b,z) in G) &
+     (for b, z, w being object st ordered_pair(b,z) in G & ordered_pair(b,w) in G holds z = w))
+  holds for H being set st
+    (for p being object holds (p in H iff
+      (ex x, z being object st p = ordered_pair(x,z) &
+        (ex b being object st ordered_pair(x,b) in F & ordered_pair(b,z) in G))))
+  holds for z being object holds
+    ((for x, u being object st x in A & u in A &
+       ordered_pair(x,z) in H & ordered_pair(u,z) in H holds x = u) iff
+     (for x, u, b, d being object st (x in A & u in A) & (b in B & d in B) &
+       (ordered_pair(x,b) in F & ordered_pair(b,z) in G) &
+       (ordered_pair(u,d) in F & ordered_pair(d,z) in G) holds x = u & b = d))
+proof
+  Criterion: (for A, B, C, F, G being set st total_map(A,B,F) & total_map(B,C,G)
+    holds for H being set st composite(F,G,H)
+    holds for z being object holds (unique_start(z,A,H) iff unique_path(z,A,B,F,G)))
+  proof
+    let A, B, C, F, G be set;
+    assume Maps: total_map(A,B,F) & total_map(B,C,G);
+    let H be set;
+    assume Graph: composite(F,G,H);
+    let z be object;
+    Single: (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d)
+    proof
+      thus thesis by Maps, TotalMapDef;
+    end;
+    Total: (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F)
+    proof
+      thus thesis by Maps, TotalMapDef;
+    end;
+    Members: (for p being object holds (p in H iff
+      (ex u, w being object st p = ordered_pair(u,w) & via(u,w,F,G))))
+    proof
+      thus thesis by Graph, CompositeDef;
+    end;
+
+    :: At each F-edge, test whether the second step reaches this particular z.
+    AtValue: (for x, b being object st ordered_pair(x,b) in F holds
+      (ordered_pair(x,z) in H iff ordered_pair(b,z) in G))
+    proof
+      let x, b be object;
+      assume Start: ordered_pair(x,b) in F;
+      Entry: (ordered_pair(x,z) in H iff
+        (ex u, w being object st ordered_pair(x,z) = ordered_pair(u,w) & via(u,w,F,G)))
+      proof
+        thus thesis by Members;
+      end;
+      Read: (ordered_pair(x,z) in H iff via(x,z,F,G))
+      proof
+        thus thesis by Entry, OrderedPairDef, UnorderedPairDef;
+      end;
+      AtInput: (for d, e being object st ordered_pair(x,d) in F & ordered_pair(x,e) in F
+        holds d = e)
+      proof
+        thus thesis by Single;
+      end;
+      Only: (via(x,z,F,G) implies ordered_pair(b,z) in G)
+      proof
+        thus thesis by Start, AtInput, ViaDef;
+      end;
+      Back: (ordered_pair(b,z) in G implies via(x,z,F,G))
+      proof
+        assume Last: ordered_pair(b,z) in G;
+        Witness: (ex d being object st ordered_pair(x,d) in F & ordered_pair(d,z) in G)
+        proof
+          take b;
+          thus thesis by Start, Last;
+        end;
+        thus thesis by Witness, ViaDef;
+      end;
+      thus thesis by Read, Only, Back;
+    end;
+
+    :: Equal starts force equal intermediate values by functionality of F.
+    Forward: (unique_start(z,A,H) implies unique_path(z,A,B,F,G))
+    proof
+      assume Unique: unique_start(z,A,H);
+      Compare: (for x, u being object st x in A & u in A &
+        ordered_pair(x,z) in H & ordered_pair(u,z) in H holds x = u)
+      proof
+        thus thesis by Unique, UniqueStartDef;
+      end;
+      Paths: (for x, u, b, d being object st points(x,u,A) & points(b,d,B) &
+        steps(x,b,z,F,G) & steps(u,d,z,F,G) holds x = u & b = d)
+      proof
+        let x, u, b, d be object;
+        assume Pair: points(x,u,A) & points(b,d,B) & steps(x,b,z,F,G) & steps(u,d,z,F,G);
+        Inputs: (x in A & u in A)
+        proof
+          thus thesis by Pair, PointsDef;
+        end;
+        Starts: (ordered_pair(x,b) in F & ordered_pair(u,d) in F)
+        proof
+          thus thesis by Pair, StepsDef;
+        end;
+        Ends: (ordered_pair(b,z) in G & ordered_pair(d,z) in G)
+        proof
+          thus thesis by Pair, StepsDef;
+        end;
+        Left: (ordered_pair(x,b) in F implies (ordered_pair(x,z) in H iff ordered_pair(b,z) in G))
+        proof
+          thus thesis by AtValue;
+        end;
+        Right: (ordered_pair(u,d) in F implies (ordered_pair(u,z) in H iff ordered_pair(d,z) in G))
+        proof
+          thus thesis by AtValue;
+        end;
+        Apply: (x in A & u in A & ordered_pair(x,z) in H & ordered_pair(u,z) in H implies x = u)
+        proof
+          thus thesis by Compare;
+        end;
+        Outputs: (ordered_pair(x,z) in H & ordered_pair(u,z) in H)
+        proof
+          thus thesis by Starts, Ends, Left, Right;
+        end;
+        Same: (x = u)
+        proof
+          thus thesis by Inputs, Outputs, Apply;
+        end;
+        AtX: (ordered_pair(x,b) in F & ordered_pair(x,d) in F implies b = d)
+        proof
+          thus thesis by Single;
+        end;
+        thus thesis by Same, Starts, AtX;
+      end;
+      thus thesis by Paths, UniquePathDef, PointsDef, StepsDef;
+    end;
+
+    :: Totality puts a middle value in B over each of the two starts.
+    Reverse: (unique_path(z,A,B,F,G) implies unique_start(z,A,H))
+    proof
+      assume Unique: unique_path(z,A,B,F,G);
+      Compare: (for x, u, b, d being object st points(x,u,A) & points(b,d,B) &
+        steps(x,b,z,F,G) & steps(u,d,z,F,G) holds x = u & b = d)
+      proof
+        thus thesis by Unique, UniquePathDef, PointsDef, StepsDef;
+      end;
+      Starts: (for x, u being object st x in A & u in A &
+        ordered_pair(x,z) in H & ordered_pair(u,z) in H holds x = u)
+      proof
+        let x, u be object;
+        assume Both: x in A & u in A & ordered_pair(x,z) in H & ordered_pair(u,z) in H;
+        Inputs: (points(x,u,A))
+        proof
+          thus thesis by Both, PointsDef;
+        end;
+        XPoint: (x in A)
+        proof
+          thus thesis by Both;
+        end;
+        UPoint: (u in A)
+        proof
+          thus thesis by Both;
+        end;
+        First: (for b being object st b in B holds (ordered_pair(x,b) in F implies x = u))
+        proof
+          let b be object;
+          assume Middle: b in B;
+          assume Start: ordered_pair(x,b) in F;
+          Left: (ordered_pair(x,b) in F implies (ordered_pair(x,z) in H iff ordered_pair(b,z) in G))
+          proof
+            thus thesis by AtValue;
+          end;
+          Last: (ordered_pair(b,z) in G)
+          proof
+            thus thesis by Both, Start, Left;
+          end;
+          One: (steps(x,b,z,F,G))
+          proof
+            thus thesis by Start, Last, StepsDef;
+          end;
+          Second: (for d being object st d in B holds (ordered_pair(u,d) in F implies x = u))
+          proof
+            let d be object;
+            assume Other: d in B;
+            assume Edge: ordered_pair(u,d) in F;
+            Right: (ordered_pair(u,d) in F implies (ordered_pair(u,z) in H iff ordered_pair(d,z) in G))
+            proof
+              thus thesis by AtValue;
+            end;
+            Finish: (ordered_pair(d,z) in G)
+            proof
+              thus thesis by Both, Edge, Right;
+            end;
+            Two: (steps(u,d,z,F,G))
+            proof
+              thus thesis by Edge, Finish, StepsDef;
+            end;
+            Values: (points(b,d,B))
+            proof
+              thus thesis by Middle, Other, PointsDef;
+            end;
+            Apply: (points(x,u,A) & points(b,d,B) & steps(x,b,z,F,G) & steps(u,d,z,F,G)
+              implies x = u & b = d)
+            proof
+              thus thesis by Compare;
+            end;
+            thus thesis by Inputs, Values, One, Two, Apply;
+          end;
+          thus thesis by UPoint, Total, Second;
+        end;
+        thus thesis by XPoint, Total, First;
+      end;
+      thus thesis by Starts, UniqueStartDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Criterion, TotalMapDef, CompositeDef, ViaDef, UniqueStartDef, UniquePathDef;
+end;
