@@ -1,0 +1,113 @@
+:: An enumeration supplies a finite listing and a candidate length.
+import .ordinals;
+import .graphs;
+import .relations;
+import .finite;
+
+definition
+  let R be set;
+  let i be object;
+  private pred KeyDef: has_key(R,i) means
+    ex y being object st ordered_pair(i,y) in R;
+  private pred ValueDef: has_value(R,i) means
+    ex j being object st ordered_pair(j,i) in R;
+end;
+
+definition
+  let R, n be set;
+  let x be object;
+  private pred ListedDef: listed(R,n,x) means
+    ex i being object st i in n & ordered_pair(i,x) in R;
+end;
+
+theorem EnumerationWitness:
+  for R, A, n being set st enumerates(R,A,n) holds
+    natural_ordinal(n) & cardinal_witness(A,n) &
+    (for x being object holds (x in A iff
+      ex i being object st i in n & ordered_pair(i,x) in R))
+proof
+  let R, A, n be set;
+  assume Enum: enumerates(R,A,n);
+  Listing: (finite_listing(R,A,n))
+  proof
+    thus thesis by Enum, EnumeratesDef;
+  end;
+  Data: (natural_ordinal(n) & graph_domain(R,n) & graph_range(R) = A)
+  proof
+    thus thesis by Listing, FiniteListingDef, FiniteSequenceDef;
+  end;
+  Finite: (ex S, m being set st finite_listing(S,A,m))
+  proof
+    take R;
+    take n;
+    thus thesis by Listing;
+  end;
+  Count: (ex S being set st enumerates(S,A,n))
+  proof
+    take R;
+    thus thesis by Enum;
+  end;
+  Candidate: (cardinal_witness(A,n))
+  proof
+    thus thesis by Finite, Count, FiniteSetDef, CardinalWitnessDef;
+  end;
+  Domain: (for i being object holds (i in n iff has_key(R,i)))
+  proof
+    thus thesis by Data, GraphDomainDef, KeyDef;
+  end;
+  Range: (for x being object holds (x in A iff has_value(R,x)))
+  proof
+    thus thesis by Data, GraphRangeDef, ValueDef;
+  end;
+  Exact: (for x being object holds (x in A iff listed(R,n,x)))
+  proof
+    let x be object;
+    Row: (x in A iff has_value(R,x))
+    proof
+      thus thesis by Range;
+    end;
+    :: Keep the existential key available for the domain test. Every i
+    :: belongs to its own singleton, independently of the graph.
+    Forward: (has_value(R,x) implies listed(R,n,x))
+    proof
+      assume Value: has_value(R,x);
+      Hit: (ex i being object st i in {i} & ordered_pair(i,x) in R)
+      proof
+        thus thesis by Value, ValueDef;
+      end;
+      Each: (for i being object st i in {i} holds
+        (ordered_pair(i,x) in R implies listed(R,n,x)))
+      proof
+        let i be object;
+        assume Point: i in {i};
+        assume Edge: ordered_pair(i,x) in R;
+        Seen: (ex y being object st ordered_pair(i,y) in R)
+        proof
+          take x;
+          thus thesis by Edge;
+        end;
+        Known: (has_key(R,i))
+        proof
+          thus thesis by Seen, KeyDef;
+        end;
+        Read: (i in n iff has_key(R,i))
+        proof
+          thus thesis by Domain;
+        end;
+        Witness: (ex j being object st j in n & ordered_pair(j,x) in R)
+        proof
+          take i;
+          thus thesis by Read, Known, Edge;
+        end;
+        thus thesis by Witness, ListedDef;
+      end;
+      thus thesis by Each, Hit;
+    end;
+    Back: (listed(R,n,x) implies has_value(R,x))
+    proof
+      thus thesis by ListedDef, ValueDef;
+    end;
+    thus thesis by Forward, Back, Row;
+  end;
+  thus thesis by Data, Candidate, Exact, ListedDef;
+end;
