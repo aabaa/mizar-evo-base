@@ -1,0 +1,517 @@
+:: Preservation of supplied joins and relative meets for one relation.
+import .relations;
+import .subset;
+
+definition
+  let y be object;
+  let A, R be set;
+  private pred HitDef: hit_from(y,A,R) means
+    ex x being object st x in A & ordered_pair(x,y) in R;
+end;
+
+definition
+  let x be object;
+  let R, B be set;
+  private pred RowDef: row_within(x,R,B) means
+    for y being object st ordered_pair(x,y) in R holds y in B;
+end;
+
+definition
+  let A, R, I be set;
+  private pred ImageDef: image_law(A,R,I) means
+    for y being object holds (y in I iff hit_from(y,A,R));
+end;
+
+definition
+  let X, R, B, U be set;
+  private pred UniversalDef: universal_law(X,R,B,U) means
+    for x being object holds (x in U iff (x in X & row_within(x,R,B)));
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred SomeDef: in_some(x,F) means
+    ex A being set st A in F & x in A;
+end;
+
+definition
+  let y be object;
+  let G be set;
+  private pred AllDef: in_all(y,G) means
+    for B being set st B in G holds y in B;
+end;
+
+definition
+  let F, S be set;
+  private pred JoinDef: join_law(F,S) means
+    for x being object holds (x in S iff in_some(x,F));
+end;
+
+definition
+  let Y, G, T be set;
+  private pred MeetDef: meet_law(Y,G,T) means
+    for y being object holds (y in T iff (y in Y & in_all(y,G)));
+end;
+
+definition
+  let F, X be set;
+  private pred FamilyDef: family_on(F,X) means
+    for w being object st w in F holds ex A being set st w = A & A c= X;
+end;
+
+definition
+  let F, R, H be set;
+  private pred ImagesDef: images_supplied(F,R,H) means
+    for A being set st A in F holds ex I being set st I in H & image_law(A,R,I);
+end;
+
+definition
+  let I, R, F be set;
+  private pred FromDef: image_from(I,R,F) means
+    ex A being set st A in F & image_law(A,R,I);
+end;
+
+definition
+  let H, R, F be set;
+  private pred RangeDef: image_family(H,R,F) means
+    for w being object holds (w in H iff
+      (ex I being set st w = I & image_from(I,R,F)));
+end;
+
+definition
+  let G, X, R, K be set;
+  private pred CutsDef: cuts_supplied(G,X,R,K) means
+    for B being set st B in G holds ex U being set st U in K & universal_law(X,R,B,U);
+end;
+
+definition
+  let U, X, R, G be set;
+  private pred OfDef: cut_from(U,X,R,G) means
+    ex B being set st B in G & universal_law(X,R,B,U);
+end;
+
+definition
+  let K, X, R, G be set;
+  private pred ValuesDef: cut_family(K,X,R,G) means
+    for w being object holds (w in K iff
+      (ex U being set st w = U & cut_from(U,X,R,G)));
+end;
+
+theorem ImagePreimageDistribution:
+  for X, Y, R being set st R c= cartesian_product(X,Y) holds
+    (for F, H, S, J, N being set st
+      (for w being object st w in F holds ex A being set st w = A & A c= X) &
+      (for A being set st A in F holds ex I being set st I in H &
+        (for y being object holds (y in I iff
+          (ex x being object st x in A & ordered_pair(x,y) in R)))) &
+      (for w being object holds (w in H iff
+        (ex I being set st w = I & (ex A being set st A in F &
+          (for y being object holds (y in I iff
+            (ex x being object st x in A & ordered_pair(x,y) in R))))))) &
+      (for x being object holds (x in S iff (ex A being set st A in F & x in A))) &
+      (for y being object holds (y in J iff
+        (ex x being object st x in S & ordered_pair(x,y) in R))) &
+      (for y being object holds (y in N iff (ex I being set st I in H & y in I)))
+    holds J = N) &
+    (for G, K, T, V, M being set st
+      (for w being object st w in G holds ex B being set st w = B & B c= Y) &
+      (for B being set st B in G holds ex U being set st U in K &
+        (for x being object holds (x in U iff (x in X &
+          (for y being object st ordered_pair(x,y) in R holds y in B))))) &
+      (for w being object holds (w in K iff
+        (ex U being set st w = U & (ex B being set st B in G &
+          (for x being object holds (x in U iff (x in X &
+            (for y being object st ordered_pair(x,y) in R holds y in B)))))))) &
+      (for y being object holds (y in T iff (y in Y &
+        (for B being set st B in G holds y in B)))) &
+      (for x being object holds (x in V iff (x in X &
+        (for y being object st ordered_pair(x,y) in R holds y in T)))) &
+      (for x being object holds (x in M iff (x in X &
+        (for U being set st U in K holds x in U))))
+    holds V = M)
+proof
+  let X, Y, R be set;
+  assume Graph: R c= cartesian_product(X,Y);
+
+  Join: (for F, H, S, J, N being set st family_on(F,X) & images_supplied(F,R,H) &
+    image_family(H,R,F) & join_law(F,S) & image_law(S,R,J) & join_law(H,N)
+    holds J = N)
+  proof
+    let F, H, S, J, N be set;
+    assume Data: family_on(F,X) & images_supplied(F,R,H) & image_family(H,R,F) &
+      join_law(F,S) & image_law(S,R,J) & join_law(H,N);
+    Same: (for y being object holds (y in J iff y in N))
+    proof
+      let y be object;
+      ReadJ: (y in J iff hit_from(y,S,R))
+      proof
+        thus thesis by Data, ImageDef;
+      end;
+      ReadN: (y in N iff in_some(y,H))
+      proof
+        thus thesis by Data, JoinDef;
+      end;
+      :: Follow an edge back to a source member and its supplied image.
+      Forward: (y in J implies y in N)
+      proof
+        assume InJ: y in J;
+        HitJ: (hit_from(y,S,R))
+        proof
+          thus thesis by InJ, ReadJ;
+        end;
+        FoundJ: (ex x being object st x in S & ordered_pair(x,y) in R)
+        proof
+          thus thesis by HitJ, HitDef;
+        end;
+        Start: (for x being object st x in S holds
+          (ordered_pair(x,y) in R implies y in N))
+        proof
+          let x be object;
+          assume InS: x in S;
+          assume Givenx: ordered_pair(x,y) in R;
+          ReadS: (x in S iff in_some(x,F))
+          proof
+            thus thesis by Data, JoinDef;
+          end;
+          SomeF: (in_some(x,F))
+          proof
+            thus thesis by ReadS, InS;
+          end;
+          ChosenF: (ex D being set st D in F & x in D)
+          proof
+            thus thesis by SomeF, SomeDef;
+          end;
+          Locate: (for A being set st A in F holds
+            (x in A implies y in N))
+          proof
+            let A be set;
+            assume InF: A in F;
+            assume GivenA: x in A;
+            Supply: (ex I being set st I in H & image_law(A,R,I))
+            proof
+              thus thesis by Data, ImagesDef, InF;
+            end;
+            Transfer: (for I being set st I in H holds
+              (image_law(A,R,I) implies y in N))
+            proof
+              let I be set;
+              assume InH: I in H;
+              assume GivenI: image_law(A,R,I);
+              ReadI: (y in I iff hit_from(y,A,R))
+              proof
+                thus thesis by GivenI, ImageDef;
+              end;
+              InA: (x in A)
+              proof
+                thus thesis by GivenA;
+              end;
+              EdgeI: (ex z being object st z in A & ordered_pair(z,y) in R)
+              proof
+                take x;
+                thus thesis by InA, Givenx;
+              end;
+              HitI: (hit_from(y,A,R))
+              proof
+                thus thesis by EdgeI, HitDef;
+              end;
+              InI: (y in I)
+              proof
+                thus thesis by HitI, ReadI;
+              end;
+              WitnessH: (ex D being set st D in H & y in D)
+              proof
+                take I;
+                thus thesis by InI, InH;
+              end;
+              SomeH: (in_some(y,H))
+              proof
+                thus thesis by WitnessH, SomeDef;
+              end;
+              thus thesis by SomeH, ReadN;
+            end;
+            thus thesis by Supply, Transfer;
+          end;
+          thus thesis by ChosenF, Locate;
+        end;
+        thus thesis by FoundJ, Start;
+      end;
+      :: Every member of the output family comes from an input.
+      Back: (y in N implies y in J)
+      proof
+        assume InN: y in N;
+        SomeH: (in_some(y,H))
+        proof
+          thus thesis by ReadN, InN;
+        end;
+        ChosenH: (ex D being set st D in H & y in D)
+        proof
+          thus thesis by SomeH, SomeDef;
+        end;
+        Locate: (for I being set st I in H holds
+          (y in I implies y in J))
+        proof
+          let I be set;
+          assume InH: I in H;
+          assume GivenI: y in I;
+          Exact: (I in H iff (ex D being set st I = D & image_from(D,R,F)))
+          proof
+            thus thesis by Data, RangeDef;
+          end;
+          Source: (image_from(I,R,F))
+          proof
+            thus thesis by Exact, InH;
+          end;
+          Supply: (ex A being set st A in F & image_law(A,R,I))
+          proof
+            thus thesis by Source, FromDef;
+          end;
+          Transfer: (for A being set st A in F holds
+            (image_law(A,R,I) implies y in J))
+          proof
+            let A be set;
+            assume InF: A in F;
+            assume GivenA: image_law(A,R,I);
+            ReadI: (y in I iff hit_from(y,A,R))
+            proof
+              thus thesis by GivenA, ImageDef;
+            end;
+            HitI: (hit_from(y,A,R))
+            proof
+              thus thesis by GivenI, ReadI;
+            end;
+            FoundI: (ex x being object st x in A & ordered_pair(x,y) in R)
+            proof
+              thus thesis by HitI, HitDef;
+            end;
+            Start: (for x being object st x in A holds
+              (ordered_pair(x,y) in R implies y in J))
+            proof
+              let x be object;
+              assume InA: x in A;
+              assume Givenx: ordered_pair(x,y) in R;
+              WitnessF: (ex D being set st D in F & x in D)
+              proof
+                take A;
+                thus thesis by InA, InF;
+              end;
+              SomeF: (in_some(x,F))
+              proof
+                thus thesis by WitnessF, SomeDef;
+              end;
+              ReadS: (x in S iff in_some(x,F))
+              proof
+                thus thesis by Data, JoinDef;
+              end;
+              InS: (x in S)
+              proof
+                thus thesis by SomeF, ReadS;
+              end;
+              EdgeJ: (ex z being object st z in S & ordered_pair(z,y) in R)
+              proof
+                take x;
+                thus thesis by InS, Givenx;
+              end;
+              HitJ: (hit_from(y,S,R))
+              proof
+                thus thesis by EdgeJ, HitDef;
+              end;
+              thus thesis by HitJ, ReadJ;
+            end;
+            thus thesis by FoundI, Start;
+          end;
+          thus thesis by Supply, Transfer;
+        end;
+        thus thesis by ChosenH, Locate;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Same;
+  end;
+
+  Meet: (for G, K, T, V, M being set st family_on(G,Y) & cuts_supplied(G,X,R,K) &
+    cut_family(K,X,R,G) & meet_law(Y,G,T) & universal_law(X,R,T,V) & meet_law(X,K,M)
+    holds V = M)
+  proof
+    let G, K, T, V, M be set;
+    assume Data: family_on(G,Y) & cuts_supplied(G,X,R,K) & cut_family(K,X,R,G) &
+      meet_law(Y,G,T) & universal_law(X,R,T,V) & meet_law(X,K,M);
+    Grid: (for p being object st p in R holds p in cartesian_product(X,Y))
+    proof
+      thus thesis by Graph, SubsetDef;
+    end;
+    Same: (for x being object holds (x in V iff x in M))
+    proof
+      let x be object;
+      ReadV: (x in V iff (x in X & row_within(x,R,T)))
+      proof
+        thus thesis by Data, UniversalDef;
+      end;
+      ReadM: (x in M iff (x in X & in_all(x,K)))
+      proof
+        thus thesis by Data, MeetDef;
+      end;
+      :: For each supplied cut, test the row against its target.
+      Forward: (x in V implies x in M)
+      proof
+        assume InV: x in V;
+        RowV: (row_within(x,R,T))
+        proof
+          thus thesis by InV, ReadV;
+        end;
+        EndsV: (for y being object st ordered_pair(x,y) in R holds y in T)
+        proof
+          thus thesis by RowV, RowDef;
+        end;
+        Every: (for U being set st U in K holds x in U)
+        proof
+          let U be set;
+          assume InK: U in K;
+          Exact: (U in K iff (ex D being set st U = D & cut_from(D,X,R,G)))
+          proof
+            thus thesis by Data, ValuesDef;
+          end;
+          Source: (cut_from(U,X,R,G))
+          proof
+            thus thesis by Exact, InK;
+          end;
+          Supply: (ex B being set st B in G & universal_law(X,R,B,U))
+          proof
+            thus thesis by Source, OfDef;
+          end;
+          Transfer: (for B being set st B in G holds
+            (universal_law(X,R,B,U) implies x in U))
+          proof
+            let B be set;
+            assume InG: B in G;
+            assume GivenB: universal_law(X,R,B,U);
+            ReadU: (x in U iff (x in X & row_within(x,R,B)))
+            proof
+              thus thesis by GivenB, UniversalDef;
+            end;
+            EndsU: (for y being object st ordered_pair(x,y) in R holds y in B)
+            proof
+              let y be object;
+              assume Edge: ordered_pair(x,y) in R;
+              AtV: (ordered_pair(x,y) in R implies y in T)
+              proof
+                thus thesis by EndsV;
+              end;
+              InT: (y in T)
+              proof
+                thus thesis by Edge, AtV;
+              end;
+              ReadT: (y in T iff (y in Y & in_all(y,G)))
+              proof
+                thus thesis by Data, MeetDef;
+              end;
+              CommonG: (in_all(y,G))
+              proof
+                thus thesis by InT, ReadT;
+              end;
+              AllG: (for D being set st D in G holds y in D)
+              proof
+                thus thesis by CommonG, AllDef;
+              end;
+              thus thesis by InG, AllG;
+            end;
+            RowU: (row_within(x,R,B))
+            proof
+              thus thesis by EndsU, RowDef;
+            end;
+            thus thesis by RowU, ReadU, InV, ReadV;
+          end;
+          thus thesis by Supply, Transfer;
+        end;
+        CommonK: (in_all(x,K))
+        proof
+          thus thesis by Every, AllDef;
+        end;
+        thus thesis by InV, ReadV, CommonK, ReadM;
+      end;
+      :: Even without a target member, an edge must end in Y.
+      Back: (x in M implies x in V)
+      proof
+        assume InM: x in M;
+        CommonK: (in_all(x,K))
+        proof
+          thus thesis by InM, ReadM;
+        end;
+        AllK: (for U being set st U in K holds x in U)
+        proof
+          thus thesis by CommonK, AllDef;
+        end;
+        EndsV: (for y being object st ordered_pair(x,y) in R holds y in T)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          Bound: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(X,Y))
+          proof
+            thus thesis by Grid;
+          end;
+          InY: (y in Y)
+          proof
+            thus thesis by Edge, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Every: (for B being set st B in G holds y in B)
+          proof
+            let B be set;
+            assume InG: B in G;
+            Supply: (ex U being set st U in K & universal_law(X,R,B,U))
+            proof
+              thus thesis by Data, CutsDef, InG;
+            end;
+            Transfer: (for U being set st U in K holds
+              (universal_law(X,R,B,U) implies y in B))
+            proof
+              let U be set;
+              assume InK: U in K;
+              assume GivenU: universal_law(X,R,B,U);
+              InU: (x in U)
+              proof
+                thus thesis by AllK, InK;
+              end;
+              ReadU: (x in U iff (x in X & row_within(x,R,B)))
+              proof
+                thus thesis by GivenU, UniversalDef;
+              end;
+              RowU: (row_within(x,R,B))
+              proof
+                thus thesis by InU, ReadU;
+              end;
+              EndsU: (for y being object st ordered_pair(x,y) in R holds y in B)
+              proof
+                thus thesis by RowU, RowDef;
+              end;
+              AtU: (ordered_pair(x,y) in R implies y in B)
+              proof
+                thus thesis by EndsU;
+              end;
+              thus thesis by Edge, AtU;
+            end;
+            thus thesis by Supply, Transfer;
+          end;
+          CommonG: (in_all(y,G))
+          proof
+            thus thesis by Every, AllDef;
+          end;
+          ReadT: (y in T iff (y in Y & in_all(y,G)))
+          proof
+            thus thesis by Data, MeetDef;
+          end;
+          thus thesis by InY, CommonG, ReadT;
+        end;
+        RowV: (row_within(x,R,T))
+        proof
+          thus thesis by EndsV, RowDef;
+        end;
+        thus thesis by InM, ReadM, RowV, ReadV;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Same;
+  end;
+  thus thesis by Join, Meet, FamilyDef, ImagesDef, RangeDef, FromDef, CutsDef,
+    ValuesDef, OfDef, JoinDef, MeetDef, SomeDef, AllDef, ImageDef, UniversalDef,
+    HitDef, RowDef;
+end;
