@@ -1,0 +1,453 @@
+:: Original Base construction for a supplied set covering all equivalence rows.
+import .relations;
+import .subset;
+
+definition
+  let A, E be set;
+  private pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let x be object;
+  let C, E be set;
+  private pred ExactRowDef: exact_row(x,C,E) means
+    for y being object holds (y in C iff ordered_pair(x,y) in E);
+end;
+
+:: Separate a single row inside the carrier.
+definition
+  let x be object;
+  let A, E be set;
+  private func RowCutDef: row_cut(x,A,E) -> set means
+    for y being object holds y in it iff y in A & ordered_pair(x,y) in E;
+end;
+
+:: A set witness allows the row test even for an object variable z.
+definition
+  let z be object;
+  let A, E be set;
+  private pred RepresentedDef: represented(z,A,E) means
+    ex C being set st z = C & (ex x being object st x in A & exact_row(x,C,E));
+end;
+
+:: B bounds the family. Its members need not be rows.
+definition
+  let A, E, B be set;
+  private func SelectedRowsDef: selected_rows(A,E,B) -> set means
+    for z being object holds z in it iff z in B & represented(z,A,E);
+end;
+
+definition
+  let A, B be set;
+  private pred SubsetsDef: subset_family(A,B) means
+    for z being object holds (z in B iff (ex C being set st z = C & C c= A));
+end;
+
+definition
+  let x be object;
+  let E, B be set;
+  private pred HasRowDef: has_row(x,E,B) means
+    ex C being set st C in B & exact_row(x,C,E);
+end;
+
+definition
+  let A, E, B be set;
+  private pred AvailableDef: available(A,E,B) means
+    for x being object st x in A holds has_row(x,E,B);
+end;
+
+definition
+  let C, A be set;
+  private pred InhabitedSubsetDef: inhabited_subset(C,A) means
+    C c= A & (ex u being object st u in C);
+end;
+
+definition
+  let x, y be object;
+  let Q be set;
+  private pred TogetherDef: together(x,y,Q) means
+    ex C being set st C in Q & (x in C & y in C);
+end;
+
+definition
+  let A, E, Q be set;
+  private pred RealizesDef: realizes(A,E,Q) means
+    available(A,E,Q) &
+    (for z being object st z in Q holds ex C being set st z = C & inhabited_subset(C,A)) &
+    (for x being object st x in A holds ex C being set st C in Q & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F) &
+    (for x, y being object holds (ordered_pair(x,y) in E iff together(x,y,Q)));
+end;
+
+theorem CoveredRowPartition:
+  for A, E, B being set st
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E)
+  holds ex Q being set st
+    Q c= B &
+    (for z being object holds (z in Q iff (z in B &
+      (ex C being set st z = C & (ex x being object st x in A &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E))))))) &
+    (for U being set st (for z being object holds (z in U iff (z in B &
+      (ex C being set st z = C & (ex x being object st x in A &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E)))))))
+      holds U = Q) &
+    (for z being object st z in Q holds ex C being set st z = C &
+      (ex x being object st x in A &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E)))) &
+    ((for z being object holds (z in B iff (ex C being set st z = C & C c= A)))
+      implies (for x being object st x in A holds ex C being set st C in B &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E)))) &
+    ((for x being object st x in A holds ex C being set st C in B &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E)))
+      implies
+      ((for x being object st x in A holds ex C being set st C in Q &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E))) &
+       (for z being object st z in Q holds ex C being set st
+         z = C & C c= A & (ex u being object st u in C)) &
+       (for x being object st x in A holds ex C being set st C in Q & x in C) &
+       (for x being object st x in A holds for C, F being set st
+         C in Q & F in Q & x in C & x in F holds C = F) &
+       (for x, y being object holds (ordered_pair(x,y) in E iff
+         (ex C being set st C in Q & (x in C & y in C))))))
+proof
+  Construct: (for A, E, B being set st equivalence_on(A,E) holds ex Q being set st
+    Q c= B &
+    (for z being object holds (z in Q iff (z in B & represented(z,A,E)))) &
+    (for U being set st (for z being object holds (z in U iff (z in B & represented(z,A,E))))
+      holds U = Q) &
+    (for z being object st z in Q holds represented(z,A,E)) &
+    (subset_family(A,B) implies available(A,E,B)) &
+    (available(A,E,B) implies realizes(A,E,Q)))
+  proof
+    let A, E, B be set;
+    assume Data: equivalence_on(A,E);
+    take selected_rows(A,E,B);
+    Bounded: (selected_rows(A,E,B) c= B)
+    proof
+      thus thesis by SelectedRowsDef, SubsetDef;
+    end;
+    Unique: (for U being set st
+      (for z being object holds (z in U iff (z in B & represented(z,A,E))))
+      holds U = selected_rows(A,E,B))
+    proof
+      thus thesis by SelectedRowsDef;
+    end;
+
+    Square: (for p being object st p in E holds p in cartesian_product(A,A))
+    proof
+      thus thesis by Data, EquivalenceDef, SubsetDef;
+    end;
+    Endpoints: (for x, y being object st ordered_pair(x,y) in E holds x in A & y in A)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in E;
+      Bound: (ordered_pair(x,y) in E implies ordered_pair(x,y) in cartesian_product(A,A))
+      proof
+        thus thesis by Square;
+      end;
+      thus thesis by Edge, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Diagonal: (for x being object st x in A holds ordered_pair(x,x) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+    Flip: (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+    Chain: (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+
+    :: The supplied membership law admits the actual cut at each point.
+    Supply: (subset_family(A,B) implies available(A,E,B))
+    proof
+      assume Family: subset_family(A,B);
+      Rows: (for x being object st x in A holds has_row(x,E,B))
+      proof
+        let x be object;
+        assume Point: x in A;
+        Contained: (row_cut(x,A,E) c= A)
+        proof
+          thus thesis by RowCutDef, SubsetDef;
+        end;
+        Subset: (ex C being set st row_cut(x,A,E) = C & C c= A)
+        proof
+          take row_cut(x,A,E);
+          thus thesis by Contained;
+        end;
+        Test: (row_cut(x,A,E) in B iff (ex C being set st row_cut(x,A,E) = C & C c= A))
+        proof
+          thus thesis by Family, SubsetsDef;
+        end;
+        Full: (for y being object holds (y in row_cut(x,A,E) iff ordered_pair(x,y) in E))
+        proof
+          let y be object;
+          Range: (ordered_pair(x,y) in E implies x in A & y in A)
+          proof
+            thus thesis by Endpoints;
+          end;
+          thus thesis by Range, RowCutDef;
+        end;
+        Witness: (ex C being set st C in B & exact_row(x,C,E))
+        proof
+          take row_cut(x,A,E);
+          thus thesis by Test, Subset, Full, ExactRowDef;
+        end;
+        thus thesis by Witness, HasRowDef;
+      end;
+      thus thesis by Rows, AvailableDef;
+    end;
+
+    :: The first row condition holds even if B omits some rows.
+    Origins: (for z being object st z in selected_rows(A,E,B) holds represented(z,A,E))
+    proof
+      thus thesis by SelectedRowsDef;
+    end;
+    Representatives: (for C being set st C in selected_rows(A,E,B) holds
+      ex u being object st u in A & exact_row(u,C,E))
+    proof
+      thus thesis by Origins, RepresentedDef;
+    end;
+
+    :: Keep the very same set C and representative x in the second condition.
+    Transfer: (available(A,E,B) implies realizes(A,E,selected_rows(A,E,B)))
+    proof
+      assume SupplyRows: available(A,E,B);
+      Classes: (for x being object st x in A holds has_row(x,E,selected_rows(A,E,B)))
+      proof
+        let x be object;
+        assume Point: x in A;
+        Source: (ex C being set st C in B & exact_row(x,C,E))
+        proof
+          thus thesis by Point, SupplyRows, AvailableDef, HasRowDef;
+        end;
+        Keep: (for C being set st C in B holds
+          (exact_row(x,C,E) implies has_row(x,E,selected_rows(A,E,B))))
+        proof
+          let C be set;
+          assume Candidate: C in B;
+          assume Row: exact_row(x,C,E);
+          Origin: (ex u being object st u in A & exact_row(u,C,E))
+          proof
+            take x;
+            thus thesis by Point, Row;
+          end;
+          Witness: (ex D being set st C = D & (ex u being object st u in A & exact_row(u,D,E)))
+          proof
+            take C;
+            thus thesis by Origin;
+          end;
+          Test: (represented(C,A,E))
+          proof
+            thus thesis by Witness, RepresentedDef;
+          end;
+          WitnessRow: (ex D being set st D in selected_rows(A,E,B) & exact_row(x,D,E))
+          proof
+            take C;
+            thus thesis by Candidate, Test, SelectedRowsDef, Row;
+          end;
+          thus thesis by WitnessRow, HasRowDef;
+        end;
+        thus thesis by Source, Keep;
+      end;
+
+      :: The representative witnesses nonemptiness. The square bounds the row.
+      Blocks: (for C being set st C in selected_rows(A,E,B) holds inhabited_subset(C,A))
+      proof
+        let C be set;
+        assume Block: C in selected_rows(A,E,B);
+        At: (for u being object st u in A holds (exact_row(u,C,E) implies inhabited_subset(C,A)))
+        proof
+          let u be object;
+          assume Input: u in A;
+          assume Row: exact_row(u,C,E);
+          Inside: (for y being object st y in C holds y in A)
+          proof
+            let y be object;
+            assume Member: y in C;
+            Read: (y in C iff ordered_pair(u,y) in E)
+            proof
+              thus thesis by Row, ExactRowDef;
+            end;
+            Range: (ordered_pair(u,y) in E implies u in A & y in A)
+            proof
+              thus thesis by Endpoints;
+            end;
+            thus thesis by Member, Read, Range;
+          end;
+          Self: (u in C iff ordered_pair(u,u) in E)
+          proof
+            thus thesis by Row, ExactRowDef;
+          end;
+          Nonempty: (ex v being object st v in C)
+          proof
+            take u;
+            thus thesis by Input, Diagonal, Self;
+          end;
+          thus thesis by Inside, Nonempty, InhabitedSubsetDef, SubsetDef;
+        end;
+        thus thesis by Block, Representatives, At;
+      end;
+
+      :: Any member x can replace the representative u without changing the row.
+      Recenter: (for C being set st C in selected_rows(A,E,B) holds for x being object st x in C
+        holds exact_row(x,C,E))
+      proof
+        let C be set;
+        assume Block: C in selected_rows(A,E,B);
+        let x be object;
+        assume Member: x in C;
+        Change: (for u being object st u in A holds (exact_row(u,C,E) implies exact_row(x,C,E)))
+        proof
+          let u be object;
+          assume Input: u in A;
+          assume Row: exact_row(u,C,E);
+          Read: (x in C iff ordered_pair(u,x) in E)
+          proof
+            thus thesis by Row, ExactRowDef;
+          end;
+          Reverse: (ordered_pair(u,x) in E implies ordered_pair(x,u) in E)
+          proof
+            thus thesis by Flip;
+          end;
+          Same: (for y being object holds (y in C iff ordered_pair(x,y) in E))
+          proof
+            let y be object;
+            Value: (y in C iff ordered_pair(u,y) in E)
+            proof
+              thus thesis by Row, ExactRowDef;
+            end;
+            First: (ordered_pair(x,u) in E & ordered_pair(u,y) in E implies ordered_pair(x,y) in E)
+            proof
+              thus thesis by Chain;
+            end;
+            Second: (ordered_pair(u,x) in E & ordered_pair(x,y) in E implies ordered_pair(u,y) in E)
+            proof
+              thus thesis by Chain;
+            end;
+            thus thesis by Member, Read, Reverse, Value, First, Second;
+          end;
+          thus thesis by Same, ExactRowDef;
+        end;
+        thus thesis by Block, Representatives, Change;
+      end;
+      Overlap: (for x being object st x in A holds for C, F being set st
+        C in selected_rows(A,E,B) & F in selected_rows(A,E,B) & x in C & x in F holds C = F)
+      proof
+        let x be object;
+        assume Input: x in A;
+        let C, F be set;
+        assume Meet: C in selected_rows(A,E,B) & F in selected_rows(A,E,B) & x in C & x in F;
+        Rows: (exact_row(x,C,E) & exact_row(x,F,E))
+        proof
+          thus thesis by Meet, Recenter;
+        end;
+        Same: (for y being object holds (y in C iff y in F))
+        proof
+          let y be object;
+          Left: (y in C iff ordered_pair(x,y) in E)
+          proof
+            thus thesis by Rows, ExactRowDef;
+          end;
+          Right: (y in F iff ordered_pair(x,y) in E)
+          proof
+            thus thesis by Rows, ExactRowDef;
+          end;
+          thus thesis by Left, Right;
+        end;
+        thus thesis by Same;
+      end;
+
+      Edges: (for x, y being object holds (ordered_pair(x,y) in E iff
+        together(x,y,selected_rows(A,E,B))))
+      proof
+        let x, y be object;
+        Forward: (ordered_pair(x,y) in E implies together(x,y,selected_rows(A,E,B)))
+        proof
+          assume Edge: ordered_pair(x,y) in E;
+          Domain: (ordered_pair(x,y) in E implies x in A & y in A)
+          proof
+            thus thesis by Endpoints;
+          end;
+          Input: (x in A)
+          proof
+            thus thesis by Edge, Domain;
+          end;
+          Pick: (for C being set st C in selected_rows(A,E,B) holds
+            (exact_row(x,C,E) implies together(x,y,selected_rows(A,E,B))))
+          proof
+            let C be set;
+            assume Block: C in selected_rows(A,E,B);
+            assume Row: exact_row(x,C,E);
+            First: (x in C iff ordered_pair(x,x) in E)
+            proof
+              thus thesis by Row, ExactRowDef;
+            end;
+            Second: (y in C iff ordered_pair(x,y) in E)
+            proof
+              thus thesis by Row, ExactRowDef;
+            end;
+            Witness: (ex D being set st D in selected_rows(A,E,B) & (x in D & y in D))
+            proof
+              take C;
+              thus thesis by Block, Input, Diagonal, Edge, First, Second;
+            end;
+            thus thesis by Witness, TogetherDef;
+          end;
+          thus thesis by Input, Classes, HasRowDef, Pick;
+        end;
+        Reverse: (together(x,y,selected_rows(A,E,B)) implies ordered_pair(x,y) in E)
+        proof
+          assume Shared: together(x,y,selected_rows(A,E,B));
+          Meet: (for C being set st C in selected_rows(A,E,B) holds
+            (x in C & y in C implies ordered_pair(x,y) in E))
+          proof
+            let C be set;
+            assume Block: C in selected_rows(A,E,B);
+            assume Points: x in C & y in C;
+            Row: (exact_row(x,C,E))
+            proof
+              thus thesis by Block, Points, Recenter;
+            end;
+            Read: (y in C iff ordered_pair(x,y) in E)
+            proof
+              thus thesis by Row, ExactRowDef;
+            end;
+            thus thesis by Points, Read;
+          end;
+          thus thesis by Shared, TogetherDef, Meet;
+        end;
+        thus thesis by Forward, Reverse;
+      end;
+      :: The diagonal case of the recovered relation gives coverage.
+      Covered: (for x being object st x in A holds together(x,x,selected_rows(A,E,B)))
+      proof
+        let x be object;
+        assume Input: x in A;
+        Test: (ordered_pair(x,x) in E iff together(x,x,selected_rows(A,E,B)))
+        proof
+          thus thesis by Edges;
+        end;
+        thus thesis by Input, Diagonal, Test;
+      end;
+      thus thesis by Classes, AvailableDef, HasRowDef, Blocks, Covered, TogetherDef,
+        Overlap, Edges, RealizesDef;
+    end;
+    thus thesis by Bounded, Unique, Origins, Supply, Transfer, SelectedRowsDef;
+  end;
+  thus thesis by Construct, EquivalenceDef, RepresentedDef, SubsetsDef,
+    AvailableDef, HasRowDef, ExactRowDef, RealizesDef, InhabitedSubsetDef, TogetherDef;
+end;
