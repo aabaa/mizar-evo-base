@@ -1,0 +1,95 @@
+:: Original Base construction for a relation in a supplied product.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let R, T be set;
+  private pred ReachesDef: reaches(x,R,T) means
+    ex y being object st y in T & ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R, T be set;
+  private func PreimageCutDef: preimage_cut(A,R,T) -> set means
+    for x being object holds x in it iff x in A & reaches(x,R,T);
+end;
+
+definition
+  let U, R, T be set;
+  private pred PreimageLawDef: preimage_law(U,R,T) means
+    for x being object holds (x in U iff reaches(x,R,T));
+end;
+
+theorem BoundedRelationPreimage:
+  for A, B, R being set st R c= cartesian_product(A,B)
+  holds for T being set st T c= B holds ex P being set st
+    P c= A &
+    (for x being object holds (x in P iff
+      (ex y being object st y in T & ordered_pair(x,y) in R))) &
+    (for U being set st (for x being object holds (x in U iff
+      (ex y being object st y in T & ordered_pair(x,y) in R))) holds U = P)
+proof
+  let A, B, R be set;
+  assume Graph: R c= cartesian_product(A,B);
+  let T be set;
+  assume Target: T c= B;
+  take preimage_cut(A,R,T);
+  Inside: (preimage_cut(A,R,T) c= A)
+  proof
+    thus thesis by PreimageCutDef, SubsetDef;
+  end;
+  Grid: (for p being object st p in R holds p in cartesian_product(A,B))
+  proof
+    thus thesis by Graph, SubsetDef;
+  end;
+
+  :: Every witness already has its first coordinate in the carrier.
+  Exact: (for x being object holds (x in preimage_cut(A,R,T) iff reaches(x,R,T)))
+  proof
+    let x be object;
+    Source: (for y being object st y in T holds (ordered_pair(x,y) in R implies x in A))
+    proof
+      let y be object;
+      assume Hit: y in T;
+      assume Edge: ordered_pair(x,y) in R;
+      Bound: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+      proof
+        thus thesis by Grid;
+      end;
+      thus thesis by Edge, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Covered: (reaches(x,R,T) implies x in A)
+    proof
+      thus thesis by Source, ReachesDef;
+    end;
+    thus thesis by Covered, PreimageCutDef;
+  end;
+  :: Compare the two laws at each object, with no bound assumed for U.
+  Unique: (for U being set st preimage_law(U,R,T) holds U = preimage_cut(A,R,T))
+  proof
+    let U be set;
+    assume Law: preimage_law(U,R,T);
+    Members: (for x being object holds (x in U iff x in preimage_cut(A,R,T)))
+    proof
+      let x be object;
+      Left: (x in U iff reaches(x,R,T))
+      proof
+        thus thesis by Law, PreimageLawDef;
+      end;
+      Right: (x in preimage_cut(A,R,T) iff reaches(x,R,T))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by Left, Right;
+    end;
+    Realized: (ex V being set st V = preimage_cut(A,R,T) &
+      (for x being object holds (x in U iff x in V)))
+    proof
+      take preimage_cut(A,R,T);
+      thus thesis by Members;
+    end;
+    thus thesis by Realized;
+  end;
+  thus thesis by Inside, Exact, Unique, PreimageLawDef, ReachesDef;
+end;

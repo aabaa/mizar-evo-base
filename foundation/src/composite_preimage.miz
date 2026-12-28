@@ -1,0 +1,302 @@
+:: Original Base inverse-image law. H is supplied, with F followed by G.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  private pred PreimageMapDef: preimage_map(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d);
+end;
+
+definition
+  let x, c be object;
+  let F, G be set;
+  private pred ThroughDef: through(x,c,F,G) means
+    ex b being object st ordered_pair(x,b) in F & ordered_pair(b,c) in G;
+end;
+
+definition
+  let F, G, H be set;
+  private pred CompositeDef: composite(F,G,H) means
+    for p being object holds (p in H iff
+      (ex x, c being object st through(x,c,F,G) & p = ordered_pair(x,c)));
+end;
+
+definition
+  let x be object;
+  let R, T be set;
+  private pred HitsDef: hits(x,R,T) means
+    ex y being object st y in T & ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R, T be set;
+  private func BackDef: back(A,R,T) -> set means
+    for x being object holds x in it iff x in A & hits(x,R,T);
+end;
+
+theorem CompositePreimage:
+  for A, B, C, F, G, H being set st
+    (F c= cartesian_product(A,B) &
+     (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F) &
+     (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d)) &
+    (G c= cartesian_product(B,C) &
+     (for b being object st b in B holds ex c being object st c in C & ordered_pair(b,c) in G) &
+     (for b, c, e being object st ordered_pair(b,c) in G & ordered_pair(b,e) in G holds c = e)) &
+    (for p being object holds (p in H iff (ex x, c being object st
+      (ex b being object st ordered_pair(x,b) in F & ordered_pair(b,c) in G) &
+      p = ordered_pair(x,c))))
+  holds for T being set st T c= C holds ex Q, P, R being set st
+    Q c= B & P c= A & R c= A &
+    (for b being object holds (b in Q iff (ex c being object st c in T & ordered_pair(b,c) in G))) &
+    (for x being object holds (x in P iff (ex b being object st b in Q & ordered_pair(x,b) in F))) &
+    (for x being object holds (x in R iff (ex c being object st c in T & ordered_pair(x,c) in H))) &
+    R = P
+proof
+  Law: (for A, B, C, F, G, H being set st
+    preimage_map(A,B,F) & preimage_map(B,C,G) & composite(F,G,H)
+    holds for T being set st T c= C holds ex Q, P, R being set st
+      Q c= B & P c= A & R c= A &
+      (for b being object holds (b in Q iff hits(b,G,T))) &
+      (for x being object holds (x in P iff hits(x,F,Q))) &
+      (for x being object holds (x in R iff hits(x,H,T))) &
+      R = P)
+  proof
+    let A, B, C, F, G, H be set;
+    assume Data: preimage_map(A,B,F) & preimage_map(B,C,G) & composite(F,G,H);
+    let T be set;
+    assume Target: T c= C;
+    take back(B,G,T), back(A,F,back(B,G,T)), back(A,H,T);
+    Bounds: (back(B,G,T) c= B & back(A,F,back(B,G,T)) c= A & back(A,H,T) c= A)
+    proof
+      thus thesis by BackDef, SubsetDef;
+    end;
+
+    :: Each of the two map bounds removes the carrier test from its own cut.
+    Read: (for u being object holds for D, E, J, V being set st preimage_map(D,E,J)
+      holds (u in back(D,J,V) iff hits(u,J,V)))
+    proof
+      let u be object;
+      let D, E, J, V be set;
+      assume Map: preimage_map(D,E,J);
+      Bound: (J c= cartesian_product(D,E))
+      proof
+        thus thesis by Map, PreimageMapDef;
+      end;
+      Grid: (for p being object st p in J holds p in cartesian_product(D,E))
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Source: (for v being object st v in V holds (ordered_pair(u,v) in J implies u in D))
+      proof
+        let v be object;
+        assume Value: v in V;
+        assume Edge: ordered_pair(u,v) in J;
+        InGrid: (ordered_pair(u,v) in J implies ordered_pair(u,v) in cartesian_product(D,E))
+        proof
+          thus thesis by Grid;
+        end;
+        thus thesis by Edge, InGrid, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Covered: (hits(u,J,V) implies u in D)
+      proof
+        thus thesis by Source, HitsDef;
+      end;
+      thus thesis by Covered, BackDef;
+    end;
+    Inner: (for b being object holds (b in back(B,G,T) iff hits(b,G,T)))
+    proof
+      let b be object;
+      Instance: (preimage_map(B,C,G) implies (b in back(B,G,T) iff hits(b,G,T)))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Data, Instance;
+    end;
+    Outer: (for x being object holds (x in back(A,F,back(B,G,T)) iff hits(x,F,back(B,G,T))))
+    proof
+      let x be object;
+      Instance: (preimage_map(A,B,F) implies
+        (x in back(A,F,back(B,G,T)) iff hits(x,F,back(B,G,T))))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Data, Instance;
+    end;
+
+    :: Read an edge of H from the supplied membership law on all objects.
+    Edges: (for x, c being object holds (ordered_pair(x,c) in H iff through(x,c,F,G)))
+    proof
+      let x, c be object;
+      Entry: (ordered_pair(x,c) in H iff (ex u, v being object st
+        through(u,v,F,G) & ordered_pair(x,c) = ordered_pair(u,v)))
+      proof
+        thus thesis by Data, CompositeDef;
+      end;
+      thus thesis by Entry, OrderedPairDef, UnorderedPairDef;
+    end;
+    Tests: (for x being object holds (hits(x,H,T) iff hits(x,F,back(B,G,T))))
+    proof
+      let x be object;
+      :: Open an H edge. Its middle object belongs to the inner cut.
+      Open: (for c being object st c in T holds
+        (ordered_pair(x,c) in H implies hits(x,F,back(B,G,T))))
+      proof
+        let c be object;
+        assume Selected: c in T;
+        assume Edge: ordered_pair(x,c) in H;
+        Path: (ordered_pair(x,c) in H iff through(x,c,F,G))
+        proof
+          thus thesis by Edges;
+        end;
+        Route: (through(x,c,F,G))
+        proof
+          thus thesis by Edge, Path;
+        end;
+        :: Every possible middle object belongs to its own singleton.
+        Steps: (ex b being object st b in unordered_pair(b,b) &
+          ordered_pair(x,b) in F & ordered_pair(b,c) in G)
+        proof
+          thus thesis by Route, ThroughDef, UnorderedPairDef;
+        end;
+        Middle: (for b being object st b in unordered_pair(b,b) holds
+          (ordered_pair(x,b) in F & ordered_pair(b,c) in G implies hits(x,F,back(B,G,T))))
+        proof
+          let b be object;
+          assume Point: b in unordered_pair(b,b);
+          assume Both: ordered_pair(x,b) in F & ordered_pair(b,c) in G;
+          Last: (ex z being object st z in T & ordered_pair(b,z) in G)
+          proof
+            take c;
+            thus thesis by Selected, Both;
+          end;
+          Test: (b in back(B,G,T) iff hits(b,G,T))
+          proof
+            thus thesis by Inner;
+          end;
+          Hit: (hits(b,G,T))
+          proof
+            thus thesis by Last, HitsDef;
+          end;
+          Member: (b in back(B,G,T))
+          proof
+            thus thesis by Hit, Test;
+          end;
+          Witness: (ex d being object st d in back(B,G,T) & ordered_pair(x,d) in F)
+          proof
+            take b;
+            thus thesis by Member, Both;
+          end;
+          thus thesis by Witness, HitsDef;
+        end;
+        thus thesis by Steps, Middle;
+      end;
+      Forward: (hits(x,H,T) implies hits(x,F,back(B,G,T)))
+      proof
+        assume Hit: hits(x,H,T);
+        Endpoint: (ex c being object st c in T & ordered_pair(x,c) in H)
+        proof
+          thus thesis by Hit, HitsDef;
+        end;
+        thus thesis by Endpoint, Open;
+      end;
+
+      :: Conversely, the very same b connects x to an endpoint in T.
+      Join: (for b being object st b in back(B,G,T) holds
+        (ordered_pair(x,b) in F implies hits(x,H,T)))
+      proof
+        let b be object;
+        assume Member: b in back(B,G,T);
+        assume First: ordered_pair(x,b) in F;
+        Test: (b in back(B,G,T) iff hits(b,G,T))
+        proof
+          thus thesis by Inner;
+        end;
+        Hit: (hits(b,G,T))
+        proof
+          thus thesis by Member, Test;
+        end;
+        Last: (ex c being object st c in T & ordered_pair(b,c) in G)
+        proof
+          thus thesis by Hit, HitsDef;
+        end;
+        Finish: (for c being object st c in T holds (ordered_pair(b,c) in G implies hits(x,H,T)))
+        proof
+          let c be object;
+          assume Selected: c in T;
+          assume Second: ordered_pair(b,c) in G;
+          Route: (ex d being object st ordered_pair(x,d) in F & ordered_pair(d,c) in G)
+          proof
+            take b;
+            thus thesis by First, Second;
+          end;
+          Path: (ordered_pair(x,c) in H iff through(x,c,F,G))
+          proof
+            thus thesis by Edges;
+          end;
+          Linked: (through(x,c,F,G))
+          proof
+            thus thesis by Route, ThroughDef;
+          end;
+          Edge: (ordered_pair(x,c) in H)
+          proof
+            thus thesis by Linked, Path;
+          end;
+          Witness: (ex z being object st z in T & ordered_pair(x,z) in H)
+          proof
+            take c;
+            thus thesis by Selected, Edge;
+          end;
+          thus thesis by Witness, HitsDef;
+        end;
+        thus thesis by Last, Finish;
+      end;
+      Reverse: (hits(x,F,back(B,G,T)) implies hits(x,H,T))
+      proof
+        assume Hit: hits(x,F,back(B,G,T));
+        FirstStep: (ex b being object st b in back(B,G,T) & ordered_pair(x,b) in F)
+        proof
+          thus thesis by Hit, HitsDef;
+        end;
+        thus thesis by FirstStep, Join;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+
+    :: The iterated preimage already lies in A, so the H cut loses no points.
+    Members: (for x being object holds (x in back(A,H,T) iff x in back(A,F,back(B,G,T))))
+    proof
+      let x be object;
+      Test: (hits(x,H,T) iff hits(x,F,back(B,G,T)))
+      proof
+        thus thesis by Tests;
+      end;
+      thus thesis by Test, BackDef;
+    end;
+    Equal: (back(A,H,T) = back(A,F,back(B,G,T)))
+    proof
+      thus thesis by Members;
+    end;
+    Direct: (for x being object holds (x in back(A,H,T) iff hits(x,H,T)))
+    proof
+      let x be object;
+      Same: (x in back(A,H,T) iff x in back(A,F,back(B,G,T)))
+      proof
+        thus thesis by Members;
+      end;
+      Iterated: (x in back(A,F,back(B,G,T)) iff hits(x,F,back(B,G,T)))
+      proof
+        thus thesis by Outer;
+      end;
+      Test: (hits(x,H,T) iff hits(x,F,back(B,G,T)))
+      proof
+        thus thesis by Tests;
+      end;
+      thus thesis by Same, Iterated, Test;
+    end;
+    thus thesis by Bounds, Inner, Outer, Direct, Equal;
+  end;
+  thus thesis by Law, PreimageMapDef, CompositeDef, ThroughDef, HitsDef;
+end;
