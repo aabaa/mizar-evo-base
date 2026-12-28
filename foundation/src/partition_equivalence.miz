@@ -1,0 +1,250 @@
+:: Original Base equivalence graph and its classes for a supplied partition.
+import .relations;
+import .subset;
+
+definition
+  let A, Q be set;
+  private pred BlockPartitionDef: block_partition(A,Q) means
+    (for z being object st z in Q holds ex C being set st
+      z = C & C c= A & (ex u being object st u in C)) &
+    (for x being object st x in A holds ex C being set st C in Q & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F);
+end;
+
+:: Separate the pairs lying in a common block square inside the carrier square.
+definition
+  let A, Q be set;
+  private func BlockRelationDef: block_relation(A,Q) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,A) &
+      (ex C being set st C in Q & p in cartesian_product(C,C));
+end;
+
+definition
+  let x be object;
+  let C, E be set;
+  private pred BlockRowDef: block_row(x,C,E) means
+    for y being object holds (y in C iff ordered_pair(x,y) in E);
+end;
+
+definition
+  let x be object;
+  let Q, E be set;
+  private pred HasBlockDef: has_block(x,Q,E) means
+    ex C being set st C in Q &
+      (for y being object holds (y in C iff ordered_pair(x,y) in E));
+end;
+
+theorem PartitionEquivalence:
+  for A, Q being set st
+    (for z being object st z in Q holds ex C being set st
+      z = C & C c= A & (ex u being object st u in C)) &
+    (for x being object st x in A holds ex C being set st C in Q & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F)
+  holds ex E being set st
+    E c= cartesian_product(A,A) &
+    (for x, y being object holds (ordered_pair(x,y) in E iff
+      (ex C being set st C in Q & (x in C & y in C)))) &
+    (for x being object holds (ordered_pair(x,x) in E iff x in A)) &
+    (for x, y being object holds (ordered_pair(x,y) in E iff ordered_pair(y,x) in E)) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E) &
+    (for C being set st C in Q holds for x being object st x in C holds
+      for y being object holds (y in C iff ordered_pair(x,y) in E)) &
+    (for x being object st x in A holds ex C being set st C in Q &
+      (for y being object holds (y in C iff ordered_pair(x,y) in E)))
+proof
+  Graph: (for A, Q being set st block_partition(A,Q) holds ex E being set st
+    E c= cartesian_product(A,A) &
+    (for x, y being object holds (ordered_pair(x,y) in E iff
+      (ex C being set st C in Q & (x in C & y in C)))) &
+    (for x being object holds (ordered_pair(x,x) in E iff x in A)) &
+    (for x, y being object holds (ordered_pair(x,y) in E iff ordered_pair(y,x) in E)) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E) &
+    (for C being set st C in Q holds for x being object st x in C holds
+      for y being object holds (y in C iff ordered_pair(x,y) in E)) &
+    (for x being object st x in A holds has_block(x,Q,E)))
+  proof
+    let A, Q be set;
+    assume Data: block_partition(A,Q);
+    take block_relation(A,Q);
+    Square: (block_relation(A,Q) c= cartesian_product(A,A))
+    proof
+      thus thesis by BlockRelationDef, SubsetDef;
+    end;
+    Cover: (for x being object st x in A holds ex C being set st C in Q & x in C)
+    proof
+      thus thesis by Data, BlockPartitionDef;
+    end;
+    Overlap: (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F)
+    proof
+      thus thesis by Data, BlockPartitionDef;
+    end;
+
+    :: Every pair in a block square is already in the carrier square.
+    Edges: (for x, y being object holds (ordered_pair(x,y) in block_relation(A,Q) iff
+      (ex C being set st C in Q & (x in C & y in C))))
+    proof
+      thus thesis by Data, BlockPartitionDef, SubsetDef, BlockRelationDef,
+        CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    :: Any other witness for an edge out of x meets C at x.
+    Rows: (for C being set st C in Q holds for x being object st x in C holds
+      block_row(x,C,block_relation(A,Q)))
+    proof
+      let C be set;
+      assume Block: C in Q;
+      let x be object;
+      assume Point: x in C;
+      Local: (for y being object holds (y in C iff ordered_pair(x,y) in block_relation(A,Q)))
+      proof
+        let y be object;
+        Inside: (C c= A)
+        proof
+          thus thesis by Data, Block, BlockPartitionDef;
+        end;
+        Input: (x in A)
+        proof
+          thus thesis by Point, Inside, SubsetDef;
+        end;
+        Meet: (for F being set st F in Q holds (x in F & y in F implies y in C))
+        proof
+          let F be set;
+          assume Other: F in Q;
+          assume Both: x in F & y in F;
+          Same: (C = F)
+          proof
+            thus thesis by Input, Block, Point, Other, Both, Overlap;
+          end;
+          thus thesis by Both, Same;
+        end;
+        Read: (ordered_pair(x,y) in block_relation(A,Q) implies y in C)
+        proof
+          thus thesis by Meet, BlockRelationDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef;
+        end;
+        Write: (y in C implies ordered_pair(x,y) in block_relation(A,Q))
+        proof
+          assume Member: y in C;
+          Endpoints: (x in A & y in A)
+          proof
+            thus thesis by Input, Member, Inside, SubsetDef;
+          end;
+          Witness: (ex D being set st D in Q & ordered_pair(x,y) in cartesian_product(D,D))
+          proof
+            take C;
+            thus thesis by Block, Point, Member, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          thus thesis by Witness, Endpoints, BlockRelationDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Read, Write;
+      end;
+      thus thesis by Local, BlockRowDef;
+    end;
+
+    :: The block through a point is its whole row, including the diagonal.
+    Classes: (for x being object st x in A holds has_block(x,Q,block_relation(A,Q)))
+    proof
+      let x be object;
+      assume Input: x in A;
+      Pick: (for C being set st C in Q holds (x in C implies has_block(x,Q,block_relation(A,Q))))
+      proof
+        let C be set;
+        assume Block: C in Q;
+        assume Point: x in C;
+        Witness: (ex D being set st D in Q & block_row(x,D,block_relation(A,Q)))
+        proof
+          take C;
+          thus thesis by Block, Point, Rows;
+        end;
+        thus thesis by Witness, HasBlockDef, BlockRowDef;
+      end;
+      thus thesis by Input, Cover, Pick;
+    end;
+    Diagonal: (for x being object holds (ordered_pair(x,x) in block_relation(A,Q) iff x in A))
+    proof
+      thus thesis by Cover, BlockRelationDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    :: On any edge the two endpoints have the same row.
+    Change: (for x, y, z being object st ordered_pair(x,y) in block_relation(A,Q) holds
+      ordered_pair(y,x) in block_relation(A,Q) &
+      (ordered_pair(y,z) in block_relation(A,Q) implies ordered_pair(x,z) in block_relation(A,Q)))
+    proof
+      let x, y, z be object;
+      assume Edge: ordered_pair(x,y) in block_relation(A,Q);
+      Common: (ex C being set st C in Q & (x in C & y in C))
+      proof
+        thus thesis by Edge, BlockRelationDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Along: (for C being set st C in Q holds (x in C & y in C implies
+        ordered_pair(y,x) in block_relation(A,Q) &
+        (ordered_pair(y,z) in block_relation(A,Q) implies ordered_pair(x,z) in block_relation(A,Q))))
+      proof
+        let C be set;
+        assume Block: C in Q;
+        assume Points: x in C & y in C;
+        AtX: (block_row(x,C,block_relation(A,Q)))
+        proof
+          thus thesis by Block, Points, Rows;
+        end;
+        AtY: (block_row(y,C,block_relation(A,Q)))
+        proof
+          thus thesis by Block, Points, Rows;
+        end;
+        Back: (x in C iff ordered_pair(y,x) in block_relation(A,Q))
+        proof
+          thus thesis by AtY, BlockRowDef;
+        end;
+        Left: (z in C iff ordered_pair(x,z) in block_relation(A,Q))
+        proof
+          thus thesis by AtX, BlockRowDef;
+        end;
+        Right: (z in C iff ordered_pair(y,z) in block_relation(A,Q))
+        proof
+          thus thesis by AtY, BlockRowDef;
+        end;
+        thus thesis by Points, Back, Left, Right;
+      end;
+      thus thesis by Common, Along;
+    end;
+    Symmetric: (for x, y being object holds
+      (ordered_pair(x,y) in block_relation(A,Q) iff ordered_pair(y,x) in block_relation(A,Q)))
+    proof
+      let x, y be object;
+      Forward: (ordered_pair(x,y) in block_relation(A,Q) implies
+        ordered_pair(y,x) in block_relation(A,Q) &
+        (ordered_pair(y,x) in block_relation(A,Q) implies ordered_pair(x,x) in block_relation(A,Q)))
+      proof
+        thus thesis by Change;
+      end;
+      Reverse: (ordered_pair(y,x) in block_relation(A,Q) implies
+        ordered_pair(x,y) in block_relation(A,Q) &
+        (ordered_pair(x,y) in block_relation(A,Q) implies ordered_pair(y,y) in block_relation(A,Q)))
+      proof
+        thus thesis by Change;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    Transitive: (for x, y, z being object st
+      ordered_pair(x,y) in block_relation(A,Q) & ordered_pair(y,z) in block_relation(A,Q)
+      holds ordered_pair(x,z) in block_relation(A,Q))
+    proof
+      let x, y, z be object;
+      assume Chain: ordered_pair(x,y) in block_relation(A,Q) & ordered_pair(y,z) in block_relation(A,Q);
+      Apply: (ordered_pair(x,y) in block_relation(A,Q) implies
+        ordered_pair(y,x) in block_relation(A,Q) &
+        (ordered_pair(y,z) in block_relation(A,Q) implies ordered_pair(x,z) in block_relation(A,Q)))
+      proof
+        thus thesis by Change;
+      end;
+      thus thesis by Chain, Apply;
+    end;
+    thus thesis by Square, Edges, Diagonal, Symmetric, Transitive, Rows, Classes, BlockRowDef;
+  end;
+  thus thesis by Graph, BlockPartitionDef, HasBlockDef;
+end;

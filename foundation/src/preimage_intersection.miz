@@ -1,0 +1,143 @@
+:: Original Base inverse image law for binary intersection.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  private pred IntersectionMapDef: intersection_map(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st
+      b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d) &
+    (for b being object st b in B holds ex x being object st
+      x in A & ordered_pair(x,b) in F);
+end;
+
+definition
+  let A, F, H be set;
+  private func PullDef: pull(A,F,H) -> set means
+    for x being object holds x in it iff x in A &
+      (ex b being object st b in H & ordered_pair(x,b) in F);
+end;
+
+theorem PreimageIntersection:
+  for A, B, F being set st
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st
+      b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d) &
+    (for b being object st b in B holds ex x being object st
+      x in A & ordered_pair(x,b) in F)
+  holds for S, T being set st S c= B & T c= B holds ex P, Q being set st
+    P c= A & Q c= A &
+    (for x being object holds (x in P iff (x in A &
+      (ex b being object st b in S & ordered_pair(x,b) in F)))) &
+    (for x being object holds (x in Q iff (x in A &
+      (ex b being object st b in T & ordered_pair(x,b) in F)))) &
+    (for x being object holds (x in set_intersection(P,Q) iff (x in A &
+      (ex b being object st b in set_intersection(S,T) & ordered_pair(x,b) in F))))
+proof
+  Law: (for A, B, F being set st intersection_map(A,B,F)
+    holds for S, T being set st S c= B & T c= B holds ex P, Q being set st
+      P c= A & Q c= A &
+      (for x being object holds (x in P iff (x in A &
+        (ex b being object st b in S & ordered_pair(x,b) in F)))) &
+      (for x being object holds (x in Q iff (x in A &
+        (ex b being object st b in T & ordered_pair(x,b) in F)))) &
+      (for x being object holds (x in set_intersection(P,Q) iff (x in A &
+        (ex b being object st b in set_intersection(S,T) & ordered_pair(x,b) in F)))))
+  proof
+    let A, B, F be set;
+    assume Graph: intersection_map(A,B,F);
+    let S, T be set;
+    assume Targets: S c= B & T c= B;
+    take pull(A,F,S), pull(A,F,T);
+    Bounds: (pull(A,F,S) c= A & pull(A,F,T) c= A)
+    proof
+      thus thesis by PullDef, SubsetDef;
+    end;
+    Single: (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d)
+    proof
+      thus thesis by Graph, IntersectionMapDef;
+    end;
+    Total: (for x being object st x in A holds ex b being object st
+      b in B & ordered_pair(x,b) in F)
+    proof
+      thus thesis by Graph, IntersectionMapDef;
+    end;
+
+    :: All three membership tests can use the same edge at x.
+    Local: (for x being object st x in A holds
+      (x in set_intersection(pull(A,F,S),pull(A,F,T)) iff x in pull(A,F,set_intersection(S,T))))
+    proof
+      let x be object;
+      assume Point: x in A;
+      Along: (for b being object st b in B holds (ordered_pair(x,b) in F implies
+        (x in set_intersection(pull(A,F,S),pull(A,F,T)) iff x in pull(A,F,set_intersection(S,T)))))
+      proof
+        let b be object;
+        assume Value: b in B;
+        assume Edge: ordered_pair(x,b) in F;
+        Read: (for H being set holds (x in pull(A,F,H) iff b in H))
+        proof
+          let H be set;
+          Only: (for d being object st d in H holds (ordered_pair(x,d) in F implies b in H))
+          proof
+            let d be object;
+            assume Hit: d in H;
+            assume Other: ordered_pair(x,d) in F;
+            Compare: (ordered_pair(x,b) in F & ordered_pair(x,d) in F implies b = d)
+            proof
+              thus thesis by Single;
+            end;
+            Same: (b = d)
+            proof
+              thus thesis by Compare, Edge, Other;
+            end;
+            thus thesis by Hit, Same;
+          end;
+          thus thesis by Point, Edge, Only, PullDef;
+        end;
+        Left: (x in pull(A,F,S) iff b in S)
+        proof
+          thus thesis by Read;
+        end;
+        Right: (x in pull(A,F,T) iff b in T)
+        proof
+          thus thesis by Read;
+        end;
+        Both: (x in set_intersection(pull(A,F,S),pull(A,F,T)) iff b in set_intersection(S,T))
+        proof
+          thus thesis by Left, Right, SetIntersectionDef;
+        end;
+        Joint: (x in pull(A,F,set_intersection(S,T)) iff b in set_intersection(S,T))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Both, Joint;
+      end;
+      thus thesis by Point, Total, Along;
+    end;
+
+    :: Outside A both sides are empty.
+    LeftBound: (for x being object st x in set_intersection(pull(A,F,S),pull(A,F,T))
+      holds x in A)
+    proof
+      thus thesis by SetIntersectionDef, PullDef;
+    end;
+    RightBound: (for x being object st x in pull(A,F,set_intersection(S,T)) holds x in A)
+    proof
+      thus thesis by PullDef;
+    end;
+    Members: (for x being object holds
+      (x in set_intersection(pull(A,F,S),pull(A,F,T)) iff x in pull(A,F,set_intersection(S,T))))
+    proof
+      thus thesis by Local, LeftBound, RightBound;
+    end;
+    thus thesis by Bounds, Members, PullDef;
+  end;
+  thus thesis by Law, IntersectionMapDef;
+end;
