@@ -47,6 +47,9 @@ of an intersection when the selected occurrences form a natural prefix.
 [Mapping a finite listing](finite_image_listing.md) keeps the original
 indices and lists the map's range using a supplied composite graph.
 
+[Constructing the image listing](composed_image_listing.md) supplies that
+graph from the bound R ⊆ n × A and proves its exact domain and range.
+
 [Matching enumeration indices](enumeration_index_match.md) gives each
 index a unique partner in a second enumeration of the same set. The
 separate graph construction stopped at comparison.

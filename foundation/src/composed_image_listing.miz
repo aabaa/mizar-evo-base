@@ -1,0 +1,492 @@
+:: Use the bounded relation theorem at the original index set.
+import .subset;
+import .relations;
+import .ordinals;
+import .graphs;
+import .finite;
+import .bounded_composition;
+import .finite_image_listing;
+
+:: Keep the object law separate from the test at an ordered pair.
+definition
+  let R, F, S be set;
+  private pred EntryLawDef: entry_law(R,F,S) means
+    for p being object holds (p in S iff
+      ex i, y being object st
+        (ex x being object st ordered_pair(i,x) in R & ordered_pair(x,y) in F) &
+        p = ordered_pair(i,y));
+end;
+
+definition
+  let R, F be set;
+  let i, y be object;
+  private pred LinkedDef: linked(R,F,i,y) means
+    ex x being object st ordered_pair(i,x) in R & ordered_pair(x,y) in F;
+end;
+
+definition
+  let n, R, F, S be set;
+  private pred CompositeDef: composite(n,R,F,S) means
+    S c= cartesian_product(n,graph_range(F)) & entry_law(R,F,S) &
+    (for i, y being object holds (ordered_pair(i,y) in S iff linked(R,F,i,y)));
+end;
+
+definition
+  let n, R, F be set;
+  private pred HasCompositeDef: has_composite(n,R,F) means
+    ex S being set st composite(n,R,F,S) &
+      (for D being set st entry_law(R,F,D) holds D = S);
+end;
+
+:: The middle witness of FiniteImageListing must be a set in A.
+definition
+  let R, A, F be set;
+  let i, y be object;
+  private pred ThroughDef: through(R,A,F,i,y) means
+    ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(x,y) in F;
+end;
+
+definition
+  let R, A, F, S be set;
+  private pred MappedEdgesDef: mapped_edges(R,A,F,S) means
+    for i, y being object holds (ordered_pair(i,y) in S iff through(R,A,F,i,y));
+end;
+
+definition
+  let R, A, n, F be set;
+  private pred ImageInputDef: image_input(R,A,n,F) means
+    finite_listing(R,A,n) & set_rows(F) & graph_domain(F,A) & single_valued(F);
+end;
+
+definition
+  let F, A be set;
+  private pred InjectiveOnDef: injective_on(F,A) means
+    for x, u, y being set st x in A & u in A &
+      ordered_pair(x,y) in F & ordered_pair(u,y) in F holds x = u;
+end;
+
+definition
+  let R, A, n, F, S be set;
+  private pred MappedListingDef: mapped_listing(R,A,n,F,S) means
+    finite_listing(S,graph_range(F),n) & finite_set(graph_range(F)) &
+    (enumerates(R,A,n) & injective_on(F,A)
+      implies enumerates(S,graph_range(F),n));
+end;
+
+definition
+  let R, A, n, F, B be set;
+  private pred ImageExistsDef: image_exists(R,A,n,F,B) means
+    ex S being set st S c= cartesian_product(n,graph_range(F)) &
+      entry_law(R,F,S) & set_rows(S) & graph_domain(S,n) & mapped_edges(R,A,F,S) &
+      graph_range(S) = B &
+      finite_listing(S,graph_range(F),n) & finite_set(graph_range(F)) &
+      (enumerates(R,A,n) & injective_on(F,A)
+        implies enumerates(S,graph_range(F),n));
+end;
+
+definition
+  let R be set;
+  let i be object;
+  private pred OccupiedDef: occupied(R,i) means
+    ex x being object st ordered_pair(i,x) in R;
+end;
+
+definition
+  let p be object;
+  private pred SetRowDef: set_row(p) means
+    ex j, v being set st p = ordered_pair(j,v);
+end;
+
+theorem ComposedImageListing:
+  for R, A, n, F being set st finite_listing(R,A,n) &
+    R c= cartesian_product(n,A) &
+    set_rows(F) & graph_domain(F,A) & single_valued(F) holds
+  ex S being set st S c= cartesian_product(n,graph_range(F)) &
+    (for p being object holds (p in S iff
+      ex i, y being object st
+        (ex x being object st ordered_pair(i,x) in R & ordered_pair(x,y) in F) &
+        p = ordered_pair(i,y))) &
+    set_rows(S) & graph_domain(S,n) &
+    (for i, y being object holds (ordered_pair(i,y) in S iff
+      ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(x,y) in F)) &
+    graph_range(S) = graph_range(F) &
+    finite_listing(S,graph_range(F),n) & finite_set(graph_range(F)) &
+    (enumerates(R,A,n) &
+      (for x, u, y being set st x in A & u in A &
+        ordered_pair(x,y) in F & ordered_pair(u,y) in F holds x = u)
+      implies enumerates(S,graph_range(F),n))
+proof
+  Build: (for X, Y, R, F being set st R c= cartesian_product(X,Y) holds
+    has_composite(X,R,F))
+  proof
+    thus thesis by BoundedComposition, HasCompositeDef, CompositeDef, EntryLawDef, LinkedDef;
+  end;
+  Transfer: (for R, A, n, F, S being set st image_input(R,A,n,F) &
+    set_rows(S) & graph_domain(S,n) & mapped_edges(R,A,F,S)
+    holds mapped_listing(R,A,n,F,S))
+  proof
+    thus thesis by FiniteImageListing, ImageInputDef, MappedEdgesDef, ThroughDef,
+      MappedListingDef, InjectiveOnDef;
+  end;
+  let R, A, n, F be set;
+  assume Input: finite_listing(R,A,n) & R c= cartesian_product(n,A) &
+    set_rows(F) & graph_domain(F,A) & single_valued(F);
+  Instance: (R c= cartesian_product(n,A) implies has_composite(n,R,F))
+  proof
+    thus thesis by Build;
+  end;
+  Exists: (has_composite(n,R,F))
+  proof
+    thus thesis by Input, Instance;
+  end;
+  :: Retain the very same witness through all the listing obligations.
+  Witness: (ex S being set st S in unordered_pair(S,S) & composite(n,R,F,S) &
+    (for D being set st entry_law(R,F,D) holds D = S))
+  proof
+    thus thesis by Exists, HasCompositeDef, UnorderedPairDef;
+  end;
+  Source: (set_members(A) & natural_ordinal(n) & graph_domain(R,n) & graph_range(R) = A)
+  proof
+    thus thesis by Input, FiniteListingDef, FiniteSequenceDef;
+  end;
+  Start: (for i being object holds (i in n iff occupied(R,i)))
+  proof
+    thus thesis by Source, GraphDomainDef, OccupiedDef;
+  end;
+  Next: (for x being object holds (x in A iff occupied(F,x)))
+  proof
+    thus thesis by Input, GraphDomainDef, OccupiedDef;
+  end;
+
+  :: Every R edge reaches A, even when the edge test supplies an object.
+  Reach: (for i, x being object st ordered_pair(i,x) in R holds x in A)
+  proof
+    let i, x be object;
+    assume Edge: ordered_pair(i,x) in R;
+    Hit: (ex j being object st ordered_pair(j,x) in R)
+    proof
+      take i;
+      thus thesis by Edge;
+    end;
+    thus thesis by Hit, Source, GraphRangeDef;
+  end;
+  Paths: (for i, y being object holds (linked(R,F,i,y) iff through(R,A,F,i,y)))
+  proof
+    let i, y be object;
+    Forward: (linked(R,F,i,y) implies through(R,A,F,i,y))
+    proof
+      assume Path: linked(R,F,i,y);
+      Hit: (ex x being object st x in {x} & ordered_pair(i,x) in R & ordered_pair(x,y) in F)
+      proof
+        thus thesis by Path, LinkedDef;
+      end;
+      Each: (for x being object st x in {x} holds
+        (ordered_pair(i,x) in R & ordered_pair(x,y) in F implies through(R,A,F,i,y)))
+      proof
+        let x be object;
+        assume Point: x in {x};
+        assume Edges: ordered_pair(i,x) in R & ordered_pair(x,y) in F;
+        Land: (ordered_pair(i,x) in R implies x in A)
+        proof
+          thus thesis by Reach;
+        end;
+        Key: (x in A)
+        proof
+          thus thesis by Edges, Land;
+        end;
+        Representative: (ex u being set st x = u & u in A &
+          ordered_pair(i,u) in R & ordered_pair(u,y) in F)
+        proof
+          thus thesis by Key, Source, SetMembersDef, Edges;
+        end;
+        thus thesis by Representative, ThroughDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Back: (through(R,A,F,i,y) implies linked(R,F,i,y))
+    proof
+      thus thesis by ThroughDef, LinkedDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  :: Both factors of the output grid have set members.
+  Indices: (set_members(n))
+  proof
+    thus thesis by Source, NaturalOrdinalDef, TransitiveSetDef;
+  end;
+  Outputs: (for y being object st y in graph_range(F) holds ex v being set st y = v)
+  proof
+    let y be object;
+    assume Seen: y in graph_range(F);
+    Hit: (ex x being object st x in {x} & ordered_pair(x,y) in F)
+    proof
+      thus thesis by Seen, GraphRangeDef;
+    end;
+    Each: (for x being object st x in {x} holds
+      (ordered_pair(x,y) in F implies ex v being set st y = v))
+    proof
+      let x be object;
+      assume Point: x in {x};
+      assume Edge: ordered_pair(x,y) in F;
+      Rows: (for p being object st p in F holds ex u, v being set st p = ordered_pair(u,v))
+      proof
+        thus thesis by Input, SetRowsDef;
+      end;
+      Split: (ordered_pair(x,y) in F implies
+        ex u, v being set st ordered_pair(x,y) = ordered_pair(u,v))
+      proof
+        thus thesis by Rows;
+      end;
+      thus thesis by Edge, Split, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+  Grid: (for p being object st p in cartesian_product(n,graph_range(F)) holds set_row(p))
+  proof
+    let p be object;
+    assume InGrid: p in cartesian_product(n,graph_range(F));
+    Parts: (ex i, y being object st i in n & y in graph_range(F) & p = ordered_pair(i,y))
+    proof
+      thus thesis by InGrid, CartesianProductDef;
+    end;
+    Each: (for i being object st i in n holds
+      for y being object st y in graph_range(F) holds (p = ordered_pair(i,y) implies set_row(p)))
+    proof
+      let i be object;
+      assume Key: i in n;
+      let y be object;
+      assume Value: y in graph_range(F);
+      assume Pair: p = ordered_pair(i,y);
+      Coordinates: (ex j, v being set st i = j & y = v & p = ordered_pair(j,v))
+      proof
+        thus thesis by Key, Value, Pair, Indices, SetMembersDef, Outputs;
+      end;
+      thus thesis by Pair, Coordinates, SetRowDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Parts, Each;
+  end;
+
+  :: Name the target while transporting the graph witness.
+  ByRange: (for B being set st B = graph_range(F) holds
+    ex S being set st S c= cartesian_product(n,graph_range(F)) &
+      (for p being object holds (p in S iff
+        ex i, y being object st
+          (ex x being object st ordered_pair(i,x) in R & ordered_pair(x,y) in F) &
+          p = ordered_pair(i,y))) &
+      set_rows(S) & graph_domain(S,n) &
+      (for i, y being object holds (ordered_pair(i,y) in S iff
+        ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(x,y) in F)) &
+      graph_range(S) = B &
+      finite_listing(S,graph_range(F),n) & finite_set(graph_range(F)) &
+      (enumerates(R,A,n) &
+        (for x, u, y being set st x in A & u in A &
+          ordered_pair(x,y) in F & ordered_pair(u,y) in F holds x = u)
+        implies enumerates(S,graph_range(F),n)))
+  proof
+    let B be set;
+    assume Named: B = graph_range(F);
+    Use: (for S being set st S in unordered_pair(S,S) holds
+      (composite(n,R,F,S) implies image_exists(R,A,n,F,B)))
+    proof
+      let S be set;
+      assume Point: S in unordered_pair(S,S);
+      assume Built: composite(n,R,F,S);
+      Shape: (S c= cartesian_product(n,graph_range(F)) & entry_law(R,F,S))
+      proof
+        thus thesis by Built, CompositeDef;
+      end;
+      Rows: (set_rows(S))
+      proof
+        Each: (for p being object st p in S holds set_row(p))
+        proof
+          let p be object;
+          assume Member: p in S;
+          thus thesis by Member, Shape, SubsetDef, Grid;
+        end;
+        thus thesis by Each, SetRowDef, SetRowsDef;
+      end;
+      Reads: (for i, y being object holds (ordered_pair(i,y) in S iff linked(R,F,i,y)))
+      proof
+        thus thesis by Built, CompositeDef;
+      end;
+      Edges: (mapped_edges(R,A,F,S))
+      proof
+        Each: (for i, y being object holds (ordered_pair(i,y) in S iff through(R,A,F,i,y)))
+        proof
+          let i, y be object;
+          Read: (ordered_pair(i,y) in S iff linked(R,F,i,y))
+          proof
+            thus thesis by Reads;
+          end;
+          Path: (linked(R,F,i,y) iff through(R,A,F,i,y))
+          proof
+            thus thesis by Paths;
+          end;
+          thus thesis by Read, Path;
+        end;
+        thus thesis by Each, MappedEdgesDef;
+      end;
+
+      :: Extend each actual R read through F. The grid excludes extra keys.
+      Keys: (for i being object holds (i in n iff occupied(S,i)))
+      proof
+        let i be object;
+        Forward: (i in n implies occupied(S,i))
+        proof
+          assume Key: i in n;
+          AtIndex: (i in n iff occupied(R,i))
+          proof
+            thus thesis by Start;
+          end;
+          Live: (occupied(R,i))
+          proof
+            thus thesis by Key, AtIndex;
+          end;
+          Hit: (ex x being object st x in {x} & ordered_pair(i,x) in R)
+          proof
+            thus thesis by Live, OccupiedDef;
+          end;
+          Extend: (for x being object st x in {x} holds
+            (ordered_pair(i,x) in R implies occupied(S,i)))
+          proof
+            let x be object;
+            assume Middle: x in {x};
+            assume First: ordered_pair(i,x) in R;
+            Land: (ordered_pair(i,x) in R implies x in A)
+            proof
+              thus thesis by Reach;
+            end;
+            AtValue: (x in A iff occupied(F,x))
+            proof
+              thus thesis by Next;
+            end;
+            Defined: (occupied(F,x))
+            proof
+              thus thesis by First, Land, AtValue;
+            end;
+            Last: (ex y being object st y in {y} & ordered_pair(x,y) in F)
+            proof
+              thus thesis by Defined, OccupiedDef;
+            end;
+            Follow: (for y being object st y in {y} holds
+              (ordered_pair(x,y) in F implies occupied(S,i)))
+            proof
+              let y be object;
+              assume EndPoint: y in {y};
+              assume Second: ordered_pair(x,y) in F;
+              Route: (ex t being object st ordered_pair(i,t) in R & ordered_pair(t,y) in F)
+              proof
+                take x;
+                thus thesis by First, Second;
+              end;
+              Path: (linked(R,F,i,y))
+              proof
+                thus thesis by Route, LinkedDef;
+              end;
+              Read: (ordered_pair(i,y) in S iff linked(R,F,i,y))
+              proof
+                thus thesis by Reads;
+              end;
+              Row: (ex z being object st ordered_pair(i,z) in S)
+              proof
+                take y;
+                thus thesis by Path, Read;
+              end;
+              thus thesis by Row, OccupiedDef;
+            end;
+            thus thesis by Last, Follow;
+          end;
+          thus thesis by Hit, Extend;
+        end;
+        Back: (occupied(S,i) implies i in n)
+        proof
+          assume Live: occupied(S,i);
+          Hit: (ex y being object st y in {y} & ordered_pair(i,y) in S)
+          proof
+            thus thesis by Live, OccupiedDef;
+          end;
+          Each: (for y being object st y in {y} holds (ordered_pair(i,y) in S implies i in n))
+          proof
+            let y be object;
+            assume Value: y in {y};
+            assume Edge: ordered_pair(i,y) in S;
+            Inclusion: (for p being object st p in S holds p in cartesian_product(n,graph_range(F)))
+            proof
+              thus thesis by Shape, SubsetDef;
+            end;
+            Lift: (ordered_pair(i,y) in S implies ordered_pair(i,y) in cartesian_product(n,graph_range(F)))
+            proof
+              thus thesis by Inclusion;
+            end;
+            thus thesis by Edge, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      Domain: (graph_domain(S,n))
+      proof
+        thus thesis by Keys, GraphDomainDef, OccupiedDef;
+      end;
+      Ready: (image_input(R,A,n,F) &
+        set_rows(S) & graph_domain(S,n) & mapped_edges(R,A,F,S))
+      proof
+        thus thesis by Input, ImageInputDef, Rows, Domain, Edges;
+      end;
+      Apply: (image_input(R,A,n,F) &
+        set_rows(S) & graph_domain(S,n) & mapped_edges(R,A,F,S) implies mapped_listing(R,A,n,F,S))
+      proof
+        thus thesis by Transfer;
+      end;
+      Result: (mapped_listing(R,A,n,F,S))
+      proof
+        thus thesis by Ready, Apply;
+      end;
+      Image: (graph_range(S) = graph_range(F))
+      proof
+        thus thesis by Result, MappedListingDef, FiniteListingDef;
+      end;
+      Target: (graph_range(S) = B)
+      proof
+        thus thesis by Image, Named;
+      end;
+      Listed: (ex T being set st T c= cartesian_product(n,graph_range(F)) &
+        entry_law(R,F,T) & set_rows(T) & graph_domain(T,n) & mapped_edges(R,A,F,T) &
+        graph_range(T) = B &
+        finite_listing(T,graph_range(F),n) & finite_set(graph_range(F)) &
+        (enumerates(R,A,n) & injective_on(F,A)
+          implies enumerates(T,graph_range(F),n)))
+      proof
+        take S;
+        thus thesis by Shape, Rows, Domain, Edges, Target, Result, MappedListingDef;
+      end;
+      thus thesis by Listed, ImageExistsDef;
+    end;
+    Conclusion: (image_exists(R,A,n,F,B))
+    proof
+      thus thesis by Witness, Use;
+    end;
+    thus thesis by Conclusion, ImageExistsDef, EntryLawDef, MappedEdgesDef,
+      ThroughDef, InjectiveOnDef;
+  end;
+  AtImage: (graph_range(F) = graph_range(F) implies
+    ex S being set st S c= cartesian_product(n,graph_range(F)) &
+      (for p being object holds (p in S iff
+        ex i, y being object st
+          (ex x being object st ordered_pair(i,x) in R & ordered_pair(x,y) in F) &
+          p = ordered_pair(i,y))) &
+      set_rows(S) & graph_domain(S,n) &
+      (for i, y being object holds (ordered_pair(i,y) in S iff
+        ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(x,y) in F)) &
+      graph_range(S) = graph_range(F) &
+      finite_listing(S,graph_range(F),n) & finite_set(graph_range(F)) &
+      (enumerates(R,A,n) &
+        (for x, u, y being set st x in A & u in A &
+          ordered_pair(x,y) in F & ordered_pair(u,y) in F holds x = u)
+        implies enumerates(S,graph_range(F),n)))
+  proof
+    thus thesis by ByRange;
+  end;
+  thus thesis by AtImage;
+end;
