@@ -1,0 +1,297 @@
+:: Original Base correspondence of subsets for two surjections with the same fibers.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  private pred OntoMapDef: onto_map(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st
+      b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d) &
+    (for b being object st b in B holds ex x being object st
+      x in A & ordered_pair(x,b) in F);
+end;
+
+definition
+  let x, u, b, d be object;
+  let A, F be set;
+  private pred FirstRowsDef: first_rows(x,u,b,d,A,F) means
+    x in A & u in A & ordered_pair(x,b) in F & ordered_pair(u,d) in F;
+end;
+
+definition
+  let A, F, G be set;
+  private pred SameFibersDef: same_fibers(A,F,G) means
+    (for x, u, b, d, c, e being object st first_rows(x,u,b,d,A,F) &
+      ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e));
+end;
+
+definition
+  let x be object;
+  let F, T be set;
+  private pred LandsInDef: lands_in(x,F,T) means
+    ex b being object st b in T & ordered_pair(x,b) in F;
+end;
+
+definition
+  let A, F, G, T, U be set;
+  private pred EqualPreimagesDef: equal_preimages(A,F,G,T,U) means
+    for x being object st x in A holds (lands_in(x,F,T) iff lands_in(x,G,U));
+end;
+
+:: Separate the outputs of G attained at inputs whose F-value belongs to T.
+definition
+  let A, C, F, G, T be set;
+  private func TransportDef: transport(A,C,F,G,T) -> set means
+    for c being object holds c in it iff c in C &
+      (ex x being object st x in A & ordered_pair(x,c) in G & lands_in(x,F,T));
+end;
+
+theorem EqualFiberSubsetCorrespondence:
+  for A, B, C, F, G being set st
+    (F c= cartesian_product(A,B) &
+     (for x being object st x in A holds ex b being object st
+       b in B & ordered_pair(x,b) in F) &
+     (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+       holds b = d) &
+     (for b being object st b in B holds ex x being object st
+       x in A & ordered_pair(x,b) in F)) &
+    (G c= cartesian_product(A,C) &
+     (for x being object st x in A holds ex c being object st
+       c in C & ordered_pair(x,c) in G) &
+     (for x, c, e being object st ordered_pair(x,c) in G & ordered_pair(x,e) in G
+       holds c = e) &
+     (for c being object st c in C holds ex x being object st
+       x in A & ordered_pair(x,c) in G)) &
+    (for x, u, b, d, c, e being object st x in A & u in A &
+      ordered_pair(x,b) in F & ordered_pair(u,d) in F &
+      ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e))
+  holds for T being set st T c= B holds ex U being set st
+    U c= C &
+    (for c being object holds (c in U iff (c in C &
+      (ex x being object st x in A & ordered_pair(x,c) in G &
+        (ex b being object st b in T & ordered_pair(x,b) in F))))) &
+    (for x being object st x in A holds
+      ((ex b being object st b in T & ordered_pair(x,b) in F) iff
+       (ex c being object st c in U & ordered_pair(x,c) in G))) &
+    (for V being set st V c= C &
+      (for x being object st x in A holds
+        ((ex b being object st b in T & ordered_pair(x,b) in F) iff
+         (ex c being object st c in V & ordered_pair(x,c) in G)))
+      holds V = U)
+proof
+  Correspondence: (for A, B, C, F, G being set st
+    onto_map(A,B,F) & onto_map(A,C,G) & same_fibers(A,F,G)
+    holds for T being set st T c= B holds ex U being set st
+      U c= C &
+      (for c being object holds (c in U iff (c in C &
+        (ex x being object st x in A & ordered_pair(x,c) in G & lands_in(x,F,T))))) &
+      equal_preimages(A,F,G,T,U) &
+      (for V being set st V c= C & equal_preimages(A,F,G,T,V) holds V = U))
+  proof
+    let A, B, C, F, G be set;
+    assume Maps: onto_map(A,B,F) & onto_map(A,C,G) & same_fibers(A,F,G);
+    let T be set;
+    assume Target: T c= B;
+    take transport(A,C,F,G,T);
+
+    TotalF: (for x being object st x in A holds ex b being object st
+      b in B & ordered_pair(x,b) in F)
+    proof
+      thus thesis by Maps, OntoMapDef;
+    end;
+    TotalG: (for x being object st x in A holds ex c being object st
+      c in C & ordered_pair(x,c) in G)
+    proof
+      thus thesis by Maps, OntoMapDef;
+    end;
+    Fibers: (for x, u, b, d, c, e being object st first_rows(x,u,b,d,A,F) &
+      ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e))
+    proof
+      thus thesis by Maps, SameFibersDef;
+    end;
+
+    :: A second input u witnessing membership of c gives the same F-value as x.
+    Pull: (for x being object st x in A holds
+      (lands_in(x,G,transport(A,C,F,G,T)) implies lands_in(x,F,T)))
+    proof
+      let x be object;
+      assume Point: x in A;
+      Along: (for c being object st c in transport(A,C,F,G,T) holds
+        (ordered_pair(x,c) in G implies lands_in(x,F,T)))
+      proof
+        let c be object;
+        assume Selected: c in transport(A,C,F,G,T);
+        assume Edge: ordered_pair(x,c) in G;
+        Transfer: (for u being object st u in A holds
+          (ordered_pair(u,c) in G & lands_in(u,F,T) implies lands_in(x,F,T)))
+        proof
+          let u be object;
+          assume Other: u in A;
+          assume Row: ordered_pair(u,c) in G & lands_in(u,F,T);
+          Move: (for d being object st d in T holds
+            (ordered_pair(u,d) in F implies lands_in(x,F,T)))
+          proof
+            let d be object;
+            assume Value: d in T;
+            assume Entry: ordered_pair(u,d) in F;
+            Compare: (for b being object st b in B holds
+              (ordered_pair(x,b) in F implies lands_in(x,F,T)))
+            proof
+              let b be object;
+              assume Output: b in B;
+              assume Pair: ordered_pair(x,b) in F;
+              First: (first_rows(x,u,b,d,A,F))
+              proof
+                thus thesis by Point, Other, Pair, Entry, FirstRowsDef;
+              end;
+              AtRows: (first_rows(x,u,b,d,A,F) &
+                ordered_pair(x,c) in G & ordered_pair(u,c) in G implies (b = d iff c = c))
+              proof
+                thus thesis by Fibers;
+              end;
+              Same: (b = d)
+              proof
+                thus thesis by First, Edge, Row, AtRows;
+              end;
+              Hit: (ex z being object st z in T & ordered_pair(x,z) in F)
+              proof
+                take b;
+                thus thesis by Pair, Value, Same;
+              end;
+              thus thesis by Hit, LandsInDef;
+            end;
+            thus thesis by Point, TotalF, Compare;
+          end;
+          FromRow: (ex d being object st d in T & ordered_pair(u,d) in F)
+          proof
+            thus thesis by Row, LandsInDef;
+          end;
+          thus thesis by FromRow, Move;
+        end;
+        thus thesis by Selected, TransportDef, Transfer;
+      end;
+      assume Found: lands_in(x,G,transport(A,C,F,G,T));
+      Witness: (ex c being object st c in transport(A,C,F,G,T) & ordered_pair(x,c) in G)
+      proof
+        thus thesis by Found, LandsInDef;
+      end;
+      thus thesis by Witness, Along;
+    end;
+
+    :: In the other direction x itself witnesses selection of its G-value.
+    Push: (for x being object st x in A holds
+      (lands_in(x,F,T) implies lands_in(x,G,transport(A,C,F,G,T))))
+    proof
+      let x be object;
+      assume Point: x in A;
+      assume Selected: lands_in(x,F,T);
+      Lift: (for c being object st c in C holds
+        (ordered_pair(x,c) in G implies lands_in(x,G,transport(A,C,F,G,T))))
+      proof
+        let c be object;
+        assume Value: c in C;
+        assume Edge: ordered_pair(x,c) in G;
+        Source: (ex u being object st u in A & ordered_pair(u,c) in G & lands_in(u,F,T))
+        proof
+          take x;
+          thus thesis by Point, Edge, Selected;
+        end;
+        Included: (c in transport(A,C,F,G,T))
+        proof
+          thus thesis by Value, Source, TransportDef;
+        end;
+        Hit: (ex z being object st z in transport(A,C,F,G,T) & ordered_pair(x,z) in G)
+        proof
+          take c;
+          thus thesis by Included, Edge;
+        end;
+        thus thesis by Hit, LandsInDef;
+      end;
+      thus thesis by Point, TotalG, Lift;
+    end;
+    Agreement: (equal_preimages(A,F,G,T,transport(A,C,F,G,T)))
+    proof
+      thus thesis by Pull, Push, EqualPreimagesDef;
+    end;
+
+    :: Every c in C is seen in some row of G, and that row has no other value.
+    Single: (for x, c, e being object st ordered_pair(x,c) in G & ordered_pair(x,e) in G
+      holds c = e)
+    proof
+      thus thesis by Maps, OntoMapDef;
+    end;
+    Onto: (for c being object st c in C holds ex x being object st
+      x in A & ordered_pair(x,c) in G)
+    proof
+      thus thesis by Maps, OntoMapDef;
+    end;
+    Bound: (transport(A,C,F,G,T) c= C)
+    proof
+      thus thesis by TransportDef, SubsetDef;
+    end;
+    Unique: (for V being set st V c= C & equal_preimages(A,F,G,T,V)
+      holds V = transport(A,C,F,G,T))
+    proof
+      let V be set;
+      assume Candidate: V c= C & equal_preimages(A,F,G,T,V);
+      Tests: (for x being object st x in A holds
+        (lands_in(x,G,V) iff lands_in(x,G,transport(A,C,F,G,T))))
+      proof
+        thus thesis by Agreement, Candidate, EqualPreimagesDef;
+      end;
+      Columns: (for c being object st c in C holds (c in V iff c in transport(A,C,F,G,T)))
+      proof
+        let c be object;
+        assume Value: c in C;
+        Along: (for x being object st x in A holds (ordered_pair(x,c) in G implies
+          (c in V iff c in transport(A,C,F,G,T))))
+        proof
+          let x be object;
+          assume Point: x in A;
+          assume Edge: ordered_pair(x,c) in G;
+          Read: (for H being set holds (lands_in(x,G,H) iff c in H))
+          proof
+            let H be set;
+            Only: (for e being object st e in H holds (ordered_pair(x,e) in G implies c in H))
+            proof
+              let e be object;
+              assume Member: e in H;
+              assume Other: ordered_pair(x,e) in G;
+              Compare: (ordered_pair(x,c) in G & ordered_pair(x,e) in G implies c = e)
+              proof
+                thus thesis by Single;
+              end;
+              Same: (c = e)
+              proof
+                thus thesis by Edge, Other, Compare;
+              end;
+              thus thesis by Same, Member;
+            end;
+            thus thesis by Edge, Only, LandsInDef;
+          end;
+          Left: (lands_in(x,G,V) iff c in V)
+          proof
+            thus thesis by Read;
+          end;
+          Right: (lands_in(x,G,transport(A,C,F,G,T)) iff c in transport(A,C,F,G,T))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Point, Tests, Left, Right;
+        end;
+        thus thesis by Value, Onto, Along;
+      end;
+      Members: (for c being object holds (c in V iff c in transport(A,C,F,G,T)))
+      proof
+        thus thesis by Columns, Candidate, Bound, SubsetDef;
+      end;
+      thus thesis by Members;
+    end;
+    thus thesis by Bound, Agreement, Unique, TransportDef;
+  end;
+  thus thesis by Correspondence, OntoMapDef, SameFibersDef, FirstRowsDef,
+    EqualPreimagesDef, LandsInDef;
+end;

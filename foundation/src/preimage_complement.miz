@@ -1,0 +1,131 @@
+:: Original Base law for preimages of relative complements.
+import .relations;
+import .subset;
+
+definition
+  let A, B, R be set;
+  private pred MapDataDef: map_data(A,B,R) means
+    R c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex y being object st
+      y in B & ordered_pair(x,y) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+      holds y = z) &
+    (for y being object st y in B holds ex x being object st
+      x in A & ordered_pair(x,y) in R);
+end;
+
+definition
+  let B, T be set;
+  private func OutsideDef: outside(B,T) -> set means
+    for y being object holds y in it iff y in B & not y in T;
+end;
+
+definition
+  let A, R, H be set;
+  private func InverseCutDef: inverse_cut(A,R,H) -> set means
+    for x being object holds x in it iff x in A &
+      (ex y being object st y in H & ordered_pair(x,y) in R);
+end;
+
+theorem PreimageRelativeComplement:
+  for A, B, R being set st
+    R c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex y being object st
+      y in B & ordered_pair(x,y) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+      holds y = z) &
+    (for y being object st y in B holds ex x being object st
+      x in A & ordered_pair(x,y) in R)
+  holds for T being set st T c= B holds ex D, P, Q being set st
+    (for y being object holds (y in D iff (y in B & not y in T))) &
+    (for x being object holds (x in P iff (x in A &
+      (ex y being object st y in T & ordered_pair(x,y) in R)))) &
+    (for x being object holds (x in Q iff (x in A &
+      (ex y being object st y in D & ordered_pair(x,y) in R)))) &
+    (for x being object holds (x in Q iff (x in A & not x in P)))
+proof
+  Law: (for A, B, R being set st map_data(A,B,R)
+    holds for T being set st T c= B holds ex D, P, Q being set st
+      (for y being object holds (y in D iff (y in B & not y in T))) &
+      (for x being object holds (x in P iff (x in A &
+        (ex y being object st y in T & ordered_pair(x,y) in R)))) &
+      (for x being object holds (x in Q iff (x in A &
+        (ex y being object st y in D & ordered_pair(x,y) in R)))) &
+      (for x being object holds (x in Q iff (x in A & not x in P))))
+  proof
+    let A, B, R be set;
+    assume Map: map_data(A,B,R);
+    let T be set;
+    assume Subset: T c= B;
+    take outside(B,T), inverse_cut(A,R,T), inverse_cut(A,R,outside(B,T));
+
+    Single: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+      holds y = z)
+    proof
+      thus thesis by Map, MapDataDef;
+    end;
+    Total: (for x being object st x in A holds ex y being object st
+      y in B & ordered_pair(x,y) in R)
+    proof
+      thus thesis by Map, MapDataDef;
+    end;
+
+    :: Both preimage tests can be read at the same output y.
+    Local: (for x being object st x in A holds
+      (x in inverse_cut(A,R,outside(B,T)) iff not x in inverse_cut(A,R,T)))
+    proof
+      let x be object;
+      assume Point: x in A;
+      Along: (for y being object st y in B holds (ordered_pair(x,y) in R implies
+        (x in inverse_cut(A,R,outside(B,T)) iff not x in inverse_cut(A,R,T))))
+      proof
+        let y be object;
+        assume Output: y in B;
+        assume Edge: ordered_pair(x,y) in R;
+        Read: (for H being set holds (x in inverse_cut(A,R,H) iff y in H))
+        proof
+          let H be set;
+          Only: (for z being object st z in H holds (ordered_pair(x,z) in R implies y in H))
+          proof
+            let z be object;
+            assume Hit: z in H;
+            assume Other: ordered_pair(x,z) in R;
+            Compare: (ordered_pair(x,y) in R & ordered_pair(x,z) in R implies y = z)
+            proof
+              thus thesis by Single;
+            end;
+            Same: (y = z)
+            proof
+              thus thesis by Edge, Other, Compare;
+            end;
+            thus thesis by Same, Hit;
+          end;
+          thus thesis by Point, Edge, Only, InverseCutDef;
+        end;
+        Inside: (x in inverse_cut(A,R,T) iff y in T)
+        proof
+          thus thesis by Read;
+        end;
+        Outside: (x in inverse_cut(A,R,outside(B,T)) iff y in outside(B,T))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Output, Inside, Outside, OutsideDef;
+      end;
+      thus thesis by Point, Total, Along;
+    end;
+
+    :: No object outside the source belongs to the second preimage.
+    Bound: (for x being object st x in inverse_cut(A,R,outside(B,T)) holds x in A)
+    proof
+      thus thesis by InverseCutDef;
+    end;
+    Complement: (for x being object holds (x in inverse_cut(A,R,outside(B,T)) iff
+      (x in A & not x in inverse_cut(A,R,T))))
+    proof
+      thus thesis by Bound, Local;
+    end;
+    thus thesis by Complement, OutsideDef, InverseCutDef;
+  end;
+  thus thesis by Law, MapDataDef;
+end;
