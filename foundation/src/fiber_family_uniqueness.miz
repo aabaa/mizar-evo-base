@@ -1,0 +1,313 @@
+:: Original Base uniqueness of the supplied fiber family across a change of outputs.
+import .relations;
+import .subset;
+
+definition
+  let b be object;
+  let D, F be set;
+  private pred FiberDef: fiber(b,D,F) means
+    for x being object holds (x in D iff ordered_pair(x,b) in F);
+end;
+
+definition
+  let A, B, F, P be set;
+  private pred FiberDataDef: fiber_data(A,B,F,P) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d) &
+    (for b being object st b in B holds ex x being object st x in A & ordered_pair(x,b) in F) &
+    (for z being object st z in P holds ex D being set st z = D &
+      (ex b being object st b in B & fiber(b,D,F))) &
+    (for b being object st b in B holds ex D being set st D in P & fiber(b,D,F));
+end;
+
+definition
+  let x, u, b, d be object;
+  let A, F be set;
+  private pred FirstRowsDef: first_rows(x,u,b,d,A,F) means
+    x in A & u in A & ordered_pair(x,b) in F & ordered_pair(u,d) in F;
+end;
+
+definition
+  let A, F, G be set;
+  private pred SameFibersDef: same_fibers(A,F,G) means
+    for x, u, b, d, c, e being object st first_rows(x,u,b,d,A,F) &
+      ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e);
+end;
+
+definition
+  let x, b, c be object;
+  let A, F, G be set;
+  private pred LabelsAtDef: labels_at(x,b,c,A,F,G) means
+    x in A & ordered_pair(x,b) in F & ordered_pair(x,c) in G;
+end;
+
+theorem FiberFamilyUniqueness:
+  for A, B, C, F, G, P, Q being set st
+    (F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d) &
+    (for b being object st b in B holds ex x being object st x in A & ordered_pair(x,b) in F) &
+    (for z being object st z in P holds ex D being set st z = D &
+      (ex b being object st b in B &
+        (for x being object holds (x in D iff ordered_pair(x,b) in F)))) &
+    (for b being object st b in B holds ex D being set st D in P &
+      (for x being object holds (x in D iff ordered_pair(x,b) in F)))) &
+    (G c= cartesian_product(A,C) &
+    (for x being object st x in A holds ex c being object st c in C & ordered_pair(x,c) in G) &
+    (for x, c, e being object st ordered_pair(x,c) in G & ordered_pair(x,e) in G holds c = e) &
+    (for c being object st c in C holds ex x being object st x in A & ordered_pair(x,c) in G) &
+    (for z being object st z in Q holds ex D being set st z = D &
+      (ex c being object st c in C &
+        (for x being object holds (x in D iff ordered_pair(x,c) in G)))) &
+    (for c being object st c in C holds ex D being set st D in Q &
+      (for x being object holds (x in D iff ordered_pair(x,c) in G)))) &
+    (for x, u, b, d, c, e being object st x in A & u in A &
+      ordered_pair(x,b) in F & ordered_pair(u,d) in F &
+      ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e))
+  holds P = Q
+proof
+  Unique: (for A, B, C, F, G, P, Q being set st
+    fiber_data(A,B,F,P) & fiber_data(A,C,G,Q) & same_fibers(A,F,G) holds P = Q)
+  proof
+    let A, B, C, F, G, P, Q be set;
+    assume Data: fiber_data(A,B,F,P) & fiber_data(A,C,G,Q) & same_fibers(A,F,G);
+    ReverseTest: (same_fibers(A,G,F))
+    proof
+      Tests: (for x, u, b, d, c, e being object st first_rows(x,u,b,d,A,F) &
+        ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e))
+      proof
+        thus thesis by Data, SameFibersDef;
+      end;
+      Swapped: (for x, u, c, e, b, d being object st first_rows(x,u,c,e,A,G) &
+        ordered_pair(x,b) in F & ordered_pair(u,d) in F holds (c = e iff b = d))
+      proof
+        let x, u, c, e, b, d be object;
+        assume Rows: first_rows(x,u,c,e,A,G) & ordered_pair(x,b) in F & ordered_pair(u,d) in F;
+        Original: (first_rows(x,u,b,d,A,F) & ordered_pair(x,c) in G & ordered_pair(u,e) in G)
+        proof
+          thus thesis by Rows, FirstRowsDef;
+        end;
+        Apply: (first_rows(x,u,b,d,A,F) & ordered_pair(x,c) in G & ordered_pair(u,e) in G
+          implies (b = d iff c = e))
+        proof
+          thus thesis by Tests;
+        end;
+        thus thesis by Original, Apply;
+      end;
+      thus thesis by Swapped, SameFibersDef;
+    end;
+
+    :: If x has labels b and c, every input with label b also has label c.
+    Move: (for M, N, H, K, U, V being set holds for x, u, b, c being object st
+      fiber_data(A,M,H,U) & fiber_data(A,N,K,V) & same_fibers(A,H,K) &
+      labels_at(x,b,c,A,H,K) & ordered_pair(u,b) in H
+      holds ordered_pair(u,c) in K)
+    proof
+      let M, N, H, K, U, V be set;
+      let x, u, b, c be object;
+      assume Given: fiber_data(A,M,H,U) & fiber_data(A,N,K,V) & same_fibers(A,H,K) &
+        labels_at(x,b,c,A,H,K) & ordered_pair(u,b) in H;
+      Link: (labels_at(x,b,c,A,H,K) & ordered_pair(u,b) in H)
+      proof
+        thus thesis by Given;
+      end;
+      Bound: (for p being object st p in H holds p in cartesian_product(A,M))
+      proof
+        thus thesis by Given, FiberDataDef, SubsetDef;
+      end;
+      Apply: (ordered_pair(u,b) in H implies ordered_pair(u,b) in cartesian_product(A,M))
+      proof
+        thus thesis by Bound;
+      end;
+      Pair: (ordered_pair(u,b) in cartesian_product(A,M))
+      proof
+        thus thesis by Link, Apply;
+      end;
+      Input: (u in A)
+      proof
+        thus thesis by Pair, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Total: (for y being object st y in A holds ex e being object st e in N & ordered_pair(y,e) in K)
+      proof
+        thus thesis by Given, FiberDataDef;
+      end;
+      Tests: (for y, v, a, d, f, e being object st first_rows(y,v,a,d,A,H) &
+        ordered_pair(y,f) in K & ordered_pair(v,e) in K holds (a = d iff f = e))
+      proof
+        thus thesis by Given, SameFibersDef;
+      end;
+      Identify: (for e being object st e in N holds (ordered_pair(u,e) in K implies ordered_pair(u,c) in K))
+      proof
+        let e be object;
+        assume Output: e in N;
+        assume Edge: ordered_pair(u,e) in K;
+        Shared: (first_rows(x,u,b,b,A,H))
+        proof
+          thus thesis by Link, Input, LabelsAtDef, FirstRowsDef;
+        end;
+        Compare: (first_rows(x,u,b,b,A,H) & ordered_pair(x,c) in K & ordered_pair(u,e) in K
+          implies (b = b iff c = e))
+        proof
+          thus thesis by Tests;
+        end;
+        Right: (ordered_pair(x,c) in K)
+        proof
+          thus thesis by Link, LabelsAtDef;
+        end;
+        Equal: (c = e)
+        proof
+          thus thesis by Shared, Right, Edge, Compare;
+        end;
+        thus thesis by Edge, Equal;
+      end;
+      thus thesis by Input, Total, Identify;
+    end;
+
+    :: Start from a supplied fiber D, obtain a point over its label, and use
+    :: the other graph's output there to find an equal supplied fiber L.
+    Transfer: (for M, N, H, K, U, V, D being set st fiber_data(A,M,H,U) &
+      fiber_data(A,N,K,V) & same_fibers(A,H,K) & same_fibers(A,K,H) & D in U holds D in V)
+    proof
+      let M, N, H, K, U, V, D be set;
+      assume Laws: fiber_data(A,M,H,U) & fiber_data(A,N,K,V) &
+        same_fibers(A,H,K) & same_fibers(A,K,H) & D in U;
+      DirectData: (fiber_data(A,M,H,U) & fiber_data(A,N,K,V) & same_fibers(A,H,K))
+      proof
+        thus thesis by Laws;
+      end;
+      ReverseData: (fiber_data(A,N,K,V) & fiber_data(A,M,H,U) & same_fibers(A,K,H))
+      proof
+        thus thesis by Laws;
+      end;
+      Source: (D in U)
+      proof
+        thus thesis by Laws;
+      end;
+      Labels: (for S being set st S in U holds ex b being object st b in M & fiber(b,S,H))
+      proof
+        thus thesis by Laws, FiberDataDef;
+      end;
+      Onto: (for b being object st b in M holds ex x being object st x in A & ordered_pair(x,b) in H)
+      proof
+        thus thesis by Laws, FiberDataDef;
+      end;
+      Total: (for x being object st x in A holds ex c being object st c in N & ordered_pair(x,c) in K)
+      proof
+        thus thesis by Laws, FiberDataDef;
+      end;
+      Supply: (for c being object st c in N holds ex L being set st L in V & fiber(c,L,K))
+      proof
+        thus thesis by Laws, FiberDataDef;
+      end;
+      AtLabel: (for b being object st b in M holds (fiber(b,D,H) implies D in V))
+      proof
+        let b be object;
+        assume Output: b in M;
+        assume First: fiber(b,D,H);
+        AtPoint: (for x being object st x in A holds (ordered_pair(x,b) in H implies D in V))
+        proof
+          let x be object;
+          assume Input: x in A;
+          assume LeftEdge: ordered_pair(x,b) in H;
+          Across: (for c being object st c in N holds (ordered_pair(x,c) in K implies D in V))
+          proof
+            let c be object;
+            assume Value: c in N;
+            assume RightEdge: ordered_pair(x,c) in K;
+            Link: (labels_at(x,b,c,A,H,K))
+            proof
+              thus thesis by Input, LeftEdge, RightEdge, LabelsAtDef;
+            end;
+            Flipped: (labels_at(x,c,b,A,K,H))
+            proof
+              thus thesis by Input, LeftEdge, RightEdge, LabelsAtDef;
+            end;
+            Match: (for L being set st L in V holds (fiber(c,L,K) implies D in V))
+            proof
+              let L be set;
+              assume Target: L in V;
+              assume Second: fiber(c,L,K);
+              Members: (for u being object holds (u in D iff u in L))
+              proof
+                let u be object;
+                Left: (u in D iff ordered_pair(u,b) in H)
+                proof
+                  thus thesis by First, FiberDef;
+                end;
+                Right: (u in L iff ordered_pair(u,c) in K)
+                proof
+                  thus thesis by Second, FiberDef;
+                end;
+                Out: (fiber_data(A,M,H,U) & fiber_data(A,N,K,V) & same_fibers(A,H,K) &
+                  labels_at(x,b,c,A,H,K) & ordered_pair(u,b) in H
+                  implies ordered_pair(u,c) in K)
+                proof
+                  thus thesis by Move;
+                end;
+                Back: (fiber_data(A,N,K,V) & fiber_data(A,M,H,U) & same_fibers(A,K,H) &
+                  labels_at(x,c,b,A,K,H) & ordered_pair(u,c) in K
+                  implies ordered_pair(u,b) in H)
+                proof
+                  thus thesis by Move;
+                end;
+                FirstTest: (ordered_pair(u,b) in H implies ordered_pair(u,c) in K)
+                proof
+                  thus thesis by DirectData, Link, Out;
+                end;
+                SecondTest: (ordered_pair(u,c) in K implies ordered_pair(u,b) in H)
+                proof
+                  thus thesis by ReverseData, Flipped, Back;
+                end;
+                thus thesis by FirstTest, SecondTest, Left, Right;
+              end;
+              Realized: (ex S being set st S = L &
+                (for u being object holds (u in D iff u in S)))
+              proof
+                take L;
+                thus thesis by Members;
+              end;
+              Equal: (D = L)
+              proof
+                thus thesis by Realized;
+              end;
+              thus thesis by Target, Equal;
+            end;
+            thus thesis by Value, Supply, Match;
+          end;
+          thus thesis by Input, Total, Across;
+        end;
+        thus thesis by Output, Onto, AtPoint;
+      end;
+      thus thesis by Source, Labels, AtLabel;
+    end;
+    Forward: (for D being set st D in P holds D in Q)
+    proof
+      let D be set;
+      assume Block: D in P;
+      Apply: (fiber_data(A,B,F,P) & fiber_data(A,C,G,Q) & same_fibers(A,F,G) &
+        same_fibers(A,G,F) & D in P implies D in Q)
+      proof
+        thus thesis by Transfer;
+      end;
+      thus thesis by Data, ReverseTest, Block, Apply;
+    end;
+    Reverse: (for D being set st D in Q holds D in P)
+    proof
+      let D be set;
+      assume Block: D in Q;
+      Apply: (fiber_data(A,C,G,Q) & fiber_data(A,B,F,P) & same_fibers(A,G,F) &
+        same_fibers(A,F,G) & D in Q implies D in P)
+      proof
+        thus thesis by Transfer;
+      end;
+      thus thesis by Data, ReverseTest, Block, Apply;
+    end;
+    Members: (for z being object holds (z in P iff z in Q))
+    proof
+      thus thesis by Forward, Reverse;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Unique, FiberDataDef, FiberDef, SameFibersDef, FirstRowsDef;
+end;

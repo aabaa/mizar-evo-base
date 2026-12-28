@@ -1,0 +1,138 @@
+:: Original Base uniqueness of the supplied family of rows of an equivalence.
+import .relations;
+import .subset;
+
+definition
+  let A, E be set;
+  private pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let x be object;
+  let C, E be set;
+  private pred ExactRowDef: exact_row(x,C,E) means
+    for y being object holds (y in C iff ordered_pair(x,y) in E);
+end;
+
+definition
+  let A, E, P be set;
+  private pred RowFamilyDef: row_family(A,E,P) means
+    (for z being object st z in P holds ex C being set st z = C &
+      (ex x being object st x in A & exact_row(x,C,E))) &
+    (for x being object st x in A holds ex C being set st C in P & exact_row(x,C,E));
+end;
+
+theorem RowFamilyUniqueness:
+  for A, E, P, Q being set st
+    (E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E)) &
+    ((for z being object st z in P holds ex C being set st z = C &
+      (ex x being object st x in A &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E)))) &
+    (for x being object st x in A holds ex C being set st C in P &
+      (for y being object holds (y in C iff ordered_pair(x,y) in E)))) &
+    ((for z being object st z in Q holds ex C being set st z = C &
+      (ex x being object st x in A &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E)))) &
+    (for x being object st x in A holds ex C being set st C in Q &
+      (for y being object holds (y in C iff ordered_pair(x,y) in E))))
+  holds P = Q
+proof
+  Unique: (for A, E, P, Q being set st equivalence_on(A,E) &
+    row_family(A,E,P) & row_family(A,E,Q) holds P = Q)
+  proof
+    let A, E, P, Q be set;
+    assume Data: equivalence_on(A,E) & row_family(A,E,P) & row_family(A,E,Q);
+    :: Keep the representative fixed when passing from one family to the other.
+    Transfer: (for U, V, C being set st row_family(A,E,U) & row_family(A,E,V) &
+      C in U holds C in V)
+    proof
+      let U, V, C be set;
+      assume Families: row_family(A,E,U) & row_family(A,E,V) & C in U;
+      Origin: (for H being set st H in U holds ex x being object st x in A & exact_row(x,H,E))
+      proof
+        thus thesis by Families, RowFamilyDef;
+      end;
+      Supply: (for x being object st x in A holds ex D being set st D in V & exact_row(x,D,E))
+      proof
+        thus thesis by Families, RowFamilyDef;
+      end;
+      Source: (C in U)
+      proof
+        thus thesis by Families;
+      end;
+      At: (for x being object st x in A holds (exact_row(x,C,E) implies C in V))
+      proof
+        let x be object;
+        assume Input: x in A;
+        assume First: exact_row(x,C,E);
+        Match: (for D being set st D in V holds (exact_row(x,D,E) implies C in V))
+        proof
+          let D be set;
+          assume Target: D in V;
+          assume Second: exact_row(x,D,E);
+          Members: (for y being object holds (y in C iff y in D))
+          proof
+            let y be object;
+            Left: (y in C iff ordered_pair(x,y) in E)
+            proof
+              thus thesis by First, ExactRowDef;
+            end;
+            Right: (y in D iff ordered_pair(x,y) in E)
+            proof
+              thus thesis by Second, ExactRowDef;
+            end;
+            thus thesis by Left, Right;
+          end;
+          Realized: (ex H being set st H = D &
+            (for y being object holds (y in C iff y in H)))
+          proof
+            take D;
+            thus thesis by Members;
+          end;
+          Equal: (C = D)
+          proof
+            thus thesis by Realized;
+          end;
+          thus thesis by Target, Equal;
+        end;
+        thus thesis by Input, Supply, Match;
+      end;
+      thus thesis by Source, Origin, At;
+    end;
+    Forward: (for C being set st C in P holds C in Q)
+    proof
+      let C be set;
+      assume Block: C in P;
+      Apply: (row_family(A,E,P) & row_family(A,E,Q) & C in P implies C in Q)
+      proof
+        thus thesis by Transfer;
+      end;
+      thus thesis by Data, Block, Apply;
+    end;
+    Reverse: (for D being set st D in Q holds D in P)
+    proof
+      let D be set;
+      assume Block: D in Q;
+      Apply: (row_family(A,E,Q) & row_family(A,E,P) & D in Q implies D in P)
+      proof
+        thus thesis by Transfer;
+      end;
+      thus thesis by Data, Block, Apply;
+    end;
+    Members: (for z being object holds (z in P iff z in Q))
+    proof
+      thus thesis by Forward, Reverse;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Unique, EquivalenceDef, RowFamilyDef, ExactRowDef;
+end;
