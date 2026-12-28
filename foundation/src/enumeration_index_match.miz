@@ -1,0 +1,273 @@
+:: Original Base result. Both graphs read into A, with unrelated index orders.
+import .relations;
+import .ordinals;
+import .graphs;
+import .finite;
+
+definition
+  let R be set;
+  let i be object;
+  private pred OccupiedIndexDef: occupied_index(R,i) means
+    ex x being object st ordered_pair(i,x) in R;
+end;
+
+definition
+  let R, D be set;
+  let i be object;
+  private pred IndexDomainAtDef: index_domain_at(R,D,i) means
+    i in D iff ex x being object st ordered_pair(i,x) in R;
+end;
+
+definition
+  let R, A, S be set;
+  let i, j be object;
+  private pred CommonReadDef: common_read(R,A,S,i,j) means
+    ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(j,x) in S;
+end;
+
+definition
+  let R, A, S, m be set;
+  let i be object;
+  private pred HasMatchDef: has_match(R,A,S,m,i) means
+    ex j being object st j in m & common_read(R,A,S,i,j);
+end;
+
+theorem EnumerationIndexMatch:
+  for R, A, n, S, m being set st enumerates(R,A,n) & enumerates(S,A,m) holds
+    (for i being object st i in n holds
+      ex j being object st j in m &
+        (ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(j,x) in S)) &
+    (for i, j, k being object st i in n & j in m & k in m &
+      (ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(j,x) in S) &
+      (ex y being set st y in A & ordered_pair(i,y) in R & ordered_pair(k,y) in S)
+      holds j = k)
+proof
+  let R, A, n, S, m be set;
+  assume Input: enumerates(R,A,n) & enumerates(S,A,m);
+  Listings: (finite_listing(R,A,n) & finite_listing(S,A,m))
+  proof
+    thus thesis by Input, EnumeratesDef;
+  end;
+  Source: (graph_domain(R,n) & graph_range(R) = A & single_valued(R) & set_members(A))
+  proof
+    thus thesis by Listings, FiniteListingDef, FiniteSequenceDef;
+  end;
+  Target: (graph_domain(S,m) & graph_range(S) = A & natural_ordinal(m))
+  proof
+    thus thesis by Listings, FiniteListingDef, FiniteSequenceDef;
+  end;
+  Left: (for i being object holds index_domain_at(R,n,i))
+  proof
+    thus thesis by Source, GraphDomainDef, IndexDomainAtDef;
+  end;
+  Right: (for j being object holds (j in m iff occupied_index(S,j)))
+  proof
+    thus thesis by Target, GraphDomainDef, OccupiedIndexDef;
+  end;
+
+  :: Obtain a set value in A before asking for its occurrence in S.
+  Total: (for i being object st i in n holds has_match(R,A,S,m,i))
+  proof
+    let i be object;
+    assume Key: i in n;
+    AtKey: (index_domain_at(R,n,i))
+    proof
+      thus thesis by Left;
+    end;
+    Occupied: (not index_domain_at(R,{},i))
+    proof
+      thus thesis by Key, AtKey, IndexDomainAtDef;
+    end;
+    Read: (ex t being object st ordered_pair(i,t) in R)
+    proof
+      thus thesis by Occupied, IndexDomainAtDef;
+    end;
+    Row: (ex t being object st t in {t} & ordered_pair(i,t) in R)
+    proof
+      thus thesis by Read;
+    end;
+    Each: (for t being object st t in {t} holds
+      (ordered_pair(i,t) in R implies has_match(R,A,S,m,i)))
+    proof
+      let t be object;
+      assume Point: t in {t};
+      assume Edge: ordered_pair(i,t) in R;
+      Occurs: (ex u being object st ordered_pair(u,t) in R)
+      proof
+        take i;
+        thus thesis by Edge;
+      end;
+      Seen: (t in A)
+      proof
+        thus thesis by Occurs, Source, GraphRangeDef;
+      end;
+      Value: (ex x being set st x in A & t = x)
+      proof
+        thus thesis by Seen, Source, SetMembersDef;
+      end;
+      Locate: (for x being set st x in A holds (t = x implies has_match(R,A,S,m,i)))
+      proof
+        let x be set;
+        assume InRange: x in A;
+        assume Same: t = x;
+        Hit: (ex j being object st j in {j} & ordered_pair(j,x) in S)
+        proof
+          thus thesis by InRange, Target, GraphRangeDef;
+        end;
+        Use: (for j being object st j in {j} holds
+          (ordered_pair(j,x) in S implies has_match(R,A,S,m,i)))
+        proof
+          let j be object;
+          assume Guard: j in {j};
+          assume Other: ordered_pair(j,x) in S;
+          Domain: (j in m iff occupied_index(S,j))
+          proof
+            thus thesis by Right;
+          end;
+          Present: (ex v being object st ordered_pair(j,v) in S)
+          proof
+            take x;
+            thus thesis by Other;
+          end;
+          Found: (occupied_index(S,j))
+          proof
+            thus thesis by Present, OccupiedIndexDef;
+          end;
+          Index: (j in m)
+          proof
+            thus thesis by Domain, Found;
+          end;
+          Via: (ex v being set st v in A & ordered_pair(i,v) in R & ordered_pair(j,v) in S)
+          proof
+            take x;
+            thus thesis by InRange, Edge, Same, Other;
+          end;
+          Witness: (ex k being object st k in m & common_read(R,A,S,i,k))
+          proof
+            take j;
+            thus thesis by Index, Via, CommonReadDef;
+          end;
+          thus thesis by Witness, HasMatchDef;
+        end;
+        thus thesis by Hit, Use;
+      end;
+      thus thesis by Value, Locate;
+    end;
+    thus thesis by Row, Each;
+  end;
+
+  :: EnumeratesDef compares set indices. Lift that comparison to object reads.
+  Members: (set_members(m))
+  proof
+    thus thesis by Target, NaturalOrdinalDef, TransitiveSetDef;
+  end;
+  Distinct: (for a, b, x being set st a in m & b in m &
+    ordered_pair(a,x) in S & ordered_pair(b,x) in S holds a = b)
+  proof
+    thus thesis by Input, EnumeratesDef;
+  end;
+  Cancel: (for j, k being object holds for x being set st
+    j in m & k in m & ordered_pair(j,x) in S & ordered_pair(k,x) in S holds j = k)
+  proof
+    let j, k be object;
+    let x be set;
+    assume Rows: j in m & k in m & ordered_pair(j,x) in S & ordered_pair(k,x) in S;
+    Keys: (j in m & k in m)
+    proof
+      thus thesis by Rows;
+    end;
+    First: (ex a being set st a in m & j = a)
+    proof
+      thus thesis by Keys, Members, SetMembersDef;
+    end;
+    Second: (ex b being set st b in m & k = b)
+    proof
+      thus thesis by Keys, Members, SetMembersDef;
+    end;
+    Compare: (for a being set st a in m holds (j = a implies j = k))
+    proof
+      let a be set;
+      assume One: a in m;
+      assume J: j = a;
+      Against: (for b being set st b in m holds (k = b implies j = k))
+      proof
+        let b be set;
+        assume Two: b in m;
+        assume K: k = b;
+        Both: (a in m & b in m & ordered_pair(a,x) in S & ordered_pair(b,x) in S)
+        proof
+          thus thesis by One, Two, Rows, J, K;
+        end;
+        Rule: (a in m & b in m & ordered_pair(a,x) in S & ordered_pair(b,x) in S
+          implies a = b)
+        proof
+          thus thesis by Distinct;
+        end;
+        thus thesis by Both, Rule, J, K;
+      end;
+      thus thesis by Second, Against;
+    end;
+    thus thesis by First, Compare;
+  end;
+
+  :: R fixes the common value. S fixes its position.
+  Functional: (for i, x, y being object st
+    ordered_pair(i,x) in R & ordered_pair(i,y) in R holds x = y)
+  proof
+    thus thesis by Source, SingleValuedDef;
+  end;
+  Unique: (for i, j, k being object st i in n & j in m & k in m &
+    common_read(R,A,S,i,j) & common_read(R,A,S,i,k) holds j = k)
+  proof
+    let i, j, k be object;
+    assume Data: i in n & j in m & k in m &
+      common_read(R,A,S,i,j) & common_read(R,A,S,i,k);
+    Positions: (j in m & k in m)
+    proof
+      thus thesis by Data;
+    end;
+    Compare: (for x being set st x in A holds
+      (ordered_pair(i,x) in R & ordered_pair(j,x) in S implies j = k))
+    proof
+      let x be set;
+      assume One: x in A;
+      assume Path: ordered_pair(i,x) in R & ordered_pair(j,x) in S;
+      Other: (for y being set st y in A holds
+        (ordered_pair(i,y) in R & ordered_pair(k,y) in S implies j = k))
+      proof
+        let y be set;
+        assume Two: y in A;
+        assume Next: ordered_pair(i,y) in R & ordered_pair(k,y) in S;
+        Rule: (ordered_pair(i,x) in R & ordered_pair(i,y) in R implies x = y)
+        proof
+          thus thesis by Functional;
+        end;
+        Same: (x = y)
+        proof
+          thus thesis by Path, Next, Rule;
+        end;
+        Both: (j in m & k in m & ordered_pair(j,x) in S & ordered_pair(k,x) in S)
+        proof
+          thus thesis by Positions, Path, Next, Same;
+        end;
+        Instance: (j in m & k in m & ordered_pair(j,x) in S &
+          ordered_pair(k,x) in S implies j = k)
+        proof
+          thus thesis by Cancel;
+        end;
+        thus thesis by Both, Instance;
+      end;
+      Hit: (common_read(R,A,S,i,k))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Hit, CommonReadDef, Other;
+    end;
+    Hit: (common_read(R,A,S,i,j))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Hit, CommonReadDef, Compare;
+  end;
+  thus thesis by Total, Unique, HasMatchDef, CommonReadDef;
+end;
