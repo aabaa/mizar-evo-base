@@ -1,0 +1,176 @@
+:: Original Base adjunction for a supplied image and universal preimage.
+import .relations;
+import .subset;
+
+definition
+  let y be object;
+  let A, R be set;
+  private pred HitDef: hit_from(y,A,R) means
+    ex x being object st x in A & ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R, I be set;
+  private pred ImageLawDef: image_law(A,R,I) means
+    for y being object holds (y in I iff hit_from(y,A,R));
+end;
+
+definition
+  let x be object;
+  let R, B be set;
+  private pred RowWithinDef: row_within(x,R,B) means
+    for y being object st ordered_pair(x,y) in R holds y in B;
+end;
+
+definition
+  let X, R, B, U be set;
+  private pred UniversalLawDef: universal_law(X,R,B,U) means
+    for x being object holds (x in U iff (x in X & row_within(x,R,B)));
+end;
+
+theorem ImagePreimageAdjunction:
+  for X, Y, R being set st R c= cartesian_product(X,Y)
+  holds for A, B being set st A c= X & B c= Y
+  holds for I, U being set st
+    (for y being object holds (y in I iff
+      (ex x being object st x in A & ordered_pair(x,y) in R))) &
+    (for x being object holds (x in U iff (x in X &
+      (for y being object st ordered_pair(x,y) in R holds y in B))))
+  holds (I c= B iff A c= U)
+proof
+  Law: (for X, Y, R being set st R c= cartesian_product(X,Y)
+    holds for A, B being set st A c= X & B c= Y
+    holds for I, U being set st image_law(A,R,I) & universal_law(X,R,B,U)
+    holds (I c= B iff A c= U))
+  proof
+    let X, Y, R be set;
+    assume Graph: R c= cartesian_product(X,Y);
+    let A, B be set;
+    assume Bounds: A c= X & B c= Y;
+    let I, U be set;
+    assume Data: image_law(A,R,I) & universal_law(X,R,B,U);
+
+    Image: (for y being object holds (y in I iff hit_from(y,A,R)))
+    proof
+      thus thesis by Data, ImageLawDef;
+    end;
+    Universal: (for x being object holds (x in U iff (x in X & row_within(x,R,B))))
+    proof
+      thus thesis by Data, UniversalLawDef;
+    end;
+
+    :: Every edge from A supplies its own image witness.
+    Forward: (I c= B implies A c= U)
+    proof
+      assume Bound: I c= B;
+      Include: (for y being object st y in I holds y in B)
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Source: (for x being object st x in A holds x in X)
+      proof
+        thus thesis by Bounds, SubsetDef;
+      end;
+      Rows: (for x being object st x in A holds x in U)
+      proof
+        let x be object;
+        assume Selected: x in A;
+        Guard: (x in A implies x in X)
+        proof
+          thus thesis by Source;
+        end;
+        Ends: (for y being object st ordered_pair(x,y) in R holds y in B)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          Witness: (ex z being object st z in A & ordered_pair(z,y) in R)
+          proof
+            take x;
+            thus thesis by Selected, Edge;
+          end;
+          Hit: (hit_from(y,A,R))
+          proof
+            thus thesis by Witness, HitDef;
+          end;
+          Value: (y in I iff hit_from(y,A,R))
+          proof
+            thus thesis by Image;
+          end;
+          Step: (y in I implies y in B)
+          proof
+            thus thesis by Include;
+          end;
+          thus thesis by Hit, Value, Step;
+        end;
+        Row: (row_within(x,R,B))
+        proof
+          thus thesis by Ends, RowWithinDef;
+        end;
+        Read: (x in U iff (x in X & row_within(x,R,B)))
+        proof
+          thus thesis by Universal;
+        end;
+        thus thesis by Selected, Guard, Row, Read;
+      end;
+      thus thesis by Rows, SubsetDef;
+    end;
+
+    :: Test the very edge witnessing membership in the image.
+    Reverse: (A c= U implies I c= B)
+    proof
+      assume Bound: A c= U;
+      Include: (for x being object st x in A holds x in U)
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Values: (for y being object st y in I holds y in B)
+      proof
+        let y be object;
+        assume Hit: y in I;
+        Value: (y in I iff hit_from(y,A,R))
+        proof
+          thus thesis by Image;
+        end;
+        Found: (hit_from(y,A,R))
+        proof
+          thus thesis by Hit, Value;
+        end;
+        Witness: (ex x being object st x in A & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Found, HitDef;
+        end;
+        Test: (for x being object st x in A holds (ordered_pair(x,y) in R implies y in B))
+        proof
+          let x be object;
+          assume Selected: x in A;
+          assume Edge: ordered_pair(x,y) in R;
+          Step: (x in A implies x in U)
+          proof
+            thus thesis by Include;
+          end;
+          Read: (x in U iff (x in X & row_within(x,R,B)))
+          proof
+            thus thesis by Universal;
+          end;
+          Row: (row_within(x,R,B))
+          proof
+            thus thesis by Selected, Step, Read;
+          end;
+          Ends: (for z being object st ordered_pair(x,z) in R holds z in B)
+          proof
+            thus thesis by Row, RowWithinDef;
+          end;
+          Last: (ordered_pair(x,y) in R implies y in B)
+          proof
+            thus thesis by Ends;
+          end;
+          thus thesis by Edge, Last;
+        end;
+        thus thesis by Witness, Test;
+      end;
+      thus thesis by Values, SubsetDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Law, ImageLawDef, HitDef, UniversalLawDef, RowWithinDef;
+end;
