@@ -1,0 +1,154 @@
+:: Original Base closure laws for subsets constant on the fibers of F.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  private pred ClosureMapDef: closure_map(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st
+      b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d) &
+    (for b being object st b in B holds ex x being object st
+      x in A & ordered_pair(x,b) in F);
+end;
+
+definition
+  let x, u, b be object;
+  let A, B, F be set;
+  private pred SharedOutputDef: shared_output(x,u,b,A,B,F) means
+    x in A & u in A & b in B & ordered_pair(x,b) in F & ordered_pair(u,b) in F;
+end;
+
+definition
+  let A, B, F, S, T be set;
+  private pred StablePairDef: stable_pair(A,B,F,S,T) means
+    for x, u, b being object st shared_output(x,u,b,A,B,F)
+      holds (x in S iff u in S) & (x in T iff u in T);
+end;
+
+:: Both cuts use Separation, with no unbounded union operation.
+definition
+  let S, T be set;
+  private func MinusDef: minus_cut(S,T) -> set means
+    for x being object holds x in it iff x in S & not x in T;
+end;
+
+definition
+  let A, S, T be set;
+  private func EitherCutDef: either_cut(A,S,T) -> set means
+    for x being object holds x in it iff x in A & (x in S or x in T);
+end;
+
+theorem SaturatedSubsetClosure:
+  for A, B, F being set st
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st
+      b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d) &
+    (for b being object st b in B holds ex x being object st
+      x in A & ordered_pair(x,b) in F)
+  holds for S, T being set st S c= A & T c= A &
+    (for x, u, b being object st
+      x in A & u in A & b in B & ordered_pair(x,b) in F & ordered_pair(u,b) in F
+      holds (x in S iff u in S) & (x in T iff u in T))
+  holds ex D, U being set st
+    D c= A & U c= A &
+    (for x being object holds (x in D iff (x in S & not x in T))) &
+    (for x being object holds (x in U iff (x in S or x in T))) &
+    (for x, u, b being object st
+      x in A & u in A & b in B & ordered_pair(x,b) in F & ordered_pair(u,b) in F
+      holds (x in D iff u in D) & (x in U iff u in U))
+proof
+  Closure: (for A, B, F being set st closure_map(A,B,F) holds
+    for S, T being set st S c= A & T c= A & stable_pair(A,B,F,S,T)
+    holds ex D, U being set st
+      D c= A & U c= A &
+      (for x being object holds (x in D iff (x in S & not x in T))) &
+      (for x being object holds (x in U iff (x in S or x in T))) &
+      stable_pair(A,B,F,D,U))
+  proof
+    let A, B, F be set;
+    assume Graph: closure_map(A,B,F);
+    let S, T be set;
+    assume Data: S c= A & T c= A & stable_pair(A,B,F,S,T);
+    take minus_cut(S,T), either_cut(A,S,T);
+    Source: (S c= A)
+    proof
+      thus thesis by Data;
+    end;
+    DifferenceBound: (minus_cut(S,T) c= A)
+    proof
+      thus thesis by Source, SubsetDef, MinusDef;
+    end;
+    UnionBound: (either_cut(A,S,T) c= A)
+    proof
+      thus thesis by SubsetDef, EitherCutDef;
+    end;
+    :: The source bound removes nothing from either operand.
+    UnionLaw: (for x being object holds (x in either_cut(A,S,T) iff (x in S or x in T)))
+    proof
+      let x be object;
+      Left: (x in S implies x in A)
+      proof
+        thus thesis by Data, SubsetDef;
+      end;
+      Right: (x in T implies x in A)
+      proof
+        thus thesis by Data, SubsetDef;
+      end;
+      thus thesis by Left, Right, EitherCutDef;
+    end;
+    Original: (for x, u, b being object st shared_output(x,u,b,A,B,F)
+      holds (x in S iff u in S) & (x in T iff u in T))
+    proof
+      thus thesis by Data, StablePairDef;
+    end;
+    Preserved: (for x, u, b being object st shared_output(x,u,b,A,B,F)
+      holds (x in minus_cut(S,T) iff u in minus_cut(S,T)) &
+        (x in either_cut(A,S,T) iff u in either_cut(A,S,T)))
+    proof
+      let x, u, b be object;
+      assume Same: shared_output(x,u,b,A,B,F);
+      Along: (shared_output(x,u,b,A,B,F) implies
+        (x in S iff u in S) & (x in T iff u in T))
+      proof
+        thus thesis by Original;
+      end;
+      Inputs: ((x in S iff u in S) & (x in T iff u in T))
+      proof
+        thus thesis by Same, Along;
+      end;
+      Difference: (x in minus_cut(S,T) iff u in minus_cut(S,T))
+      proof
+        thus thesis by Inputs, MinusDef;
+      end;
+      First: (x in either_cut(A,S,T) iff (x in S or x in T))
+      proof
+        thus thesis by UnionLaw;
+      end;
+      Second: (u in either_cut(A,S,T) iff (u in S or u in T))
+      proof
+        thus thesis by UnionLaw;
+      end;
+      Together: (x in either_cut(A,S,T) iff u in either_cut(A,S,T))
+      proof
+        thus thesis by Inputs, First, Second;
+      end;
+      thus thesis by Difference, Together;
+    end;
+    Stable: (stable_pair(A,B,F,minus_cut(S,T),either_cut(A,S,T)))
+    proof
+      thus thesis by Preserved, StablePairDef;
+    end;
+    Cuts: ((for x being object holds (x in minus_cut(S,T) iff (x in S & not x in T))) &
+      (for x being object holds (x in either_cut(A,S,T) iff (x in S or x in T))))
+    proof
+      thus thesis by MinusDef, UnionLaw;
+    end;
+    thus thesis by DifferenceBound, UnionBound, Cuts, Stable;
+  end;
+  thus thesis by Closure, ClosureMapDef, StablePairDef, SharedOutputDef;
+end;

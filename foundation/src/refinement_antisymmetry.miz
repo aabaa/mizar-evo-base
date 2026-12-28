@@ -1,0 +1,139 @@
+:: Original Base antisymmetry of refinement on partitions of the same set.
+import .subset;
+
+definition
+  let A, P be set;
+  private pred PartitionGuardDef: partition_guard(A,P) means
+    (for z being object st z in P holds ex C being set st
+      z = C & C c= A & (ex u being object st u in C)) &
+    (for x being object st x in A holds ex C being set st C in P & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in P & F in P & x in C & x in F holds C = F);
+end;
+
+definition
+  let P, Q be set;
+  private pred RefinesDef: refines(P,Q) means
+    for C being set st C in P holds ex D being set st D in Q & C c= D;
+end;
+
+theorem RefinementAntisymmetry:
+  for A, P, Q being set st
+    ((for z being object st z in P holds ex C being set st
+      z = C & C c= A & (ex u being object st u in C)) &
+    (for x being object st x in A holds ex C being set st C in P & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in P & F in P & x in C & x in F holds C = F)) &
+    ((for z being object st z in Q holds ex C being set st
+      z = C & C c= A & (ex u being object st u in C)) &
+    (for x being object st x in A holds ex C being set st C in Q & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F)) &
+    (for C being set st C in P holds ex D being set st D in Q & C c= D) &
+    (for D being set st D in Q holds ex F being set st F in P & D c= F)
+  holds P = Q
+proof
+  Order: (for A, P, Q being set st partition_guard(A,P) & partition_guard(A,Q) &
+    refines(P,Q) & refines(Q,P) holds P = Q)
+  proof
+    let A, P, Q be set;
+    assume Data: partition_guard(A,P) & partition_guard(A,Q) & refines(P,Q) & refines(Q,P);
+    :: Follow C into V and back into U. The two U-blocks meet in C.
+    Return: (for U, V, C being set st partition_guard(A,U) & refines(U,V) & refines(V,U) &
+      C in U holds C in V)
+    proof
+      let U, V, C be set;
+      assume Laws: partition_guard(A,U) & refines(U,V) & refines(V,U) & C in U;
+      Block: (C in U)
+      proof
+        thus thesis by Laws;
+      end;
+      Inside: (C c= A)
+      proof
+        thus thesis by Laws, Block, PartitionGuardDef;
+      end;
+      Point: (ex x being object st x in C)
+      proof
+        thus thesis by Laws, Block, PartitionGuardDef;
+      end;
+      Overlap: (for x being object st x in A holds for B, F being set st
+        B in U & F in U & x in B & x in F holds B = F)
+      proof
+        thus thesis by Laws, PartitionGuardDef;
+      end;
+      Outward: (ex D being set st D in V & C c= D)
+      proof
+        thus thesis by Block, Laws, RefinesDef;
+      end;
+      Through: (for D being set st D in V holds (C c= D implies C in V))
+      proof
+        let D be set;
+        assume Middle: D in V;
+        assume Lower: C c= D;
+        Back: (ex F being set st F in U & D c= F)
+        proof
+          thus thesis by Middle, Laws, RefinesDef;
+        end;
+        Close: (for F being set st F in U holds (D c= F implies C in V))
+        proof
+          let F be set;
+          assume Last: F in U;
+          assume Upper: D c= F;
+          Meet: (for x being object st x in C holds C = F)
+          proof
+            let x be object;
+            assume Member: x in C;
+            Both: (x in A & x in F)
+            proof
+              thus thesis by Member, Inside, Lower, Upper, SubsetDef;
+            end;
+            thus thesis by Block, Last, Member, Both, Overlap;
+          end;
+          Same: (C = F)
+          proof
+            thus thesis by Point, Meet;
+          end;
+          Members: (ex B being set st B = D &
+            (for x being object holds (x in C iff x in B)))
+          proof
+            take D;
+            thus thesis by Lower, Upper, Same, SubsetDef;
+          end;
+          Equal: (C = D)
+          proof
+            thus thesis by Members;
+          end;
+          thus thesis by Equal, Middle;
+        end;
+        thus thesis by Back, Close;
+      end;
+      thus thesis by Outward, Through;
+    end;
+    Forward: (for C being set st C in P holds C in Q)
+    proof
+      let C be set;
+      assume Block: C in P;
+      Apply: (partition_guard(A,P) & refines(P,Q) & refines(Q,P) & C in P implies C in Q)
+      proof
+        thus thesis by Return;
+      end;
+      thus thesis by Data, Block, Apply;
+    end;
+    Reverse: (for C being set st C in Q holds C in P)
+    proof
+      let C be set;
+      assume Block: C in Q;
+      Apply: (partition_guard(A,Q) & refines(Q,P) & refines(P,Q) & C in Q implies C in P)
+      proof
+        thus thesis by Return;
+      end;
+      thus thesis by Data, Block, Apply;
+    end;
+    Members: (for z being object holds (z in P iff z in Q))
+    proof
+      thus thesis by Forward, Reverse;
+    end;
+    thus thesis by Members;
+  end;
+  thus thesis by Order, PartitionGuardDef, RefinesDef;
+end;

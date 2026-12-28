@@ -1,0 +1,299 @@
+:: Original Base order comparison for the two subsets selected across equal fibers.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  private pred OntoMapDef: onto_map(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex b being object st
+      b in B & ordered_pair(x,b) in F) &
+    (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d) &
+    (for b being object st b in B holds ex x being object st
+      x in A & ordered_pair(x,b) in F);
+end;
+
+definition
+  let x, u, b, d be object;
+  let A, F be set;
+  private pred FirstRowsDef: first_rows(x,u,b,d,A,F) means
+    x in A & u in A & ordered_pair(x,b) in F & ordered_pair(u,d) in F;
+end;
+
+definition
+  let A, F, G be set;
+  private pred SameFibersDef: same_fibers(A,F,G) means
+    for x, u, b, d, c, e being object st first_rows(x,u,b,d,A,F) &
+      ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e);
+end;
+
+definition
+  let x be object;
+  let F, S be set;
+  private pred HitsDef: hits(x,F,S) means
+    ex b being object st b in S & ordered_pair(x,b) in F;
+end;
+
+definition
+  let A, C, F, G, S be set;
+  private func TransferDef: transfer(A,C,F,G,S) -> set means
+    for c being object holds c in it iff c in C &
+      (ex x being object st x in A & ordered_pair(x,c) in G & hits(x,F,S));
+end;
+
+theorem EqualFiberSubsetOrder:
+  for A, B, C, F, G being set st
+    (F c= cartesian_product(A,B) &
+     (for x being object st x in A holds ex b being object st
+       b in B & ordered_pair(x,b) in F) &
+     (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+       holds b = d) &
+     (for b being object st b in B holds ex x being object st
+       x in A & ordered_pair(x,b) in F)) &
+    (G c= cartesian_product(A,C) &
+     (for x being object st x in A holds ex c being object st
+       c in C & ordered_pair(x,c) in G) &
+     (for x, c, e being object st ordered_pair(x,c) in G & ordered_pair(x,e) in G
+       holds c = e) &
+     (for c being object st c in C holds ex x being object st
+       x in A & ordered_pair(x,c) in G)) &
+    (for x, u, b, d, c, e being object st x in A & u in A &
+      ordered_pair(x,b) in F & ordered_pair(u,d) in F &
+      ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e))
+  holds for S, T being set st S c= B & T c= B holds ex U, V being set st
+    U c= C & V c= C &
+    (for c being object holds (c in U iff (c in C &
+      (ex x being object st x in A & ordered_pair(x,c) in G &
+        (ex b being object st b in S & ordered_pair(x,b) in F))))) &
+    (for c being object holds (c in V iff (c in C &
+      (ex x being object st x in A & ordered_pair(x,c) in G &
+        (ex b being object st b in T & ordered_pair(x,b) in F))))) &
+    (S c= T iff U c= V)
+proof
+  Order: (for A, B, C, F, G being set st
+    onto_map(A,B,F) & onto_map(A,C,G) & same_fibers(A,F,G)
+    holds for S, T being set st S c= B & T c= B holds ex U, V being set st
+      U c= C & V c= C &
+      (for c being object holds (c in U iff (c in C &
+        (ex x being object st x in A & ordered_pair(x,c) in G & hits(x,F,S))))) &
+      (for c being object holds (c in V iff (c in C &
+        (ex x being object st x in A & ordered_pair(x,c) in G & hits(x,F,T))))) &
+      (S c= T iff U c= V))
+  proof
+    let A, B, C, F, G be set;
+    assume Maps: onto_map(A,B,F) & onto_map(A,C,G) & same_fibers(A,F,G);
+    let S, T be set;
+    assume Bounds: S c= B & T c= B;
+    take transfer(A,C,F,G,S), transfer(A,C,F,G,T);
+    Cover: (for b being object st b in B holds ex x being object st
+      x in A & ordered_pair(x,b) in F)
+    proof
+      thus thesis by Maps, OntoMapDef;
+    end;
+    Total: (for x being object st x in A holds ex c being object st
+      c in C & ordered_pair(x,c) in G)
+    proof
+      thus thesis by Maps, OntoMapDef;
+    end;
+    Fibers: (for x, u, b, d, c, e being object st first_rows(x,u,b,d,A,F) &
+      ordered_pair(x,c) in G & ordered_pair(u,e) in G holds (b = d iff c = e))
+    proof
+      thus thesis by Maps, SameFibersDef;
+    end;
+    LeftBound: (transfer(A,C,F,G,S) c= C)
+    proof
+      thus thesis by TransferDef, SubsetDef;
+    end;
+    RightBound: (transfer(A,C,F,G,T) c= C)
+    proof
+      thus thesis by TransferDef, SubsetDef;
+    end;
+
+    :: For preservation, keep the same input and both of its outputs.
+    Preserve: (S c= T implies transfer(A,C,F,G,S) c= transfer(A,C,F,G,T))
+    proof
+      assume Smaller: S c= T;
+      Include: (for b being object st b in S holds b in T)
+      proof
+        thus thesis by Smaller, SubsetDef;
+      end;
+      Enlarge: (for x being object st hits(x,F,S) holds hits(x,F,T))
+      proof
+        let x be object;
+        assume Hit: hits(x,F,S);
+        Keep: (for b being object st b in S holds
+          (ordered_pair(x,b) in F implies hits(x,F,T)))
+        proof
+          let b be object;
+          assume Member: b in S;
+          assume Edge: ordered_pair(x,b) in F;
+          Step: (b in S implies b in T)
+          proof
+            thus thesis by Include;
+          end;
+          Value: (b in T)
+          proof
+            thus thesis by Member, Step;
+          end;
+          Witness: (ex d being object st d in T & ordered_pair(x,d) in F)
+          proof
+            take b;
+            thus thesis by Value, Edge;
+          end;
+          thus thesis by Witness, HitsDef;
+        end;
+        Found: (ex b being object st b in S & ordered_pair(x,b) in F)
+        proof
+          thus thesis by Hit, HitsDef;
+        end;
+        thus thesis by Found, Keep;
+      end;
+      Members: (for c being object st c in transfer(A,C,F,G,S) holds
+        c in transfer(A,C,F,G,T))
+      proof
+        let c be object;
+        assume Selected: c in transfer(A,C,F,G,S);
+        Target: (c in C)
+        proof
+          thus thesis by Selected, TransferDef;
+        end;
+        AtInput: (for x being object st x in A holds
+          (ordered_pair(x,c) in G & hits(x,F,S) implies c in transfer(A,C,F,G,T)))
+        proof
+          let x be object;
+          assume Point: x in A;
+          assume Row: ordered_pair(x,c) in G & hits(x,F,S);
+          Step: (hits(x,F,S) implies hits(x,F,T))
+          proof
+            thus thesis by Enlarge;
+          end;
+          Larger: (hits(x,F,T))
+          proof
+            thus thesis by Row, Step;
+          end;
+          Source: (ex u being object st u in A & ordered_pair(u,c) in G & hits(u,F,T))
+          proof
+            take x;
+            thus thesis by Point, Row, Larger;
+          end;
+          thus thesis by Target, Source, TransferDef;
+        end;
+        Found: (ex x being object st x in A & ordered_pair(x,c) in G & hits(x,F,S))
+        proof
+          thus thesis by Selected, TransferDef;
+        end;
+        thus thesis by Found, AtInput;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+
+    :: Lift b through F. Any witness for the new selection over c must return b.
+    Reflect: (transfer(A,C,F,G,S) c= transfer(A,C,F,G,T) implies S c= T)
+    proof
+      assume Smaller: transfer(A,C,F,G,S) c= transfer(A,C,F,G,T);
+      Include: (for c being object st c in transfer(A,C,F,G,S) holds
+        c in transfer(A,C,F,G,T))
+      proof
+        thus thesis by Smaller, SubsetDef;
+      end;
+      Members: (for b being object st b in S holds b in T)
+      proof
+        let b be object;
+        assume Member: b in S;
+        Domain: (S c= B)
+        proof
+          thus thesis by Bounds;
+        end;
+        Value: (b in B)
+        proof
+          thus thesis by Member, Domain, SubsetDef;
+        end;
+        Lift: (for x being object st x in A holds (ordered_pair(x,b) in F implies b in T))
+        proof
+          let x be object;
+          assume Point: x in A;
+          assume Edge: ordered_pair(x,b) in F;
+          Witness: (ex d being object st d in S & ordered_pair(x,d) in F)
+          proof
+            take b;
+            thus thesis by Member, Edge;
+          end;
+          Hit: (hits(x,F,S))
+          proof
+            thus thesis by Witness, HitsDef;
+          end;
+          Across: (for c being object st c in C holds (ordered_pair(x,c) in G implies b in T))
+          proof
+            let c be object;
+            assume Target: c in C;
+            assume Image: ordered_pair(x,c) in G;
+            Source: (ex u being object st u in A & ordered_pair(u,c) in G & hits(u,F,S))
+            proof
+              take x;
+              thus thesis by Point, Image, Hit;
+            end;
+            Left: (c in transfer(A,C,F,G,S))
+            proof
+              thus thesis by Target, Source, TransferDef;
+            end;
+            Step: (c in transfer(A,C,F,G,S) implies c in transfer(A,C,F,G,T))
+            proof
+              thus thesis by Include;
+            end;
+            Right: (c in transfer(A,C,F,G,T))
+            proof
+              thus thesis by Left, Step;
+            end;
+            Recover: (for u being object st u in A holds
+              (ordered_pair(u,c) in G & hits(u,F,T) implies b in T))
+            proof
+              let u be object;
+              assume Other: u in A;
+              assume Row: ordered_pair(u,c) in G & hits(u,F,T);
+              Read: (for d being object st d in T holds (ordered_pair(u,d) in F implies b in T))
+              proof
+                let d be object;
+                assume Selected: d in T;
+                assume Entry: ordered_pair(u,d) in F;
+                First: (first_rows(x,u,b,d,A,F))
+                proof
+                  thus thesis by Point, Other, Edge, Entry, FirstRowsDef;
+                end;
+                Compare: (first_rows(x,u,b,d,A,F) &
+                  ordered_pair(x,c) in G & ordered_pair(u,c) in G implies (b = d iff c = c))
+                proof
+                  thus thesis by Fibers;
+                end;
+                Same: (b = d)
+                proof
+                  thus thesis by First, Image, Row, Compare;
+                end;
+                thus thesis by Selected, Same;
+              end;
+              FromRow: (ex d being object st d in T & ordered_pair(u,d) in F)
+              proof
+                thus thesis by Row, HitsDef;
+              end;
+              thus thesis by FromRow, Read;
+            end;
+            Found: (ex u being object st u in A & ordered_pair(u,c) in G & hits(u,F,T))
+            proof
+              thus thesis by Right, TransferDef;
+            end;
+            thus thesis by Found, Recover;
+          end;
+          thus thesis by Point, Total, Across;
+        end;
+        thus thesis by Value, Cover, Lift;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    Equivalent: (S c= T iff transfer(A,C,F,G,S) c= transfer(A,C,F,G,T))
+    proof
+      thus thesis by Preserve, Reflect;
+    end;
+    thus thesis by LeftBound, RightBound, Equivalent, TransferDef;
+  end;
+  thus thesis by Order, OntoMapDef, SameFibersDef, FirstRowsDef, HitsDef;
+end;
