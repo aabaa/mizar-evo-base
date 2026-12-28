@@ -1,0 +1,139 @@
+:: Original Base cancellation through a supplied surjection.
+import .relations;
+import .subset;
+
+definition
+  let x, y be object;
+  let P, H be set;
+  private pred ViaDef: via(x,y,P,H) means
+    ex q being object st ordered_pair(x,q) in P & ordered_pair(q,y) in H;
+end;
+
+definition
+  let A, Q, P be set;
+  private pred SurjectionDef: surjection(A,Q,P) means
+    P c= cartesian_product(A,Q) &
+    (for x being object st x in A holds ex q being object st
+      q in Q & ordered_pair(x,q) in P) &
+    (for x, q, r being object st ordered_pair(x,q) in P & ordered_pair(x,r) in P
+      holds q = r) &
+    (for q being object st q in Q holds ex x being object st
+      x in A & ordered_pair(x,q) in P);
+end;
+
+definition
+  let P, U, V be set;
+  private pred AgreementDef: agree_via(P,U,V) means
+    for x, y being object holds (via(x,y,P,U) iff via(x,y,P,V));
+end;
+
+theorem SurjectionCancellation:
+  for A, Q, P being set st
+    P c= cartesian_product(A,Q) &
+    (for x being object st x in A holds ex q being object st
+      q in Q & ordered_pair(x,q) in P) &
+    (for x, q, r being object st ordered_pair(x,q) in P & ordered_pair(x,r) in P
+      holds q = r) &
+    (for q being object st q in Q holds ex x being object st
+      x in A & ordered_pair(x,q) in P)
+  holds for Y, U, V being set st
+    U c= cartesian_product(Q,Y) & V c= cartesian_product(Q,Y)
+  holds (U = V iff (for x, y being object holds
+    ((ex q being object st ordered_pair(x,q) in P & ordered_pair(q,y) in U) iff
+     (ex q being object st ordered_pair(x,q) in P & ordered_pair(q,y) in V))))
+proof
+  Cancel: (for A, Q, P being set st surjection(A,Q,P) holds
+    for Y, U, V being set st U c= cartesian_product(Q,Y) & V c= cartesian_product(Q,Y)
+    holds (U = V iff agree_via(P,U,V)))
+  proof
+    let A, Q, P be set;
+    assume Graph: surjection(A,Q,P);
+    let Y, U, V be set;
+    assume Bounds: U c= cartesian_product(Q,Y) & V c= cartesian_product(Q,Y);
+    Single: (for x, q, r being object st ordered_pair(x,q) in P & ordered_pair(x,r) in P
+      holds q = r)
+    proof
+      thus thesis by Graph, SurjectionDef;
+    end;
+    Onto: (for q being object st q in Q holds ex x being object st
+      x in A & ordered_pair(x,q) in P)
+    proof
+      thus thesis by Graph, SurjectionDef;
+    end;
+
+    Forward: (U = V implies agree_via(P,U,V))
+    proof
+      thus thesis by AgreementDef;
+    end;
+    Reverse: (agree_via(P,U,V) implies U = V)
+    proof
+      assume Agreement: agree_via(P,U,V);
+      Tests: (for x, y being object holds (via(x,y,P,U) iff via(x,y,P,V)))
+      proof
+        thus thesis by Agreement, AgreementDef;
+      end;
+      Rows: (for q being object st q in Q holds for y being object st y in Y holds
+        (ordered_pair(q,y) in U iff ordered_pair(q,y) in V))
+      proof
+        let q be object;
+        assume Target: q in Q;
+        let y be object;
+        assume Output: y in Y;
+        Along: (for x being object st x in A holds (ordered_pair(x,q) in P implies
+          (ordered_pair(q,y) in U iff ordered_pair(q,y) in V)))
+        proof
+          let x be object;
+          assume Input: x in A;
+          assume Edge: ordered_pair(x,q) in P;
+          AtInput: (for c, d being object st ordered_pair(x,c) in P & ordered_pair(x,d) in P
+            holds c = d)
+          proof
+            thus thesis by Single;
+          end;
+          :: Specialize the row identity at this preimage before comparing U and V.
+          Row: (for H being set holds (via(x,y,P,H) iff ordered_pair(q,y) in H))
+          proof
+            let H be set;
+            Read: (via(x,y,P,H) implies ordered_pair(q,y) in H)
+            proof
+              thus thesis by Edge, AtInput, ViaDef;
+            end;
+            Write: (ordered_pair(q,y) in H implies via(x,y,P,H))
+            proof
+              assume Entry: ordered_pair(q,y) in H;
+              Path: (ex r being object st ordered_pair(x,r) in P & ordered_pair(r,y) in H)
+              proof
+                take q;
+                thus thesis by Edge, Entry;
+              end;
+              thus thesis by Path, ViaDef;
+            end;
+            thus thesis by Read, Write;
+          end;
+          Left: (via(x,y,P,U) iff ordered_pair(q,y) in U)
+          proof
+            thus thesis by Row;
+          end;
+          Right: (via(x,y,P,V) iff ordered_pair(q,y) in V)
+          proof
+            thus thesis by Row;
+          end;
+          Test: (via(x,y,P,U) iff via(x,y,P,V))
+          proof
+            thus thesis by Tests;
+          end;
+          thus thesis by Left, Right, Test;
+        end;
+        thus thesis by Target, Onto, Along;
+      end;
+      :: The product bounds exclude unseen entries, including nonpairs.
+      Members: (for p being object holds (p in U iff p in V))
+      proof
+        thus thesis by Bounds, SubsetDef, CartesianProductDef, Rows;
+      end;
+      thus thesis by Members;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Cancel, SurjectionDef, AgreementDef, ViaDef;
+end;

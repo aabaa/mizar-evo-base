@@ -1,0 +1,187 @@
+:: Original Base fiber relation of an arbitrary supplied surjection.
+import .relations;
+import .subset;
+
+definition
+  let x, y be object;
+  let Q, P be set;
+  private pred SameFiberDef: same_fiber(x,y,Q,P) means
+    ex q being object st q in Q & ordered_pair(x,q) in P & ordered_pair(y,q) in P;
+end;
+
+definition
+  let A, Q, P be set;
+  private pred FiberDataDef: fiber_data(A,Q,P) means
+    P c= cartesian_product(A,Q) &
+    (for x being object st x in A holds ex q being object st
+      q in Q & ordered_pair(x,q) in P) &
+    (for x, q, r being object st ordered_pair(x,q) in P & ordered_pair(x,r) in P
+      holds q = r) &
+    (for q being object st q in Q holds ex x being object st
+      x in A & ordered_pair(x,q) in P);
+end;
+
+theorem SurjectionFibers:
+  for A, Q, P being set st
+    P c= cartesian_product(A,Q) &
+    (for x being object st x in A holds ex q being object st
+      q in Q & ordered_pair(x,q) in P) &
+    (for x, q, r being object st ordered_pair(x,q) in P & ordered_pair(x,r) in P
+      holds q = r) &
+    (for q being object st q in Q holds ex x being object st
+      x in A & ordered_pair(x,q) in P)
+  holds
+    (for x, y being object st
+      (ex q being object st q in Q & ordered_pair(x,q) in P & ordered_pair(y,q) in P)
+      holds x in A & y in A) &
+    (for x being object holds
+      ((ex q being object st q in Q & ordered_pair(x,q) in P & ordered_pair(x,q) in P)
+        iff x in A)) &
+    (for x, y being object holds
+      ((ex q being object st q in Q & ordered_pair(x,q) in P & ordered_pair(y,q) in P) iff
+       (ex q being object st q in Q & ordered_pair(y,q) in P & ordered_pair(x,q) in P))) &
+    (for x, y, z being object st
+      (ex q being object st q in Q & ordered_pair(x,q) in P & ordered_pair(y,q) in P) &
+      (ex q being object st q in Q & ordered_pair(y,q) in P & ordered_pair(z,q) in P)
+      holds ex q being object st q in Q & ordered_pair(x,q) in P & ordered_pair(z,q) in P) &
+    (for x, y, q, r being object st ordered_pair(x,q) in P & ordered_pair(y,r) in P holds
+      (q = r iff (ex t being object st
+        t in Q & ordered_pair(x,t) in P & ordered_pair(y,t) in P)))
+proof
+  Laws: (for A, Q, P being set st fiber_data(A,Q,P) holds
+    (for x, y being object st same_fiber(x,y,Q,P) holds x in A & y in A) &
+    (for x being object holds (same_fiber(x,x,Q,P) iff x in A)) &
+    (for x, y being object holds (same_fiber(x,y,Q,P) iff same_fiber(y,x,Q,P))) &
+    (for x, y, z being object st same_fiber(x,y,Q,P) & same_fiber(y,z,Q,P)
+      holds same_fiber(x,z,Q,P)) &
+    (for x, y, q, r being object st ordered_pair(x,q) in P & ordered_pair(y,r) in P
+      holds (q = r iff same_fiber(x,y,Q,P))))
+  proof
+    let A, Q, P be set;
+    assume Graph: fiber_data(A,Q,P);
+    Total: (for x being object st x in A holds ex q being object st
+      q in Q & ordered_pair(x,q) in P)
+    proof
+      thus thesis by Graph, FiberDataDef;
+    end;
+    Single: (for x, q, r being object st ordered_pair(x,q) in P & ordered_pair(x,r) in P
+      holds q = r)
+    proof
+      thus thesis by Graph, FiberDataDef;
+    end;
+    Bound: (P c= cartesian_product(A,Q))
+    proof
+      thus thesis by Graph, FiberDataDef;
+    end;
+    Endpoints: (for x, q being object st ordered_pair(x,q) in P holds x in A & q in Q)
+    proof
+      let x, q be object;
+      assume Edge: ordered_pair(x,q) in P;
+      Inclusion: (for p being object st p in P holds p in cartesian_product(A,Q))
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      InProduct: (ordered_pair(x,q) in P implies ordered_pair(x,q) in cartesian_product(A,Q))
+      proof
+        thus thesis by Inclusion;
+      end;
+      thus thesis by Edge, InProduct, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Square: (for x, y being object st same_fiber(x,y,Q,P) holds x in A & y in A)
+    proof
+      let x, y be object;
+      assume Shared: same_fiber(x,y,Q,P);
+      Inside: (for q being object st q in Q holds
+        (ordered_pair(x,q) in P & ordered_pair(y,q) in P implies x in A & y in A))
+      proof
+        let q be object;
+        assume Output: q in Q;
+        Left: (ordered_pair(x,q) in P implies x in A & q in Q)
+        proof
+          thus thesis by Endpoints;
+        end;
+        Right: (ordered_pair(y,q) in P implies y in A & q in Q)
+        proof
+          thus thesis by Endpoints;
+        end;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Shared, SameFiberDef, Inside;
+    end;
+
+    Diagonal: (for x being object holds (same_fiber(x,x,Q,P) iff x in A))
+    proof
+      let x be object;
+      Only: (same_fiber(x,x,Q,P) implies x in A & x in A)
+      proof
+        thus thesis by Square;
+      end;
+      Exists: (x in A implies same_fiber(x,x,Q,P))
+      proof
+        thus thesis by Total, SameFiberDef;
+      end;
+      thus thesis by Only, Exists;
+    end;
+    Symmetry: (for x, y being object holds (same_fiber(x,y,Q,P) iff same_fiber(y,x,Q,P)))
+    proof
+      :: The very same output witnesses the reversed pair.
+      thus thesis by SameFiberDef;
+    end;
+
+    Transitivity: (for x, y, z being object st same_fiber(x,y,Q,P) & same_fiber(y,z,Q,P)
+      holds same_fiber(x,z,Q,P))
+    proof
+      let x, y, z be object;
+      assume Chain: same_fiber(x,y,Q,P) & same_fiber(y,z,Q,P);
+      :: Both witnesses occur at y, so the first also occurs at z.
+      Middle: (for c, d being object st ordered_pair(y,c) in P & ordered_pair(y,d) in P
+        holds c = d)
+      proof
+        thus thesis by Single;
+      end;
+      thus thesis by Chain, Middle, SameFiberDef;
+    end;
+
+    Outputs: (for x, y, q, r being object st ordered_pair(x,q) in P & ordered_pair(y,r) in P
+      holds (q = r iff same_fiber(x,y,Q,P)))
+    proof
+      let x, y, q, r be object;
+      assume Edges: ordered_pair(x,q) in P & ordered_pair(y,r) in P;
+      Forward: (q = r implies same_fiber(x,y,Q,P))
+      proof
+        assume Equal: q = r;
+        Range: (ordered_pair(x,q) in P implies x in A & q in Q)
+        proof
+          thus thesis by Endpoints;
+        end;
+        Common: (ex t being object st t in Q & ordered_pair(x,t) in P & ordered_pair(y,t) in P)
+        proof
+          take q;
+          thus thesis by Edges, Equal, Range;
+        end;
+        thus thesis by Common, SameFiberDef;
+      end;
+      Backward: (same_fiber(x,y,Q,P) implies q = r)
+      proof
+        assume Shared: same_fiber(x,y,Q,P);
+        AtY: (for c, d being object st ordered_pair(y,c) in P & ordered_pair(y,d) in P
+          holds c = d)
+        proof
+          thus thesis by Single;
+        end;
+        Other: (ordered_pair(x,r) in P)
+        proof
+          thus thesis by Shared, Edges, SameFiberDef, AtY;
+        end;
+        AtX: (ordered_pair(x,q) in P & ordered_pair(x,r) in P implies q = r)
+        proof
+          thus thesis by Single;
+        end;
+        thus thesis by Other, Edges, AtX;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Square, Diagonal, Symmetry, Transitivity, Outputs;
+  end;
+  thus thesis by Laws, FiberDataDef, SameFiberDef;
+end;
