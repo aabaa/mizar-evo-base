@@ -33,3 +33,10 @@ A downstream client can restrict R to keys in m using
 `set_intersection(R, cartesian_product(m, graph_range(R)))`.
 The prefix proof belongs to the client. This module requires only the
 implicit core and adds no package dependency or executable binding.
+
+## Natural ordinals and finite graphs
+
+The [2026 source packet](finite_packet.md) extends the [#48 handoff](finite_enumeration.md)
+with candidate predicates and five bounded comparisons, including the
+exact cardinal of the empty set. General enumeration and length uniqueness
+remain open in Base.
