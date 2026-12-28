@@ -1,0 +1,165 @@
+:: Original Base partial inverse on the isolated edges of a rectangle.
+import .relations;
+import .subset;
+
+:: Both endpoints must determine the other, even when R is multivalued.
+definition
+  let b, c be object;
+  let R be set;
+  private pred IsolatedDef: isolated(b,c,R) means
+    ordered_pair(b,c) in R &
+    (for d being object st ordered_pair(d,c) in R holds d = b) &
+    (for e being object st ordered_pair(b,e) in R holds e = c);
+end;
+
+definition
+  let S, C, R be set;
+  private func ReverseCutDef: reverse_cut(S,C,R) -> set means
+    for p being object holds p in it iff p in cartesian_product(C,S) &
+      (ex c, b being object st p = ordered_pair(c,b) & isolated(b,c,R));
+end;
+
+theorem IsolatedEdgeInverse:
+  for G, S, C being set holds ex R, J being set st
+    R c= G & R c= cartesian_product(S,C) & J c= cartesian_product(C,S) &
+    (for p being object holds (p in R iff (p in G & p in cartesian_product(S,C)))) &
+    (for b, c being object holds (ordered_pair(b,c) in R iff
+      (b in S & c in C & ordered_pair(b,c) in G))) &
+    (for c, b being object holds (ordered_pair(c,b) in J iff
+      (ordered_pair(b,c) in R &
+       (for d being object st ordered_pair(d,c) in R holds d = b) &
+       (for e being object st ordered_pair(b,e) in R holds e = c)))) &
+    (for d, c, b being object st ordered_pair(d,c) in R & ordered_pair(c,b) in J holds d = b) &
+    (for c, b, e being object st ordered_pair(c,b) in J & ordered_pair(b,e) in R holds e = c) &
+    (for c, b, d being object st ordered_pair(c,b) in J & ordered_pair(c,d) in J holds d = b) &
+    (for c, e, b being object st ordered_pair(c,b) in J & ordered_pair(e,b) in J holds e = c)
+proof
+  let G, S, C be set;
+  take set_intersection(G,cartesian_product(S,C)),
+    reverse_cut(S,C,set_intersection(G,cartesian_product(S,C)));
+  Bounds: (set_intersection(G,cartesian_product(S,C)) c= G &
+    set_intersection(G,cartesian_product(S,C)) c= cartesian_product(S,C) &
+    reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) c= cartesian_product(C,S))
+  proof
+    thus thesis by SubsetDef, SetIntersectionDef, ReverseCutDef;
+  end;
+  Forward: (for b, c being object holds
+    (ordered_pair(b,c) in set_intersection(G,cartesian_product(S,C)) iff
+      (b in S & c in C & ordered_pair(b,c) in G)))
+  proof
+    thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: A retained forward edge already has its reverse in the opposite rectangle.
+  Reverse: (for c, b being object holds
+    (ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) iff
+      isolated(b,c,set_intersection(G,cartesian_product(S,C)))))
+  proof
+    let c, b be object;
+    Inside: (isolated(b,c,set_intersection(G,cartesian_product(S,C))) implies c in C & b in S)
+    proof
+      thus thesis by IsolatedDef, SetIntersectionDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Inside, ReverseCutDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: At the same isolated edge, test an arbitrary incoming and outgoing edge.
+  Endpoints: (for R being set holds for d, e, b, c being object st isolated(b,c,R) holds
+    (ordered_pair(d,c) in R implies d = b) & (ordered_pair(b,e) in R implies e = c))
+  proof
+    let R be set;
+    let d, e, b, c be object;
+    assume Edge: isolated(b,c,R);
+    thus thesis by Edge, IsolatedDef;
+  end;
+
+  :: A reverse step after any forward step returns to the original input.
+  Back: (for d, c, b being object st ordered_pair(d,c) in set_intersection(G,cartesian_product(S,C)) &
+    ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) holds d = b)
+  proof
+    let d, c, b be object;
+    assume Steps: ordered_pair(d,c) in set_intersection(G,cartesian_product(S,C)) &
+      ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C)));
+    Read: (ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) iff
+      isolated(b,c,set_intersection(G,cartesian_product(S,C))))
+    proof
+      thus thesis by Reverse;
+    end;
+    Apply: (isolated(b,c,set_intersection(G,cartesian_product(S,C))) implies
+      (ordered_pair(d,c) in set_intersection(G,cartesian_product(S,C)) implies d = b) &
+      (ordered_pair(b,c) in set_intersection(G,cartesian_product(S,C)) implies c = c))
+    proof
+      thus thesis by Endpoints;
+    end;
+    thus thesis by Steps, Read, Apply;
+  end;
+  Again: (for c, b, e being object st
+    ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) &
+    ordered_pair(b,e) in set_intersection(G,cartesian_product(S,C)) holds e = c)
+  proof
+    let c, b, e be object;
+    assume Steps: ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) &
+      ordered_pair(b,e) in set_intersection(G,cartesian_product(S,C));
+    Read: (ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) iff
+      isolated(b,c,set_intersection(G,cartesian_product(S,C))))
+    proof
+      thus thesis by Reverse;
+    end;
+    Apply: (isolated(b,c,set_intersection(G,cartesian_product(S,C))) implies
+      (ordered_pair(b,c) in set_intersection(G,cartesian_product(S,C)) implies b = b) &
+      (ordered_pair(b,e) in set_intersection(G,cartesian_product(S,C)) implies e = c))
+    proof
+      thus thesis by Endpoints;
+    end;
+    thus thesis by Steps, Read, Apply;
+  end;
+
+  :: Read the other reverse edge in the forward direction.
+  Flip: (for c, b being object st
+    ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C)))
+    holds ordered_pair(b,c) in set_intersection(G,cartesian_product(S,C)))
+  proof
+    thus thesis by ReverseCutDef, OrderedPairDef, UnorderedPairDef, IsolatedDef;
+  end;
+  Single: (for c, b, d being object st
+    ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) &
+    ordered_pair(c,d) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) holds d = b)
+  proof
+    let c, b, d be object;
+    assume Both: ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) &
+      ordered_pair(c,d) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C)));
+    Edge: (ordered_pair(c,d) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C)))
+      implies ordered_pair(d,c) in set_intersection(G,cartesian_product(S,C)))
+    proof
+      thus thesis by Flip;
+    end;
+    Apply: (ordered_pair(d,c) in set_intersection(G,cartesian_product(S,C)) &
+      ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) implies d = b)
+    proof
+      thus thesis by Back;
+    end;
+    thus thesis by Both, Edge, Apply;
+  end;
+  Injective: (for c, e, b being object st
+    ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) &
+    ordered_pair(e,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) holds e = c)
+  proof
+    let c, e, b be object;
+    assume Both: ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) &
+      ordered_pair(e,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C)));
+    Edge: (ordered_pair(e,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C)))
+      implies ordered_pair(b,e) in set_intersection(G,cartesian_product(S,C)))
+    proof
+      thus thesis by Flip;
+    end;
+    Apply: (ordered_pair(c,b) in reverse_cut(S,C,set_intersection(G,cartesian_product(S,C))) &
+      ordered_pair(b,e) in set_intersection(G,cartesian_product(S,C)) implies e = c)
+    proof
+      thus thesis by Again;
+    end;
+    thus thesis by Both, Edge, Apply;
+  end;
+  thus thesis by Bounds, SetIntersectionDef, Forward, Reverse, IsolatedDef, Back, Again,
+    Single, Injective;
+end;
