@@ -1,0 +1,582 @@
+:: Original Base comparison of row classes across generators of one image.
+import .relations;
+import .subset;
+
+definition
+  let y be object;
+  let A, R be set;
+  private pred HitDef: hit_from(y,A,R) means
+    ex u being object st u in A & ordered_pair(u,y) in R;
+end;
+
+definition
+  let A, R, I be set;
+  private pred ImageDef: image_law(A,R,I) means
+    for y being object holds (y in I iff hit_from(y,A,R));
+end;
+
+definition
+  let u be object;
+  let R, I be set;
+  private pred WithinDef: within_image(u,R,I) means
+    for y being object st ordered_pair(u,y) in R holds y in I;
+end;
+
+definition
+  let X, R, I, C be set;
+  private pred ClosureDef: closure_law(X,R,I,C) means
+    for u being object holds (u in C iff (u in X & within_image(u,R,I)));
+end;
+
+definition
+  let u, v be object;
+  let R be set;
+  private pred SameDef: same_row(u,v,R) means
+    for y being object holds (ordered_pair(u,y) in R iff ordered_pair(v,y) in R);
+end;
+
+definition
+  let X, R, E be set;
+  private pred RowsDef: row_law(X,R,E) means
+    for u, v being object holds (ordered_pair(u,v) in E iff
+      (u in X & v in X & same_row(u,v,R)));
+end;
+
+definition
+  let x be object;
+  let E, C, D be set;
+  private pred RestDef: remainder_law(x,E,C,D) means
+    for u being object holds (u in D iff (u in C & not ordered_pair(x,u) in E));
+end;
+
+definition
+  let x, y be object;
+  let E, C, R be set;
+  private pred OnlyDef: only_class(x,y,E,C,R) means
+    for u being object st u in C & ordered_pair(u,y) in R holds ordered_pair(x,u) in E;
+end;
+
+definition
+  let x be object;
+  let E, B be set;
+  private pred MeetsDef: meets_class(x,E,B) means
+    ex u being object st u in B & ordered_pair(x,u) in E;
+end;
+
+definition
+  let I, J be set;
+  private pred LossDef: loses_point(I,J) means
+    ex y being object st y in I & not y in J;
+end;
+
+definition
+  let x be object;
+  let E, X, R, I be set;
+  private pred ForcedDef: forced_class(x,E,X,R,I) means
+    for B being set st B c= X & image_law(B,R,I) holds meets_class(x,E,B);
+end;
+
+theorem ImageRowClass:
+  for X, Y, R, E being set st R c= cartesian_product(X,Y) &
+    E c= cartesian_product(X,X) &
+    (for u, v being object holds (ordered_pair(u,v) in E iff
+      (u in X & v in X & (for y being object holds
+        (ordered_pair(u,y) in R iff ordered_pair(v,y) in R)))))
+  holds for A, I, C being set st A c= X &
+    (for y being object holds (y in I iff
+      (ex u being object st u in A & ordered_pair(u,y) in R))) &
+    (for u being object holds (u in C iff (u in X &
+      (for y being object st ordered_pair(u,y) in R holds y in I))))
+  holds for x being object st x in X holds for D, J being set st
+    (for u being object holds (u in D iff (u in C & not ordered_pair(x,u) in E))) &
+    (for y being object holds (y in J iff
+      (ex u being object st u in D & ordered_pair(u,y) in R)))
+  holds (for y being object holds ((y in I & not y in J) iff
+      (x in C & ordered_pair(x,y) in R &
+        (for u being object st u in C & ordered_pair(u,y) in R holds
+          ordered_pair(x,u) in E)))) &
+    ((ex y being object st y in I & not y in J) iff
+      (for B being set st B c= X &
+        (for y being object holds (y in I iff
+          (ex u being object st u in B & ordered_pair(u,y) in R)))
+        holds ex u being object st u in B & ordered_pair(x,u) in E))
+proof
+  Law: (for X, Y, R, E being set st R c= cartesian_product(X,Y) &
+    E c= cartesian_product(X,X) & row_law(X,R,E)
+    holds for A, I, C being set st A c= X & image_law(A,R,I) & closure_law(X,R,I,C)
+    holds for x being object st x in X holds for D, J being set st
+      remainder_law(x,E,C,D) & image_law(D,R,J)
+    holds (for y being object holds ((y in I & not y in J) iff
+        (x in C & ordered_pair(x,y) in R & only_class(x,y,E,C,R)))) &
+      (loses_point(I,J) iff forced_class(x,E,X,R,I)))
+  proof
+    let X, Y, R, E be set;
+    assume Graph: R c= cartesian_product(X,Y) & E c= cartesian_product(X,X) & row_law(X,R,E);
+    Rows: (row_law(X,R,E))
+    proof
+      thus thesis by Graph;
+    end;
+    let A, I, C be set;
+    assume Data: A c= X & image_law(A,R,I) & closure_law(X,R,I,C);
+    let x be object;
+    assume Point: x in X;
+    let D, J be set;
+    assume Rest: remainder_law(x,E,C,D) & image_law(D,R,J);
+
+    :: Every generator of I lies in the same closure.
+    Bound: (for B being set st B c= X & image_law(B,R,I) holds B c= C)
+    proof
+      let B be set;
+      assume Gen: B c= X & image_law(B,R,I);
+      All: (for u being object st u in B holds u in C)
+      proof
+        let u be object;
+        assume InB: u in B;
+        Inside: (u in X)
+        proof
+          thus thesis by Gen, InB, SubsetDef;
+        end;
+        Ends: (for y being object st ordered_pair(u,y) in R holds y in I)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(u,y) in R;
+          Witness: (ex v being object st v in B & ordered_pair(v,y) in R)
+          proof
+            take u;
+            thus thesis by InB, Edge;
+          end;
+          Hit: (hit_from(y,B,R))
+          proof
+            thus thesis by Witness, HitDef;
+          end;
+          Read: (y in I iff hit_from(y,B,R))
+          proof
+            thus thesis by Gen, ImageDef;
+          end;
+          thus thesis by Read, Hit;
+        end;
+        Test: (within_image(u,R,I))
+        proof
+          thus thesis by Ends, WithinDef;
+        end;
+        Read: (u in C iff (u in X & within_image(u,R,I)))
+        proof
+          thus thesis by Data, ClosureDef;
+        end;
+        thus thesis by Inside, Test, Read;
+      end;
+      thus thesis by All, SubsetDef;
+    end;
+    Base: (A c= C)
+    proof
+      Apply: (A c= X & image_law(A,R,I) implies A c= C)
+      proof
+        thus thesis by Bound;
+      end;
+      thus thesis by Apply, Data;
+    end;
+    Safe: (for u, y being object st u in C holds (ordered_pair(u,y) in R implies y in I))
+    proof
+      let u, y be object;
+      assume InC: u in C;
+      Read: (u in C iff (u in X & within_image(u,R,I)))
+      proof
+        thus thesis by Data, ClosureDef;
+      end;
+      Row: (within_image(u,R,I))
+      proof
+        thus thesis by Read, InC;
+      end;
+      Ends: (for z being object st ordered_pair(u,z) in R holds z in I)
+      proof
+        thus thesis by Row, WithinDef;
+      end;
+      thus thesis by Ends;
+    end;
+
+    :: Any C-witness for a lost endpoint must be in the removed class.
+    Exclusive: (for y being object st not y in J holds only_class(x,y,E,C,R))
+    proof
+      let y be object;
+      assume Missing: not y in J;
+      All: (for u being object st u in C & ordered_pair(u,y) in R holds
+        ordered_pair(x,u) in E)
+      proof
+        let u be object;
+        assume Given: u in C & ordered_pair(u,y) in R;
+        Survives: (u in D implies hit_from(y,D,R))
+        proof
+          assume InD: u in D;
+          Witness: (ex v being object st v in D & ordered_pair(v,y) in R)
+          proof
+            take u;
+            thus thesis by InD, Given;
+          end;
+          thus thesis by Witness, HitDef;
+        end;
+        ReadJ: (y in J iff hit_from(y,D,R))
+        proof
+          thus thesis by Rest, ImageDef;
+        end;
+        ReadD: (u in D iff (u in C & not ordered_pair(x,u) in E))
+        proof
+          thus thesis by Rest, RestDef;
+        end;
+        thus thesis by Missing, ReadJ, Survives, ReadD, Given;
+      end;
+      thus thesis by All, OnlyDef;
+    end;
+    Exact: (for y being object holds ((y in I & not y in J) iff
+      (x in C & ordered_pair(x,y) in R & only_class(x,y,E,C,R))))
+    proof
+      let y be object;
+      Forward: (y in I & not y in J implies
+        (x in C & ordered_pair(x,y) in R & only_class(x,y,E,C,R)))
+      proof
+        assume Lost: y in I & not y in J;
+        Only: (only_class(x,y,E,C,R))
+        proof
+          Apply: (not y in J implies only_class(x,y,E,C,R))
+          proof
+            thus thesis by Exclusive;
+          end;
+          thus thesis by Apply, Lost;
+        end;
+        ReadI: (y in I iff hit_from(y,A,R))
+        proof
+          thus thesis by Data, ImageDef;
+        end;
+        Hit: (hit_from(y,A,R))
+        proof
+          thus thesis by Lost, ReadI;
+        end;
+        Found: (ex u being object st u in A & ordered_pair(u,y) in R)
+        proof
+          thus thesis by Hit, HitDef;
+        end;
+        :: Transfer both the edge and the universal test along E.
+        Transfer: (for u being object st u in A holds (ordered_pair(u,y) in R implies
+          (x in C & ordered_pair(x,y) in R)))
+        proof
+          let u be object;
+          assume InA: u in A;
+          assume Edge: ordered_pair(u,y) in R;
+          InC: (u in C)
+          proof
+            thus thesis by Base, InA, SubsetDef;
+          end;
+          Related: (ordered_pair(x,u) in E)
+          proof
+            AtU: (u in C & ordered_pair(u,y) in R implies ordered_pair(x,u) in E)
+            proof
+              AllRows: (for v being object st v in C & ordered_pair(v,y) in R holds
+                ordered_pair(x,v) in E)
+              proof
+                thus thesis by Only, OnlyDef;
+              end;
+              thus thesis by AllRows;
+            end;
+            thus thesis by InC, Edge, AtU;
+          end;
+          ReadE: (ordered_pair(x,u) in E iff (x in X & u in X & same_row(x,u,R)))
+          proof
+            thus thesis by Rows, RowsDef;
+          end;
+          Same: (same_row(x,u,R))
+          proof
+            thus thesis by Related, ReadE;
+          end;
+          AtY: (ordered_pair(x,y) in R iff ordered_pair(u,y) in R)
+          proof
+            thus thesis by Same, SameDef;
+          end;
+          Ends: (for z being object st ordered_pair(x,z) in R holds z in I)
+          proof
+            let z be object;
+            assume Start: ordered_pair(x,z) in R;
+            AtZ: (ordered_pair(x,z) in R iff ordered_pair(u,z) in R)
+            proof
+              thus thesis by Same, SameDef;
+            end;
+            Test: (ordered_pair(u,z) in R implies z in I)
+            proof
+              Apply: (u in C implies (ordered_pair(u,z) in R implies z in I))
+              proof
+                thus thesis by Safe;
+              end;
+              thus thesis by Apply, InC;
+            end;
+            thus thesis by Start, AtZ, Test;
+          end;
+          Row: (within_image(x,R,I))
+          proof
+            thus thesis by Ends, WithinDef;
+          end;
+          ReadC: (x in C iff (x in X & within_image(x,R,I)))
+          proof
+            thus thesis by Data, ClosureDef;
+          end;
+          thus thesis by Point, Row, ReadC, Edge, AtY;
+        end;
+        Both: (x in C & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Found, Transfer;
+        end;
+        thus thesis by Both, Only;
+      end;
+      Back: (x in C & ordered_pair(x,y) in R & only_class(x,y,E,C,R)
+        implies (y in I & not y in J))
+      proof
+        assume Private: x in C & ordered_pair(x,y) in R & only_class(x,y,E,C,R);
+        Test: (ordered_pair(x,y) in R implies y in I)
+        proof
+          Apply: (x in C implies (ordered_pair(x,y) in R implies y in I))
+          proof
+            thus thesis by Safe;
+          end;
+          thus thesis by Apply, Private;
+        end;
+        Exclude: (hit_from(y,D,R) implies not only_class(x,y,E,C,R))
+        proof
+          assume Hit: hit_from(y,D,R);
+          Found: (ex u being object st u in D & ordered_pair(u,y) in R)
+          proof
+            thus thesis by Hit, HitDef;
+          end;
+          Refute: (for u being object st u in D holds
+            (ordered_pair(u,y) in R implies not only_class(x,y,E,C,R)))
+          proof
+            let u be object;
+            assume InD: u in D;
+            assume Edge: ordered_pair(u,y) in R;
+            ReadD: (u in D iff (u in C & not ordered_pair(x,u) in E))
+            proof
+              thus thesis by Rest, RestDef;
+            end;
+            Check: (only_class(x,y,E,C,R) implies ordered_pair(x,u) in E)
+            proof
+              assume Only: only_class(x,y,E,C,R);
+              AtU: (u in C & ordered_pair(u,y) in R implies ordered_pair(x,u) in E)
+              proof
+                AllRows: (for v being object st v in C & ordered_pair(v,y) in R holds
+                  ordered_pair(x,v) in E)
+                proof
+                  thus thesis by Only, OnlyDef;
+                end;
+                thus thesis by AllRows;
+              end;
+              thus thesis by InD, ReadD, Edge, AtU;
+            end;
+            thus thesis by InD, ReadD, Check;
+          end;
+          thus thesis by Found, Refute;
+        end;
+        ReadJ: (y in J iff hit_from(y,D,R))
+        proof
+          thus thesis by Rest, ImageDef;
+        end;
+        thus thesis by Private, Test, Exclude, ReadJ;
+      end;
+      thus thesis by Forward, Back;
+    end;
+
+    :: A lost endpoint forces a representative in every generator.
+    Necessary: (loses_point(I,J) implies forced_class(x,E,X,R,I))
+    proof
+      assume Loss: loses_point(I,J);
+      AllSources: (for B being set st B c= X & image_law(B,R,I) holds meets_class(x,E,B))
+      proof
+        let B be set;
+        assume Gen: B c= X & image_law(B,R,I);
+        Inside: (B c= C)
+        proof
+          Apply: (B c= X & image_law(B,R,I) implies B c= C)
+          proof
+            thus thesis by Bound;
+          end;
+          thus thesis by Apply, Gen;
+        end;
+        Found: (ex y being object st y in I & not y in J)
+        proof
+          thus thesis by Loss, LossDef;
+        end;
+        Force: (for y being object st y in I holds (not y in J implies meets_class(x,E,B)))
+        proof
+          let y be object;
+          assume InI: y in I;
+          assume Missing: not y in J;
+          Only: (only_class(x,y,E,C,R))
+          proof
+            Apply: (not y in J implies only_class(x,y,E,C,R))
+            proof
+              thus thesis by Exclusive;
+            end;
+            thus thesis by Apply, Missing;
+          end;
+          ReadI: (y in I iff hit_from(y,B,R))
+          proof
+            thus thesis by Gen, ImageDef;
+          end;
+          Hit: (hit_from(y,B,R))
+          proof
+            thus thesis by InI, ReadI;
+          end;
+          Source: (ex u being object st u in B & ordered_pair(u,y) in R)
+          proof
+            thus thesis by Hit, HitDef;
+          end;
+          Locate: (for u being object st u in B holds
+            (ordered_pair(u,y) in R implies meets_class(x,E,B)))
+          proof
+            let u be object;
+            assume InB: u in B;
+            assume Edge: ordered_pair(u,y) in R;
+            InC: (u in C)
+            proof
+              thus thesis by Inside, InB, SubsetDef;
+            end;
+            Related: (ordered_pair(x,u) in E)
+            proof
+              AtU: (u in C & ordered_pair(u,y) in R implies ordered_pair(x,u) in E)
+              proof
+                AllRows: (for v being object st v in C & ordered_pair(v,y) in R holds
+                  ordered_pair(x,v) in E)
+                proof
+                  thus thesis by Only, OnlyDef;
+                end;
+                thus thesis by AllRows;
+              end;
+              thus thesis by InC, Edge, AtU;
+            end;
+            Witness: (ex v being object st v in B & ordered_pair(x,v) in E)
+            proof
+              take u;
+              thus thesis by InB, Related;
+            end;
+            thus thesis by Witness, MeetsDef;
+          end;
+          thus thesis by Source, Locate;
+        end;
+        thus thesis by Found, Force;
+      end;
+      thus thesis by AllSources, ForcedDef;
+    end;
+
+    :: If nothing is lost, D itself generates I and misses the class.
+    Sufficient: (forced_class(x,E,X,R,I) implies loses_point(I,J))
+    proof
+      assume Every: forced_class(x,E,X,R,I);
+      Sub: (for u being object st u in D holds u in X)
+      proof
+        let u be object;
+        assume InD: u in D;
+        ReadD: (u in D iff (u in C & not ordered_pair(x,u) in E))
+        proof
+          thus thesis by Rest, RestDef;
+        end;
+        ReadC: (u in C iff (u in X & within_image(u,R,I)))
+        proof
+          thus thesis by Data, ClosureDef;
+        end;
+        thus thesis by InD, ReadD, ReadC;
+      end;
+      Domain: (D c= X)
+      proof
+        thus thesis by Sub, SubsetDef;
+      end;
+      Miss: (meets_class(x,E,D) implies not remainder_law(x,E,C,D))
+      proof
+        assume Meets: meets_class(x,E,D);
+        Found: (ex u being object st u in D & ordered_pair(x,u) in E)
+        proof
+          thus thesis by Meets, MeetsDef;
+        end;
+        Refute: (for u being object st u in D holds
+          (ordered_pair(x,u) in E implies not remainder_law(x,E,C,D)))
+        proof
+          let u be object;
+          assume InD: u in D;
+          assume Related: ordered_pair(x,u) in E;
+          Check: (remainder_law(x,E,C,D) implies not ordered_pair(x,u) in E)
+          proof
+            assume Cut: remainder_law(x,E,C,D);
+            ReadD: (u in D iff (u in C & not ordered_pair(x,u) in E))
+            proof
+              thus thesis by Cut, RestDef;
+            end;
+            thus thesis by InD, ReadD;
+          end;
+          thus thesis by Related, Check;
+        end;
+        thus thesis by Found, Refute;
+      end;
+      Counter: (not loses_point(I,J) implies image_law(D,R,I))
+      proof
+        assume None: not loses_point(I,J);
+        Same: (for y being object holds (y in I iff hit_from(y,D,R)))
+        proof
+          let y be object;
+          ReadJ: (y in J iff hit_from(y,D,R))
+          proof
+            thus thesis by Rest, ImageDef;
+          end;
+          Drop: (y in I & not y in J implies loses_point(I,J))
+          proof
+            assume Lost: y in I & not y in J;
+            Witness: (ex z being object st z in I & not z in J)
+            proof
+              take y;
+              thus thesis by Lost;
+            end;
+            thus thesis by Witness, LossDef;
+          end;
+          Keep: (hit_from(y,D,R) implies y in I)
+          proof
+            assume Hit: hit_from(y,D,R);
+            Source: (ex u being object st u in D & ordered_pair(u,y) in R)
+            proof
+              thus thesis by Hit, HitDef;
+            end;
+            Ends: (for u being object st u in D holds (ordered_pair(u,y) in R implies y in I))
+            proof
+              let u be object;
+              assume InD: u in D;
+              ReadD: (u in D iff (u in C & not ordered_pair(x,u) in E))
+              proof
+                thus thesis by Rest, RestDef;
+              end;
+              InC: (u in C)
+              proof
+                thus thesis by InD, ReadD;
+              end;
+              Apply: (u in C implies (ordered_pair(u,y) in R implies y in I))
+              proof
+                thus thesis by Safe;
+              end;
+              thus thesis by Apply, InC;
+            end;
+            thus thesis by Source, Ends;
+          end;
+          thus thesis by None, Drop, ReadJ, Keep;
+        end;
+        thus thesis by Same, ImageDef;
+      end;
+      Required: (D c= X & image_law(D,R,I) implies meets_class(x,E,D))
+      proof
+        AllSources: (for B being set st B c= X & image_law(B,R,I) holds meets_class(x,E,B))
+        proof
+          thus thesis by Every, ForcedDef;
+        end;
+        thus thesis by AllSources;
+      end;
+      thus thesis by Domain, Counter, Required, Miss, Rest;
+    end;
+    Criterion: (loses_point(I,J) iff forced_class(x,E,X,R,I))
+    proof
+      thus thesis by Necessary, Sufficient;
+    end;
+    thus thesis by Exact, Criterion;
+  end;
+  thus thesis by Law, RowsDef, SameDef, ImageDef, HitDef, ClosureDef, WithinDef, RestDef,
+    OnlyDef, LossDef, ForcedDef, MeetsDef;
+end;
