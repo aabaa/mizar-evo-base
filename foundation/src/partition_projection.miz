@@ -1,0 +1,219 @@
+:: Original Base projection for a supplied partition, including the empty one.
+import .relations;
+import .subset;
+
+:: A set witness lets us test membership even when z was bound as an object.
+definition
+  let A, Q be set;
+  private pred PartitionDataDef: partition_data(A,Q) means
+    (for z being object st z in Q holds ex C being set st
+      z = C & C c= A & (ex u being object st u in C)) &
+    (for x being object st x in A holds ex C being set st C in Q & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F);
+end;
+
+definition
+  let x, y be object;
+  let Q be set;
+  private pred SharedBlockDef: share_block(x,y,Q) means
+    ex G being set st G in Q & x in G & y in G;
+end;
+
+:: Separate inside the product without selecting a point from each block.
+definition
+  let A, Q be set;
+  private func IncidenceDef: incidence(A,Q) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,Q) &
+      (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C);
+end;
+
+theorem PartitionProjectionGraph:
+  for A, Q being set st
+    (for z being object st z in Q holds ex C being set st
+      z = C & C c= A & (ex u being object st u in C)) &
+    (for x being object st x in A holds ex C being set st C in Q & x in C) &
+    (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F)
+  holds ex P being set st
+    P c= cartesian_product(A,Q) &
+    (for p being object holds (p in P iff (p in cartesian_product(A,Q) &
+      (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C)))) &
+    (for U being set st (for p being object holds (p in U iff
+      (p in cartesian_product(A,Q) &
+        (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C))))
+      holds U = P) &
+    (for x being object st x in A holds
+      ex C being set st C in Q & ordered_pair(x,C) in P) &
+    (for x, c, f being object st ordered_pair(x,c) in P & ordered_pair(x,f) in P
+      holds c = f) &
+    (for z being object st z in Q holds ex x being object st
+      x in A & ordered_pair(x,z) in P) &
+    (for C being set st C in Q holds for x being object holds
+      (ordered_pair(x,C) in P iff x in C)) &
+    (for x, y being object st x in A & y in A holds
+      for C, F being set st ordered_pair(x,C) in P & ordered_pair(y,F) in P
+      holds (C = F iff (ex G being set st G in Q & x in G & y in G))) &
+    (A = {} implies (Q = {} & P = {})) &
+    (Q = {} implies (A = {} & P = {}))
+proof
+  Projection: (for A, Q being set st partition_data(A,Q) holds ex P being set st
+    P c= cartesian_product(A,Q) &
+    (for p being object holds (p in P iff (p in cartesian_product(A,Q) &
+      (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C)))) &
+    (for U being set st (for p being object holds (p in U iff
+      (p in cartesian_product(A,Q) &
+        (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C))))
+      holds U = P) &
+    (for x being object st x in A holds
+      ex C being set st C in Q & ordered_pair(x,C) in P) &
+    (for x, c, f being object st ordered_pair(x,c) in P & ordered_pair(x,f) in P
+      holds c = f) &
+    (for z being object st z in Q holds ex x being object st
+      x in A & ordered_pair(x,z) in P) &
+    (for C being set st C in Q holds for x being object holds
+      (ordered_pair(x,C) in P iff x in C)) &
+    (for x, y being object st x in A & y in A holds
+      for C, F being set st ordered_pair(x,C) in P & ordered_pair(y,F) in P
+      holds (C = F iff share_block(x,y,Q))) &
+    (A = {} implies (Q = {} & P = {})) &
+    (Q = {} implies (A = {} & P = {})))
+  proof
+    let A, Q be set;
+    assume Data: partition_data(A,Q);
+    take incidence(A,Q);
+
+    Unique: (for U being set st (for p being object holds (p in U iff
+      (p in cartesian_product(A,Q) &
+        (ex x being object st ex C being set st p = ordered_pair(x,C) & x in C))))
+      holds U = incidence(A,Q))
+    proof
+      thus thesis by IncidenceDef;
+    end;
+
+    :: Each point of a block lies in A, so the product cuts nothing from its fiber.
+    Fiber: (for C being set st C in Q holds for x being object holds
+      (ordered_pair(x,C) in incidence(A,Q) iff x in C))
+    proof
+      let C be set;
+      assume Block: C in Q;
+      Inside: (C c= A)
+      proof
+        thus thesis by Data, Block, PartitionDataDef;
+      end;
+      thus thesis by Inside, Block, SubsetDef, IncidenceDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+
+    :: One incidence gives both an image for the point and a preimage for the block.
+    Witnesses: (for C being set st C in Q holds for x being object st x in C holds
+      (ex F being set st F in Q & ordered_pair(x,F) in incidence(A,Q)) &
+      (ex u being object st u in A & ordered_pair(u,C) in incidence(A,Q)))
+    proof
+      let C be set;
+      assume Block: C in Q;
+      let x be object;
+      assume Member: x in C;
+      Inside: (C c= A)
+      proof
+        thus thesis by Data, Block, PartitionDataDef;
+      end;
+      Input: (x in A)
+      proof
+        thus thesis by Inside, Member, SubsetDef;
+      end;
+      Edge: (ordered_pair(x,C) in incidence(A,Q))
+      proof
+        thus thesis by Input, Member, Block, IncidenceDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef;
+      end;
+      Image: (ex F being set st F in Q & ordered_pair(x,F) in incidence(A,Q))
+      proof
+        take C;
+        thus thesis by Block, Edge;
+      end;
+      Preimage: (ex u being object st u in A & ordered_pair(u,C) in incidence(A,Q))
+      proof
+        take x;
+        thus thesis by Input, Edge;
+      end;
+      thus thesis by Image, Preimage;
+    end;
+
+    Total: (for x being object st x in A holds
+      ex C being set st C in Q & ordered_pair(x,C) in incidence(A,Q))
+    proof
+      thus thesis by Data, PartitionDataDef, Witnesses;
+    end;
+    Onto: (for z being object st z in Q holds ex x being object st
+      x in A & ordered_pair(x,z) in incidence(A,Q))
+    proof
+      thus thesis by Data, PartitionDataDef, Witnesses;
+    end;
+
+    Overlap: (for x being object st x in A holds for C, F being set st
+      C in Q & F in Q & x in C & x in F holds C = F)
+    proof
+      thus thesis by Data, PartitionDataDef;
+    end;
+    Single: (for x, c, f being object st
+      ordered_pair(x,c) in incidence(A,Q) & ordered_pair(x,f) in incidence(A,Q)
+      holds c = f)
+    proof
+      thus thesis by Overlap, IncidenceDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    Images: (for x, y being object st x in A & y in A holds for C, F being set st
+      ordered_pair(x,C) in incidence(A,Q) & ordered_pair(y,F) in incidence(A,Q)
+      holds (C = F iff share_block(x,y,Q)))
+    proof
+      let x, y be object;
+      assume Inputs: x in A & y in A;
+      let C, F be set;
+      assume Edges: ordered_pair(x,C) in incidence(A,Q) & ordered_pair(y,F) in incidence(A,Q);
+      Points: (C in Q & F in Q & x in C & y in F)
+      proof
+        thus thesis by Edges, IncidenceDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Forward: (C = F implies share_block(x,y,Q))
+      proof
+        assume Equal: C = F;
+        Common: (ex G being set st G in Q & x in G & y in G)
+        proof
+          take C;
+          thus thesis by Points, Equal;
+        end;
+        thus thesis by Common, SharedBlockDef;
+      end;
+      :: A shared block meets C at x and F at y.
+      Meet: (for G being set st G in Q holds (x in G & y in G implies C = F))
+      proof
+        let G be set;
+        assume Third: G in Q;
+        assume Both: x in G & y in G;
+        Identifications: (C = G & F = G)
+        proof
+          thus thesis by Inputs, Points, Third, Both, Overlap;
+        end;
+        thus thesis by Identifications;
+      end;
+      Backward: (share_block(x,y,Q) implies C = F)
+      proof
+        thus thesis by Meet, SharedBlockDef;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+
+    EmptyDomain: (A = {} implies (Q = {} & incidence(A,Q) = {}))
+    proof
+      thus thesis by Onto, IncidenceDef, CartesianProductDef;
+    end;
+    EmptyBlocks: (Q = {} implies (A = {} & incidence(A,Q) = {}))
+    proof
+      thus thesis by Total, IncidenceDef, CartesianProductDef;
+    end;
+    thus thesis by Unique, Total, Single, Onto, Fiber, Images, EmptyDomain, EmptyBlocks,
+      SubsetDef, IncidenceDef;
+  end;
+  thus thesis by Projection, PartitionDataDef, SharedBlockDef;
+end;
