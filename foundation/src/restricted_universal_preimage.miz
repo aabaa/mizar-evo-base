@@ -1,0 +1,203 @@
+:: Universal preimages before and after restricting the source.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let R, B be set;
+  private pred RowWithinDef: row_within(x,R,B) means
+    for y being object st ordered_pair(x,y) in R holds y in B;
+end;
+
+:: An empty row passes the test, so the source bound is essential.
+definition
+  let X, R, B be set;
+  private func UniversalCutDef: universal_cut(X,R,B) -> set means
+    for x being object holds x in it iff x in X & row_within(x,R,B);
+end;
+
+definition
+  let R, A, Y, H be set;
+  private pred RectangleDef: rectangle(R,A,Y,H) means
+    for p being object holds (p in H iff (p in R & p in cartesian_product(A,Y)));
+end;
+
+theorem RestrictedUniversalPreimage:
+  for X, Y, R, A, H being set st R c= cartesian_product(X,Y) &
+    (for p being object holds (p in H iff (p in R & p in cartesian_product(A,Y))))
+  holds for S being set st S c= Y holds ex P, Q, W being set st
+    P c= X & Q c= X & W c= set_intersection(X,A) &
+    (for x being object holds (x in P iff (x in X &
+      (for y being object st ordered_pair(x,y) in R holds y in S)))) &
+    (for x being object holds (x in Q iff (x in X &
+      (for y being object st ordered_pair(x,y) in H holds y in S)))) &
+    (for x being object holds (x in W iff (x in set_intersection(X,A) &
+      (for y being object st ordered_pair(x,y) in H holds y in S)))) &
+    (for x being object holds (x in Q iff ((x in X & not x in A) or x in P))) &
+    W = set_intersection(A,P)
+proof
+  Law: (for X, Y, R, A, H being set st R c= cartesian_product(X,Y) & rectangle(R,A,Y,H)
+    holds for S being set st S c= Y holds ex P, Q, W being set st
+      P c= X & Q c= X & W c= set_intersection(X,A) &
+      (for x being object holds (x in P iff (x in X & row_within(x,R,S)))) &
+      (for x being object holds (x in Q iff (x in X & row_within(x,H,S)))) &
+      (for x being object holds (x in W iff (x in set_intersection(X,A) & row_within(x,H,S)))) &
+      (for x being object holds (x in Q iff ((x in X & not x in A) or x in P))) &
+      W = set_intersection(A,P))
+  proof
+    let X, Y, R, A, H be set;
+    assume Data: R c= cartesian_product(X,Y) & rectangle(R,A,Y,H);
+    let S be set;
+    assume Target: S c= Y;
+    take universal_cut(X,R,S), universal_cut(X,H,S), universal_cut(set_intersection(X,A),H,S);
+    Bounds: (universal_cut(X,R,S) c= X & universal_cut(X,H,S) c= X &
+      universal_cut(set_intersection(X,A),H,S) c= set_intersection(X,A))
+    proof
+      thus thesis by UniversalCutDef, SubsetDef;
+    end;
+    Grid: (for p being object st p in R holds p in cartesian_product(X,Y))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Entries: (for p being object holds (p in H iff (p in R & p in cartesian_product(A,Y))))
+    proof
+      thus thesis by Data, RectangleDef;
+    end;
+    Edges: (for x, y being object holds
+      (ordered_pair(x,y) in H iff (x in A & ordered_pair(x,y) in R)))
+    proof
+      let x, y be object;
+      Entry: (ordered_pair(x,y) in H iff
+        (ordered_pair(x,y) in R & ordered_pair(x,y) in cartesian_product(A,Y)))
+      proof
+        thus thesis by Entries;
+      end;
+      Bound: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(X,Y))
+      proof
+        thus thesis by Grid;
+      end;
+      Column: (ordered_pair(x,y) in R implies y in Y)
+      proof
+        assume Edge: ordered_pair(x,y) in R;
+        thus thesis by Edge, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Cell: (ordered_pair(x,y) in cartesian_product(A,Y) iff (x in A & y in Y))
+      proof
+        thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Entry, Column, Cell;
+    end;
+
+    :: On A the row is unchanged. Off A there is no edge to test.
+    Rows: (for x being object holds (row_within(x,H,S) iff (not x in A or row_within(x,R,S))))
+    proof
+      let x be object;
+      Forward: ((x in A & row_within(x,H,S)) implies row_within(x,R,S))
+      proof
+        assume Pass: x in A & row_within(x,H,S);
+        Row: (for y being object st ordered_pair(x,y) in H holds y in S)
+        proof
+          thus thesis by Pass, RowWithinDef;
+        end;
+        Original: (for y being object st ordered_pair(x,y) in R holds y in S)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          Here: (ordered_pair(x,y) in H iff (x in A & ordered_pair(x,y) in R))
+          proof
+            thus thesis by Edges;
+          end;
+          Test: (ordered_pair(x,y) in H implies y in S)
+          proof
+            thus thesis by Row;
+          end;
+          thus thesis by Pass, Edge, Here, Test;
+        end;
+        thus thesis by Original, RowWithinDef;
+      end;
+      Reverse: (row_within(x,R,S) implies row_within(x,H,S))
+      proof
+        assume Pass: row_within(x,R,S);
+        Row: (for z being object st ordered_pair(x,z) in R holds z in S)
+        proof
+          thus thesis by Pass, RowWithinDef;
+        end;
+        Restricted: (for y being object st ordered_pair(x,y) in H holds y in S)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(x,y) in H;
+          Here: (ordered_pair(x,y) in H iff (x in A & ordered_pair(x,y) in R))
+          proof
+            thus thesis by Edges;
+          end;
+          Test: (ordered_pair(x,y) in R implies y in S)
+          proof
+            thus thesis by Row;
+          end;
+          thus thesis by Edge, Here, Test;
+        end;
+        thus thesis by Restricted, RowWithinDef;
+      end;
+      Deleted: (not x in A implies row_within(x,H,S))
+      proof
+        assume Outside: not x in A;
+        Empty: (for y being object st ordered_pair(x,y) in H holds y in S)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(x,y) in H;
+          Here: (ordered_pair(x,y) in H iff (x in A & ordered_pair(x,y) in R))
+          proof
+            thus thesis by Edges;
+          end;
+          thus thesis by Outside, Edge, Here;
+        end;
+        thus thesis by Empty, RowWithinDef;
+      end;
+      thus thesis by Forward, Reverse, Deleted;
+    end;
+    Ambient: (for x being object holds (x in universal_cut(X,H,S) iff
+      ((x in X & not x in A) or x in universal_cut(X,R,S))))
+    proof
+      let x be object;
+      Test: (row_within(x,H,S) iff (not x in A or row_within(x,R,S)))
+      proof
+        thus thesis by Rows;
+      end;
+      Original: (x in universal_cut(X,R,S) iff (x in X & row_within(x,R,S)))
+      proof
+        thus thesis by UniversalCutDef;
+      end;
+      Restricted: (x in universal_cut(X,H,S) iff (x in X & row_within(x,H,S)))
+      proof
+        thus thesis by UniversalCutDef;
+      end;
+      thus thesis by Test, Original, Restricted;
+    end;
+    Reduced: (universal_cut(set_intersection(X,A),H,S) = set_intersection(A,universal_cut(X,R,S)))
+    proof
+      Same: (for x being object holds (x in universal_cut(set_intersection(X,A),H,S) iff
+        x in set_intersection(A,universal_cut(X,R,S))))
+      proof
+        let x be object;
+        Test: (row_within(x,H,S) iff (not x in A or row_within(x,R,S)))
+        proof
+          thus thesis by Rows;
+        end;
+        Left: (x in universal_cut(set_intersection(X,A),H,S) iff
+          ((x in X & x in A) & row_within(x,H,S)))
+        proof
+          thus thesis by UniversalCutDef, SetIntersectionDef;
+        end;
+        Right: (x in set_intersection(A,universal_cut(X,R,S)) iff
+          (x in A & (x in X & row_within(x,R,S))))
+        proof
+          thus thesis by UniversalCutDef, SetIntersectionDef;
+        end;
+        thus thesis by Test, Left, Right;
+      end;
+      thus thesis by Same;
+    end;
+    thus thesis by Bounds, Ambient, Reduced, UniversalCutDef;
+  end;
+  thus thesis by Law, RectangleDef, RowWithinDef;
+end;
