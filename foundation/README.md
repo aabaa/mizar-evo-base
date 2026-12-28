@@ -43,3 +43,6 @@ remain open in Base.
 
 [Filtering a finite listing](filtered_listing.md) constructs a listing
 of an intersection when the selected occurrences form a natural prefix.
+
+[Mapping a finite listing](finite_image_listing.md) keeps the original
+indices and lists the map's range using a supplied composite graph.
