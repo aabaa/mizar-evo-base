@@ -1,0 +1,133 @@
+:: Original Base construction of the quotient by membership in B.
+import .relations;
+
+definition
+  let A, B be set;
+  private func DifferenceCutDef: difference_cut(A,B) -> set means
+    for x being object holds x in it iff x in A & not x in B;
+end;
+
+:: Separate inside the pair. The set witness types the right operand of in.
+definition
+  let I, D be set;
+  private func InhabitedPairDef: inhabited_pair(I,D) -> set means
+    for z being object holds z in it iff z in unordered_pair(I,D) &
+      (ex C being set st z = C & (ex u being object st u in C));
+end;
+
+theorem MembershipEquivalenceQuotient:
+  for A, B being set holds ex I, D, Q being set st
+    I = set_intersection(A,B) &
+    (for x being object holds (x in D iff (x in A & not x in B))) &
+    (for z being object holds (z in Q iff ((z = I or z = D) &
+      (ex C being set st z = C & (ex u being object st u in C))))) &
+    (for U being set st (for z being object holds (z in U iff
+      ((z = I or z = D) &
+       (ex C being set st z = C & (ex u being object st u in C)))))
+      holds U = Q) &
+    (I in Q iff (ex u being object st u in I)) &
+    (D in Q iff (ex u being object st u in D)) &
+    (A = {} implies Q = {}) &
+    (for x being object holds not (x in I & x in D)) &
+    (for x being object holds (x in A iff
+      ((x in I & I in Q) or (x in D & D in Q)))) &
+    (for C being set st C in Q holds for x being object st x in C holds
+      for y being object holds (y in C iff
+        (x in A & y in A & (x in B iff y in B)))) &
+    (for C, F being set st C in Q & F in Q holds
+      for x, y being object st x in C & y in F holds
+        (C = F iff (x in B iff y in B)))
+proof
+  let A, B be set;
+  take set_intersection(A,B), difference_cut(A,B),
+    inhabited_pair(set_intersection(A,B),difference_cut(A,B));
+
+  Empty: (A = {} implies
+    inhabited_pair(set_intersection(A,B),difference_cut(A,B)) = {})
+  proof
+    assume Void: A = {};
+    NoBlocks: (for z being object st
+      z in inhabited_pair(set_intersection(A,B),difference_cut(A,B))
+      holds z in {})
+    proof
+      thus thesis by Void, InhabitedPairDef, UnorderedPairDef,
+        SetIntersectionDef, DifferenceCutDef;
+    end;
+    thus thesis by NoBlocks;
+  end;
+
+  Disjoint: (for x being object holds
+    not (x in set_intersection(A,B) & x in difference_cut(A,B)))
+  proof
+    thus thesis by SetIntersectionDef, DifferenceCutDef;
+  end;
+
+  :: A point witnesses that its own side survives the filter.
+  Cover: (for x being object holds (x in A iff
+    ((x in set_intersection(A,B) &
+      set_intersection(A,B) in inhabited_pair(set_intersection(A,B),difference_cut(A,B))) or
+     (x in difference_cut(A,B) &
+      difference_cut(A,B) in inhabited_pair(set_intersection(A,B),difference_cut(A,B))))))
+  proof
+    let x be object;
+    Inside: (x in set_intersection(A,B) implies
+      set_intersection(A,B) in inhabited_pair(set_intersection(A,B),difference_cut(A,B)))
+    proof
+      assume Hit: x in set_intersection(A,B);
+      Witness: (ex u being object st u in set_intersection(A,B))
+      proof
+        take x;
+        thus thesis by Hit;
+      end;
+      thus thesis by Witness, InhabitedPairDef, UnorderedPairDef;
+    end;
+    Outside: (x in difference_cut(A,B) implies
+      difference_cut(A,B) in inhabited_pair(set_intersection(A,B),difference_cut(A,B)))
+    proof
+      assume Miss: x in difference_cut(A,B);
+      OtherWitness: (ex u being object st u in difference_cut(A,B))
+      proof
+        take x;
+        thus thesis by Miss;
+      end;
+      thus thesis by OtherWitness, InhabitedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Inside, Outside, SetIntersectionDef, DifferenceCutDef;
+  end;
+
+  :: Identify the full row at every representative of a retained block.
+  Row: (for C being set st
+    C in inhabited_pair(set_intersection(A,B),difference_cut(A,B))
+    holds for x being object st x in C holds
+      for y being object holds (y in C iff
+        (x in A & y in A & (x in B iff y in B))))
+  proof
+    let C be set;
+    assume Block: C in inhabited_pair(set_intersection(A,B),difference_cut(A,B));
+    Sides: (C = set_intersection(A,B) or C = difference_cut(A,B))
+    proof
+      thus thesis by Block, InhabitedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Sides, SetIntersectionDef, DifferenceCutDef;
+  end;
+
+  Identity: (for C, F being set st
+    C in inhabited_pair(set_intersection(A,B),difference_cut(A,B)) &
+    F in inhabited_pair(set_intersection(A,B),difference_cut(A,B))
+    holds for x, y being object st x in C & y in F holds
+      (C = F iff (x in B iff y in B)))
+  proof
+    let C, F be set;
+    assume Blocks:
+      C in inhabited_pair(set_intersection(A,B),difference_cut(A,B)) &
+      F in inhabited_pair(set_intersection(A,B),difference_cut(A,B));
+    Choices: ((C = set_intersection(A,B) or C = difference_cut(A,B)) &
+      (F = set_intersection(A,B) or F = difference_cut(A,B)))
+    proof
+      thus thesis by Blocks, InhabitedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Choices, SetIntersectionDef, DifferenceCutDef;
+  end;
+  thus thesis by Empty, Disjoint, Cover, Row, Identity, InhabitedPairDef,
+    UnorderedPairDef, SetIntersectionDef, DifferenceCutDef;
+end;
