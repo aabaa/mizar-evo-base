@@ -1,0 +1,138 @@
+:: Original Base construction of the total function graphs available in B.
+import .relations;
+import .subset;
+
+definition
+  let X, Y, F be set;
+  private pred FunctionGraphDef: function_graph(X,Y,F) means
+    F c= cartesian_product(X,Y) &
+    (for x being object st x in X holds ex y being object st y in Y & ordered_pair(x,y) in F) &
+    (for x, y, v being object st ordered_pair(x,y) in F & ordered_pair(x,v) in F holds y = v);
+end;
+
+:: Test an arbitrary object without using it as a set operand.
+definition
+  let z be object;
+  let X, Y be set;
+  private pred EligibleDef: eligible(z,X,Y) means
+    ex F being set st z = F & function_graph(X,Y,F);
+end;
+
+definition
+  let X, Y, B be set;
+  private func FunctionCutDef: function_cut(X,Y,B) -> set means
+    for z being object holds z in it iff z in B & eligible(z,X,Y);
+end;
+
+:: When X is empty, the one possible graph may still be absent from B.
+definition
+  let B, Q be set;
+  private pred EmptyGraphCutDef: empty_graph_cut(B,Q) means
+    for z being object holds (z in Q iff (z in B & z = {}));
+end;
+
+theorem BoundedFunctionFamily:
+  for X, Y, B being set holds ex Q being set st
+    Q c= B &
+    (for z being object holds (z in Q iff (z in B & (ex F being set st z = F &
+      (F c= cartesian_product(X,Y) &
+       (for x being object st x in X holds ex y being object st y in Y & ordered_pair(x,y) in F) &
+       (for x, y, v being object st ordered_pair(x,y) in F & ordered_pair(x,v) in F holds y = v)))))) &
+    (for U being set st (for z being object holds (z in U iff (z in B & (ex F being set st z = F &
+      (F c= cartesian_product(X,Y) &
+       (for x being object st x in X holds ex y being object st y in Y & ordered_pair(x,y) in F) &
+       (for x, y, v being object st ordered_pair(x,y) in F & ordered_pair(x,v) in F holds y = v))))))
+      holds U = Q) &
+    (for F being set st F c= cartesian_product(X,Y) &
+      (for x being object st x in X holds ex y being object st y in Y & ordered_pair(x,y) in F) &
+      (for x, y, v being object st ordered_pair(x,y) in F & ordered_pair(x,v) in F holds y = v)
+      holds (F in Q iff F in B)) &
+    (X = {} implies (for z being object holds (z in Q iff (z in B & z = {})))) &
+    (X <> {} & Y = {} implies Q = {})
+proof
+  Construct: (for X, Y, B being set holds ex Q being set st
+    Q c= B &
+    (for z being object holds (z in Q iff (z in B & eligible(z,X,Y)))) &
+    (for U being set st (for z being object holds (z in U iff (z in B & eligible(z,X,Y))))
+      holds U = Q) &
+    (for F being set st function_graph(X,Y,F) holds (F in Q iff F in B)) &
+    (X = {} implies empty_graph_cut(B,Q)) &
+    (X <> {} & Y = {} implies Q = {}))
+  proof
+    let X, Y, B be set;
+    take function_cut(X,Y,B);
+    Inside: (function_cut(X,Y,B) c= B)
+    proof
+      thus thesis by FunctionCutDef, SubsetDef;
+    end;
+    Unique: (for U being set st
+      (for z being object holds (z in U iff (z in B & eligible(z,X,Y))))
+      holds U = function_cut(X,Y,B))
+    proof
+      thus thesis by FunctionCutDef;
+    end;
+    Retained: (for F being set st function_graph(X,Y,F)
+      holds (F in function_cut(X,Y,B) iff F in B))
+    proof
+      let F be set;
+      assume Map: function_graph(X,Y,F);
+      Witness: (ex H being set st F = H & function_graph(X,Y,H))
+      proof
+        take F;
+        thus thesis by Map;
+      end;
+      thus thesis by Witness, EligibleDef, FunctionCutDef;
+    end;
+
+    :: The product bound forces the empty graph, which is vacuously total.
+    EmptySource: (X = {} implies empty_graph_cut(B,function_cut(X,Y,B)))
+    proof
+      assume Void: X = {};
+      Vacuous: (eligible({},X,Y))
+      proof
+        thus thesis by Void, EligibleDef, FunctionGraphDef, SubsetDef;
+      end;
+      Members: (for z being object holds
+        (z in function_cut(X,Y,B) iff (z in B & z = {})))
+      proof
+        let z be object;
+        Only: (eligible(z,X,Y) implies z = {})
+        proof
+          assume Candidate: eligible(z,X,Y);
+          thus thesis by Candidate, Void, EligibleDef, FunctionGraphDef,
+            SubsetDef, CartesianProductDef;
+        end;
+        Converse: (z = {} implies eligible(z,X,Y))
+        proof
+          assume EmptyGraph: z = {};
+          thus thesis by EmptyGraph, Vacuous;
+        end;
+        thus thesis by Only, Converse, FunctionCutDef;
+      end;
+      thus thesis by Members, EmptyGraphCutDef;
+    end;
+
+    :: A value at any source point would have to belong to the empty target.
+    EmptyTarget: (X <> {} & Y = {} implies function_cut(X,Y,B) = {})
+    proof
+      assume Void: X <> {} & Y = {};
+      NoGraphs: (for z being object st z in function_cut(X,Y,B) holds z in {})
+      proof
+        let z be object;
+        assume Selected: z in function_cut(X,Y,B);
+        Candidate: (eligible(z,X,Y))
+        proof
+          thus thesis by Selected, FunctionCutDef;
+        end;
+        Forced: (X = {})
+        proof
+          thus thesis by Candidate, Void, EligibleDef, FunctionGraphDef;
+        end;
+        thus thesis by Void, Forced;
+      end;
+      thus thesis by NoGraphs;
+    end;
+    thus thesis by Inside, Unique, Retained, EmptySource, EmptyTarget, FunctionCutDef;
+  end;
+  thus thesis by Construct, EligibleDef, FunctionGraphDef, EmptyGraphCutDef;
+end;
