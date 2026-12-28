@@ -1,0 +1,344 @@
+:: Original Base laws for existential preimages of a bounded relation.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let R, V be set;
+  private pred HitDef: hits(x,R,V) means
+    ex y being object st y in V & ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R, V be set;
+  private func CutDef: back(A,R,V) -> set means
+    for x being object holds x in it iff x in A & hits(x,R,V);
+end;
+
+definition
+  let V be set;
+  private pred VacantDef: vacant(V) means
+    for y being object holds not y in V;
+end;
+
+definition
+  let U, S, T be set;
+  private pred UnionLawDef: union_law(U,S,T) means
+    for y being object holds (y in U iff (y in S or y in T));
+end;
+
+theorem BoundedPreimageOperations:
+  for A, B, R being set st R c= cartesian_product(A,B)
+  holds for S, T being set st S c= B & T c= B holds ex P, Q being set st
+    P c= A & Q c= A &
+    (for x being object holds (x in P iff (ex y being object st y in S & ordered_pair(x,y) in R))) &
+    (for x being object holds (x in Q iff (ex y being object st y in T & ordered_pair(x,y) in R))) &
+    (S c= T implies P c= Q) &
+    ((for y being object holds not y in S) implies (for x being object holds not x in P)) &
+    (for U being set st (for y being object holds (y in U iff (y in S or y in T)))
+      holds ex W being set st U c= B & W c= A &
+        (for x being object holds (x in W iff (ex y being object st y in U & ordered_pair(x,y) in R))) &
+        (for x being object holds (x in W iff (x in P or x in Q))))
+proof
+  Laws: (for A, B, R being set st R c= cartesian_product(A,B)
+    holds for S, T being set st S c= B & T c= B holds ex P, Q being set st
+      P c= A & Q c= A &
+      (for x being object holds (x in P iff hits(x,R,S))) &
+      (for x being object holds (x in Q iff hits(x,R,T))) &
+      (S c= T implies P c= Q) &
+      (vacant(S) implies vacant(P)) &
+      (for U being set st union_law(U,S,T) holds ex W being set st
+        U c= B & W c= A & (for x being object holds (x in W iff hits(x,R,U))) &
+        union_law(W,P,Q)))
+  proof
+    let A, B, R be set;
+    assume Graph: R c= cartesian_product(A,B);
+    let S, T be set;
+    assume Targets: S c= B & T c= B;
+    take back(A,R,S), back(A,R,T);
+    Bounds: (back(A,R,S) c= A & back(A,R,T) c= A)
+    proof
+      thus thesis by CutDef, SubsetDef;
+    end;
+
+    :: The product bound removes the source guard for every target.
+    Grid: (for p being object st p in R holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Graph, SubsetDef;
+    end;
+    Read: (for V being set holds for x being object holds (x in back(A,R,V) iff hits(x,R,V)))
+    proof
+      let V be set;
+      let x be object;
+      Source: (for y being object st y in V holds (ordered_pair(x,y) in R implies x in A))
+      proof
+        let y be object;
+        assume Value: y in V;
+        assume Edge: ordered_pair(x,y) in R;
+        InGrid: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+        proof
+          thus thesis by Grid;
+        end;
+        thus thesis by Edge, InGrid, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Covered: (hits(x,R,V) implies x in A)
+      proof
+        thus thesis by Source, HitDef;
+      end;
+      thus thesis by Covered, CutDef;
+    end;
+    First: (for x being object holds (x in back(A,R,S) iff hits(x,R,S)))
+    proof
+      thus thesis by Read;
+    end;
+    Second: (for x being object holds (x in back(A,R,T) iff hits(x,R,T)))
+    proof
+      thus thesis by Read;
+    end;
+
+    :: Keep the same edge when enlarging a target.
+    Mono: (for V, Z being set st V c= Z holds back(A,R,V) c= back(A,R,Z))
+    proof
+      let V, Z be set;
+      assume Smaller: V c= Z;
+      Include: (for y being object st y in V holds y in Z)
+      proof
+        thus thesis by Smaller, SubsetDef;
+      end;
+      Members: (for x being object st x in back(A,R,V) holds x in back(A,R,Z))
+      proof
+        let x be object;
+        assume Selected: x in back(A,R,V);
+        Found: (ex y being object st y in V & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Selected, CutDef, HitDef;
+        end;
+        Keep: (for y being object st y in V holds (ordered_pair(x,y) in R implies hits(x,R,Z)))
+        proof
+          let y be object;
+          assume Value: y in V;
+          assume Edge: ordered_pair(x,y) in R;
+          Step: (y in V implies y in Z)
+          proof
+            thus thesis by Include;
+          end;
+          Witness: (ex z being object st z in Z & ordered_pair(x,z) in R)
+          proof
+            take y;
+            thus thesis by Value, Step, Edge;
+          end;
+          thus thesis by Witness, HitDef;
+        end;
+        Hit: (hits(x,R,Z))
+        proof
+          thus thesis by Found, Keep;
+        end;
+        Test: (x in back(A,R,Z) iff hits(x,R,Z))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Hit, Test;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    Order: (S c= T implies back(A,R,S) c= back(A,R,T))
+    proof
+      thus thesis by Mono;
+    end;
+    Empty: (vacant(S) implies vacant(back(A,R,S)))
+    proof
+      assume None: vacant(S);
+      Missing: (for y being object holds not y in S)
+      proof
+        thus thesis by None, VacantDef;
+      end;
+      NoEdges: (for x being object holds not x in back(A,R,S))
+      proof
+        let x be object;
+        :: Any proposed witness would be a member of the empty target.
+        Exclude: (for y being object st y in S holds not x in back(A,R,S))
+        proof
+          let y be object;
+          assume Member: y in S;
+          Absent: (not y in S)
+          proof
+            thus thesis by Missing;
+          end;
+          thus thesis by Member, Absent;
+        end;
+        Impossible: (x in back(A,R,S) implies not x in back(A,R,S))
+        proof
+          assume Selected: x in back(A,R,S);
+          Found: (ex y being object st y in S & ordered_pair(x,y) in R)
+          proof
+            thus thesis by Selected, CutDef, HitDef;
+          end;
+          thus thesis by Found, Exclude;
+        end;
+        thus thesis by Impossible;
+      end;
+      thus thesis by NoEdges, VacantDef;
+    end;
+
+    Union: (for U being set st union_law(U,S,T) holds ex W being set st
+      U c= B & W c= A & (for x being object holds (x in W iff hits(x,R,U))) &
+      union_law(W,back(A,R,S),back(A,R,T)))
+    proof
+      let U be set;
+      assume Supplied: union_law(U,S,T);
+      take back(A,R,U);
+      Either: (for y being object holds (y in U iff (y in S or y in T)))
+      proof
+        thus thesis by Supplied, UnionLawDef;
+      end;
+      TargetBound: (U c= B)
+      proof
+        Within: (for y being object st y in U holds y in B)
+        proof
+          let y be object;
+          assume Value: y in U;
+          Cases: (y in U iff (y in S or y in T))
+          proof
+            thus thesis by Either;
+          end;
+          FromS: (y in S implies y in B)
+          proof
+            thus thesis by Targets, SubsetDef;
+          end;
+          FromT: (y in T implies y in B)
+          proof
+            thus thesis by Targets, SubsetDef;
+          end;
+          thus thesis by Value, Cases, FromS, FromT;
+        end;
+        thus thesis by Within, SubsetDef;
+      end;
+      SourceBound: (back(A,R,U) c= A)
+      proof
+        thus thesis by CutDef, SubsetDef;
+      end;
+      Third: (for x being object holds (x in back(A,R,U) iff hits(x,R,U)))
+      proof
+        thus thesis by Read;
+      end;
+
+      :: Both operands embed by monotonicity.
+      Left: (back(A,R,S) c= back(A,R,U))
+      proof
+        Part: (S c= U)
+        proof
+          Included: (for y being object st y in S holds y in U)
+          proof
+            let y be object;
+            assume Value: y in S;
+            Cases: (y in U iff (y in S or y in T))
+            proof
+              thus thesis by Either;
+            end;
+            thus thesis by Value, Cases;
+          end;
+          thus thesis by Included, SubsetDef;
+        end;
+        Step: (S c= U implies back(A,R,S) c= back(A,R,U))
+        proof
+          thus thesis by Mono;
+        end;
+        thus thesis by Part, Step;
+      end;
+      Right: (back(A,R,T) c= back(A,R,U))
+      proof
+        Part: (T c= U)
+        proof
+          Included: (for y being object st y in T holds y in U)
+          proof
+            let y be object;
+            assume Value: y in T;
+            Cases: (y in U iff (y in S or y in T))
+            proof
+              thus thesis by Either;
+            end;
+            thus thesis by Value, Cases;
+          end;
+          thus thesis by Included, SubsetDef;
+        end;
+        Step: (T c= U implies back(A,R,T) c= back(A,R,U))
+        proof
+          thus thesis by Mono;
+        end;
+        thus thesis by Part, Step;
+      end;
+
+      :: An edge into U ends in at least one operand.
+      Split: (for x being object st x in back(A,R,U) holds (x in back(A,R,S) or x in back(A,R,T)))
+      proof
+        let x be object;
+        assume Selected: x in back(A,R,U);
+        Found: (ex y being object st y in U & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Selected, CutDef, HitDef;
+        end;
+        Route: (for y being object st y in U holds (ordered_pair(x,y) in R implies
+          (x in back(A,R,S) or x in back(A,R,T))))
+        proof
+          let y be object;
+          assume Value: y in U;
+          assume Edge: ordered_pair(x,y) in R;
+          Choice: (y in U iff (y in S or y in T))
+          proof
+            thus thesis by Either;
+          end;
+          Lift: (for V being set st y in V holds x in back(A,R,V))
+          proof
+            let V be set;
+            assume Member: y in V;
+            Witness: (ex z being object st z in V & ordered_pair(x,z) in R)
+            proof
+              take y;
+              thus thesis by Member, Edge;
+            end;
+            Test: (x in back(A,R,V) iff hits(x,R,V))
+            proof
+              thus thesis by Read;
+            end;
+            Hit: (hits(x,R,V))
+            proof
+              thus thesis by Witness, HitDef;
+            end;
+            thus thesis by Hit, Test;
+          end;
+          IntoFirst: (y in S implies x in back(A,R,S))
+          proof
+            thus thesis by Lift;
+          end;
+          IntoSecond: (y in T implies x in back(A,R,T))
+          proof
+            thus thesis by Lift;
+          end;
+          thus thesis by Value, Choice, IntoFirst, IntoSecond;
+        end;
+        thus thesis by Found, Route;
+      end;
+      Agreement: (for x being object holds
+        (x in back(A,R,U) iff (x in back(A,R,S) or x in back(A,R,T))))
+      proof
+        let x be object;
+        Forward: (x in back(A,R,U) implies (x in back(A,R,S) or x in back(A,R,T)))
+        proof
+          thus thesis by Split;
+        end;
+        FromFirst: (x in back(A,R,S) implies x in back(A,R,U))
+        proof
+          thus thesis by Left, SubsetDef;
+        end;
+        FromSecond: (x in back(A,R,T) implies x in back(A,R,U))
+        proof
+          thus thesis by Right, SubsetDef;
+        end;
+        thus thesis by Forward, FromFirst, FromSecond;
+      end;
+      thus thesis by TargetBound, SourceBound, Third, Agreement, UnionLawDef;
+    end;
+    thus thesis by Bounds, First, Second, Order, Empty, Union;
+  end;
+  thus thesis by Laws, HitDef, VacantDef, UnionLawDef;
+end;
