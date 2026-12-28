@@ -67,8 +67,8 @@ The exact command used one CPU with limits of 55 CPU seconds, 59 wall
 seconds and 2 GiB of address space.
 
 ```sh
-cd /tmp/base-partition-projection.Z2st23Ix/initial
-/usr/bin/time -v -o usage env CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=1 RAYON_NUM_THREADS=1 taskset -c 7 timeout --signal=KILL 59s prlimit --cpu=55:55 --as=2147483648:2147483648 --core=0:0 -- /data/project/run-targets/dot-252-b909a5fa.epQhLnvA/debug/cargo-mizar mizar check --package base --locked --offline --message-format json >stdout 2>stderr
+cd <comparison-evidence>/initial
+/usr/bin/time -v -o usage env CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=1 RAYON_NUM_THREADS=1 taskset -c 7 timeout --signal=KILL 59s prlimit --cpu=55:55 --as=2147483648:2147483648 --core=0:0 -- <fixed-comparator>/cargo-mizar mizar check --package base --locked --offline --message-format json >stdout 2>stderr
 ```
 
 Exit 0, one JSON record on stdout (93 bytes), empty stderr. Elapsed time
