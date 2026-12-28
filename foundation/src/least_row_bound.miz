@@ -1,0 +1,495 @@
+:: Original Base coverage and least bound for a supplied cut of equivalence rows.
+import .relations;
+import .subset;
+
+definition
+  let A, E be set;
+  private pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let x be object;
+  let C, E be set;
+  private pred ExactRowDef: exact_row(x,C,E) means
+    for y being object holds (y in C iff ordered_pair(x,y) in E);
+end;
+
+:: A set witness allows the row test even for an object variable z.
+definition
+  let z be object;
+  let A, E be set;
+  private pred RepresentedDef: represented(z,A,E) means
+    ex C being set st z = C & (ex x being object st x in A & exact_row(x,C,E));
+end;
+
+definition
+  let x be object;
+  let E, B be set;
+  private pred HasRowDef: has_row(x,E,B) means
+    ex C being set st C in B & exact_row(x,C,E);
+end;
+
+definition
+  let A, E, B be set;
+  private pred AvailableDef: available(A,E,B) means
+    for x being object st x in A holds has_row(x,E,B);
+end;
+
+definition
+  let x be object;
+  let Q be set;
+  private pred CoveredDef: covered(x,Q) means
+    ex C being set st C in Q & x in C;
+end;
+
+definition
+  let A, Q be set;
+  private pred CoversDef: covers(A,Q) means
+    for x being object st x in A holds covered(x,Q);
+end;
+
+definition
+  let A, E, B, Q be set;
+  private pred SelectionDef: selection(A,E,B,Q) means
+    for z being object holds (z in Q iff (z in B & represented(z,A,E)));
+end;
+
+definition
+  let A, E, Q, V be set;
+  private pred SuppliesCoveredDef: supplies_covered(A,E,Q,V) means
+    for x being object st x in A & covered(x,Q) holds has_row(x,E,V);
+end;
+
+definition
+  let A, E, Q be set;
+  private pred LeastDef: least_bound(A,E,Q) means
+    available(A,E,Q) & (for V being set holds (Q c= V iff available(A,E,V)));
+end;
+
+theorem LeastRowBound:
+  for A, E, B, Q being set st
+    (E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E)) &
+    (for z being object holds (z in Q iff (z in B &
+      (ex C being set st z = C & (ex x being object st x in A &
+        (for y being object holds (y in C iff ordered_pair(x,y) in E)))))))
+  holds
+    (for x being object st x in A holds
+      ((ex C being set st C in Q & x in C) iff
+       (ex C being set st C in B &
+         (for y being object holds (y in C iff ordered_pair(x,y) in E))))) &
+    ((for x being object st x in A holds ex C being set st C in Q & x in C) iff
+     (for x being object st x in A holds ex C being set st C in B &
+       (for y being object holds (y in C iff ordered_pair(x,y) in E)))) &
+    (for V being set holds (Q c= V iff
+      (for x being object st x in A & (ex C being set st C in Q & x in C)
+       holds ex D being set st D in V &
+         (for y being object holds (y in D iff ordered_pair(x,y) in E))))) &
+    ((for x being object st x in A holds ex C being set st C in Q & x in C)
+      implies
+      ((for x being object st x in A holds ex C being set st C in Q &
+         (for y being object holds (y in C iff ordered_pair(x,y) in E))) &
+       (for V being set holds (Q c= V iff
+         (for x being object st x in A holds ex D being set st D in V &
+           (for y being object holds (y in D iff ordered_pair(x,y) in E)))))))
+proof
+  Law: (for A, E, B, Q being set st equivalence_on(A,E) & selection(A,E,B,Q)
+    holds
+      (for x being object st x in A holds (covered(x,Q) iff has_row(x,E,B))) &
+      (covers(A,Q) iff available(A,E,B)) &
+      (for V being set holds (Q c= V iff supplies_covered(A,E,Q,V))) &
+      (covers(A,Q) implies least_bound(A,E,Q)))
+  proof
+    let A, E, B, Q be set;
+    assume Data: equivalence_on(A,E) & selection(A,E,B,Q);
+    Cut: (for z being object holds (z in Q iff (z in B & represented(z,A,E))))
+    proof
+      thus thesis by Data, SelectionDef;
+    end;
+    Parts: (for z being object st z in Q holds z in B & represented(z,A,E))
+    proof
+      let z be object;
+      assume Selected: z in Q;
+      Test: (z in Q iff (z in B & represented(z,A,E)))
+      proof
+        thus thesis by Cut;
+      end;
+      thus thesis by Selected, Test;
+    end;
+    Inside: (Q c= B)
+    proof
+      thus thesis by Parts, SubsetDef;
+    end;
+    Origins: (for z being object st z in Q holds represented(z,A,E))
+    proof
+      thus thesis by Parts;
+    end;
+    Representatives: (for C being set st C in Q holds
+      ex u being object st u in A & exact_row(u,C,E))
+    proof
+      thus thesis by Origins, RepresentedDef;
+    end;
+    Diagonal: (for x being object st x in A holds ordered_pair(x,x) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+    Flip: (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+    Chain: (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+
+    :: Any member x can replace the representative u without changing the row.
+    Recenter: (for C being set st C in Q holds for x being object st x in C
+      holds exact_row(x,C,E))
+    proof
+      let C be set;
+      assume Block: C in Q;
+      let x be object;
+      assume Member: x in C;
+      Change: (for u being object st u in A holds (exact_row(u,C,E) implies exact_row(x,C,E)))
+      proof
+        let u be object;
+        assume Input: u in A;
+        assume Row: exact_row(u,C,E);
+        Read: (x in C iff ordered_pair(u,x) in E)
+        proof
+          thus thesis by Row, ExactRowDef;
+        end;
+        Reverse: (ordered_pair(u,x) in E implies ordered_pair(x,u) in E)
+        proof
+          thus thesis by Flip;
+        end;
+        Same: (for y being object holds (y in C iff ordered_pair(x,y) in E))
+        proof
+          let y be object;
+          Value: (y in C iff ordered_pair(u,y) in E)
+          proof
+            thus thesis by Row, ExactRowDef;
+          end;
+          First: (ordered_pair(x,u) in E & ordered_pair(u,y) in E implies ordered_pair(x,y) in E)
+          proof
+            thus thesis by Chain;
+          end;
+          Second: (ordered_pair(u,x) in E & ordered_pair(x,y) in E implies ordered_pair(u,y) in E)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Member, Read, Reverse, Value, First, Second;
+        end;
+        thus thesis by Same, ExactRowDef;
+      end;
+      thus thesis by Block, Representatives, Change;
+    end;
+
+    :: Compare V only at points already covered by Q.
+    Criterion: (for V being set holds (Q c= V iff supplies_covered(A,E,Q,V)))
+    proof
+      let V be set;
+      Forward: (Q c= V implies supplies_covered(A,E,Q,V))
+      proof
+        assume Include: Q c= V;
+        Rows: (for x being object st x in A & covered(x,Q) holds has_row(x,E,V))
+        proof
+          let x be object;
+          assume Hit: x in A & covered(x,Q);
+          Found: (ex C being set st C in Q & x in C)
+          proof
+            thus thesis by Hit, CoveredDef;
+          end;
+          Use: (for C being set st C in Q holds (x in C implies has_row(x,E,V)))
+          proof
+            let C be set;
+            assume Block: C in Q;
+            assume Member: x in C;
+            Row: (exact_row(x,C,E))
+            proof
+              thus thesis by Block, Member, Recenter;
+            end;
+            Witness: (ex D being set st D in V & exact_row(x,D,E))
+            proof
+              take C;
+              thus thesis by Block, Include, SubsetDef, Row;
+            end;
+            thus thesis by Witness, HasRowDef;
+          end;
+          thus thesis by Found, Use;
+        end;
+        thus thesis by Rows, SuppliesCoveredDef;
+      end;
+      :: A selected row covers its original representative.
+      Reverse: (supplies_covered(A,E,Q,V) implies Q c= V)
+      proof
+        assume Furnished: supplies_covered(A,E,Q,V);
+        Required: (for x being object st x in A & covered(x,Q) holds has_row(x,E,V))
+        proof
+          thus thesis by Furnished, SuppliesCoveredDef;
+        end;
+        Include: (for C being set st C in Q holds C in V)
+        proof
+          let C be set;
+          assume Block: C in Q;
+          At: (for x being object st x in A holds (exact_row(x,C,E) implies C in V))
+          proof
+            let x be object;
+            assume Input: x in A;
+            assume First: exact_row(x,C,E);
+            Self: (x in C iff ordered_pair(x,x) in E)
+            proof
+              thus thesis by First, ExactRowDef;
+            end;
+            Witness: (ex H being set st H in Q & x in H)
+            proof
+              take C;
+              thus thesis by Block, Input, Diagonal, Self;
+            end;
+            Hit: (covered(x,Q))
+            proof
+              thus thesis by Witness, CoveredDef;
+            end;
+            Apply: (x in A & covered(x,Q) implies has_row(x,E,V))
+            proof
+              thus thesis by Required;
+            end;
+            Needed: (has_row(x,E,V))
+            proof
+              thus thesis by Input, Hit, Apply;
+            end;
+            Found: (ex D being set st D in V & exact_row(x,D,E))
+            proof
+              thus thesis by Needed, HasRowDef;
+            end;
+            Match: (for D being set st D in V holds (exact_row(x,D,E) implies C in V))
+            proof
+              let D be set;
+              assume Target: D in V;
+              assume Second: exact_row(x,D,E);
+              Members: (for y being object holds (y in C iff y in D))
+              proof
+                let y be object;
+                Left: (y in C iff ordered_pair(x,y) in E)
+                proof
+                  thus thesis by First, ExactRowDef;
+                end;
+                Right: (y in D iff ordered_pair(x,y) in E)
+                proof
+                  thus thesis by Second, ExactRowDef;
+                end;
+                thus thesis by Left, Right;
+              end;
+              Realized: (ex H being set st H = D &
+                (for y being object holds (y in C iff y in H)))
+              proof
+                take D;
+                thus thesis by Members;
+              end;
+              Equal: (C = D)
+              proof
+                thus thesis by Realized;
+              end;
+              thus thesis by Target, Equal;
+            end;
+            thus thesis by Found, Match;
+          end;
+          thus thesis by Block, Representatives, At;
+        end;
+        Members: (for z being object st z in Q holds z in V)
+        proof
+          thus thesis by Include;
+        end;
+        thus thesis by Members, SubsetDef;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+
+    :: Specialize the criterion to the original bound.
+    Original: (Q c= B iff supplies_covered(A,E,Q,B))
+    proof
+      thus thesis by Criterion;
+    end;
+    OriginalRows: (for x being object st x in A & covered(x,Q) holds has_row(x,E,B))
+    proof
+      Bound: (supplies_covered(A,E,Q,B))
+      proof
+        thus thesis by Inside, Original;
+      end;
+      thus thesis by Bound, SuppliesCoveredDef;
+    end;
+    Local: (for x being object st x in A holds (covered(x,Q) iff has_row(x,E,B)))
+    proof
+      let x be object;
+      assume Point: x in A;
+      Apply: (x in A & covered(x,Q) implies has_row(x,E,B))
+      proof
+        thus thesis by OriginalRows;
+      end;
+      Necessity: (covered(x,Q) implies has_row(x,E,B))
+      proof
+        thus thesis by Point, Apply;
+      end;
+      Keep: (for C being set st C in B holds (exact_row(x,C,E) implies covered(x,Q)))
+      proof
+        let C be set;
+        assume Candidate: C in B;
+        assume Row: exact_row(x,C,E);
+        Origin: (ex u being object st u in A & exact_row(u,C,E))
+        proof
+          take x;
+          thus thesis by Point, Row;
+        end;
+        Witness: (ex D being set st C = D & (ex u being object st u in A & exact_row(u,D,E)))
+        proof
+          take C;
+          thus thesis by Origin;
+        end;
+        Test: (represented(C,A,E))
+        proof
+          thus thesis by Witness, RepresentedDef;
+        end;
+        Rule: (C in Q iff (C in B & represented(C,A,E)))
+        proof
+          thus thesis by Cut;
+        end;
+        Selected: (C in Q)
+        proof
+          thus thesis by Candidate, Test, Rule;
+        end;
+        Self: (x in C iff ordered_pair(x,x) in E)
+        proof
+          thus thesis by Row, ExactRowDef;
+        end;
+        Hit: (ex D being set st D in Q & x in D)
+        proof
+          take C;
+          thus thesis by Selected, Point, Diagonal, Self;
+        end;
+        thus thesis by Hit, CoveredDef;
+      end;
+      Return: (has_row(x,E,B) implies covered(x,Q))
+      proof
+        assume Supplied: has_row(x,E,B);
+        Found: (ex C being set st C in B & exact_row(x,C,E))
+        proof
+          thus thesis by Supplied, HasRowDef;
+        end;
+        thus thesis by Found, Keep;
+      end;
+      thus thesis by Necessity, Return;
+    end;
+    Global: (covers(A,Q) iff available(A,E,B))
+    proof
+      Forward: (covers(A,Q) implies available(A,E,B))
+      proof
+        assume Full: covers(A,Q);
+        Rows: (for x being object st x in A holds has_row(x,E,B))
+        proof
+          let x be object;
+          assume Point: x in A;
+          Test: (covered(x,Q) iff has_row(x,E,B))
+          proof
+            thus thesis by Point, Local;
+          end;
+          thus thesis by Point, Full, CoversDef, Test;
+        end;
+        thus thesis by Rows, AvailableDef;
+      end;
+      Reverse: (available(A,E,B) implies covers(A,Q))
+      proof
+        assume Full: available(A,E,B);
+        Points: (for x being object st x in A holds covered(x,Q))
+        proof
+          let x be object;
+          assume Point: x in A;
+          Test: (covered(x,Q) iff has_row(x,E,B))
+          proof
+            thus thesis by Point, Local;
+          end;
+          thus thesis by Point, Full, AvailableDef, Test;
+        end;
+        thus thesis by Points, CoversDef;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+
+    :: With full coverage the criterion tests every point, including for V = Q.
+    Least: (covers(A,Q) implies least_bound(A,E,Q))
+    proof
+      assume Full: covers(A,Q);
+      Points: (for x being object st x in A holds covered(x,Q))
+      proof
+        thus thesis by Full, CoversDef;
+      end;
+      Bounds: (for V being set holds (Q c= V iff available(A,E,V)))
+      proof
+        let V be set;
+        Test: (Q c= V iff supplies_covered(A,E,Q,V))
+        proof
+          thus thesis by Criterion;
+        end;
+        Extend: (supplies_covered(A,E,Q,V) implies available(A,E,V))
+        proof
+          assume Partial: supplies_covered(A,E,Q,V);
+          Required: (for x being object st x in A & covered(x,Q) holds has_row(x,E,V))
+          proof
+            thus thesis by Partial, SuppliesCoveredDef;
+          end;
+          Rows: (for x being object st x in A holds has_row(x,E,V))
+          proof
+            let x be object;
+            assume Point: x in A;
+            Apply: (x in A & covered(x,Q) implies has_row(x,E,V))
+            proof
+              thus thesis by Required;
+            end;
+            Hit: (covered(x,Q))
+            proof
+              thus thesis by Point, Points;
+            end;
+            thus thesis by Point, Hit, Apply;
+          end;
+          thus thesis by Rows, AvailableDef;
+        end;
+        Restrict: (available(A,E,V) implies supplies_covered(A,E,Q,V))
+        proof
+          assume AllRows: available(A,E,V);
+          Required: (for x being object st x in A & covered(x,Q) holds has_row(x,E,V))
+          proof
+            let x be object;
+            assume Hit: x in A & covered(x,Q);
+            thus thesis by Hit, AllRows, AvailableDef;
+          end;
+          thus thesis by Required, SuppliesCoveredDef;
+        end;
+        thus thesis by Test, Extend, Restrict;
+      end;
+      Own: (Q c= Q iff available(A,E,Q))
+      proof
+        thus thesis by Bounds;
+      end;
+      Reflexive: (Q c= Q)
+      proof
+        thus thesis by SubsetDef;
+      end;
+      Complete: (available(A,E,Q))
+      proof
+        thus thesis by Own, Reflexive;
+      end;
+      thus thesis by Complete, Bounds, LeastDef;
+    end;
+    thus thesis by Local, Global, Criterion, Least;
+  end;
+  thus thesis by Law, EquivalenceDef, SelectionDef, RepresentedDef, ExactRowDef, SuppliesCoveredDef,
+    CoversDef, CoveredDef, AvailableDef, HasRowDef, LeastDef;
+end;
