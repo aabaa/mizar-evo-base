@@ -1,0 +1,462 @@
+:: Original Base order and idempotence laws for supplied UI and IU.
+import .relations;
+import .subset;
+
+definition
+  let y be object;
+  let A, R be set;
+  private pred HitDef: hit_from(y,A,R) means
+    ex x being object st x in A & ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R, I be set;
+  private pred ImageLawDef: image_law(A,R,I) means
+    for y being object holds (y in I iff hit_from(y,A,R));
+end;
+
+definition
+  let x be object;
+  let R, B be set;
+  private pred RowWithinDef: row_within(x,R,B) means
+    for y being object st ordered_pair(x,y) in R holds y in B;
+end;
+
+definition
+  let X, R, B, U be set;
+  private pred UniversalLawDef: universal_law(X,R,B,U) means
+    for x being object holds (x in U iff (x in X & row_within(x,R,B)));
+end;
+
+theorem ImagePreimageClosure:
+  for X, Y, R being set st R c= cartesian_product(X,Y) holds
+    (for A, I, C being set st A c= X &
+      (for y being object holds (y in I iff
+        (ex x being object st x in A & ordered_pair(x,y) in R))) &
+      (for x being object holds (x in C iff (x in X &
+        (for y being object st ordered_pair(x,y) in R holds y in I))))
+    holds A c= C &
+      (for D, J, E being set st A c= D & D c= X &
+        (for y being object holds (y in J iff
+          (ex x being object st x in D & ordered_pair(x,y) in R))) &
+        (for x being object holds (x in E iff (x in X &
+          (for y being object st ordered_pair(x,y) in R holds y in J))))
+      holds C c= E) &
+      (for J, E being set st
+        (for y being object holds (y in J iff
+          (ex x being object st x in C & ordered_pair(x,y) in R))) &
+        (for x being object holds (x in E iff (x in X &
+          (for y being object st ordered_pair(x,y) in R holds y in J))))
+      holds E = C)) &
+    (for B, U, O being set st B c= Y &
+      (for x being object holds (x in U iff (x in X &
+        (for y being object st ordered_pair(x,y) in R holds y in B)))) &
+      (for y being object holds (y in O iff
+        (ex x being object st x in U & ordered_pair(x,y) in R)))
+    holds O c= B &
+      (for T, V, P being set st B c= T & T c= Y &
+        (for x being object holds (x in V iff (x in X &
+          (for y being object st ordered_pair(x,y) in R holds y in T)))) &
+        (for y being object holds (y in P iff
+          (ex x being object st x in V & ordered_pair(x,y) in R)))
+      holds O c= P) &
+      (for V, P being set st
+        (for x being object holds (x in V iff (x in X &
+          (for y being object st ordered_pair(x,y) in R holds y in O)))) &
+        (for y being object holds (y in P iff
+          (ex x being object st x in V & ordered_pair(x,y) in R)))
+      holds P = O))
+proof
+  let X, Y, R be set;
+  assume Graph: R c= cartesian_product(X,Y);
+
+  :: An edge from a selected source witnesses its own endpoint.
+  Unit: (for A, I, C being set st A c= X & image_law(A,R,I) &
+    universal_law(X,R,I,C) holds A c= C)
+  proof
+    let A, I, C be set;
+    assume Data: A c= X & image_law(A,R,I) & universal_law(X,R,I,C);
+    Members: (for x being object st x in A holds x in C)
+    proof
+      let x be object;
+      assume Selected: x in A;
+      Guard: (x in X)
+      proof
+        thus thesis by Selected, Data, SubsetDef;
+      end;
+      Ends: (for y being object st ordered_pair(x,y) in R holds y in I)
+      proof
+        let y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Witness: (ex z being object st z in A & ordered_pair(z,y) in R)
+        proof
+          take x;
+          thus thesis by Selected, Edge;
+        end;
+        Hit: (hit_from(y,A,R))
+        proof
+          thus thesis by Witness, HitDef;
+        end;
+        Read: (y in I iff hit_from(y,A,R))
+        proof
+          thus thesis by Data, ImageLawDef;
+        end;
+        thus thesis by Hit, Read;
+      end;
+      Row: (row_within(x,R,I))
+      proof
+        thus thesis by Ends, RowWithinDef;
+      end;
+      Read: (x in C iff (x in X & row_within(x,R,I)))
+      proof
+        thus thesis by Data, UniversalLawDef;
+      end;
+      thus thesis by Guard, Row, Read;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: Test the witnessing edge against the whole row of its source.
+  Counit: (for B, U, O being set st universal_law(X,R,B,U) &
+    image_law(U,R,O) holds O c= B)
+  proof
+    let B, U, O be set;
+    assume Data: universal_law(X,R,B,U) & image_law(U,R,O);
+    Members: (for y being object st y in O holds y in B)
+    proof
+      let y be object;
+      assume Member: y in O;
+      Value: (y in O iff hit_from(y,U,R))
+      proof
+        thus thesis by Data, ImageLawDef;
+      end;
+      Hit: (hit_from(y,U,R))
+      proof
+        thus thesis by Member, Value;
+      end;
+      Witness: (ex x being object st x in U & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Hit, HitDef;
+      end;
+      Test: (for x being object st x in U holds (ordered_pair(x,y) in R implies y in B))
+      proof
+        let x be object;
+        assume Source: x in U;
+        Read: (x in U iff (x in X & row_within(x,R,B)))
+        proof
+          thus thesis by Data, UniversalLawDef;
+        end;
+        Row: (row_within(x,R,B))
+        proof
+          thus thesis by Source, Read;
+        end;
+        Ends: (for z being object st ordered_pair(x,z) in R holds z in B)
+        proof
+          thus thesis by Row, RowWithinDef;
+        end;
+        thus thesis by Ends;
+      end;
+      thus thesis by Witness, Test;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: Reuse the same witness when the source grows.
+  Images: (for A, D, I, J being set st A c= D & image_law(A,R,I) &
+    image_law(D,R,J) holds I c= J)
+  proof
+    let A, D, I, J be set;
+    assume Data: A c= D & image_law(A,R,I) & image_law(D,R,J);
+    Members: (for y being object st y in I holds y in J)
+    proof
+      let y be object;
+      assume Member: y in I;
+      Value: (y in I iff hit_from(y,A,R))
+      proof
+        thus thesis by Data, ImageLawDef;
+      end;
+      Hit: (hit_from(y,A,R))
+      proof
+        thus thesis by Member, Value;
+      end;
+      Witness: (ex x being object st x in A & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Hit, HitDef;
+      end;
+      Keep: (for x being object st x in A holds (ordered_pair(x,y) in R implies y in J))
+      proof
+        let x be object;
+        assume Source: x in A;
+        assume Edge: ordered_pair(x,y) in R;
+        Larger: (x in D)
+        proof
+          thus thesis by Source, Data, SubsetDef;
+        end;
+        Next: (ex z being object st z in D & ordered_pair(z,y) in R)
+        proof
+          take x;
+          thus thesis by Larger, Edge;
+        end;
+        Found: (hit_from(y,D,R))
+        proof
+          thus thesis by Next, HitDef;
+        end;
+        Read: (y in J iff hit_from(y,D,R))
+        proof
+          thus thesis by Data, ImageLawDef;
+        end;
+        thus thesis by Found, Read;
+      end;
+      thus thesis by Witness, Keep;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: Weakening the target test preserves the source guard.
+  Rows: (for B, T, U, V being set st B c= T & universal_law(X,R,B,U) &
+    universal_law(X,R,T,V) holds U c= V)
+  proof
+    let B, T, U, V be set;
+    assume Data: B c= T & universal_law(X,R,B,U) & universal_law(X,R,T,V);
+    Members: (for x being object st x in U holds x in V)
+    proof
+      let x be object;
+      assume Source: x in U;
+      Original: (x in U iff (x in X & row_within(x,R,B)))
+      proof
+        thus thesis by Data, UniversalLawDef;
+      end;
+      First: (x in X & row_within(x,R,B))
+      proof
+        thus thesis by Source, Original;
+      end;
+      Ends: (for y being object st ordered_pair(x,y) in R holds y in B)
+      proof
+        thus thesis by First, RowWithinDef;
+      end;
+      Larger: (for y being object st ordered_pair(x,y) in R holds y in T)
+      proof
+        let y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Here: (ordered_pair(x,y) in R implies y in B)
+        proof
+          thus thesis by Ends;
+        end;
+        Value: (y in B)
+        proof
+          thus thesis by Edge, Here;
+        end;
+        thus thesis by Value, Data, SubsetDef;
+      end;
+      Row: (row_within(x,R,T))
+      proof
+        thus thesis by Larger, RowWithinDef;
+      end;
+      Read: (x in V iff (x in X & row_within(x,R,T)))
+      proof
+        thus thesis by Data, UniversalLawDef;
+      end;
+      thus thesis by First, Row, Read;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: The guard lets the unit apply to a supplied universal preimage.
+  Within: (for B, U being set st universal_law(X,R,B,U) holds U c= X)
+  proof
+    let B, U be set;
+    assume Law: universal_law(X,R,B,U);
+    Members: (for x being object st x in U holds x in X)
+    proof
+      let x be object;
+      assume Member: x in U;
+      Read: (x in U iff (x in X & row_within(x,R,B)))
+      proof
+        thus thesis by Law, UniversalLawDef;
+      end;
+      thus thesis by Member, Read;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  Closure: (for A, I, C being set st A c= X & image_law(A,R,I) &
+    universal_law(X,R,I,C) holds A c= C &
+    (for D, J, E being set st A c= D & D c= X & image_law(D,R,J) &
+      universal_law(X,R,J,E) holds C c= E) &
+    (for J, E being set st image_law(C,R,J) & universal_law(X,R,J,E) holds E = C))
+  proof
+    let A, I, C be set;
+    assume Data: A c= X & image_law(A,R,I) & universal_law(X,R,I,C);
+    First: (image_law(A,R,I))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (universal_law(X,R,I,C))
+    proof
+      thus thesis by Data;
+    end;
+    Start: (A c= X & image_law(A,R,I) & universal_law(X,R,I,C) implies A c= C)
+    proof
+      thus thesis by Unit;
+    end;
+    Bound: (A c= C)
+    proof
+      thus thesis by Data, Start;
+    end;
+    Order: (for D, J, E being set st A c= D & D c= X & image_law(D,R,J) &
+      universal_law(X,R,J,E) holds C c= E)
+    proof
+      let D, J, E be set;
+      assume Next: A c= D & D c= X & image_law(D,R,J) & universal_law(X,R,J,E);
+      Push: (A c= D & image_law(A,R,I) & image_law(D,R,J) implies I c= J)
+      proof
+        thus thesis by Images;
+      end;
+      Pull: (I c= J & universal_law(X,R,I,C) & universal_law(X,R,J,E) implies C c= E)
+      proof
+        thus thesis by Rows;
+      end;
+      Middle: (I c= J)
+      proof
+        thus thesis by First, Next, Push;
+      end;
+      Outputs: (universal_law(X,R,I,C) & universal_law(X,R,J,E))
+      proof
+        thus thesis by Second, Next;
+      end;
+      thus thesis by Middle, Outputs, Pull;
+    end;
+
+    :: Apply the unit to C. For the reverse inclusion, the counit puts J inside I.
+    Stable: (for J, E being set st image_law(C,R,J) & universal_law(X,R,J,E) holds E = C)
+    proof
+      let J, E be set;
+      assume Again: image_law(C,R,J) & universal_law(X,R,J,E);
+      Inside: (universal_law(X,R,I,C) implies C c= X)
+      proof
+        thus thesis by Within;
+      end;
+      Guard: (C c= X)
+      proof
+        thus thesis by Data, Inside;
+      end;
+      Forward: (C c= X & image_law(C,R,J) & universal_law(X,R,J,E) implies C c= E)
+      proof
+        thus thesis by Unit;
+      end;
+      Back: (universal_law(X,R,I,C) & image_law(C,R,J) implies J c= I)
+      proof
+        thus thesis by Counit;
+      end;
+      Pull: (J c= I & universal_law(X,R,J,E) & universal_law(X,R,I,C) implies E c= C)
+      proof
+        thus thesis by Rows;
+      end;
+      Lower: (C c= E)
+      proof
+        thus thesis by Guard, Again, Forward;
+      end;
+      Upper: (E c= C)
+      proof
+        thus thesis by Second, Again, Back, Pull;
+      end;
+      Same: (for x being object holds (x in E iff x in C))
+      proof
+        thus thesis by Lower, Upper, SubsetDef;
+      end;
+      thus thesis by Same;
+    end;
+    thus thesis by Bound, Order, Stable;
+  end;
+
+  Interior: (for B, U, O being set st B c= Y & universal_law(X,R,B,U) &
+    image_law(U,R,O) holds O c= B &
+    (for T, V, P being set st B c= T & T c= Y & universal_law(X,R,T,V) &
+      image_law(V,R,P) holds O c= P) &
+    (for V, P being set st universal_law(X,R,O,V) & image_law(V,R,P) holds P = O))
+  proof
+    let B, U, O be set;
+    assume Data: B c= Y & universal_law(X,R,B,U) & image_law(U,R,O);
+    First: (universal_law(X,R,B,U))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (image_law(U,R,O))
+    proof
+      thus thesis by Data;
+    end;
+    Start: (universal_law(X,R,B,U) & image_law(U,R,O) implies O c= B)
+    proof
+      thus thesis by Counit;
+    end;
+    Bound: (O c= B)
+    proof
+      thus thesis by Data, Start;
+    end;
+    Order: (for T, V, P being set st B c= T & T c= Y & universal_law(X,R,T,V) &
+      image_law(V,R,P) holds O c= P)
+    proof
+      let T, V, P be set;
+      assume Next: B c= T & T c= Y & universal_law(X,R,T,V) & image_law(V,R,P);
+      Pull: (B c= T & universal_law(X,R,B,U) & universal_law(X,R,T,V) implies U c= V)
+      proof
+        thus thesis by Rows;
+      end;
+      Push: (U c= V & image_law(U,R,O) & image_law(V,R,P) implies O c= P)
+      proof
+        thus thesis by Images;
+      end;
+      Middle: (U c= V)
+      proof
+        thus thesis by First, Next, Pull;
+      end;
+      Outputs: (image_law(U,R,O) & image_law(V,R,P))
+      proof
+        thus thesis by Second, Next;
+      end;
+      thus thesis by Middle, Outputs, Push;
+    end;
+
+    :: The unit on U keeps every old witness. The counit on O excludes new values.
+    Stable: (for V, P being set st universal_law(X,R,O,V) & image_law(V,R,P) holds P = O)
+    proof
+      let V, P be set;
+      assume Again: universal_law(X,R,O,V) & image_law(V,R,P);
+      Inside: (universal_law(X,R,B,U) implies U c= X)
+      proof
+        thus thesis by Within;
+      end;
+      Guard: (U c= X)
+      proof
+        thus thesis by Data, Inside;
+      end;
+      Grow: (U c= X & image_law(U,R,O) & universal_law(X,R,O,V) implies U c= V)
+      proof
+        thus thesis by Unit;
+      end;
+      Forward: (U c= V & image_law(U,R,O) & image_law(V,R,P) implies O c= P)
+      proof
+        thus thesis by Images;
+      end;
+      Back: (universal_law(X,R,O,V) & image_law(V,R,P) implies P c= O)
+      proof
+        thus thesis by Counit;
+      end;
+      Lower: (O c= P)
+      proof
+        thus thesis by Second, Again, Guard, Grow, Forward;
+      end;
+      Upper: (P c= O)
+      proof
+        thus thesis by Again, Back;
+      end;
+      Same: (for y being object holds (y in P iff y in O))
+      proof
+        thus thesis by Lower, Upper, SubsetDef;
+      end;
+      thus thesis by Same;
+    end;
+    thus thesis by Bound, Order, Stable;
+  end;
+  thus thesis by Closure, Interior, ImageLawDef, HitDef, UniversalLawDef, RowWithinDef;
+end;
