@@ -1,0 +1,511 @@
+:: Original Base comparison for supplied families of fixed points.
+import .relations;
+import .subset;
+
+definition
+  let y be object;
+  let A, R be set;
+  private pred HitDef: hit_from(y,A,R) means
+    ex x being object st x in A & ordered_pair(x,y) in R;
+end;
+
+definition
+  let x be object;
+  let R, B be set;
+  private pred RowDef: row_within(x,R,B) means
+    for y being object st ordered_pair(x,y) in R holds y in B;
+end;
+
+definition
+  let A, R, I be set;
+  private pred ImageDef: image_law(A,R,I) means
+    for y being object holds (y in I iff hit_from(y,A,R));
+end;
+
+definition
+  let X, R, B, U be set;
+  private pred UniversalDef: universal_law(X,R,B,U) means
+    for x being object holds (x in U iff (x in X & row_within(x,R,B)));
+end;
+
+definition
+  let X, R, A be set;
+  private pred ClosedDef: closed_member(X,R,A) means
+    ex I being set st image_law(A,R,I) & universal_law(X,R,I,A);
+end;
+
+definition
+  let X, R, B be set;
+  private pred OpenDef: open_member(X,R,B) means
+    ex U being set st universal_law(X,R,B,U) & image_law(U,R,B);
+end;
+
+definition
+  let X, R, D, F be set;
+  private pred ClosedFamilyDef: closed_family(X,R,D,F) means
+    for w being object holds (w in F iff (w in D &
+      (ex A being set st w = A & closed_member(X,R,A))));
+end;
+
+definition
+  let X, R, D, G be set;
+  private pred OpenFamilyDef: open_family(X,R,D,G) means
+    for w being object holds (w in G iff (w in D &
+      (ex B being set st w = B & open_member(X,R,B))));
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred AllDef: in_all(x,F) means
+    for A being set st A in F holds x in A;
+end;
+
+definition
+  let y be object;
+  let G be set;
+  private pred SomeDef: in_some(y,G) means
+    ex B being set st B in G & y in B;
+end;
+
+definition
+  let X, F, M be set;
+  private pred MeetDef: meet_law(X,F,M) means
+    for x being object holds (x in M iff (x in X & in_all(x,F)));
+end;
+
+definition
+  let G, N be set;
+  private pred JoinDef: join_law(G,N) means
+    for y being object holds (y in N iff in_some(y,G));
+end;
+
+theorem ImagePreimageFamilies:
+  for X, Y, R being set st R c= cartesian_product(X,Y) holds
+    (for D, F, M, J, C being set st
+      (for w being object holds (w in F iff (w in D &
+        (ex A being set st w = A & (ex I being set st
+          (for y being object holds (y in I iff
+            (ex x being object st x in A & ordered_pair(x,y) in R))) &
+          (for x being object holds (x in A iff (x in X &
+            (for y being object st ordered_pair(x,y) in R holds y in I))))))))) &
+      (for x being object holds (x in M iff (x in X &
+        (for A being set st A in F holds x in A)))) &
+      (for y being object holds (y in J iff
+        (ex x being object st x in M & ordered_pair(x,y) in R))) &
+      (for x being object holds (x in C iff (x in X &
+        (for y being object st ordered_pair(x,y) in R holds y in J))))
+    holds C = M) &
+    (for D, G, N, V, O being set st
+      (for w being object holds (w in G iff (w in D &
+        (ex B being set st w = B & (ex U being set st
+          (for x being object holds (x in U iff (x in X &
+            (for y being object st ordered_pair(x,y) in R holds y in B)))) &
+          (for y being object holds (y in B iff
+            (ex x being object st x in U & ordered_pair(x,y) in R)))))))) &
+      (for y being object holds (y in N iff (ex B being set st B in G & y in B))) &
+      (for x being object holds (x in V iff (x in X &
+        (for y being object st ordered_pair(x,y) in R holds y in N)))) &
+      (for y being object holds (y in O iff
+        (ex x being object st x in V & ordered_pair(x,y) in R)))
+    holds O = N)
+proof
+  let X, Y, R be set;
+  assume Graph: R c= cartesian_product(X,Y);
+
+  :: Keep an image witness when passing to a larger source.
+  Images: (for A, D, I, J being set st A c= D & image_law(A,R,I) &
+    image_law(D,R,J) holds I c= J)
+  proof
+    let A, D, I, J be set;
+    assume Data: A c= D & image_law(A,R,I) & image_law(D,R,J);
+    Members: (for y being object st y in I holds y in J)
+    proof
+      let y be object;
+      assume InI: y in I;
+      Read: (y in I iff hit_from(y,A,R))
+      proof
+        thus thesis by Data, ImageDef;
+      end;
+      Hit: (hit_from(y,A,R))
+      proof
+        thus thesis by InI, Read;
+      end;
+      Found: (ex x being object st x in A & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Hit, HitDef;
+      end;
+      Move: (for x being object st x in A holds
+        (ordered_pair(x,y) in R implies hit_from(y,D,R)))
+      proof
+        let x be object;
+        assume Source: x in A;
+        assume Edge: ordered_pair(x,y) in R;
+        Step: (x in A implies x in D)
+        proof
+          thus thesis by Data, SubsetDef;
+        end;
+        Witness: (ex z being object st z in D & ordered_pair(z,y) in R)
+        proof
+          take x;
+          thus thesis by Source, Step, Edge;
+        end;
+        thus thesis by Witness, HitDef;
+      end;
+      Write: (y in J iff hit_from(y,D,R))
+      proof
+        thus thesis by Data, ImageDef;
+      end;
+      Larger: (hit_from(y,D,R))
+      proof
+        thus thesis by Found, Move;
+      end;
+      thus thesis by Larger, Write;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: Every endpoint of a passing row remains in the larger target.
+  Rows: (for B, T, U, V being set st B c= T & universal_law(X,R,B,U) &
+    universal_law(X,R,T,V) holds U c= V)
+  proof
+    let B, T, U, V be set;
+    assume Data: B c= T & universal_law(X,R,B,U) & universal_law(X,R,T,V);
+    Members: (for x being object st x in U holds x in V)
+    proof
+      let x be object;
+      assume InU: x in U;
+      Read: (x in U iff (x in X & row_within(x,R,B)))
+      proof
+        thus thesis by Data, UniversalDef;
+      end;
+      Source: (x in X & row_within(x,R,B))
+      proof
+        thus thesis by InU, Read;
+      end;
+      Old: (for y being object st ordered_pair(x,y) in R holds y in B)
+      proof
+        thus thesis by Source, RowDef;
+      end;
+      All: (for y being object st ordered_pair(x,y) in R holds y in T)
+      proof
+        let y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        End: (ordered_pair(x,y) in R implies y in B)
+        proof
+          thus thesis by Old;
+        end;
+        Step: (y in B implies y in T)
+        proof
+          thus thesis by Data, SubsetDef;
+        end;
+        thus thesis by Edge, End, Step;
+      end;
+      Write: (x in V iff (x in X & row_within(x,R,T)))
+      proof
+        thus thesis by Data, UniversalDef;
+      end;
+      Row: (row_within(x,R,T))
+      proof
+        thus thesis by All, RowDef;
+      end;
+      thus thesis by Source, Row, Write;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  Meet: (for D, F, M, J, C being set st closed_family(X,R,D,F) &
+    meet_law(X,F,M) & image_law(M,R,J) & universal_law(X,R,J,C) holds C = M)
+  proof
+    let D, F, M, J, C be set;
+    assume Data: closed_family(X,R,D,F) & meet_law(X,F,M) &
+      image_law(M,R,J) & universal_law(X,R,J,C);
+    :: Fix one member. Its own image suffices for this comparison.
+    Each: (for A being set st A in F holds C c= A)
+    proof
+      let A be set;
+      assume Member: A in F;
+      Test: (A in F iff (A in D & (ex H being set st A = H & closed_member(X,R,H))))
+      proof
+        thus thesis by Data, ClosedFamilyDef;
+      end;
+      Fixed: (closed_member(X,R,A))
+      proof
+        thus thesis by Member, Test;
+      end;
+      :: The singleton guard names the supplied witness locally.
+      Supply: (ex I being set st I in unordered_pair(I,I) &
+        image_law(A,R,I) & universal_law(X,R,I,A))
+      proof
+        thus thesis by Fixed, ClosedDef, UnorderedPairDef;
+      end;
+      Below: (for x being object st x in M holds x in A)
+      proof
+        let x be object;
+        assume InM: x in M;
+        Read: (x in M iff (x in X & in_all(x,F)))
+        proof
+          thus thesis by Data, MeetDef;
+        end;
+        Common: (in_all(x,F))
+        proof
+          thus thesis by InM, Read;
+        end;
+        All: (for H being set st H in F holds x in H)
+        proof
+          thus thesis by Common, AllDef;
+        end;
+        thus thesis by Member, All;
+      end;
+      Bound: (M c= A)
+      proof
+        thus thesis by Below, SubsetDef;
+      end;
+      Pass: (for I being set st I in unordered_pair(I,I) holds
+        (image_law(A,R,I) & universal_law(X,R,I,A) implies C c= A))
+      proof
+        let I be set;
+        assume Point: I in unordered_pair(I,I);
+        assume Pair: image_law(A,R,I) & universal_law(X,R,I,A);
+        First: (image_law(M,R,J))
+        proof
+          thus thesis by Data;
+        end;
+        Second: (universal_law(X,R,J,C))
+        proof
+          thus thesis by Data;
+        end;
+        Push: (M c= A & image_law(M,R,J) & image_law(A,R,I) implies J c= I)
+        proof
+          thus thesis by Images;
+        end;
+        Order: (J c= I)
+        proof
+          thus thesis by Pair, First, Bound, Push;
+        end;
+        Pull: (J c= I & universal_law(X,R,J,C) & universal_law(X,R,I,A) implies C c= A)
+        proof
+          thus thesis by Rows;
+        end;
+        thus thesis by Pair, Second, Order, Pull;
+      end;
+      thus thesis by Supply, Pass;
+    end;
+    Same: (for x being object holds (x in C iff x in M))
+    proof
+      let x be object;
+      MeetTest: (x in M iff (x in X & in_all(x,F)))
+      proof
+        thus thesis by Data, MeetDef;
+      end;
+      RowTest: (x in C iff (x in X & row_within(x,R,J)))
+      proof
+        thus thesis by Data, UniversalDef;
+      end;
+      Back: (x in C implies x in M)
+      proof
+        assume InC: x in C;
+        All: (for A being set st A in F holds x in A)
+        proof
+          let A be set;
+          assume Member: A in F;
+          Bound: (C c= A)
+          proof
+            thus thesis by Each, Member;
+          end;
+          thus thesis by Bound, InC, SubsetDef;
+        end;
+        Common: (in_all(x,F))
+        proof
+          thus thesis by All, AllDef;
+        end;
+        thus thesis by InC, RowTest, Common, MeetTest;
+      end;
+      Forward: (x in M implies x in C)
+      proof
+        assume InM: x in M;
+        Ends: (for y being object st ordered_pair(x,y) in R holds y in J)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          Witness: (ex z being object st z in M & ordered_pair(z,y) in R)
+          proof
+            take x;
+            thus thesis by InM, Edge;
+          end;
+          ImageTest: (y in J iff hit_from(y,M,R))
+          proof
+            thus thesis by Data, ImageDef;
+          end;
+          Hit: (hit_from(y,M,R))
+          proof
+            thus thesis by Witness, HitDef;
+          end;
+          thus thesis by Hit, ImageTest;
+        end;
+        Row: (row_within(x,R,J))
+        proof
+          thus thesis by Ends, RowDef;
+        end;
+        thus thesis by InM, MeetTest, Row, RowTest;
+      end;
+      thus thesis by Back, Forward;
+    end;
+    thus thesis by Same;
+  end;
+
+  Join: (for D, G, N, V, O being set st open_family(X,R,D,G) &
+    join_law(G,N) & universal_law(X,R,N,V) & image_law(V,R,O) holds O = N)
+  proof
+    let D, G, N, V, O be set;
+    assume Data: open_family(X,R,D,G) & join_law(G,N) &
+      universal_law(X,R,N,V) & image_law(V,R,O);
+    :: The row test for one member implies the test for the union.
+    Each: (for B being set st B in G holds B c= O)
+    proof
+      let B be set;
+      assume Member: B in G;
+      Test: (B in G iff (B in D & (ex H being set st B = H & open_member(X,R,H))))
+      proof
+        thus thesis by Data, OpenFamilyDef;
+      end;
+      Fixed: (open_member(X,R,B))
+      proof
+        thus thesis by Member, Test;
+      end;
+      Supply: (ex U being set st U in unordered_pair(U,U) &
+        universal_law(X,R,B,U) & image_law(U,R,B))
+      proof
+        thus thesis by Fixed, OpenDef, UnorderedPairDef;
+      end;
+      Above: (for y being object st y in B holds y in N)
+      proof
+        let y be object;
+        assume InB: y in B;
+        Witness: (ex H being set st H in G & y in H)
+        proof
+          take B;
+          thus thesis by Member, InB;
+        end;
+        Some: (in_some(y,G))
+        proof
+          thus thesis by Witness, SomeDef;
+        end;
+        Read: (y in N iff in_some(y,G))
+        proof
+          thus thesis by Data, JoinDef;
+        end;
+        thus thesis by Some, Read;
+      end;
+      Bound: (B c= N)
+      proof
+        thus thesis by Above, SubsetDef;
+      end;
+      Pass: (for U being set st U in unordered_pair(U,U) holds
+        (universal_law(X,R,B,U) & image_law(U,R,B) implies B c= O))
+      proof
+        let U be set;
+        assume Point: U in unordered_pair(U,U);
+        assume Pair: universal_law(X,R,B,U) & image_law(U,R,B);
+        First: (universal_law(X,R,N,V))
+        proof
+          thus thesis by Data;
+        end;
+        Second: (image_law(V,R,O))
+        proof
+          thus thesis by Data;
+        end;
+        Pull: (B c= N & universal_law(X,R,B,U) & universal_law(X,R,N,V) implies U c= V)
+        proof
+          thus thesis by Rows;
+        end;
+        Order: (U c= V)
+        proof
+          thus thesis by Pair, First, Bound, Pull;
+        end;
+        Push: (U c= V & image_law(U,R,B) & image_law(V,R,O) implies B c= O)
+        proof
+          thus thesis by Images;
+        end;
+        thus thesis by Pair, Second, Order, Push;
+      end;
+      thus thesis by Supply, Pass;
+    end;
+    Same: (for y being object holds (y in O iff y in N))
+    proof
+      let y be object;
+      JoinTest: (y in N iff in_some(y,G))
+      proof
+        thus thesis by Data, JoinDef;
+      end;
+      Forward: (y in N implies y in O)
+      proof
+        assume InN: y in N;
+        Move: (for B being set st B in G holds (y in B implies y in O))
+        proof
+          let B be set;
+          assume Member: B in G;
+          assume InB: y in B;
+          Bound: (B c= O)
+          proof
+            thus thesis by Each, Member;
+          end;
+          thus thesis by Bound, InB, SubsetDef;
+        end;
+        Some: (in_some(y,G))
+        proof
+          thus thesis by JoinTest, InN;
+        end;
+        Witness: (ex B being set st B in G & y in B)
+        proof
+          thus thesis by Some, SomeDef;
+        end;
+        thus thesis by Witness, Move;
+      end;
+      Back: (y in O implies y in N)
+      proof
+        assume InO: y in O;
+        ImageTest: (y in O iff hit_from(y,V,R))
+        proof
+          thus thesis by Data, ImageDef;
+        end;
+        Hit: (hit_from(y,V,R))
+        proof
+          thus thesis by InO, ImageTest;
+        end;
+        Found: (ex x being object st x in V & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, HitDef;
+        end;
+        Ends: (for x being object st x in V holds (ordered_pair(x,y) in R implies y in N))
+        proof
+          let x be object;
+          assume InV: x in V;
+          assume Edge: ordered_pair(x,y) in R;
+          Read: (x in V iff (x in X & row_within(x,R,N)))
+          proof
+            thus thesis by Data, UniversalDef;
+          end;
+          Row: (row_within(x,R,N))
+          proof
+            thus thesis by InV, Read;
+          end;
+          All: (for z being object st ordered_pair(x,z) in R holds z in N)
+          proof
+            thus thesis by Row, RowDef;
+          end;
+          Apply: (ordered_pair(x,y) in R implies y in N)
+          proof
+            thus thesis by All;
+          end;
+          thus thesis by Apply, Edge;
+        end;
+        thus thesis by Found, Ends;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Same;
+  end;
+  thus thesis by Meet, Join, ClosedFamilyDef, OpenFamilyDef, ClosedDef, OpenDef,
+    MeetDef, JoinDef, AllDef, SomeDef, ImageDef, UniversalDef, HitDef, RowDef;
+end;
