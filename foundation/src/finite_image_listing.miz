@@ -1,0 +1,406 @@
+:: Original Base law. The graph S supplies the paths, not their functionality.
+import .subset;
+import .relations;
+import .ordinals;
+import .graphs;
+import .finite;
+
+definition
+  let R, A, F be set;
+  let i, y be object;
+  private pred PathDef: path(R,A,F,i,y) means
+    ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(x,y) in F;
+end;
+
+definition
+  let R, A, F, S be set;
+  private pred ImageRowsDef: image_rows(R,A,F,S) means
+    for i, y being object holds (ordered_pair(i,y) in S iff path(R,A,F,i,y));
+end;
+
+definition
+  let F, A be set;
+  private pred SeparatesDef: separates(F,A) means
+    for x, u, y being set st x in A & u in A &
+      ordered_pair(x,y) in F & ordered_pair(u,y) in F holds x = u;
+end;
+
+definition
+  let F be set;
+  let x be object;
+  private pred HasOutputDef: has_output(F,x) means
+    ex y being object st ordered_pair(x,y) in F;
+end;
+
+definition
+  let F, A be set;
+  let y be object;
+  private pred RealizedDef: realized(F,A,y) means
+    (ex x being set st x in A & ordered_pair(x,y) in F) &
+    (ex v being set st y = v);
+end;
+
+theorem FiniteImageListing:
+  for R, A, n, F, S being set st finite_listing(R,A,n) &
+    set_rows(F) & graph_domain(F,A) & single_valued(F) &
+    set_rows(S) & graph_domain(S,n) &
+    (for i, y being object holds (ordered_pair(i,y) in S iff
+      ex x being set st x in A & ordered_pair(i,x) in R & ordered_pair(x,y) in F))
+  holds finite_listing(S,graph_range(F),n) & finite_set(graph_range(F)) &
+    (enumerates(R,A,n) &
+      (for x, u, y being set st x in A & u in A &
+        ordered_pair(x,y) in F & ordered_pair(u,y) in F holds x = u)
+      implies enumerates(S,graph_range(F),n))
+proof
+  Transport: (for R, A, n, F, S being set st finite_listing(R,A,n) &
+    set_rows(F) & graph_domain(F,A) & single_valued(F) &
+    set_rows(S) & graph_domain(S,n) & image_rows(R,A,F,S)
+  holds finite_listing(S,graph_range(F),n) & finite_set(graph_range(F)) &
+    (enumerates(R,A,n) & separates(F,A) implies enumerates(S,graph_range(F),n)))
+  proof
+    let R, A, n, F, S be set;
+    assume Input: finite_listing(R,A,n) &
+      set_rows(F) & graph_domain(F,A) & single_valued(F) &
+      set_rows(S) & graph_domain(S,n) & image_rows(R,A,F,S);
+    Source: (natural_ordinal(n) & single_valued(R) & graph_range(R) = A)
+    proof
+      thus thesis by Input, FiniteListingDef, FiniteSequenceDef;
+    end;
+    Edges: (for i, y being object holds (ordered_pair(i,y) in S iff path(R,A,F,i,y)))
+    proof
+      thus thesis by Input, ImageRowsDef;
+    end;
+
+    :: At a fixed index both paths must use the same source value.
+    Unique: (single_valued(S))
+    proof
+      First: (for i, x, u being object st
+        ordered_pair(i,x) in R & ordered_pair(i,u) in R holds x = u)
+      proof
+        thus thesis by Source, SingleValuedDef;
+      end;
+      Second: (for x, y, z being object st
+        ordered_pair(x,y) in F & ordered_pair(x,z) in F holds y = z)
+      proof
+        thus thesis by Input, SingleValuedDef;
+      end;
+      Each: (for i, y, z being object st
+        ordered_pair(i,y) in S & ordered_pair(i,z) in S holds y = z)
+      proof
+        let i, y, z be object;
+        assume Both: ordered_pair(i,y) in S & ordered_pair(i,z) in S;
+        Left: (ordered_pair(i,y) in S iff path(R,A,F,i,y))
+        proof
+          thus thesis by Edges;
+        end;
+        Right: (ordered_pair(i,z) in S iff path(R,A,F,i,z))
+        proof
+          thus thesis by Edges;
+        end;
+        FromLeft: (path(R,A,F,i,y))
+        proof
+          thus thesis by Both, Left;
+        end;
+        FromRight: (path(R,A,F,i,z))
+        proof
+          thus thesis by Both, Right;
+        end;
+        Compare: (for x being set st x in A holds
+          (ordered_pair(i,x) in R & ordered_pair(x,y) in F implies y = z))
+        proof
+          let x be set;
+          assume Key: x in A;
+          assume One: ordered_pair(i,x) in R & ordered_pair(x,y) in F;
+          Match: (for u being set st u in A holds
+            (ordered_pair(i,u) in R & ordered_pair(u,z) in F implies y = z))
+          proof
+            let u be set;
+            assume Other: u in A;
+            assume Two: ordered_pair(i,u) in R & ordered_pair(u,z) in F;
+            AtIndex: (ordered_pair(i,x) in R & ordered_pair(i,u) in R implies x = u)
+            proof
+              thus thesis by First;
+            end;
+            Same: (x = u)
+            proof
+              thus thesis by One, Two, AtIndex;
+            end;
+            AtValue: (ordered_pair(x,y) in F & ordered_pair(x,z) in F implies y = z)
+            proof
+              thus thesis by Second;
+            end;
+            thus thesis by Same, One, Two, AtValue;
+          end;
+          thus thesis by FromRight, PathDef, Match;
+        end;
+        thus thesis by FromLeft, PathDef, Compare;
+      end;
+      thus thesis by Each, SingleValuedDef;
+    end;
+
+    :: Recover set coordinates even when the range test begins with an object.
+    Domain: (for x being object holds (x in A iff has_output(F,x)))
+    proof
+      thus thesis by Input, GraphDomainDef, HasOutputDef;
+    end;
+    Reads: (for u, y being object st ordered_pair(u,y) in F holds realized(F,A,y))
+    proof
+      let u, y be object;
+      assume Edge: ordered_pair(u,y) in F;
+      Test: (u in A iff has_output(F,u))
+      proof
+        thus thesis by Domain;
+      end;
+      Row: (ex v being object st ordered_pair(u,v) in F)
+      proof
+        take y;
+        thus thesis by Edge;
+      end;
+      Occupied: (has_output(F,u))
+      proof
+        thus thesis by Row, HasOutputDef;
+      end;
+      Key: (u in A)
+      proof
+        thus thesis by Test, Occupied;
+      end;
+      Rows: (for p being object st p in F holds
+        ex x, v being set st p = ordered_pair(x,v))
+      proof
+        thus thesis by Input, SetRowsDef;
+      end;
+      Split: (ordered_pair(u,y) in F implies
+        ex x, v being set st ordered_pair(u,y) = ordered_pair(x,v))
+      proof
+        thus thesis by Rows;
+      end;
+      Coordinates: (ex x, v being set st u = x & y = v & x in A & ordered_pair(x,y) in F)
+      proof
+        thus thesis by Split, Edge, Key, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Coordinates, RealizedDef;
+    end;
+    Values: (for y being object st y in graph_range(F) holds realized(F,A,y))
+    proof
+      let y be object;
+      assume Seen: y in graph_range(F);
+      Hit: (ex u being object st u in {u} & ordered_pair(u,y) in F)
+      proof
+        thus thesis by Seen, GraphRangeDef;
+      end;
+      Each: (for u being object st u in {u} holds
+        (ordered_pair(u,y) in F implies realized(F,A,y)))
+      proof
+        let u be object;
+        assume Point: u in {u};
+        thus thesis by Reads;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Members: (set_members(graph_range(F)))
+    proof
+      Each: (for y being object st y in graph_range(F) holds ex v being set st y = v)
+      proof
+        let y be object;
+        assume Seen: y in graph_range(F);
+        Value: (realized(F,A,y))
+        proof
+          thus thesis by Seen, Values;
+        end;
+        thus thesis by Value, RealizedDef;
+      end;
+      thus thesis by Each, SetMembersDef;
+    end;
+
+    :: Coverage of A supplies an index for the very input producing y.
+    Range: (for y being object holds (y in graph_range(S) iff y in graph_range(F)))
+    proof
+      let y be object;
+      Forward: (y in graph_range(S) implies y in graph_range(F))
+      proof
+        assume Seen: y in graph_range(S);
+        Hit: (ex i being object st i in {i} & ordered_pair(i,y) in S)
+        proof
+          thus thesis by Seen, GraphRangeDef;
+        end;
+        Each: (for i being object st i in {i} holds
+          (ordered_pair(i,y) in S implies y in graph_range(F)))
+        proof
+          let i be object;
+          assume Point: i in {i};
+          assume Edge: ordered_pair(i,y) in S;
+          Read: (ordered_pair(i,y) in S iff path(R,A,F,i,y))
+          proof
+            thus thesis by Edges;
+          end;
+          Route: (path(R,A,F,i,y))
+          proof
+            thus thesis by Read, Edge;
+          end;
+          thus thesis by Route, PathDef, GraphRangeDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Back: (y in graph_range(F) implies y in graph_range(S))
+      proof
+        assume Seen: y in graph_range(F);
+        Value: (realized(F,A,y))
+        proof
+          thus thesis by Seen, Values;
+        end;
+        Lift: (for x being set st x in A holds
+          (ordered_pair(x,y) in F implies y in graph_range(S)))
+        proof
+          let x be set;
+          assume Key: x in A;
+          assume Last: ordered_pair(x,y) in F;
+          Hit: (ex i being object st i in {i} & ordered_pair(i,x) in R)
+          proof
+            thus thesis by Source, Key, GraphRangeDef;
+          end;
+          Each: (for i being object st i in {i} holds
+            (ordered_pair(i,x) in R implies y in graph_range(S)))
+          proof
+            let i be object;
+            assume Point: i in {i};
+            assume Start: ordered_pair(i,x) in R;
+            Via: (ex u being set st u in A & ordered_pair(i,u) in R & ordered_pair(u,y) in F)
+            proof
+              take x;
+              thus thesis by Key, Start, Last;
+            end;
+            Route: (path(R,A,F,i,y))
+            proof
+              thus thesis by Via, PathDef;
+            end;
+            Read: (ordered_pair(i,y) in S iff path(R,A,F,i,y))
+            proof
+              thus thesis by Edges;
+            end;
+            Witness: (ex j being object st ordered_pair(j,y) in S)
+            proof
+              take i;
+              thus thesis by Read, Route;
+            end;
+            thus thesis by Witness, GraphRangeDef;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Value, RealizedDef, Lift;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Image: (graph_range(S) = graph_range(F))
+    proof
+      thus thesis by Range;
+    end;
+    Bound: (graph_range(S) c= graph_range(F))
+    proof
+      Each: (for y being object st y in graph_range(S) holds y in graph_range(F))
+      proof
+        let y be object;
+        assume Seen: y in graph_range(S);
+        Test: (y in graph_range(S) iff y in graph_range(F))
+        proof
+          thus thesis by Range;
+        end;
+        thus thesis by Seen, Test;
+      end;
+      thus thesis by Each, SubsetDef;
+    end;
+    Sequence: (finite_sequence(S,graph_range(F),n))
+    proof
+      thus thesis by Source, Input, Unique, Bound, FiniteSequenceDef;
+    end;
+    Listing: (finite_listing(S,graph_range(F),n))
+    proof
+      thus thesis by Members, Sequence, Image, FiniteListingDef;
+    end;
+    Finite: (ex T, m being set st finite_listing(T,graph_range(F),m))
+    proof
+      take S;
+      take n;
+      thus thesis by Listing;
+    end;
+
+    :: In the reverse comparison, equal outputs identify source values first.
+    Distinct: (enumerates(R,A,n) & separates(F,A) implies enumerates(S,graph_range(F),n))
+    proof
+      assume Data: enumerates(R,A,n) & separates(F,A);
+      Cancel: (for x, u, y being set st x in A & u in A &
+        ordered_pair(x,y) in F & ordered_pair(u,y) in F holds x = u)
+      proof
+        thus thesis by Data, SeparatesDef;
+      end;
+      Indices: (for i, j, x being set st i in n & j in n &
+        ordered_pair(i,x) in R & ordered_pair(j,x) in R holds i = j)
+      proof
+        thus thesis by Data, EnumeratesDef;
+      end;
+      Each: (for i, j, y being set st i in n & j in n &
+        ordered_pair(i,y) in S & ordered_pair(j,y) in S holds i = j)
+      proof
+        let i, j, y be set;
+        assume Both: i in n & j in n & ordered_pair(i,y) in S & ordered_pair(j,y) in S;
+        Left: (ordered_pair(i,y) in S iff path(R,A,F,i,y))
+        proof
+          thus thesis by Edges;
+        end;
+        Right: (ordered_pair(j,y) in S iff path(R,A,F,j,y))
+        proof
+          thus thesis by Edges;
+        end;
+        FromLeft: (path(R,A,F,i,y))
+        proof
+          thus thesis by Both, Left;
+        end;
+        FromRight: (path(R,A,F,j,y))
+        proof
+          thus thesis by Both, Right;
+        end;
+        Compare: (for x being set st x in A holds
+          (ordered_pair(i,x) in R & ordered_pair(x,y) in F implies i = j))
+        proof
+          let x be set;
+          assume Key: x in A;
+          assume One: ordered_pair(i,x) in R & ordered_pair(x,y) in F;
+          Match: (for u being set st u in A holds
+            (ordered_pair(j,u) in R & ordered_pair(u,y) in F implies i = j))
+          proof
+            let u be set;
+            assume Other: u in A;
+            assume Two: ordered_pair(j,u) in R & ordered_pair(u,y) in F;
+            Ends: (x in A & u in A & ordered_pair(x,y) in F & ordered_pair(u,y) in F)
+            proof
+              thus thesis by Key, Other, One, Two;
+            end;
+            AtOutput: (x in A & u in A & ordered_pair(x,y) in F &
+              ordered_pair(u,y) in F implies x = u)
+            proof
+              thus thesis by Cancel;
+            end;
+            Same: (x = u)
+            proof
+              thus thesis by Ends, AtOutput;
+            end;
+            Starts: (i in n & j in n & ordered_pair(i,x) in R & ordered_pair(j,x) in R)
+            proof
+              thus thesis by Both, One, Two, Same;
+            end;
+            AtValue: (i in n & j in n & ordered_pair(i,x) in R &
+              ordered_pair(j,x) in R implies i = j)
+            proof
+              thus thesis by Indices;
+            end;
+            thus thesis by Starts, AtValue;
+          end;
+          thus thesis by FromRight, PathDef, Match;
+        end;
+        thus thesis by FromLeft, PathDef, Compare;
+      end;
+      thus thesis by Listing, Each, EnumeratesDef;
+    end;
+    thus thesis by Listing, Finite, FiniteSetDef, Distinct;
+  end;
+  thus thesis by Transport, ImageRowsDef, PathDef, SeparatesDef;
+end;
