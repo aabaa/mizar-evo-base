@@ -1,0 +1,667 @@
+:: L lists D from indices to values. R points from a value to an upper bound.
+:: Use the ordinal prefix argument of FiniteDirectedGreatest with bounds in D.
+import .subset;
+import .relations;
+import .ordinals;
+import .graphs;
+import .finite;
+
+definition
+  let i be object;
+  let L be set;
+  private pred KeyDef: has_key(i,L) means
+    ex x being object st ordered_pair(i,x) in L;
+end;
+
+definition
+  let x, y be object;
+  let D, R be set;
+  private pred CommonDef: common_bound(x,y,D,R) means
+    ex z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R;
+end;
+
+definition
+  let i, a be object;
+  let L, D, R be set;
+  private pred BoundDef: bounds_at(i,a,L,D,R) means
+    for x being object st x in D & ordered_pair(i,x) in L holds ordered_pair(x,a) in R;
+end;
+
+definition
+  let m be set;
+  let a be object;
+  let L, D, R be set;
+  private pred PrefixDef: bounds_before(m,a,L,D,R) means
+    for j being set st j in m holds bounds_at(j,a,L,D,R);
+end;
+
+definition
+  let m, L, D, R be set;
+  private pred PositionDef: covered_at(m,L,D,R) means
+    ex a being object st a in D & bounds_at(m,a,L,D,R);
+  private pred BeforeDef: covered_before(m,L,D,R) means
+    ex a being object st a in D & bounds_before(m,a,L,D,R);
+  private pred ThroughDef: covered_through(m,L,D,R) means
+    ex a being object st a in D & bounds_before(m,a,L,D,R) & bounds_at(m,a,L,D,R);
+  private pred EarlierDef: earlier_covered(m,L,D,R) means
+    for j being set st j in m holds covered_through(j,L,D,R);
+end;
+
+definition
+  let t be object;
+  let L, D, R be set;
+  private pred FailureDef: fails_at(t,L,D,R) means
+    ex i being set st i = t & not covered_through(i,L,D,R);
+end;
+
+definition
+  let n, L, D, R be set;
+  private func FailuresDef: failures(n,L,D,R) -> set means
+    for t being object holds t in it iff t in n & fails_at(t,L,D,R);
+end;
+
+definition
+  let K, n, L, D, R be set;
+  private pred CutDef: failure_cut(K,n,L,D,R) means
+    K c= n & (for i being set holds (i in K iff i in n & not covered_through(i,L,D,R)));
+end;
+
+definition
+  let m, b be set;
+  private pred LastDef: bounds_above(m,b) means
+    for j being set st j in m holds j = b or j in b;
+  private pred FirstDef: bounds_below(m,b) means
+    for j being set st j in m holds b = j or b in j;
+end;
+
+definition
+  let m be set;
+  private pred EndsDef: has_ends(m) means
+    (ex a being set st least_member(m,a)) &
+    (ex b being set st greatest_member(m,b));
+end;
+
+definition
+  let D, R be set;
+  private pred ResultDef: has_greatest(D,R) means
+    ex g being object st g in D &
+      (for x being object st x in D holds ordered_pair(x,g) in R) &
+      ((for x, y being object st x in D & y in D &
+        ordered_pair(x,y) in R & ordered_pair(y,x) in R holds x = y) implies
+        (for h being object st h in D &
+          (for x being object st x in D holds ordered_pair(x,h) in R) holds h = g));
+end;
+
+definition
+  let D, R, L, n be set;
+  private pred InputDef: listed_directed(D,R,L,n) means
+    finite_listing(L,D,n) &
+    (ex x being object st x in D) &
+    (for x being object st x in D holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st x in D & y in D & z in D &
+      ordered_pair(x,y) in R & ordered_pair(y,z) in R holds ordered_pair(x,z) in R) &
+    (for x, y being object st x in D & y in D holds
+      ex z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R);
+end;
+
+theorem FiniteDirectedPreorder:
+  for D, R, L, n being set st finite_listing(L,D,n) &
+    (ex x being object st x in D) &
+    (for x being object st x in D holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st x in D & y in D & z in D &
+      ordered_pair(x,y) in R & ordered_pair(y,z) in R holds ordered_pair(x,z) in R) &
+    (for x, y being object st x in D & y in D holds
+      ex z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R)
+  holds ex g being object st g in D &
+    (for x being object st x in D holds ordered_pair(x,g) in R) &
+    ((for x, y being object st x in D & y in D &
+      ordered_pair(x,y) in R & ordered_pair(y,x) in R holds x = y) implies
+      (for h being object st h in D &
+        (for x being object st x in D holds ordered_pair(x,h) in R) holds h = g))
+proof
+  Construct: (for D, R, L, n being set st listed_directed(D,R,L,n) holds has_greatest(D,R))
+  proof
+    let D, R, L, n be set;
+    assume Input: listed_directed(D,R,L,n);
+    Data: (natural_ordinal(n) & graph_domain(L,n) & single_valued(L) & graph_range(L) = D)
+    proof
+      thus thesis by Input, InputDef, FiniteListingDef, FiniteSequenceDef;
+    end;
+    Ends: (for m being set st m c= n & m <> {} holds has_ends(m))
+    proof
+      thus thesis by Data, NaturalOrdinalDef, EndsDef;
+    end;
+    Domain: (for i being object holds (i in n iff has_key(i,L)))
+    proof
+      thus thesis by Data, GraphDomainDef, KeyDef;
+    end;
+    Reflexive: (for x being object st x in D holds ordered_pair(x,x) in R)
+    proof
+      thus thesis by Input, InputDef;
+    end;
+    Transitive: (for x, y, z being object st x in D & y in D & z in D &
+      ordered_pair(x,y) in R & ordered_pair(y,z) in R holds ordered_pair(x,z) in R)
+    proof
+      thus thesis by Input, InputDef;
+    end;
+    Directed: (for x, y being object st x in D & y in D holds common_bound(x,y,D,R))
+    proof
+      thus thesis by Input, InputDef, CommonDef;
+    end;
+
+    :: Transitivity carries a bound forward, with all three endpoints in D.
+    Lift: (for i, a, c being object st a in D & c in D & ordered_pair(a,c) in R &
+      bounds_at(i,a,L,D,R) holds bounds_at(i,c,L,D,R))
+    proof
+      let i, a, c be object;
+      assume Given: a in D & c in D & ordered_pair(a,c) in R & bounds_at(i,a,L,D,R);
+      Bounds: (for x being object st x in D & ordered_pair(i,x) in L holds ordered_pair(x,a) in R)
+      proof
+        thus thesis by Given, BoundDef;
+      end;
+      Every: (for x being object st x in D & ordered_pair(i,x) in L holds ordered_pair(x,c) in R)
+      proof
+        let x be object;
+        assume Row: x in D & ordered_pair(i,x) in L;
+        Instance: (x in D & ordered_pair(i,x) in L implies ordered_pair(x,a) in R)
+        proof
+          thus thesis by Bounds;
+        end;
+        Lower: (ordered_pair(x,a) in R)
+        proof
+          thus thesis by Row, Instance;
+        end;
+        Chain: (x in D & a in D & c in D & ordered_pair(x,a) in R &
+          ordered_pair(a,c) in R implies ordered_pair(x,c) in R)
+        proof
+          thus thesis by Transitive;
+        end;
+        Endpoints: (x in D & a in D & c in D & ordered_pair(a,c) in R)
+        proof
+          thus thesis by Row, Given;
+        end;
+        thus thesis by Endpoints, Lower, Chain;
+      end;
+      thus thesis by Every, BoundDef;
+    end;
+
+    :: A listing value bounds its own position by reflexivity.
+    Single: (for i being set st i in n holds covered_at(i,L,D,R))
+    proof
+      let i be set;
+      assume Index: i in n;
+      Test: (i in n iff has_key(i,L))
+      proof
+        thus thesis by Domain;
+      end;
+      Present: (has_key(i,L))
+      proof
+        thus thesis by Index, Test;
+      end;
+      Hit: (ex x being object st x in {x} & ordered_pair(i,x) in L)
+      proof
+        thus thesis by Present, KeyDef;
+      end;
+      Each: (for x being object st x in {x} holds
+        (ordered_pair(i,x) in L implies covered_at(i,L,D,R)))
+      proof
+        let x be object;
+        assume Point: x in {x};
+        assume Row: ordered_pair(i,x) in L;
+        InRange: (x in graph_range(L))
+        proof
+          thus thesis by Row, GraphRangeDef;
+        end;
+        Value: (x in D)
+        proof
+          thus thesis by InRange, Data;
+        end;
+        Loop: (ordered_pair(x,x) in R)
+        proof
+          thus thesis by Value, Reflexive;
+        end;
+        AllValues: (for y being object st y in D & ordered_pair(i,y) in L
+          holds ordered_pair(y,x) in R)
+        proof
+          let y be object;
+          assume Other: y in D & ordered_pair(i,y) in L;
+          Unique: (for k, u, v being object st
+            ordered_pair(k,u) in L & ordered_pair(k,v) in L holds u = v)
+          proof
+            thus thesis by Data, SingleValuedDef;
+          end;
+          Compare: (ordered_pair(i,x) in L & ordered_pair(i,y) in L implies x = y)
+          proof
+            thus thesis by Unique;
+          end;
+          Same: (x = y)
+          proof
+            thus thesis by Row, Other, Compare;
+          end;
+          thus thesis by Same, Loop;
+        end;
+        Found: (ex a being object st a in D & bounds_at(i,a,L,D,R))
+        proof
+          take x;
+          thus thesis by Value, AllValues, BoundDef;
+        end;
+        thus thesis by Found, PositionDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+
+    Step: (for i being set st i in n holds
+      (covered_before(i,L,D,R) implies covered_through(i,L,D,R)))
+    proof
+      let i be set;
+      assume Index: i in n;
+      assume Before: covered_before(i,L,D,R);
+      CurrentBound: (covered_at(i,L,D,R))
+      proof
+        thus thesis by Index, Single;
+      end;
+      Old: (for a being object st a in D holds
+        (bounds_before(i,a,L,D,R) implies covered_through(i,L,D,R)))
+      proof
+        let a be object;
+        assume One: a in D;
+        assume Prefix: bounds_before(i,a,L,D,R);
+        New: (for b being object st b in D holds
+          (bounds_at(i,b,L,D,R) implies covered_through(i,L,D,R)))
+        proof
+          let b be object;
+          assume Two: b in D;
+          assume Current: bounds_at(i,b,L,D,R);
+          Pair: (a in D & b in D implies common_bound(a,b,D,R))
+          proof
+            thus thesis by Directed;
+          end;
+          Host: (common_bound(a,b,D,R))
+          proof
+            thus thesis by One, Two, Pair;
+          end;
+          Carry: (for c being object st c in D holds
+            (ordered_pair(a,c) in R & ordered_pair(b,c) in R implies covered_through(i,L,D,R)))
+          proof
+            let c be object;
+            assume Member: c in D;
+            assume Bounds: ordered_pair(a,c) in R & ordered_pair(b,c) in R;
+            Left: (ordered_pair(a,c) in R)
+            proof
+              thus thesis by Bounds;
+            end;
+            Right: (ordered_pair(b,c) in R)
+            proof
+              thus thesis by Bounds;
+            end;
+            Earlier: (for j being set st j in i holds bounds_at(j,c,L,D,R))
+            proof
+              let j be set;
+              assume Prior: j in i;
+              BoundAt: (bounds_at(j,a,L,D,R))
+              proof
+                thus thesis by Prior, Prefix, PrefixDef;
+              end;
+              Move: (a in D & c in D & ordered_pair(a,c) in R &
+                bounds_at(j,a,L,D,R) implies bounds_at(j,c,L,D,R))
+              proof
+                thus thesis by Lift;
+              end;
+              thus thesis by BoundAt, Move, Left, One, Member;
+            end;
+            Move: (b in D & c in D & ordered_pair(b,c) in R &
+              bounds_at(i,b,L,D,R) implies bounds_at(i,c,L,D,R))
+            proof
+              thus thesis by Lift;
+            end;
+            AtCurrent: (bounds_at(i,c,L,D,R))
+            proof
+              thus thesis by Current, Two, Member, Right, Move;
+            end;
+            Witness: (ex h being object st h in D & bounds_before(i,h,L,D,R) & bounds_at(i,h,L,D,R))
+            proof
+              take c;
+              thus thesis by Member, Earlier, AtCurrent, PrefixDef;
+            end;
+            thus thesis by Witness, ThroughDef;
+          end;
+          thus thesis by Host, Carry, CommonDef;
+        end;
+        thus thesis by CurrentBound, New, PositionDef;
+      end;
+      thus thesis by Before, Old, BeforeDef;
+    end;
+
+    :: Apply this both to the predecessors of an index and to n itself.
+    Collect: (for m being set st m c= n & earlier_covered(m,L,D,R)
+      holds covered_before(m,L,D,R))
+    proof
+      let m be set;
+      assume Good: m c= n & earlier_covered(m,L,D,R);
+      Zero: (m = {} implies covered_before(m,L,D,R))
+      proof
+        assume Empty: m = {};
+        Seed: (ex a being object st a in D)
+        proof
+          thus thesis by Input, InputDef;
+        end;
+        Any: (for a being object st a in D holds covered_before(m,L,D,R))
+        proof
+          let a be object;
+          assume Member: a in D;
+          Vacuous: (for j being set st j in m holds bounds_at(j,a,L,D,R))
+          proof
+            thus thesis by Empty;
+          end;
+          Witness: (ex h being object st h in D & bounds_before(m,h,L,D,R))
+          proof
+            take a;
+            thus thesis by Member, Vacuous, PrefixDef;
+          end;
+          thus thesis by Witness, BeforeDef;
+        end;
+        thus thesis by Seed, Any;
+      end;
+      Positive: (m <> {} implies covered_before(m,L,D,R))
+      proof
+        assume Nonempty: m <> {};
+        Rule: (m c= n & m <> {} implies has_ends(m))
+        proof
+          thus thesis by Ends;
+        end;
+        Both: (has_ends(m))
+        proof
+          thus thesis by Good, Nonempty, Rule;
+        end;
+        Maximum: (ex b being set st b in m & bounds_above(m,b))
+        proof
+          thus thesis by Both, EndsDef, GreatestMemberDef, LastDef;
+        end;
+        Use: (for b being set st b in m holds
+          (bounds_above(m,b) implies covered_before(m,L,D,R)))
+        proof
+          let b be set;
+          assume Top: b in m;
+          assume Bound: bounds_above(m,b);
+          Ready: (covered_through(b,L,D,R))
+          proof
+            thus thesis by Good, Top, EarlierDef;
+          end;
+          Stage: (for a being object st a in D holds
+            (bounds_before(b,a,L,D,R) & bounds_at(b,a,L,D,R) implies covered_before(m,L,D,R)))
+          proof
+            let a be object;
+            assume Member: a in D;
+            assume Through: bounds_before(b,a,L,D,R) & bounds_at(b,a,L,D,R);
+            Every: (for j being set st j in m holds bounds_at(j,a,L,D,R))
+            proof
+              let j be set;
+              assume Inside: j in m;
+              Cases: (j = b or j in b)
+              proof
+                thus thesis by Inside, Bound, LastDef;
+              end;
+              Last: (j = b implies bounds_at(j,a,L,D,R))
+              proof
+                thus thesis by Through;
+              end;
+              Prior: (j in b implies bounds_at(j,a,L,D,R))
+              proof
+                thus thesis by Through, PrefixDef;
+              end;
+              thus thesis by Cases, Last, Prior;
+            end;
+            Witness: (ex h being object st h in D & bounds_before(m,h,L,D,R))
+            proof
+              take a;
+              thus thesis by Member, Every, PrefixDef;
+            end;
+            thus thesis by Witness, BeforeDef;
+          end;
+          thus thesis by Ready, Stage, ThroughDef;
+        end;
+        thus thesis by Maximum, Use;
+      end;
+      thus thesis by Zero, Positive;
+    end;
+
+    :: A least failure would have a covered strict prefix. Extend it once.
+    LeastFailure: (for K being set st failure_cut(K,n,L,D,R) holds earlier_covered(n,L,D,R))
+    proof
+      let K be set;
+      assume Description: failure_cut(K,n,L,D,R);
+      Cut: (K c= n)
+      proof
+        thus thesis by Description, CutDef;
+      end;
+      Law: (for i being set holds (i in K iff i in n & not covered_through(i,L,D,R)))
+      proof
+        thus thesis by Description, CutDef;
+      end;
+      NoFailure: (K <> {} implies K = {})
+      proof
+        assume Nonempty: K <> {};
+        Rule: (K c= n & K <> {} implies has_ends(K))
+        proof
+          thus thesis by Ends;
+        end;
+        Both: (has_ends(K))
+        proof
+          thus thesis by Rule, Cut, Nonempty;
+        end;
+        Minimum: (ex a being set st a in K & bounds_below(K,a))
+        proof
+          thus thesis by Both, EndsDef, LeastMemberDef, FirstDef;
+        end;
+        Exclude: (for i being set st i in K holds (bounds_below(K,i) implies K = {}))
+        proof
+          let i be set;
+          assume Bad: i in K;
+          assume First: bounds_below(K,i);
+          Test: (i in K iff i in n & not covered_through(i,L,D,R))
+          proof
+            thus thesis by Law;
+          end;
+          Index: (i in n)
+          proof
+            thus thesis by Bad, Test;
+          end;
+          Down: (i c= n)
+          proof
+            thus thesis by Data, Index, NaturalOrdinalDef, TransitiveSetDef;
+          end;
+          Regular: (transitive_set(i) & not i in i)
+          proof
+            thus thesis by Data, Index, NaturalOrdinalDef;
+          end;
+          Prior: (for j being set st j in i holds covered_through(j,L,D,R))
+          proof
+            let j be set;
+            assume Earlier: j in i;
+            Part: (j c= i & j in n)
+            proof
+              thus thesis by Regular, Earlier, TransitiveSetDef, Down, SubsetDef;
+            end;
+            Equal: (i = j implies i in i)
+            proof
+              thus thesis by Earlier;
+            end;
+            Cycle: (i in j implies i in i)
+            proof
+              thus thesis by Part, SubsetDef;
+            end;
+            Lower: (j in K implies i = j or i in j)
+            proof
+              thus thesis by First, FirstDef;
+            end;
+            Check: (j in K iff j in n & not covered_through(j,L,D,R))
+            proof
+              thus thesis by Law;
+            end;
+            Outside: (not j in K)
+            proof
+              thus thesis by Lower, Equal, Cycle, Regular;
+            end;
+            thus thesis by Part, Check, Outside;
+          end;
+          Ready: (earlier_covered(i,L,D,R))
+          proof
+            thus thesis by Prior, EarlierDef;
+          end;
+          Gather: (i c= n & earlier_covered(i,L,D,R) implies covered_before(i,L,D,R))
+          proof
+            thus thesis by Collect;
+          end;
+          Advance: (covered_before(i,L,D,R) implies covered_through(i,L,D,R))
+          proof
+            thus thesis by Index, Step;
+          end;
+          Success: (covered_through(i,L,D,R))
+          proof
+            thus thesis by Ready, Down, Gather, Advance;
+          end;
+          thus thesis by Bad, Test, Success;
+        end;
+        thus thesis by Minimum, Exclude;
+      end;
+      Empty: (K = {})
+      proof
+        thus thesis by NoFailure;
+      end;
+      Every: (for i being set st i in n holds covered_through(i,L,D,R))
+      proof
+        let i be set;
+        assume Index: i in n;
+        Test: (i in K iff i in n & not covered_through(i,L,D,R))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Index, Empty, Test;
+      end;
+      thus thesis by Every, EarlierDef;
+    end;
+
+    Cut: (failure_cut(failures(n,L,D,R),n,L,D,R))
+    proof
+      Part: (failures(n,L,D,R) c= n)
+      proof
+        thus thesis by FailuresDef, SubsetDef;
+      end;
+      ExactCut: (for i being set holds
+        (i in failures(n,L,D,R) iff i in n & not covered_through(i,L,D,R)))
+      proof
+        let i be set;
+        Failure: (fails_at(i,L,D,R) iff not covered_through(i,L,D,R))
+        proof
+          thus thesis by FailureDef;
+        end;
+        Test: (i in failures(n,L,D,R) iff i in n & fails_at(i,L,D,R))
+        proof
+          thus thesis by FailuresDef;
+        end;
+        thus thesis by Test, Failure;
+      end;
+      thus thesis by Part, ExactCut, CutDef;
+    end;
+    Apply: (failure_cut(failures(n,L,D,R),n,L,D,R) implies earlier_covered(n,L,D,R))
+    proof
+      thus thesis by LeastFailure;
+    end;
+    AllGood: (earlier_covered(n,L,D,R))
+    proof
+      thus thesis by Cut, Apply;
+    end;
+    Whole: (n c= n)
+    proof
+      thus thesis by SubsetDef;
+    end;
+    Finish: (n c= n & earlier_covered(n,L,D,R) implies covered_before(n,L,D,R))
+    proof
+      thus thesis by Collect;
+    end;
+    Full: (covered_before(n,L,D,R))
+    proof
+      thus thesis by Whole, AllGood, Finish;
+    end;
+
+    :: Every member is read at an index in n, regardless of repetitions.
+    Stage: (for g being object st g in D holds (bounds_before(n,g,L,D,R) implies has_greatest(D,R)))
+    proof
+      let g be object;
+      assume Member: g in D;
+      assume Prefix: bounds_before(n,g,L,D,R);
+      Greatest: (for x being object st x in D holds ordered_pair(x,g) in R)
+      proof
+        let x be object;
+        assume Listed: x in D;
+        Hit: (ex i being object st i in {i} & ordered_pair(i,x) in L)
+        proof
+          thus thesis by Listed, Data, GraphRangeDef;
+        end;
+        Each: (for i being object st i in {i} holds
+          (ordered_pair(i,x) in L implies ordered_pair(x,g) in R))
+        proof
+          let i be object;
+          assume Point: i in {i};
+          assume Row: ordered_pair(i,x) in L;
+          Witness: (ex z being object st ordered_pair(i,z) in L)
+          proof
+            take x;
+            thus thesis by Row;
+          end;
+          Key: (has_key(i,L))
+          proof
+            thus thesis by Witness, KeyDef;
+          end;
+          Test: (i in n iff has_key(i,L))
+          proof
+            thus thesis by Domain;
+          end;
+          Index: (i in n)
+          proof
+            thus thesis by Test, Key;
+          end;
+          Indices: (set_members(n))
+          proof
+            thus thesis by Data, NaturalOrdinalDef, TransitiveSetDef;
+          end;
+          Known: (for j being set st j in n holds bounds_at(j,g,L,D,R))
+          proof
+            thus thesis by Prefix, PrefixDef;
+          end;
+          Representative: (ex j being set st i = j & bounds_at(j,g,L,D,R))
+          proof
+            thus thesis by Index, Indices, SetMembersDef, Known;
+          end;
+          Values: (for y being object st y in D & ordered_pair(i,y) in L
+            holds ordered_pair(y,g) in R)
+          proof
+            thus thesis by Representative, BoundDef;
+          end;
+          Use: (x in D & ordered_pair(i,x) in L implies ordered_pair(x,g) in R)
+          proof
+            thus thesis by Values;
+          end;
+          thus thesis by Listed, Row, Use;
+        end;
+        thus thesis by Hit, Each;
+      end;
+
+      :: For another greatest h in D, the two bounds give h R g and g R h.
+      :: The conditional antisymmetry hypothesis then gives h = g.
+      Witness: (ex a being object st a in D &
+        (for x being object st x in D holds ordered_pair(x,a) in R) &
+        ((for x, y being object st x in D & y in D &
+          ordered_pair(x,y) in R & ordered_pair(y,x) in R holds x = y) implies
+          (for h being object st h in D &
+            (for x being object st x in D holds ordered_pair(x,h) in R) holds h = a)))
+      proof
+        take g;
+        thus thesis by Member, Greatest;
+      end;
+      thus thesis by Witness, ResultDef;
+    end;
+    thus thesis by Full, Stage, BeforeDef;
+  end;
+  thus thesis by Construct, InputDef, ResultDef;
+end;
