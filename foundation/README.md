@@ -53,3 +53,7 @@ graph from the bound R ⊆ n × A and proves its exact domain and range.
 [Matching enumeration indices](enumeration_index_match.md) gives each
 index a unique partner in a second enumeration of the same set. The
 separate graph construction stopped at comparison.
+
+[Reversing a finite listing](listing_inverse.md) constructs the relation
+from each value to all its indices and characterizes when it is a function
+and when it enumerates the indices.
