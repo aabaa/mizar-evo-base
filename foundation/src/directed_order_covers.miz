@@ -1,0 +1,406 @@
+:: Original Base construction for the union U in BoundedDirectedOrders.
+:: A cover in a stage can acquire an intermediate point in a larger stage.
+import .relations;
+import .subset;
+
+definition
+  let p be object;
+  let F be set;
+  private pred OccursDef: occurs_in(p,F) means
+    ex A being set st A in F & p in A;
+end;
+
+definition
+  let A, B, F be set;
+  private pred HostDef: has_host(A,B,F) means
+    ex C being set st C in F & A c= C & B c= C;
+end;
+
+definition
+  let A, U be set;
+  private pred StageDef: stage_of(A,U) means
+    A c= U &
+    (for x, y being object st ordered_pair(x,y) in A holds
+      ordered_pair(x,x) in A & ordered_pair(y,y) in A) &
+    (for x, y being object st ordered_pair(x,x) in A &
+      ordered_pair(y,y) in A & ordered_pair(x,y) in U holds ordered_pair(x,y) in A) &
+    (for x, z, y being object st ordered_pair(x,z) in A & ordered_pair(z,y) in A
+      holds ordered_pair(x,y) in A);
+end;
+
+definition
+  let F, U be set;
+  private pred FamilyDef: directed_stages(F,U) means
+    (for p being object holds (p in U iff occurs_in(p,F))) &
+    (for A, B being set st A in F & B in F holds has_host(A,B,F)) &
+    (for A being set st A in F holds stage_of(A,U));
+end;
+
+:: The asymmetric part is strict comparison on a partial order.
+definition
+  let a, b be object;
+  let A be set;
+  private pred StepDef: strict_step(a,b,A) means
+    ordered_pair(a,b) in A & not ordered_pair(b,a) in A;
+end;
+
+definition
+  let x, z, y be object;
+  let A be set;
+  private pred BetweenDef: strictly_between(x,z,y,A) means
+    strict_step(x,z,A) & strict_step(z,y,A);
+end;
+
+definition
+  let x, z, y be object;
+  let F be set;
+  private pred LocalDef: local_middle(x,z,y,F) means
+    ex A being set st A in F & ordered_pair(x,y) in A & strictly_between(x,z,y,A);
+end;
+
+definition
+  let x, y be object;
+  let U be set;
+  private pred SplitDef: has_middle(x,y,U) means
+    ex z being object st strictly_between(x,z,y,U);
+end;
+
+definition
+  let x, y be object;
+  let F be set;
+  private pred LocalSplitDef: has_local_middle(x,y,F) means
+    ex z being object st local_middle(x,z,y,F);
+end;
+
+:: Separate inside U. The pair witness also excludes nonpair members.
+definition
+  let U be set;
+  private func CoversDef: cover_graph(U) -> set means
+    for p being object holds p in it iff p in U &
+      (ex x, y being object st not ordered_pair(y,x) in U &
+        not has_middle(x,y,U) & p = ordered_pair(x,y));
+end;
+
+theorem DirectedOrderCovers:
+  for F, U being set st
+    (for p being object holds (p in U iff (ex A being set st A in F & p in A))) &
+    (for A, B being set st A in F & B in F holds
+      ex C being set st C in F & A c= C & B c= C) &
+    (for A being set st A in F holds A c= U &
+      (for x, y being object st ordered_pair(x,y) in A holds
+        ordered_pair(x,x) in A & ordered_pair(y,y) in A) &
+      (for x, y being object st ordered_pair(x,x) in A &
+        ordered_pair(y,y) in A & ordered_pair(x,y) in U holds ordered_pair(x,y) in A) &
+      (for x, z, y being object st ordered_pair(x,z) in A & ordered_pair(z,y) in A
+        holds ordered_pair(x,y) in A))
+  holds ex H being set st H c= U &
+    (for p being object holds (p in H iff (p in U &
+      (ex x, y being object st not ordered_pair(y,x) in U &
+        not (ex z being object st
+          (ordered_pair(x,z) in U & not ordered_pair(z,x) in U) &
+          (ordered_pair(z,y) in U & not ordered_pair(y,z) in U)) &
+        p = ordered_pair(x,y))))) &
+    (for x, z, y being object holds
+      (((ordered_pair(x,z) in U & not ordered_pair(z,x) in U) &
+        (ordered_pair(z,y) in U & not ordered_pair(y,z) in U)) iff
+       (ex A being set st A in F & ordered_pair(x,y) in A &
+        ((ordered_pair(x,z) in A & not ordered_pair(z,x) in A) &
+         (ordered_pair(z,y) in A & not ordered_pair(y,z) in A))))) &
+    (for x, y being object holds (ordered_pair(x,y) in H iff
+      (ordered_pair(x,y) in U & not ordered_pair(y,x) in U &
+        not (ex z being object st ex A being set st A in F & ordered_pair(x,y) in A &
+          ((ordered_pair(x,z) in A & not ordered_pair(z,x) in A) &
+           (ordered_pair(z,y) in A & not ordered_pair(y,z) in A))))))
+proof
+  Construct: (for F, U being set st directed_stages(F,U)
+  holds ex H being set st H c= U &
+    (for p being object holds (p in H iff (p in U &
+      (ex x, y being object st not ordered_pair(y,x) in U &
+        not has_middle(x,y,U) & p = ordered_pair(x,y))))) &
+    (for x, z, y being object holds
+      (strictly_between(x,z,y,U) iff local_middle(x,z,y,F))) &
+    (for x, y being object holds (ordered_pair(x,y) in H iff
+      (ordered_pair(x,y) in U & not ordered_pair(y,x) in U & not has_local_middle(x,y,F)))))
+  proof
+    let F, U be set;
+    assume Data: directed_stages(F,U);
+    take cover_graph(U);
+    Union: (for p being object holds (p in U iff occurs_in(p,F)))
+    proof
+      thus thesis by Data, FamilyDef;
+    end;
+    Directed: (for A, B being set st A in F & B in F holds has_host(A,B,F))
+    proof
+      thus thesis by Data, FamilyDef;
+    end;
+    Stages: (for A being set st A in F holds stage_of(A,U))
+    proof
+      thus thesis by Data, FamilyDef;
+    end;
+
+    Intervals: (for x, z, y being object holds
+      (strictly_between(x,z,y,U) iff local_middle(x,z,y,F)))
+    proof
+      let x, z, y be object;
+      :: Both directions of each comparison agree once its endpoints occur.
+      Compare: (for A being set st A in F holds
+        (ordered_pair(x,z) in A & ordered_pair(z,y) in A implies
+          ordered_pair(x,y) in A &
+          (strictly_between(x,z,y,U) iff strictly_between(x,z,y,A))))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Path: ordered_pair(x,z) in A & ordered_pair(z,y) in A;
+        Stage: (stage_of(A,U))
+        proof
+          thus thesis by Member, Stages;
+        end;
+        Include: (for p being object st p in A holds p in U)
+        proof
+          thus thesis by Stage, StageDef, SubsetDef;
+        end;
+        Ends: (for a, b being object st ordered_pair(a,b) in A holds
+          ordered_pair(a,a) in A & ordered_pair(b,b) in A)
+        proof
+          thus thesis by Stage, StageDef;
+        end;
+        Reflect: (for a, b being object st ordered_pair(a,a) in A &
+          ordered_pair(b,b) in A & ordered_pair(a,b) in U holds ordered_pair(a,b) in A)
+        proof
+          thus thesis by Stage, StageDef;
+        end;
+        Trans: (for a, b, c being object st ordered_pair(a,b) in A &
+          ordered_pair(b,c) in A holds ordered_pair(a,c) in A)
+        proof
+          thus thesis by Stage, StageDef;
+        end;
+        Close: (ordered_pair(x,z) in A & ordered_pair(z,y) in A implies ordered_pair(x,y) in A)
+        proof
+          thus thesis by Trans;
+        end;
+        Agree: (for a, b being object st ordered_pair(a,b) in A holds
+          (strict_step(a,b,U) iff strict_step(a,b,A)))
+        proof
+          let a, b be object;
+          assume Edge: ordered_pair(a,b) in A;
+          Loops: (ordered_pair(a,b) in A implies ordered_pair(a,a) in A & ordered_pair(b,b) in A)
+          proof
+            thus thesis by Ends;
+          end;
+          Reverse: (ordered_pair(b,b) in A & ordered_pair(a,a) in A &
+            ordered_pair(b,a) in U implies ordered_pair(b,a) in A)
+          proof
+            thus thesis by Reflect;
+          end;
+          Forward: (ordered_pair(a,b) in A implies ordered_pair(a,b) in U)
+          proof
+            thus thesis by Include;
+          end;
+          Backward: (ordered_pair(b,a) in A implies ordered_pair(b,a) in U)
+          proof
+            thus thesis by Include;
+          end;
+          thus thesis by Edge, Loops, Reverse, Forward, Backward, StepDef;
+        end;
+        First: (ordered_pair(x,z) in A implies
+          (strict_step(x,z,U) iff strict_step(x,z,A)))
+        proof
+          thus thesis by Agree;
+        end;
+        Last: (ordered_pair(z,y) in A implies
+          (strict_step(z,y,U) iff strict_step(z,y,A)))
+        proof
+          thus thesis by Agree;
+        end;
+        Sync: (strictly_between(x,z,y,U) iff strictly_between(x,z,y,A))
+        proof
+          thus thesis by Path, First, Last, BetweenDef;
+        end;
+        thus thesis by Path, Close, Sync;
+      end;
+
+      :: The two short edges may come from different stages.
+      Locate: (strictly_between(x,z,y,U) implies local_middle(x,z,y,F))
+      proof
+        assume Middle: strictly_between(x,z,y,U);
+        Start: (ordered_pair(x,z) in U iff occurs_in(ordered_pair(x,z),F))
+        proof
+          thus thesis by Union;
+        end;
+        Finish: (ordered_pair(z,y) in U iff occurs_in(ordered_pair(z,y),F))
+        proof
+          thus thesis by Union;
+        end;
+        LeftEdge: (occurs_in(ordered_pair(x,z),F))
+        proof
+          thus thesis by Middle, BetweenDef, StepDef, Start;
+        end;
+        RightEdge: (occurs_in(ordered_pair(z,y),F))
+        proof
+          thus thesis by Middle, BetweenDef, StepDef, Finish;
+        end;
+        Left: (for A being set st A in F holds
+          (ordered_pair(x,z) in A implies local_middle(x,z,y,F)))
+        proof
+          let A be set;
+          assume Source: A in F;
+          assume One: ordered_pair(x,z) in A;
+          Right: (for B being set st B in F holds
+            (ordered_pair(z,y) in B implies local_middle(x,z,y,F)))
+          proof
+            let B be set;
+            assume Target: B in F;
+            assume Two: ordered_pair(z,y) in B;
+            Rule: (A in F & B in F implies has_host(A,B,F))
+            proof
+              thus thesis by Directed;
+            end;
+            Common: (has_host(A,B,F))
+            proof
+              thus thesis by Rule, Source, Target;
+            end;
+            Join: (for C being set st C in F holds
+              (A c= C & B c= C implies local_middle(x,z,y,F)))
+            proof
+              let C be set;
+              assume Host: C in F;
+              assume Maps: A c= C & B c= C;
+              FromA: (for p being object st p in A holds p in C)
+              proof
+                thus thesis by Maps, SubsetDef;
+              end;
+              FromB: (for p being object st p in B holds p in C)
+              proof
+                thus thesis by Maps, SubsetDef;
+              end;
+              Send: (ordered_pair(x,z) in A implies ordered_pair(x,z) in C)
+              proof
+                thus thesis by FromA;
+              end;
+              Bring: (ordered_pair(z,y) in B implies ordered_pair(z,y) in C)
+              proof
+                thus thesis by FromB;
+              end;
+              Path: (ordered_pair(x,z) in C & ordered_pair(z,y) in C)
+              proof
+                thus thesis by One, Two, Send, Bring;
+              end;
+              Test: (C in F implies (ordered_pair(x,z) in C & ordered_pair(z,y) in C implies
+                ordered_pair(x,y) in C &
+                (strictly_between(x,z,y,U) iff strictly_between(x,z,y,C))))
+              proof
+                thus thesis by Compare;
+              end;
+              Witness: (ex D being set st D in F & ordered_pair(x,y) in D &
+                strictly_between(x,z,y,D))
+              proof
+                take C;
+                thus thesis by Host, Path, Middle, Test;
+              end;
+              thus thesis by Witness, LocalDef;
+            end;
+            thus thesis by Common, Join, HostDef;
+          end;
+          thus thesis by RightEdge, Right, OccursDef;
+        end;
+        thus thesis by LeftEdge, Left, OccursDef;
+      end;
+      Lift: (for A being set st A in F holds
+        (strictly_between(x,z,y,A) implies strictly_between(x,z,y,U)))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Point: strictly_between(x,z,y,A);
+        Test: (A in F implies (ordered_pair(x,z) in A & ordered_pair(z,y) in A implies
+          ordered_pair(x,y) in A &
+          (strictly_between(x,z,y,U) iff strictly_between(x,z,y,A))))
+        proof
+          thus thesis by Compare;
+        end;
+        Path: (ordered_pair(x,z) in A & ordered_pair(z,y) in A)
+        proof
+          thus thesis by Point, BetweenDef, StepDef;
+        end;
+        thus thesis by Member, Point, Test, Path;
+      end;
+      Global: (local_middle(x,z,y,F) implies strictly_between(x,z,y,U))
+      proof
+        thus thesis by Lift, LocalDef;
+      end;
+      thus thesis by Locate, Global;
+    end;
+
+    Reads: (for x, y being object holds (ordered_pair(x,y) in cover_graph(U) iff
+      (ordered_pair(x,y) in U & not ordered_pair(y,x) in U & not has_local_middle(x,y,F))))
+    proof
+      let x, y be object;
+      :: Singleton guards let the same arbitrary witness pass in both directions.
+      Down: (has_middle(x,y,U) implies has_local_middle(x,y,F))
+      proof
+        assume Hit: has_middle(x,y,U);
+        Source: (ex z being object st z in unordered_pair(z,z) & strictly_between(x,z,y,U))
+        proof
+          thus thesis by Hit, SplitDef, UnorderedPairDef;
+        end;
+        Move: (for z being object st z in unordered_pair(z,z) holds
+          (strictly_between(x,z,y,U) implies has_local_middle(x,y,F)))
+        proof
+          let z be object;
+          assume Guard: z in unordered_pair(z,z);
+          assume Point: strictly_between(x,z,y,U);
+          Law: (strictly_between(x,z,y,U) iff local_middle(x,z,y,F))
+          proof
+            thus thesis by Intervals;
+          end;
+          Witness: (ex t being object st local_middle(x,t,y,F))
+          proof
+            take z;
+            thus thesis by Law, Point;
+          end;
+          thus thesis by Witness, LocalSplitDef;
+        end;
+        thus thesis by Source, Move;
+      end;
+      Up: (has_local_middle(x,y,F) implies has_middle(x,y,U))
+      proof
+        assume Hit: has_local_middle(x,y,F);
+        Source: (ex z being object st z in unordered_pair(z,z) & local_middle(x,z,y,F))
+        proof
+          thus thesis by Hit, LocalSplitDef, UnorderedPairDef;
+        end;
+        Move: (for z being object st z in unordered_pair(z,z) holds
+          (local_middle(x,z,y,F) implies has_middle(x,y,U)))
+        proof
+          let z be object;
+          assume Guard: z in unordered_pair(z,z);
+          assume Point: local_middle(x,z,y,F);
+          Law: (strictly_between(x,z,y,U) iff local_middle(x,z,y,F))
+          proof
+            thus thesis by Intervals;
+          end;
+          Witness: (ex t being object st strictly_between(x,t,y,U))
+          proof
+            take z;
+            thus thesis by Law, Point;
+          end;
+          thus thesis by Witness, SplitDef;
+        end;
+        thus thesis by Source, Move;
+      end;
+      thus thesis by Down, Up, CoversDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Bound: (cover_graph(U) c= U)
+    proof
+      thus thesis by SubsetDef, CoversDef;
+    end;
+    Exact: (for p being object holds (p in cover_graph(U) iff (p in U &
+      (ex x, y being object st not ordered_pair(y,x) in U &
+        not has_middle(x,y,U) & p = ordered_pair(x,y)))))
+    proof
+      thus thesis by CoversDef;
+    end;
+    thus thesis by Bound, Exact, Intervals, Reads;
+  end;
+  thus thesis by Construct, FamilyDef, OccursDef, HostDef, StageDef, StepDef, BetweenDef,
+    LocalDef, SplitDef, LocalSplitDef;
+end;
