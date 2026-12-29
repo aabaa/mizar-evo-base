@@ -1,0 +1,607 @@
+:: All bounds are relative to the supplied carriers. The second cut
+:: looks for least upper or greatest lower bounds among the bounds
+:: themselves. No chain, order axioms or existence of extrema required.
+import .relations;
+import .subset;
+
+definition
+  let D, Y, R, S, G be set;
+  private pred IsoDef: edge_bijection(D,Y,R,S,G) means
+    G c= cartesian_product(D,Y) &
+    (for x being object st x in D holds ex u being object st u in Y & ordered_pair(x,u) in G) &
+    (for u being object st u in Y holds ex x being object st x in D & ordered_pair(x,u) in G) &
+    (for x, u, v being object st ordered_pair(x,u) in G & ordered_pair(x,v) in G holds u = v) &
+    (for x, y, u being object st ordered_pair(x,u) in G & ordered_pair(y,u) in G holds x = y) &
+    (for x, y, u, v being object st ordered_pair(x,u) in G & ordered_pair(y,v) in G holds
+      (ordered_pair(x,y) in R iff ordered_pair(u,v) in S));
+end;
+
+definition
+  let u be object;
+  let A, G be set;
+  private pred HitDef: hit_from(u,A,G) means
+    ex x being object st x in A & ordered_pair(x,u) in G;
+end;
+
+definition
+  let A, Y, G be set;
+  private func ImageDef: image_cut(A,Y,G) -> set means
+    for u being object holds u in it iff u in Y & hit_from(u,A,G);
+end;
+
+definition
+  let C, R, A be set;
+  private func UpperDef: upper_cut(C,R,A) -> set means
+    for x being object holds x in it iff x in C &
+      (for y being object st y in A holds ordered_pair(y,x) in R);
+end;
+
+definition
+  let C, R, A be set;
+  private func LowerDef: lower_cut(C,R,A) -> set means
+    for x being object holds x in it iff x in C &
+      (for y being object st y in A holds ordered_pair(x,y) in R);
+end;
+
+definition
+  let A, B, G be set;
+  private pred MatchDef: agrees_on_graph(A,B,G) means
+    for x, u being object st ordered_pair(x,u) in G holds (x in A iff u in B);
+end;
+
+definition
+  let A, B, G be set;
+  private pred ExactDef: transported(A,B,G) means
+    agrees_on_graph(A,B,G) &
+    (for u being object holds (u in B iff hit_from(u,A,G)));
+end;
+
+theorem OrderIsomorphismBounds:
+  for D, Y, R, S, G, A being set st
+    (G c= cartesian_product(D,Y) &
+    (for x being object st x in D holds ex u being object st u in Y & ordered_pair(x,u) in G) &
+    (for u being object st u in Y holds ex x being object st x in D & ordered_pair(x,u) in G) &
+    (for x, u, v being object st ordered_pair(x,u) in G & ordered_pair(x,v) in G holds u = v) &
+    (for x, y, u being object st ordered_pair(x,u) in G & ordered_pair(y,u) in G holds x = y) &
+    (for x, y, u, v being object st ordered_pair(x,u) in G & ordered_pair(y,v) in G holds
+      (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))) & A c= D
+  holds ex I, U, L, V, K, P, Q, T, W being set st
+    (for x being object holds (x in U iff (x in D &
+      (for y being object st y in A holds ordered_pair(y,x) in R)))) &
+    (for x being object holds (x in L iff (x in D &
+      (for y being object st y in A holds ordered_pair(x,y) in R)))) &
+    (for u being object holds (u in V iff (u in Y &
+      (for v being object st v in I holds ordered_pair(v,u) in S)))) &
+    (for u being object holds (u in K iff (u in Y &
+      (for v being object st v in I holds ordered_pair(u,v) in S)))) &
+    (for x being object holds (x in P iff (x in U &
+      (for y being object st y in U holds ordered_pair(x,y) in R)))) &
+    (for x being object holds (x in Q iff (x in L &
+      (for y being object st y in L holds ordered_pair(y,x) in R)))) &
+    (for u being object holds (u in T iff (u in V &
+      (for v being object st v in V holds ordered_pair(u,v) in S)))) &
+    (for u being object holds (u in W iff (u in K &
+      (for v being object st v in K holds ordered_pair(v,u) in S)))) &
+    I c= Y &
+    ((for x, u being object st ordered_pair(x,u) in G holds (x in A iff u in I)) &
+      (for u being object holds (u in I iff (ex x being object st x in A & ordered_pair(x,u) in G)))) &
+    ((for x, u being object st ordered_pair(x,u) in G holds (x in U iff u in V)) &
+      (for u being object holds (u in V iff (ex x being object st x in U & ordered_pair(x,u) in G)))) &
+    ((for x, u being object st ordered_pair(x,u) in G holds (x in L iff u in K)) &
+      (for u being object holds (u in K iff (ex x being object st x in L & ordered_pair(x,u) in G)))) &
+    ((for x, u being object st ordered_pair(x,u) in G holds (x in P iff u in T)) &
+      (for u being object holds (u in T iff (ex x being object st x in P & ordered_pair(x,u) in G)))) &
+    ((for x, u being object st ordered_pair(x,u) in G holds (x in Q iff u in W)) &
+      (for u being object holds (u in W iff (ex x being object st x in Q & ordered_pair(x,u) in G)))) &
+    (A = {} implies I = {} & U = D & L = D & V = Y & K = Y)
+proof
+  Construct: (for D, Y, R, S, G, A being set st edge_bijection(D,Y,R,S,G) & A c= D
+    holds ex I, U, L, V, K, P, Q, T, W being set st
+    (for x being object holds (x in U iff (x in D &
+      (for y being object st y in A holds ordered_pair(y,x) in R)))) &
+    (for x being object holds (x in L iff (x in D &
+      (for y being object st y in A holds ordered_pair(x,y) in R)))) &
+    (for u being object holds (u in V iff (u in Y &
+      (for v being object st v in I holds ordered_pair(v,u) in S)))) &
+    (for u being object holds (u in K iff (u in Y &
+      (for v being object st v in I holds ordered_pair(u,v) in S)))) &
+    (for x being object holds (x in P iff (x in U &
+      (for y being object st y in U holds ordered_pair(x,y) in R)))) &
+    (for x being object holds (x in Q iff (x in L &
+      (for y being object st y in L holds ordered_pair(y,x) in R)))) &
+    (for u being object holds (u in T iff (u in V &
+      (for v being object st v in V holds ordered_pair(u,v) in S)))) &
+    (for u being object holds (u in W iff (u in K &
+      (for v being object st v in K holds ordered_pair(v,u) in S)))) &
+    I c= Y &
+    transported(A,I,G) &
+    transported(U,V,G) &
+    transported(L,K,G) &
+    transported(P,T,G) &
+    transported(Q,W,G) &
+    (A = {} implies I = {} & U = D & L = D & V = Y & K = Y))
+  proof
+    let D, Y, R, S, G, A be set;
+    assume Data: edge_bijection(D,Y,R,S,G) & A c= D;
+    Grid: (for p being object st p in G holds p in cartesian_product(D,Y))
+    proof
+      thus thesis by Data, IsoDef, SubsetDef;
+    end;
+    Typed: (for x, u being object st ordered_pair(x,u) in G holds x in D & u in Y)
+    proof
+      let x, u be object;
+      assume Read: ordered_pair(x,u) in G;
+      Inside: (ordered_pair(x,u) in G implies ordered_pair(x,u) in cartesian_product(D,Y))
+      proof
+        thus thesis by Grid;
+      end;
+      Pair: (ordered_pair(x,u) in cartesian_product(D,Y))
+      proof
+        thus thesis by Inside, Read;
+      end;
+      thus thesis by Pair, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Total: (for x being object st x in D holds ex u being object st u in Y & ordered_pair(x,u) in G)
+    proof
+      thus thesis by Data, IsoDef;
+    end;
+    Onto: (for u being object st u in Y holds ex x being object st x in D & ordered_pair(x,u) in G)
+    proof
+      thus thesis by Data, IsoDef;
+    end;
+    Injective: (for x, y, u being object st ordered_pair(x,u) in G & ordered_pair(y,u) in G holds x = y)
+    proof
+      thus thesis by Data, IsoDef;
+    end;
+    Edges: (for x, y, u, v being object st ordered_pair(x,u) in G & ordered_pair(y,v) in G holds
+      (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+    proof
+      thus thesis by Data, IsoDef;
+    end;
+
+    :: Surjectivity upgrades agreement on reads to an exact image at every object.
+    Exact: (for H, B being set st B c= Y & agrees_on_graph(H,B,G) holds transported(H,B,G))
+    proof
+      let H, B be set;
+      assume Match: B c= Y & agrees_on_graph(H,B,G);
+      OnGraph: (for x, u being object st ordered_pair(x,u) in G holds (x in H iff u in B))
+      proof
+        thus thesis by Match, MatchDef;
+      end;
+      Image: (for u being object holds (u in B iff hit_from(u,H,G)))
+      proof
+        let u be object;
+        Forward: (u in B implies hit_from(u,H,G))
+        proof
+          assume Value: u in B;
+          Row: (ex x being object st x in D & ordered_pair(x,u) in G)
+          proof
+            thus thesis by Value, Match, Onto, SubsetDef;
+          end;
+          UseRow: (for x being object st x in D holds
+            (ordered_pair(x,u) in G implies hit_from(u,H,G)))
+          proof
+            let x be object;
+            assume InD: x in D;
+            assume Maps: ordered_pair(x,u) in G;
+            Along: (ordered_pair(x,u) in G implies (x in H iff u in B))
+            proof
+              thus thesis by OnGraph;
+            end;
+            Member: (x in H)
+            proof
+              thus thesis by Value, Maps, Along;
+            end;
+            thus thesis by Member, Maps, HitDef;
+          end;
+          thus thesis by Row, UseRow;
+        end;
+        Back: (hit_from(u,H,G) implies u in B)
+        proof
+          assume Hit: hit_from(u,H,G);
+          Send: (for x being object st x in H holds (ordered_pair(x,u) in G implies u in B))
+          proof
+            let x be object;
+            assume Source: x in H;
+            assume Edge: ordered_pair(x,u) in G;
+            Across: (ordered_pair(x,u) in G implies (x in H iff u in B))
+            proof
+              thus thesis by OnGraph;
+            end;
+            thus thesis by Source, Edge, Across;
+          end;
+          thus thesis by Hit, Send, HitDef;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      thus thesis by Match, Image, ExactDef;
+    end;
+
+    :: Injectivity reflects membership in the separated image of A.
+    Initial: (agrees_on_graph(A,image_cut(A,Y,G),G))
+    proof
+      Law: (for x, u being object st ordered_pair(x,u) in G holds
+        (x in A iff u in image_cut(A,Y,G)))
+      proof
+        let x, u be object;
+        assume PairInG: ordered_pair(x,u) in G;
+        Bounds: (ordered_pair(x,u) in G implies x in D & u in Y)
+        proof
+          thus thesis by Typed;
+        end;
+        ToImage: (x in A implies u in image_cut(A,Y,G))
+        proof
+          assume InA: x in A;
+          Witness: (hit_from(u,A,G))
+          proof
+            thus thesis by InA, PairInG, HitDef;
+          end;
+          thus thesis by PairInG, Bounds, Witness, ImageDef;
+        end;
+        FromImage: (u in image_cut(A,Y,G) implies x in A)
+        proof
+          assume InImage: u in image_cut(A,Y,G);
+          Recover: (for y being object st y in A holds (ordered_pair(y,u) in G implies x in A))
+          proof
+            let y be object;
+            assume Original: y in A;
+            assume Other: ordered_pair(y,u) in G;
+            Rule: (ordered_pair(x,u) in G & ordered_pair(y,u) in G implies x = y)
+            proof
+              thus thesis by Injective;
+            end;
+            Same: (x = y)
+            proof
+              thus thesis by PairInG, Other, Rule;
+            end;
+            thus thesis by Original, Same;
+          end;
+          thus thesis by InImage, Recover, ImageDef, HitDef;
+        end;
+        thus thesis by ToImage, FromImage;
+      end;
+      thus thesis by Law, MatchDef;
+    end;
+
+    :: C and E restrict the candidates independently of the sets H and B
+    :: being bounded. This lets the same argument handle both cuts.
+    Lift: (for H, B, C, E being set st H c= D & B c= Y &
+      agrees_on_graph(H,B,G) & agrees_on_graph(C,E,G) holds
+      agrees_on_graph(upper_cut(C,R,H),upper_cut(E,S,B),G) &
+      agrees_on_graph(lower_cut(C,R,H),lower_cut(E,S,B),G))
+    proof
+      let H, B, C, E be set;
+      assume Inputs: H c= D & B c= Y & agrees_on_graph(H,B,G) & agrees_on_graph(C,E,G);
+      Points: (for y, v being object st ordered_pair(y,v) in G holds (y in H iff v in B))
+      proof
+        thus thesis by Inputs, MatchDef;
+      end;
+      Candidates: (for x, u being object st ordered_pair(x,u) in G holds (x in C iff u in E))
+      proof
+        thus thesis by Inputs, MatchDef;
+      end;
+      UpperMatch: (for x, u being object st ordered_pair(x,u) in G holds
+        (x in upper_cut(C,R,H) iff u in upper_cut(E,S,B)))
+      proof
+        let x, u be object;
+        assume UpperRead: ordered_pair(x,u) in G;
+        UpperGuard: (ordered_pair(x,u) in G implies (x in C iff u in E))
+        proof
+          thus thesis by Candidates;
+        end;
+        UpperSend: (x in upper_cut(C,R,H) implies u in upper_cut(E,S,B))
+        proof
+          assume UpperSendBound: x in upper_cut(C,R,H);
+          UpperSendAll: (for v being object st v in B holds ordered_pair(v,u) in S)
+          proof
+            let v be object;
+            assume UpperSendPoint: v in B;
+            UpperSendRow: (ex y being object st y in D & ordered_pair(y,v) in G)
+            proof
+              thus thesis by UpperSendPoint, Inputs, Onto, SubsetDef;
+            end;
+            UpperSendUse: (for y being object st y in D holds
+              (ordered_pair(y,v) in G implies ordered_pair(v,u) in S))
+            proof
+              let y be object;
+              assume UpperSendTyped: y in D;
+              assume UpperSendMap: ordered_pair(y,v) in G;
+              UpperSendPair: (ordered_pair(y,v) in G implies (y in H iff v in B))
+              proof
+                thus thesis by Points;
+              end;
+              UpperSendTest: (y in H implies ordered_pair(y,x) in R)
+              proof
+                thus thesis by UpperSendBound, UpperDef;
+              end;
+              UpperSendEdge: (ordered_pair(y,v) in G & ordered_pair(x,u) in G implies
+                (ordered_pair(y,x) in R iff ordered_pair(v,u) in S))
+              proof
+                thus thesis by Edges;
+              end;
+              thus thesis by UpperSendPoint, UpperSendMap, UpperSendPair,
+                UpperSendTest, UpperRead, UpperSendEdge;
+            end;
+            thus thesis by UpperSendRow, UpperSendUse;
+          end;
+          thus thesis by UpperSendBound, UpperRead, UpperGuard, UpperSendAll, UpperDef;
+        end;
+        UpperReflect: (u in upper_cut(E,S,B) implies x in upper_cut(C,R,H))
+        proof
+          assume UpperReflectBound: u in upper_cut(E,S,B);
+          UpperReflectAll: (for y being object st y in H holds ordered_pair(y,x) in R)
+          proof
+            let y be object;
+            assume UpperReflectPoint: y in H;
+            UpperReflectRow: (ex v being object st v in Y & ordered_pair(y,v) in G)
+            proof
+              thus thesis by UpperReflectPoint, Inputs, Total, SubsetDef;
+            end;
+            UpperReflectUse: (for v being object st v in Y holds
+              (ordered_pair(y,v) in G implies ordered_pair(y,x) in R))
+            proof
+              let v be object;
+              assume UpperReflectTyped: v in Y;
+              assume UpperReflectMap: ordered_pair(y,v) in G;
+              UpperReflectPair: (ordered_pair(y,v) in G implies (y in H iff v in B))
+              proof
+                thus thesis by Points;
+              end;
+              UpperReflectTest: (v in B implies ordered_pair(v,u) in S)
+              proof
+                thus thesis by UpperReflectBound, UpperDef;
+              end;
+              UpperReflectEdge: (ordered_pair(y,v) in G & ordered_pair(x,u) in G implies
+                (ordered_pair(y,x) in R iff ordered_pair(v,u) in S))
+              proof
+                thus thesis by Edges;
+              end;
+              thus thesis by UpperReflectPoint, UpperReflectMap, UpperReflectPair,
+                UpperReflectTest, UpperRead, UpperReflectEdge;
+            end;
+            thus thesis by UpperReflectRow, UpperReflectUse;
+          end;
+          thus thesis by UpperReflectBound, UpperRead, UpperGuard, UpperReflectAll, UpperDef;
+        end;
+        thus thesis by UpperSend, UpperReflect;
+      end;
+      LowerMatch: (for x, u being object st ordered_pair(x,u) in G holds
+        (x in lower_cut(C,R,H) iff u in lower_cut(E,S,B)))
+      proof
+        let x, u be object;
+        assume LowerRead: ordered_pair(x,u) in G;
+        LowerGuard: (ordered_pair(x,u) in G implies (x in C iff u in E))
+        proof
+          thus thesis by Candidates;
+        end;
+        LowerSend: (x in lower_cut(C,R,H) implies u in lower_cut(E,S,B))
+        proof
+          assume LowerSendBound: x in lower_cut(C,R,H);
+          LowerSendAll: (for v being object st v in B holds ordered_pair(u,v) in S)
+          proof
+            let v be object;
+            assume LowerSendPoint: v in B;
+            LowerSendRow: (ex y being object st y in D & ordered_pair(y,v) in G)
+            proof
+              thus thesis by LowerSendPoint, Inputs, Onto, SubsetDef;
+            end;
+            LowerSendUse: (for y being object st y in D holds
+              (ordered_pair(y,v) in G implies ordered_pair(u,v) in S))
+            proof
+              let y be object;
+              assume LowerSendTyped: y in D;
+              assume LowerSendMap: ordered_pair(y,v) in G;
+              LowerSendPair: (ordered_pair(y,v) in G implies (y in H iff v in B))
+              proof
+                thus thesis by Points;
+              end;
+              LowerSendTest: (y in H implies ordered_pair(x,y) in R)
+              proof
+                thus thesis by LowerSendBound, LowerDef;
+              end;
+              LowerSendEdge: (ordered_pair(x,u) in G & ordered_pair(y,v) in G implies
+                (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+              proof
+                thus thesis by Edges;
+              end;
+              thus thesis by LowerSendPoint, LowerSendMap, LowerSendPair,
+                LowerSendTest, LowerRead, LowerSendEdge;
+            end;
+            thus thesis by LowerSendRow, LowerSendUse;
+          end;
+          thus thesis by LowerSendBound, LowerRead, LowerGuard, LowerSendAll, LowerDef;
+        end;
+        LowerReflect: (u in lower_cut(E,S,B) implies x in lower_cut(C,R,H))
+        proof
+          assume LowerReflectBound: u in lower_cut(E,S,B);
+          LowerReflectAll: (for y being object st y in H holds ordered_pair(x,y) in R)
+          proof
+            let y be object;
+            assume LowerReflectPoint: y in H;
+            LowerReflectRow: (ex v being object st v in Y & ordered_pair(y,v) in G)
+            proof
+              thus thesis by LowerReflectPoint, Inputs, Total, SubsetDef;
+            end;
+            LowerReflectUse: (for v being object st v in Y holds
+              (ordered_pair(y,v) in G implies ordered_pair(x,y) in R))
+            proof
+              let v be object;
+              assume LowerReflectTyped: v in Y;
+              assume LowerReflectMap: ordered_pair(y,v) in G;
+              LowerReflectPair: (ordered_pair(y,v) in G implies (y in H iff v in B))
+              proof
+                thus thesis by Points;
+              end;
+              LowerReflectTest: (v in B implies ordered_pair(u,v) in S)
+              proof
+                thus thesis by LowerReflectBound, LowerDef;
+              end;
+              LowerReflectEdge: (ordered_pair(x,u) in G & ordered_pair(y,v) in G implies
+                (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+              proof
+                thus thesis by Edges;
+              end;
+              thus thesis by LowerReflectPoint, LowerReflectMap, LowerReflectPair,
+                LowerReflectTest, LowerRead, LowerReflectEdge;
+            end;
+            thus thesis by LowerReflectRow, LowerReflectUse;
+          end;
+          thus thesis by LowerReflectBound, LowerRead, LowerGuard, LowerReflectAll, LowerDef;
+        end;
+        thus thesis by LowerSend, LowerReflect;
+      end;
+      thus thesis by UpperMatch, LowerMatch, MatchDef;
+    end;
+
+    Carriers: (agrees_on_graph(D,Y,G))
+    proof
+      Both: (for x, u being object st ordered_pair(x,u) in G holds (x in D iff u in Y))
+      proof
+        let x, u be object;
+        assume Link: ordered_pair(x,u) in G;
+        Ends: (ordered_pair(x,u) in G implies x in D & u in Y)
+        proof
+          thus thesis by Typed;
+        end;
+        thus thesis by Link, Ends;
+      end;
+      thus thesis by Both, MatchDef;
+    end;
+    FirstBounds: (A c= D & image_cut(A,Y,G) c= Y)
+    proof
+      thus thesis by Data, ImageDef, SubsetDef;
+    end;
+    FirstRule: (A c= D & image_cut(A,Y,G) c= Y &
+      agrees_on_graph(A,image_cut(A,Y,G),G) & agrees_on_graph(D,Y,G) implies
+      agrees_on_graph(upper_cut(D,R,A),upper_cut(Y,S,image_cut(A,Y,G)),G) &
+      agrees_on_graph(lower_cut(D,R,A),lower_cut(Y,S,image_cut(A,Y,G)),G))
+    proof
+      thus thesis by Lift;
+    end;
+    FirstCuts: (agrees_on_graph(upper_cut(D,R,A),upper_cut(Y,S,image_cut(A,Y,G)),G) &
+      agrees_on_graph(lower_cut(D,R,A),lower_cut(Y,S,image_cut(A,Y,G)),G))
+    proof
+      thus thesis by FirstRule, FirstBounds, Initial, Carriers;
+    end;
+    UpperBounds: (upper_cut(D,R,A) c= D & upper_cut(Y,S,image_cut(A,Y,G)) c= Y)
+    proof
+      thus thesis by UpperDef, SubsetDef;
+    end;
+    LowerBounds: (lower_cut(D,R,A) c= D & lower_cut(Y,S,image_cut(A,Y,G)) c= Y)
+    proof
+      thus thesis by LowerDef, SubsetDef;
+    end;
+
+    :: The least upper bounds are the lower bounds of U lying in U.
+    :: Dually, the greatest lower bounds are the upper bounds of L lying in L.
+    LeastRule: (upper_cut(D,R,A) c= D & upper_cut(Y,S,image_cut(A,Y,G)) c= Y &
+      agrees_on_graph(upper_cut(D,R,A),upper_cut(Y,S,image_cut(A,Y,G)),G) &
+      agrees_on_graph(upper_cut(D,R,A),upper_cut(Y,S,image_cut(A,Y,G)),G) implies
+      agrees_on_graph(upper_cut(upper_cut(D,R,A),R,upper_cut(D,R,A)),
+        upper_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))),G) &
+      agrees_on_graph(lower_cut(upper_cut(D,R,A),R,upper_cut(D,R,A)),
+        lower_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))),G))
+    proof
+      thus thesis by Lift;
+    end;
+    Least: (agrees_on_graph(lower_cut(upper_cut(D,R,A),R,upper_cut(D,R,A)),
+        lower_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))),G))
+    proof
+      thus thesis by LeastRule, UpperBounds, FirstCuts;
+    end;
+    GreatestRule: (lower_cut(D,R,A) c= D & lower_cut(Y,S,image_cut(A,Y,G)) c= Y &
+      agrees_on_graph(lower_cut(D,R,A),lower_cut(Y,S,image_cut(A,Y,G)),G) &
+      agrees_on_graph(lower_cut(D,R,A),lower_cut(Y,S,image_cut(A,Y,G)),G) implies
+      agrees_on_graph(upper_cut(lower_cut(D,R,A),R,lower_cut(D,R,A)),
+        upper_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G))),G) &
+      agrees_on_graph(lower_cut(lower_cut(D,R,A),R,lower_cut(D,R,A)),
+        lower_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G))),G))
+    proof
+      thus thesis by Lift;
+    end;
+    Greatest: (agrees_on_graph(upper_cut(lower_cut(D,R,A),R,lower_cut(D,R,A)),
+        upper_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G))),G))
+    proof
+      thus thesis by GreatestRule, LowerBounds, FirstCuts;
+    end;
+    LastBounds: (lower_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))) c= Y &
+      upper_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G))) c= Y)
+    proof
+      thus thesis by UpperDef, LowerDef, SubsetDef;
+    end;
+    SubsetImage: (transported(A,image_cut(A,Y,G),G))
+    proof
+      SubsetExact: (image_cut(A,Y,G) c= Y &
+        agrees_on_graph(A,image_cut(A,Y,G),G) implies
+        transported(A,image_cut(A,Y,G),G))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by FirstBounds, Initial, SubsetExact;
+    end;
+    UpperImage: (transported(upper_cut(D,R,A),upper_cut(Y,S,image_cut(A,Y,G)),G))
+    proof
+      UpperExact: (upper_cut(Y,S,image_cut(A,Y,G)) c= Y &
+        agrees_on_graph(upper_cut(D,R,A),upper_cut(Y,S,image_cut(A,Y,G)),G) implies
+        transported(upper_cut(D,R,A),upper_cut(Y,S,image_cut(A,Y,G)),G))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by UpperBounds, FirstCuts, UpperExact;
+    end;
+    LowerImage: (transported(lower_cut(D,R,A),lower_cut(Y,S,image_cut(A,Y,G)),G))
+    proof
+      LowerExact: (lower_cut(Y,S,image_cut(A,Y,G)) c= Y &
+        agrees_on_graph(lower_cut(D,R,A),lower_cut(Y,S,image_cut(A,Y,G)),G) implies
+        transported(lower_cut(D,R,A),lower_cut(Y,S,image_cut(A,Y,G)),G))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by LowerBounds, FirstCuts, LowerExact;
+    end;
+    JoinImage: (transported(lower_cut(upper_cut(D,R,A),R,upper_cut(D,R,A)),
+        lower_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))),G))
+    proof
+      JoinExact: (lower_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))) c= Y &
+        agrees_on_graph(lower_cut(upper_cut(D,R,A),R,upper_cut(D,R,A)),
+        lower_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))),G) implies
+        transported(lower_cut(upper_cut(D,R,A),R,upper_cut(D,R,A)),
+        lower_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))),G))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by LastBounds, Least, JoinExact;
+    end;
+    MeetImage: (transported(upper_cut(lower_cut(D,R,A),R,lower_cut(D,R,A)),
+        upper_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G))),G))
+    proof
+      MeetExact: (upper_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G))) c= Y &
+        agrees_on_graph(upper_cut(lower_cut(D,R,A),R,lower_cut(D,R,A)),
+        upper_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G))),G) implies
+        transported(upper_cut(lower_cut(D,R,A),R,lower_cut(D,R,A)),
+        upper_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G))),G))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by LastBounds, Greatest, MeetExact;
+    end;
+
+    :: With no constraints the first cuts are full, even on an empty carrier.
+    Empty: (A = {} implies image_cut(A,Y,G) = {} &
+      upper_cut(D,R,A) = D & lower_cut(D,R,A) = D &
+      upper_cut(Y,S,image_cut(A,Y,G)) = Y & lower_cut(Y,S,image_cut(A,Y,G)) = Y)
+    proof
+      assume Void: A = {};
+      thus thesis by Void, ImageDef, HitDef, UpperDef, LowerDef;
+    end;
+    take image_cut(A,Y,G), upper_cut(D,R,A), lower_cut(D,R,A),
+      upper_cut(Y,S,image_cut(A,Y,G)), lower_cut(Y,S,image_cut(A,Y,G)),
+      lower_cut(upper_cut(D,R,A),R,upper_cut(D,R,A)),
+      upper_cut(lower_cut(D,R,A),R,lower_cut(D,R,A)),
+      lower_cut(upper_cut(Y,S,image_cut(A,Y,G)),S,upper_cut(Y,S,image_cut(A,Y,G))),
+      upper_cut(lower_cut(Y,S,image_cut(A,Y,G)),S,lower_cut(Y,S,image_cut(A,Y,G)));
+    thus thesis by UpperDef, LowerDef, FirstBounds, SubsetImage, UpperImage,
+      LowerImage, JoinImage, MeetImage, Empty;
+  end;
+  thus thesis by Construct, IsoDef, ExactDef, MatchDef, HitDef;
+end;
