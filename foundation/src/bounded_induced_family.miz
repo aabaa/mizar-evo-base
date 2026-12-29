@@ -1,0 +1,578 @@
+:: Original Base construction. Induce on both coordinates in the same block.
+:: The interval bound is needed only to collect the local graphs.
+import .relations;
+import .subset;
+
+definition
+  let F, L, X be set;
+  private pred FamilyDef: blocks(F,L,X) means
+    for w being object st w in F holds ex A being set st w = A & L c= A & A c= X;
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred SomeDef: in_some(x,F) means
+    ex A being set st A in F & x in A;
+end;
+
+definition
+  let F, S be set;
+  private pred JoinDef: joins(F,S) means
+    for x being object holds (x in S iff in_some(x,F));
+end;
+
+definition
+  let X, F be set;
+  private func CarrierDef: carrier_cut(X,F) -> set means
+    for x being object holds x in it iff x in X & in_some(x,F);
+end;
+
+definition
+  let p be object;
+  let R, F be set;
+  private pred LocalDef: local_edge(p,R,F) means
+    ex A being set st A in F & p in set_intersection(R,cartesian_product(A,A));
+end;
+
+definition
+  let R, F, U be set;
+  private pred UnionDef: edge_union(R,F,U) means
+    for p being object holds (p in U iff local_edge(p,R,F));
+end;
+
+definition
+  let R, F be set;
+  private func EdgesDef: edges(R,F) -> set means
+    for p being object holds p in it iff p in R & local_edge(p,R,F);
+end;
+
+definition
+  let x, y be object;
+  let F be set;
+  private pred TogetherDef: together(x,y,F) means
+    ex A being set st A in F & x in A & y in A;
+end;
+
+definition
+  let R, F, S be set;
+  private pred CoverDef: covers_edges(R,F,S) means
+    for x, y being object st x in S & y in S & ordered_pair(x,y) in R
+      holds together(x,y,F);
+end;
+
+definition
+  let w be object;
+  let R, F be set;
+  private pred InducedDef: induced(w,R,F) means
+    ex A being set st A in F & w = set_intersection(R,cartesian_product(A,A));
+end;
+
+definition
+  let P, R, F be set;
+  private func GraphsDef: graphs(P,R,F) -> set means
+    for w being object holds w in it iff w in P & induced(w,R,F);
+end;
+
+definition
+  let R, F, H be set;
+  private pred ExactDef: exact_graphs(R,F,H) means
+    for w being object holds (w in H iff induced(w,R,F));
+end;
+
+definition
+  let P, R, L, U be set;
+  private pred PoolDef: pool(P,R,L,U) means
+    for T being set st set_intersection(R,cartesian_product(L,L)) c= T & T c= U
+      holds T in P;
+end;
+
+definition
+  let R, F, L, U be set;
+  private pred CollectDef: collected(R,F,L,U) means
+    for P being set st pool(P,R,L,U) holds ex H being set st H c= P &
+      exact_graphs(R,F,H) & joins(H,U) &
+      (for K being set st exact_graphs(R,F,K) holds K = H);
+end;
+
+theorem BoundedInducedFamily:
+  for R, F, L, X being set st
+    (for w being object st w in F holds ex A being set st w = A & L c= A & A c= X)
+  holds ex S, U being set st S c= X &
+    (for x being object holds (x in S iff (ex A being set st A in F & x in A))) &
+    U c= set_intersection(R,cartesian_product(S,S)) &
+    (for p being object holds (p in U iff
+      (ex A being set st A in F & p in set_intersection(R,cartesian_product(A,A))))) &
+    (U = set_intersection(R,cartesian_product(S,S)) iff
+      (for x, y being object st x in S & y in S & ordered_pair(x,y) in R
+        holds ex A being set st A in F & x in A & y in A)) &
+    (for P being set st (for T being set st
+      set_intersection(R,cartesian_product(L,L)) c= T & T c= U holds T in P)
+    holds ex H being set st H c= P &
+      (for w being object holds (w in H iff
+        (ex A being set st A in F & w = set_intersection(R,cartesian_product(A,A))))) &
+      (for p being object holds (p in U iff (ex T being set st T in H & p in T))) &
+      (for K being set st (for w being object holds (w in K iff
+        (ex A being set st A in F & w = set_intersection(R,cartesian_product(A,A)))))
+        holds K = H))
+proof
+  Construct: (for R, F, L, X being set st blocks(F,L,X)
+    holds ex S, U being set st S c= X & joins(F,S) &
+      U c= set_intersection(R,cartesian_product(S,S)) & edge_union(R,F,U) &
+      (U = set_intersection(R,cartesian_product(S,S)) iff covers_edges(R,F,S)) &
+      collected(R,F,L,U))
+  proof
+    let R, F, L, X be set;
+    assume Family: blocks(F,L,X);
+    take carrier_cut(X,F), edges(R,F);
+
+    Carrier: (joins(F,carrier_cut(X,F)))
+    proof
+      Full: (for x being object holds (x in carrier_cut(X,F) iff in_some(x,F)))
+      proof
+        let x be object;
+        Inside: (for A being set st A in F holds (x in A implies x in X))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Point: x in A;
+          Sub: (A c= X)
+          proof
+            thus thesis by Member, Family, FamilyDef;
+          end;
+          thus thesis by Sub, Point, SubsetDef;
+        end;
+        Bound: (in_some(x,F) implies x in X)
+        proof
+          thus thesis by Inside, SomeDef;
+        end;
+        thus thesis by Bound, CarrierDef;
+      end;
+      thus thesis by Full, JoinDef;
+    end;
+    Union: (edge_union(R,F,edges(R,F)))
+    proof
+      Full: (for p being object holds (p in edges(R,F) iff local_edge(p,R,F)))
+      proof
+        let p be object;
+        Bound: (local_edge(p,R,F) implies p in R)
+        proof
+          thus thesis by LocalDef, SetIntersectionDef;
+        end;
+        thus thesis by Bound, EdgesDef;
+      end;
+      thus thesis by Full, UnionDef;
+    end;
+
+    Enlarge: (for A, B being set st A c= B holds
+      set_intersection(R,cartesian_product(A,A)) c= set_intersection(R,cartesian_product(B,B)))
+    proof
+      let A, B be set;
+      assume Sub: A c= B;
+      thus thesis by Sub, SubsetDef, SetIntersectionDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+
+    :: Two points of the carrier need not occur in a common block.
+    Recover: (for S, U being set st joins(F,S) & edge_union(R,F,U) holds
+      U c= set_intersection(R,cartesian_product(S,S)) &
+      (U = set_intersection(R,cartesian_product(S,S)) iff covers_edges(R,F,S)))
+    proof
+      let S, U be set;
+      assume Laws: joins(F,S) & edge_union(R,F,U);
+      Upper: (for A being set st A in F holds
+        set_intersection(R,cartesian_product(A,A)) c= set_intersection(R,cartesian_product(S,S)))
+      proof
+        let A be set;
+        assume Member: A in F;
+        Points: (for x being object st x in A holds x in S)
+        proof
+          let x be object;
+          assume Point: x in A;
+          Hit: (ex B being set st B in F & x in B)
+          proof
+            take A;
+            thus thesis by Member, Point;
+          end;
+          Read: (x in S iff in_some(x,F))
+          proof
+            thus thesis by Laws, JoinDef;
+          end;
+          Some: (in_some(x,F))
+          proof
+            thus thesis by Hit, SomeDef;
+          end;
+          thus thesis by Read, Some;
+        end;
+        Grow: (A c= S implies
+          set_intersection(R,cartesian_product(A,A)) c= set_intersection(R,cartesian_product(S,S)))
+        proof
+          thus thesis by Enlarge;
+        end;
+        Sub: (A c= S)
+        proof
+          thus thesis by Points, SubsetDef;
+        end;
+        thus thesis by Sub, Grow;
+      end;
+      Inclusion: (for p being object st p in U holds
+        p in set_intersection(R,cartesian_product(S,S)))
+      proof
+        let p be object;
+        assume Edge: p in U;
+        Read: (p in U iff local_edge(p,R,F))
+        proof
+          thus thesis by Laws, UnionDef;
+        end;
+        Hit: (local_edge(p,R,F))
+        proof
+          thus thesis by Read, Edge;
+        end;
+        thus thesis by Hit, Upper, LocalDef, SubsetDef;
+      end;
+      Small: (U c= set_intersection(R,cartesian_product(S,S)))
+      proof
+        thus thesis by Inclusion, SubsetDef;
+      end;
+      Necessary: (U = set_intersection(R,cartesian_product(S,S)) implies covers_edges(R,F,S))
+      proof
+        assume Equal: U = set_intersection(R,cartesian_product(S,S));
+        Both: (for x, y being object st x in S & y in S & ordered_pair(x,y) in R
+          holds together(x,y,F))
+        proof
+          let x, y be object;
+          assume Edge: x in S & y in S & ordered_pair(x,y) in R;
+          InU: (ordered_pair(x,y) in U)
+          proof
+            thus thesis by Equal, Edge, SetIntersectionDef, CartesianProductDef,
+              OrderedPairDef, UnorderedPairDef;
+          end;
+          Read: (ordered_pair(x,y) in U iff local_edge(ordered_pair(x,y),R,F))
+          proof
+            thus thesis by Laws, UnionDef;
+          end;
+          Hit: (local_edge(ordered_pair(x,y),R,F))
+          proof
+            thus thesis by Read, InU;
+          end;
+          Block: (for A being set st A in F holds
+            (ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A)) implies
+              together(x,y,F)))
+          proof
+            let A be set;
+            assume Member: A in F;
+            assume Pair: ordered_pair(x,y) in set_intersection(R,cartesian_product(A,A));
+            Witness: (ex B being set st B in F & x in B & y in B)
+            proof
+              take A;
+              thus thesis by Member, Pair, SetIntersectionDef, CartesianProductDef,
+                OrderedPairDef, UnorderedPairDef;
+            end;
+            thus thesis by Witness, TogetherDef;
+          end;
+          thus thesis by Hit, Block, LocalDef;
+        end;
+        thus thesis by Both, CoverDef;
+      end;
+      Sufficient: (covers_edges(R,F,S) implies U = set_intersection(R,cartesian_product(S,S)))
+      proof
+        assume Cover: covers_edges(R,F,S);
+        Covered: (for x, y being object st x in S & y in S & ordered_pair(x,y) in R
+          holds together(x,y,F))
+        proof
+          thus thesis by Cover, CoverDef;
+        end;
+        Pairs: (for x, y being object st x in S & y in S & ordered_pair(x,y) in R
+          holds ordered_pair(x,y) in U)
+        proof
+          let x, y be object;
+          assume Entry: x in S & y in S & ordered_pair(x,y) in R;
+          Edge: (ordered_pair(x,y) in R)
+          proof
+            thus thesis by Entry;
+          end;
+          Apply: (x in S & y in S & ordered_pair(x,y) in R implies together(x,y,F))
+          proof
+            thus thesis by Covered;
+          end;
+          Common: (together(x,y,F))
+          proof
+            thus thesis by Entry, Apply;
+          end;
+          Block: (for A being set st A in F holds
+            (x in A & y in A implies local_edge(ordered_pair(x,y),R,F)))
+          proof
+            let A be set;
+            assume Member: A in F;
+            assume Points: x in A & y in A;
+            Witness: (ex B being set st B in F &
+              ordered_pair(x,y) in set_intersection(R,cartesian_product(B,B)))
+            proof
+              take A;
+              thus thesis by Member, Points, Edge, SetIntersectionDef, CartesianProductDef,
+                OrderedPairDef, UnorderedPairDef;
+            end;
+            thus thesis by Witness, LocalDef;
+          end;
+          Hit: (local_edge(ordered_pair(x,y),R,F))
+          proof
+            thus thesis by Common, Block, TogetherDef;
+          end;
+          Read: (ordered_pair(x,y) in U iff local_edge(ordered_pair(x,y),R,F))
+          proof
+            thus thesis by Laws, UnionDef;
+          end;
+          thus thesis by Read, Hit;
+        end;
+        Back: (for p being object st p in set_intersection(R,cartesian_product(S,S)) holds p in U)
+        proof
+          let p be object;
+          assume Entry: p in set_intersection(R,cartesian_product(S,S));
+          Edge: (p in R)
+          proof
+            thus thesis by Entry, SetIntersectionDef;
+          end;
+          Locate: (for x being object st x in S holds for y being object st y in S holds
+            (p = ordered_pair(x,y) implies p in U))
+          proof
+            let x be object;
+            assume First: x in S;
+            let y be object;
+            assume Last: y in S;
+            assume Pair: p = ordered_pair(x,y);
+            Apply: (x in S & y in S & ordered_pair(x,y) in R implies ordered_pair(x,y) in U)
+            proof
+              thus thesis by Pairs;
+            end;
+            thus thesis by First, Last, Pair, Edge, Apply;
+          end;
+          thus thesis by Entry, Locate, SetIntersectionDef, CartesianProductDef;
+        end;
+        Same: (for p being object holds (p in U iff p in set_intersection(R,cartesian_product(S,S))))
+        proof
+          thus thesis by Inclusion, Back;
+        end;
+        thus thesis by Same;
+      end;
+      thus thesis by Small, Necessary, Sufficient;
+    end;
+
+    :: The actual edge union bounds each graph even when recovery fails.
+    Collect: (for U being set st edge_union(R,F,U) holds collected(R,F,L,U))
+    proof
+      let U be set;
+      assume Law: edge_union(R,F,U);
+      Bounds: (for A being set st A in F holds
+        set_intersection(R,cartesian_product(L,L)) c= set_intersection(R,cartesian_product(A,A)) &
+        set_intersection(R,cartesian_product(A,A)) c= U)
+      proof
+        let A be set;
+        assume Member: A in F;
+        Low: (L c= A)
+        proof
+          thus thesis by Family, Member, FamilyDef;
+        end;
+        Grow: (L c= A implies
+          set_intersection(R,cartesian_product(L,L)) c= set_intersection(R,cartesian_product(A,A)))
+        proof
+          thus thesis by Enlarge;
+        end;
+        Points: (for p being object st p in set_intersection(R,cartesian_product(A,A)) holds p in U)
+        proof
+          let p be object;
+          assume Edge: p in set_intersection(R,cartesian_product(A,A));
+          Hit: (ex B being set st B in F & p in set_intersection(R,cartesian_product(B,B)))
+          proof
+            take A;
+            thus thesis by Member, Edge;
+          end;
+          Read: (p in U iff local_edge(p,R,F))
+          proof
+            thus thesis by Law, UnionDef;
+          end;
+          Local: (local_edge(p,R,F))
+          proof
+            thus thesis by Hit, LocalDef;
+          end;
+          thus thesis by Local, Read;
+        end;
+        High: (set_intersection(R,cartesian_product(A,A)) c= U)
+        proof
+          thus thesis by Points, SubsetDef;
+        end;
+        thus thesis by Low, Grow, High;
+      end;
+      FamilyLaw: (for P being set st pool(P,R,L,U) holds ex H being set st H c= P &
+        exact_graphs(R,F,H) & joins(H,U) &
+        (for K being set st exact_graphs(R,F,K) holds K = H))
+      proof
+        let P be set;
+        assume Pool: pool(P,R,L,U);
+        take graphs(P,R,F);
+        Inside: (graphs(P,R,F) c= P)
+        proof
+          thus thesis by GraphsDef, SubsetDef;
+        end;
+        AllSets: (for T being set st set_intersection(R,cartesian_product(L,L)) c= T & T c= U
+          holds T in P)
+        proof
+          thus thesis by Pool, PoolDef;
+        end;
+        Available: (for A being set st A in F holds set_intersection(R,cartesian_product(A,A)) in P)
+        proof
+          let A be set;
+          assume Member: A in F;
+          Interval: (set_intersection(R,cartesian_product(L,L)) c= set_intersection(R,cartesian_product(A,A)) &
+            set_intersection(R,cartesian_product(A,A)) c= U)
+          proof
+            thus thesis by Bounds, Member;
+          end;
+          Admit: (set_intersection(R,cartesian_product(L,L)) c= set_intersection(R,cartesian_product(A,A)) &
+            set_intersection(R,cartesian_product(A,A)) c= U implies set_intersection(R,cartesian_product(A,A)) in P)
+          proof
+            thus thesis by AllSets;
+          end;
+          thus thesis by Interval, Admit;
+        end;
+        Exact: (for w being object holds (w in graphs(P,R,F) iff induced(w,R,F)))
+        proof
+          let w be object;
+          Allowed: (induced(w,R,F) implies w in P)
+          proof
+            thus thesis by Available, InducedDef;
+          end;
+          thus thesis by Allowed, GraphsDef;
+        end;
+        Members: (for A being set st A in F holds
+          set_intersection(R,cartesian_product(A,A)) in graphs(P,R,F))
+        proof
+          let A be set;
+          assume Member: A in F;
+          Named: (for w being object st w = set_intersection(R,cartesian_product(A,A))
+            holds w in graphs(P,R,F))
+          proof
+            let w be object;
+            assume Name: w = set_intersection(R,cartesian_product(A,A));
+            Witness: (ex B being set st B in F & w = set_intersection(R,cartesian_product(B,B)))
+            proof
+              take A;
+              thus thesis by Member, Name;
+            end;
+            Cut: (induced(w,R,F))
+            proof
+              thus thesis by Witness, InducedDef;
+            end;
+            Read: (w in graphs(P,R,F) iff induced(w,R,F))
+            proof
+              thus thesis by Exact;
+            end;
+            thus thesis by Cut, Read;
+          end;
+          Apply: (set_intersection(R,cartesian_product(A,A)) = set_intersection(R,cartesian_product(A,A))
+            implies set_intersection(R,cartesian_product(A,A)) in graphs(P,R,F))
+          proof
+            thus thesis by Named;
+          end;
+          thus thesis by Apply;
+        end;
+
+        Same: (for p being object holds (p in U iff in_some(p,graphs(P,R,F))))
+        proof
+          let p be object;
+          Read: (p in U iff local_edge(p,R,F))
+          proof
+            thus thesis by Law, UnionDef;
+          end;
+          Into: (for A being set st A in F holds
+            (p in set_intersection(R,cartesian_product(A,A)) implies in_some(p,graphs(P,R,F))))
+          proof
+            let A be set;
+            assume Member: A in F;
+            assume Edge: p in set_intersection(R,cartesian_product(A,A));
+            Witness: (ex T being set st T in graphs(P,R,F) & p in T)
+            proof
+              take set_intersection(R,cartesian_product(A,A));
+              thus thesis by Members, Member, Edge;
+            end;
+            thus thesis by Witness, SomeDef;
+          end;
+          Forward: (local_edge(p,R,F) implies in_some(p,graphs(P,R,F)))
+          proof
+            thus thesis by Into, LocalDef;
+          end;
+          Out: (for T being set st T in graphs(P,R,F) holds (p in T implies p in U))
+          proof
+            let T be set;
+            assume Member: T in graphs(P,R,F);
+            assume Edge: p in T;
+            Test: (T in graphs(P,R,F) iff induced(T,R,F))
+            proof
+              thus thesis by Exact;
+            end;
+            Origin: (induced(T,R,F))
+            proof
+              thus thesis by Member, Test;
+            end;
+            thus thesis by Origin, Edge, Bounds, InducedDef, SubsetDef;
+          end;
+          Back: (in_some(p,graphs(P,R,F)) implies p in U)
+          proof
+            thus thesis by Out, SomeDef;
+          end;
+          thus thesis by Read, Forward, Back;
+        end;
+
+        :: Uniqueness compares against every exact family, regardless of its pool.
+        Unique: (for K being set st exact_graphs(R,F,K) holds K = graphs(P,R,F))
+        proof
+          let K be set;
+          assume Other: exact_graphs(R,F,K);
+          Agree: (for w being object holds (w in K iff w in graphs(P,R,F)))
+          proof
+            let w be object;
+            Left: (w in K iff induced(w,R,F))
+            proof
+              thus thesis by Other, ExactDef;
+            end;
+            Right: (w in graphs(P,R,F) iff induced(w,R,F))
+            proof
+              thus thesis by Exact;
+            end;
+            thus thesis by Left, Right;
+          end;
+          thus thesis by Agree;
+        end;
+        thus thesis by Inside, Exact, Same, Unique, ExactDef, JoinDef;
+      end;
+      thus thesis by FamilyLaw, CollectDef;
+    end;
+    Bound: (carrier_cut(X,F) c= X)
+    proof
+      thus thesis by CarrierDef, SubsetDef;
+    end;
+    Global: (joins(F,carrier_cut(X,F)) & edge_union(R,F,edges(R,F)) implies
+      edges(R,F) c= set_intersection(R,cartesian_product(carrier_cut(X,F),carrier_cut(X,F))) &
+      (edges(R,F) = set_intersection(R,cartesian_product(carrier_cut(X,F),carrier_cut(X,F))) iff
+        covers_edges(R,F,carrier_cut(X,F))))
+    proof
+      thus thesis by Recover;
+    end;
+    Local: (edge_union(R,F,edges(R,F)) implies collected(R,F,L,edges(R,F)))
+    proof
+      thus thesis by Collect;
+    end;
+    Recovered: (edges(R,F) c= set_intersection(R,cartesian_product(carrier_cut(X,F),carrier_cut(X,F))) &
+      (edges(R,F) = set_intersection(R,cartesian_product(carrier_cut(X,F),carrier_cut(X,F))) iff
+        covers_edges(R,F,carrier_cut(X,F))))
+    proof
+      thus thesis by Carrier, Union, Global;
+    end;
+    FamilyResult: (collected(R,F,L,edges(R,F)))
+    proof
+      thus thesis by Union, Local;
+    end;
+    thus thesis by Bound, Carrier, Union, Recovered, FamilyResult;
+  end;
+  thus thesis by Construct, FamilyDef, JoinDef, SomeDef, UnionDef, LocalDef,
+    CoverDef, TogetherDef, CollectDef, PoolDef, ExactDef, InducedDef;
+end;
