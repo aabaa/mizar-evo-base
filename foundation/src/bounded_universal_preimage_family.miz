@@ -1,0 +1,442 @@
+:: Original Base construction of universal preimages and their relative meet.
+:: The supplied bound need only cover the interval from the meet to X.
+import .relations;
+import .subset;
+
+definition
+  let G, Y be set;
+  private pred FamilyDef: family_on(G,Y) means
+    for w being object st w in G holds ex B being set st w = B & B c= Y;
+end;
+
+definition
+  let y be object;
+  let G be set;
+  private pred AllDef: in_all(y,G) means
+    for B being set st B in G holds y in B;
+end;
+
+definition
+  let Y, G, T be set;
+  private pred MeetDef: meet_law(Y,G,T) means
+    for y being object holds (y in T iff (y in Y & in_all(y,G)));
+end;
+
+definition
+  let Y, G be set;
+  private func MeetCutDef: meet_cut(Y,G) -> set means
+    for y being object holds y in it iff y in Y & in_all(y,G);
+end;
+
+definition
+  let x be object;
+  let R, B be set;
+  private pred RowDef: row_within(x,R,B) means
+    for y being object st ordered_pair(x,y) in R holds y in B;
+end;
+
+definition
+  let X, R, B, U be set;
+  private pred UniversalDef: universal_law(X,R,B,U) means
+    for x being object holds (x in U iff (x in X & row_within(x,R,B)));
+end;
+
+definition
+  let X, R, B be set;
+  private func UniversalCutDef: universal_cut(X,R,B) -> set means
+    for x being object holds x in it iff x in X & row_within(x,R,B);
+end;
+
+definition
+  let U, X, R, G be set;
+  private pred OfDef: cut_from(U,X,R,G) means
+    ex B being set st B in G & universal_law(X,R,B,U);
+end;
+
+definition
+  let w be object;
+  let X, R, G be set;
+  private pred RepresentedDef: represented(w,X,R,G) means
+    ex U being set st w = U & cut_from(U,X,R,G);
+end;
+
+definition
+  let P, X, R, G be set;
+  private func CutsDef: cuts(P,X,R,G) -> set means
+    for w being object holds w in it iff w in P & represented(w,X,R,G);
+end;
+
+definition
+  let P, V, X be set;
+  private pred BoundDef: covers_interval(P,V,X) means
+    for U being set st V c= U & U c= X holds U in P;
+end;
+
+definition
+  let X, R, G, V be set;
+  private pred CollectionDef: collected(X,R,G,V) means
+    for P being set st covers_interval(P,V,X) holds ex K being set st K c= P &
+      (for B being set st B in G holds ex U being set st U in K & universal_law(X,R,B,U)) &
+      (for w being object holds (w in K iff represented(w,X,R,G))) &
+      meet_law(X,K,V);
+end;
+
+theorem BoundedUniversalPreimageFamily:
+  for X, Y, R, G being set st R c= cartesian_product(X,Y) &
+    (for w being object st w in G holds ex B being set st w = B & B c= Y)
+  holds ex T, V being set st T c= Y & V c= X &
+    (for y being object holds (y in T iff (y in Y &
+      (for B being set st B in G holds y in B)))) &
+    (for x being object holds (x in V iff (x in X &
+      (for y being object st ordered_pair(x,y) in R holds y in T)))) &
+    (for P being set st (for U being set st V c= U & U c= X holds U in P)
+      holds ex K being set st K c= P &
+        (for B being set st B in G holds ex U being set st U in K &
+          (for x being object holds (x in U iff (x in X &
+            (for y being object st ordered_pair(x,y) in R holds y in B))))) &
+        (for w being object holds (w in K iff
+          (ex U being set st w = U & (ex B being set st B in G &
+            (for x being object holds (x in U iff (x in X &
+              (for y being object st ordered_pair(x,y) in R holds y in B)))))))) &
+        (for x being object holds (x in V iff (x in X &
+          (for U being set st U in K holds x in U)))))
+proof
+  Construct: (for X, Y, R, G being set st R c= cartesian_product(X,Y) & family_on(G,Y)
+    holds ex T, V being set st T c= Y & V c= X &
+      meet_law(Y,G,T) & universal_law(X,R,T,V) & collected(X,R,G,V))
+  proof
+    let X, Y, R, G be set;
+    assume Data: R c= cartesian_product(X,Y) & family_on(G,Y);
+    take meet_cut(Y,G), universal_cut(X,R,meet_cut(Y,G));
+    Grid: (for p being object st p in R holds p in cartesian_product(X,Y))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Single: (for B being set holds universal_law(X,R,B,universal_cut(X,R,B)))
+    proof
+      let B be set;
+      thus thesis by UniversalCutDef, UniversalDef;
+    end;
+
+    Collect: (for T, V being set st meet_law(Y,G,T) & universal_law(X,R,T,V)
+      holds collected(X,R,G,V))
+    proof
+      let T, V be set;
+      assume Laws: meet_law(Y,G,T) & universal_law(X,R,T,V);
+
+      :: Every represented cut contains V, including at inputs with empty rows.
+      Interval: (for U being set st cut_from(U,X,R,G) holds V c= U & U c= X)
+      proof
+        let U be set;
+        assume Origin: cut_from(U,X,R,G);
+        Transfer: (for B being set st B in G holds
+          (universal_law(X,R,B,U) implies (V c= U & U c= X)))
+        proof
+          let B be set;
+          assume Member: B in G;
+          assume Law: universal_law(X,R,B,U);
+          Upper: (U c= X)
+          proof
+            Inside: (for x being object st x in U holds x in X)
+            proof
+              let x be object;
+              assume Point: x in U;
+              ReadU: (x in U iff (x in X & row_within(x,R,B)))
+              proof
+                thus thesis by Law, UniversalDef;
+              end;
+              thus thesis by Point, ReadU;
+            end;
+            thus thesis by Inside, SubsetDef;
+          end;
+          Lower: (for x being object st x in V holds x in U)
+          proof
+            let x be object;
+            assume Point: x in V;
+            ReadV: (x in V iff (x in X & row_within(x,R,T)))
+            proof
+              thus thesis by Laws, UniversalDef;
+            end;
+            RowV: (row_within(x,R,T))
+            proof
+              thus thesis by Point, ReadV;
+            end;
+            EndsV: (for y being object st ordered_pair(x,y) in R holds y in T)
+            proof
+              thus thesis by RowV, RowDef;
+            end;
+            EndsU: (for y being object st ordered_pair(x,y) in R holds y in B)
+            proof
+              let y be object;
+              assume Edge: ordered_pair(x,y) in R;
+              AtV: (ordered_pair(x,y) in R implies y in T)
+              proof
+                thus thesis by EndsV;
+              end;
+              InT: (y in T)
+              proof
+                thus thesis by AtV, Edge;
+              end;
+              ReadT: (y in T iff (y in Y & in_all(y,G)))
+              proof
+                thus thesis by Laws, MeetDef;
+              end;
+              Common: (in_all(y,G))
+              proof
+                thus thesis by InT, ReadT;
+              end;
+              Every: (for D being set st D in G holds y in D)
+              proof
+                thus thesis by Common, AllDef;
+              end;
+              thus thesis by Every, Member;
+            end;
+            RowU: (row_within(x,R,B))
+            proof
+              thus thesis by EndsU, RowDef;
+            end;
+            ReadU: (x in U iff (x in X & row_within(x,R,B)))
+            proof
+              thus thesis by Law, UniversalDef;
+            end;
+            thus thesis by Point, ReadV, RowU, ReadU;
+          end;
+          thus thesis by Lower, Upper, SubsetDef;
+        end;
+        thus thesis by Origin, Transfer, OfDef;
+      end;
+
+      FamilyLaw: (for P being set st covers_interval(P,V,X) holds ex K being set st
+        K c= P &
+        (for B being set st B in G holds ex U being set st U in K & universal_law(X,R,B,U)) &
+        (for w being object holds (w in K iff represented(w,X,R,G))) &
+        meet_law(X,K,V))
+      proof
+        let P be set;
+        assume Pool: covers_interval(P,V,X);
+        take cuts(P,X,R,G);
+        Inside: (cuts(P,X,R,G) c= P)
+        proof
+          thus thesis by CutsDef, SubsetDef;
+        end;
+        Entries: (for U being set st V c= U & U c= X holds U in P)
+        proof
+          thus thesis by Pool, BoundDef;
+        end;
+
+        :: The interval bound removes the P guard even for an object test.
+        Exact: (for w being object holds (w in cuts(P,X,R,G) iff represented(w,X,R,G)))
+        proof
+          let w be object;
+          Available: (represented(w,X,R,G) implies w in P)
+          proof
+            assume Given: represented(w,X,R,G);
+            Witness: (ex U being set st U in unordered_pair(w,w) & cut_from(U,X,R,G))
+            proof
+              thus thesis by Given, RepresentedDef, UnorderedPairDef;
+            end;
+            Admit: (for U being set st U in unordered_pair(w,w) holds
+              (cut_from(U,X,R,G) implies w in P))
+            proof
+              let U be set;
+              assume Named: U in unordered_pair(w,w);
+              assume From: cut_from(U,X,R,G);
+              Limit: (cut_from(U,X,R,G) implies (V c= U & U c= X))
+              proof
+                thus thesis by Interval;
+              end;
+              Bounds: (V c= U & U c= X)
+              proof
+                thus thesis by Limit, From;
+              end;
+              Entry: ((V c= U & U c= X) implies U in P)
+              proof
+                thus thesis by Entries;
+              end;
+              InP: (U in P)
+              proof
+                thus thesis by Bounds, Entry;
+              end;
+              thus thesis by Named, InP, UnorderedPairDef;
+            end;
+            thus thesis by Witness, Admit;
+          end;
+          thus thesis by Available, CutsDef;
+        end;
+
+        Total: (for B being set st B in G holds ex U being set st
+          U in cuts(P,X,R,G) & universal_law(X,R,B,U))
+        proof
+          let B be set;
+          assume Member: B in G;
+          take universal_cut(X,R,B);
+          Law: (universal_law(X,R,B,universal_cut(X,R,B)))
+          proof
+            thus thesis by Single;
+          end;
+          Origin: (ex D being set st D in G & universal_law(X,R,D,universal_cut(X,R,B)))
+          proof
+            take B;
+            thus thesis by Member, Law;
+          end;
+          Realized: (ex U being set st universal_cut(X,R,B) = U & cut_from(U,X,R,G))
+          proof
+            take universal_cut(X,R,B);
+            thus thesis by Origin, OfDef;
+          end;
+          Test: (represented(universal_cut(X,R,B),X,R,G))
+          proof
+            thus thesis by Realized, RepresentedDef;
+          end;
+          Read: (universal_cut(X,R,B) in cuts(P,X,R,G) iff
+            represented(universal_cut(X,R,B),X,R,G))
+          proof
+            thus thesis by Exact;
+          end;
+          thus thesis by Test, Read, Law;
+        end;
+
+        :: V itself witnesses the relative meet. For the reverse direction
+        :: the product supplies y in Y even when G has no member.
+        Same: (for x being object holds
+          (x in V iff (x in X & in_all(x,cuts(P,X,R,G)))))
+        proof
+          let x be object;
+          ReadV: (x in V iff (x in X & row_within(x,R,T)))
+          proof
+            thus thesis by Laws, UniversalDef;
+          end;
+          Forward: (x in V implies (x in X & in_all(x,cuts(P,X,R,G))))
+          proof
+            assume Point: x in V;
+            Every: (for U being set st U in cuts(P,X,R,G) holds x in U)
+            proof
+              let U be set;
+              assume Member: U in cuts(P,X,R,G);
+              Read: (U in cuts(P,X,R,G) iff represented(U,X,R,G))
+              proof
+                thus thesis by Exact;
+              end;
+              Origin: (cut_from(U,X,R,G))
+              proof
+                thus thesis by Member, Read, RepresentedDef;
+              end;
+              Limit: (cut_from(U,X,R,G) implies (V c= U & U c= X))
+              proof
+                thus thesis by Interval;
+              end;
+              Bounds: (V c= U & U c= X)
+              proof
+                thus thesis by Limit, Origin;
+              end;
+              thus thesis by Bounds, Point, SubsetDef;
+            end;
+            Common: (in_all(x,cuts(P,X,R,G)))
+            proof
+              thus thesis by Every, AllDef;
+            end;
+            thus thesis by Point, ReadV, Common;
+          end;
+          Back: ((x in X & in_all(x,cuts(P,X,R,G))) implies x in V)
+          proof
+            assume Common: x in X & in_all(x,cuts(P,X,R,G));
+            AllCuts: (for U being set st U in cuts(P,X,R,G) holds x in U)
+            proof
+              thus thesis by Common, AllDef;
+            end;
+            Ends: (for y being object st ordered_pair(x,y) in R holds y in T)
+            proof
+              let y be object;
+              assume Edge: ordered_pair(x,y) in R;
+              Bound: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(X,Y))
+              proof
+                thus thesis by Grid;
+              end;
+              InY: (y in Y)
+              proof
+                thus thesis by Edge, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+              end;
+              Every: (for B being set st B in G holds y in B)
+              proof
+                let B be set;
+                assume Member: B in G;
+                Supply: (ex U being set st U in cuts(P,X,R,G) & universal_law(X,R,B,U))
+                proof
+                  thus thesis by Total, Member;
+                end;
+                Transfer: (for U being set st U in cuts(P,X,R,G) holds
+                  (universal_law(X,R,B,U) implies y in B))
+                proof
+                  let U be set;
+                  assume InK: U in cuts(P,X,R,G);
+                  assume Law: universal_law(X,R,B,U);
+                  InU: (x in U)
+                  proof
+                    thus thesis by AllCuts, InK;
+                  end;
+                  ReadU: (x in U iff (x in X & row_within(x,R,B)))
+                  proof
+                    thus thesis by Law, UniversalDef;
+                  end;
+                  RowU: (row_within(x,R,B))
+                  proof
+                    thus thesis by InU, ReadU;
+                  end;
+                  EndsU: (for z being object st ordered_pair(x,z) in R holds z in B)
+                  proof
+                    thus thesis by RowU, RowDef;
+                  end;
+                  AtU: (ordered_pair(x,y) in R implies y in B)
+                  proof
+                    thus thesis by EndsU;
+                  end;
+                  thus thesis by Edge, AtU;
+                end;
+                thus thesis by Supply, Transfer;
+              end;
+              CommonG: (in_all(y,G))
+              proof
+                thus thesis by Every, AllDef;
+              end;
+              ReadT: (y in T iff (y in Y & in_all(y,G)))
+              proof
+                thus thesis by Laws, MeetDef;
+              end;
+              thus thesis by InY, CommonG, ReadT;
+            end;
+            RowV: (row_within(x,R,T))
+            proof
+              thus thesis by Ends, RowDef;
+            end;
+            thus thesis by Common, ReadV, RowV;
+          end;
+          thus thesis by Forward, Back;
+        end;
+        thus thesis by Inside, Total, Exact, Same, MeetDef;
+      end;
+      thus thesis by FamilyLaw, CollectionDef;
+    end;
+
+    Target: (meet_law(Y,G,meet_cut(Y,G)))
+    proof
+      thus thesis by MeetCutDef, MeetDef;
+    end;
+    Source: (universal_law(X,R,meet_cut(Y,G),universal_cut(X,R,meet_cut(Y,G))))
+    proof
+      thus thesis by Single;
+    end;
+    Apply: (meet_law(Y,G,meet_cut(Y,G)) &
+      universal_law(X,R,meet_cut(Y,G),universal_cut(X,R,meet_cut(Y,G)))
+      implies collected(X,R,G,universal_cut(X,R,meet_cut(Y,G))))
+    proof
+      thus thesis by Collect;
+    end;
+    Bounds: (meet_cut(Y,G) c= Y & universal_cut(X,R,meet_cut(Y,G)) c= X)
+    proof
+      thus thesis by SubsetDef, MeetCutDef, UniversalCutDef;
+    end;
+    thus thesis by Bounds, Target, Source, Apply;
+  end;
+  thus thesis by Construct, FamilyDef, MeetDef, AllDef, UniversalDef, RowDef,
+    CollectionDef, BoundDef, RepresentedDef, OfDef;
+end;
