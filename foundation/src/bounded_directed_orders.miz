@@ -1,0 +1,547 @@
+:: Original Base construction. Each order's loops name its own carrier.
+:: Induced extension forbids new comparisons between old points.
+import .relations;
+import .subset;
+
+definition
+  let A be set;
+  private pred EndsDef: has_endpoints(A) means
+    for x, y being object st ordered_pair(x,y) in A holds
+      ordered_pair(x,x) in A & ordered_pair(y,y) in A;
+  private pred TransDef: is_transitive(A) means
+    for x, y, z being object st ordered_pair(x,y) in A & ordered_pair(y,z) in A
+      holds ordered_pair(x,z) in A;
+  private pred AntiDef: is_antisymmetric(A) means
+    for x, y being object st ordered_pair(x,y) in A & ordered_pair(y,x) in A
+      holds x = y;
+end;
+
+definition
+  let A, B be set;
+  private pred InducedDef: induced_in(A,B) means
+    A c= B & (for x, y being object st ordered_pair(x,x) in A &
+      ordered_pair(y,y) in A & ordered_pair(x,y) in B holds ordered_pair(x,y) in A);
+end;
+
+definition
+  let F, X be set;
+  private pred OrdersDef: orders_on(F,X) means
+    for A being set st A in F holds A c= cartesian_product(X,X) &
+      has_endpoints(A) & is_transitive(A) & is_antisymmetric(A);
+end;
+
+definition
+  let F, A, B be set;
+  private pred HostDef: common_extension(F,A,B) means
+    ex C being set st C in F & induced_in(A,C) & induced_in(B,C);
+end;
+
+definition
+  let F be set;
+  private pred DirectedDef: directed_orders(F) means
+    for A, B being set st A in F & B in F holds common_extension(F,A,B);
+end;
+
+definition
+  let F, U be set;
+  private pred UpperDef: upper_bound(F,U) means
+    for A being set st A in F holds induced_in(A,U);
+end;
+
+definition
+  let p be object;
+  let F be set;
+  private pred SomeDef: occurs_in(p,F) means
+    ex A being set st A in F & p in A;
+end;
+
+definition
+  let p, q be object;
+  let F be set;
+  private pred SharedDef: shared_stage(p,q,F) means
+    ex A being set st A in F & p in A & q in A;
+end;
+
+definition
+  let F, X be set;
+  private func CutDef: order_cut(F,X) -> set means
+    for p being object holds p in it iff p in cartesian_product(X,X) & occurs_in(p,F);
+end;
+
+theorem BoundedDirectedOrders:
+  for F, X being set st
+    (for A being set st A in F holds A c= cartesian_product(X,X) &
+      (for x, y being object st ordered_pair(x,y) in A holds
+        ordered_pair(x,x) in A & ordered_pair(y,y) in A) &
+      (for x, y, z being object st ordered_pair(x,y) in A & ordered_pair(y,z) in A
+        holds ordered_pair(x,z) in A) &
+      (for x, y being object st ordered_pair(x,y) in A & ordered_pair(y,x) in A
+        holds x = y)) &
+    (for A, B being set st A in F & B in F holds ex C being set st C in F &
+      (A c= C & (for x, y being object st ordered_pair(x,x) in A &
+        ordered_pair(y,y) in A & ordered_pair(x,y) in C holds ordered_pair(x,y) in A)) &
+      (B c= C & (for x, y being object st ordered_pair(x,x) in B &
+        ordered_pair(y,y) in B & ordered_pair(x,y) in C holds ordered_pair(x,y) in B)))
+  holds ex U being set st
+    U c= cartesian_product(X,X) &
+    (for x, y being object st ordered_pair(x,y) in U holds
+      ordered_pair(x,x) in U & ordered_pair(y,y) in U) &
+    (for x, y, z being object st ordered_pair(x,y) in U & ordered_pair(y,z) in U
+      holds ordered_pair(x,z) in U) &
+    (for x, y being object st ordered_pair(x,y) in U & ordered_pair(y,x) in U
+      holds x = y) &
+    (for p being object holds (p in U iff (ex A being set st A in F & p in A))) &
+    (for A being set st A in F holds A c= U &
+      (for x, y being object st ordered_pair(x,x) in A &
+        ordered_pair(y,y) in A & ordered_pair(x,y) in U holds ordered_pair(x,y) in A)) &
+    (for V being set st
+      (for A being set st A in F holds A c= V &
+        (for x, y being object st ordered_pair(x,x) in A &
+          ordered_pair(y,y) in A & ordered_pair(x,y) in V holds ordered_pair(x,y) in A))
+      holds U c= V &
+        (for x, y being object st ordered_pair(x,x) in U &
+          ordered_pair(y,y) in U & ordered_pair(x,y) in V holds ordered_pair(x,y) in U))
+proof
+  Construct: (for F, X being set st orders_on(F,X) & directed_orders(F)
+    holds ex U being set st U c= cartesian_product(X,X) &
+      has_endpoints(U) & is_transitive(U) & is_antisymmetric(U) &
+      (for p being object holds (p in U iff occurs_in(p,F))) &
+      upper_bound(F,U) & (for V being set st upper_bound(F,V) holds induced_in(U,V)))
+  proof
+    let F, X be set;
+    assume Data: orders_on(F,X) & directed_orders(F);
+    take order_cut(F,X);
+    Family: (orders_on(F,X))
+    proof
+      thus thesis by Data;
+    end;
+    Directed: (for A, B being set st A in F & B in F holds common_extension(F,A,B))
+    proof
+      thus thesis by Data, DirectedDef;
+    end;
+    Bound: (order_cut(F,X) c= cartesian_product(X,X))
+    proof
+      thus thesis by CutDef, SubsetDef;
+    end;
+    Exact: (for p being object holds (p in order_cut(F,X) iff occurs_in(p,F)))
+    proof
+      let p be object;
+      Inside: (for A being set st A in F holds (p in A implies p in cartesian_product(X,X)))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Edge: p in A;
+        Sub: (A c= cartesian_product(X,X))
+        proof
+          thus thesis by Member, Family, OrdersDef;
+        end;
+        thus thesis by Edge, Sub, SubsetDef;
+      end;
+      Allowed: (occurs_in(p,F) implies p in cartesian_product(X,X))
+      proof
+        thus thesis by Inside, SomeDef;
+      end;
+      thus thesis by Allowed, CutDef;
+    end;
+    Include: (for A being set st A in F holds A c= order_cut(F,X))
+    proof
+      let A be set;
+      assume Member: A in F;
+      Points: (for p being object st p in A holds p in order_cut(F,X))
+      proof
+        let p be object;
+        assume Edge: p in A;
+        Witness: (ex B being set st B in F & p in B)
+        proof
+          take A;
+          thus thesis by Member, Edge;
+        end;
+        Hit: (occurs_in(p,F))
+        proof
+          thus thesis by Witness, SomeDef;
+        end;
+        Read: (p in order_cut(F,X) iff occurs_in(p,F))
+        proof
+          thus thesis by Exact;
+        end;
+        thus thesis by Hit, Read;
+      end;
+      thus thesis by Points, SubsetDef;
+    end;
+
+    :: Two independent edge witnesses can be used in one local order.
+    Joint: (for p, q being object st p in order_cut(F,X) & q in order_cut(F,X)
+      holds shared_stage(p,q,F))
+    proof
+      let p, q be object;
+      assume Edges: p in order_cut(F,X) & q in order_cut(F,X);
+      ReadP: (p in order_cut(F,X) iff occurs_in(p,F))
+      proof
+        thus thesis by Exact;
+      end;
+      ReadQ: (q in order_cut(F,X) iff occurs_in(q,F))
+      proof
+        thus thesis by Exact;
+      end;
+      First: (occurs_in(p,F))
+      proof
+        thus thesis by Edges, ReadP;
+      end;
+      Second: (occurs_in(q,F))
+      proof
+        thus thesis by Edges, ReadQ;
+      end;
+      Left: (for A being set st A in F holds (p in A implies shared_stage(p,q,F)))
+      proof
+        let A be set;
+        assume Source: A in F;
+        assume One: p in A;
+        Right: (for B being set st B in F holds (q in B implies shared_stage(p,q,F)))
+        proof
+          let B be set;
+          assume Target: B in F;
+          assume Two: q in B;
+          Get: (A in F & B in F implies common_extension(F,A,B))
+          proof
+            thus thesis by Directed;
+          end;
+          Host: (common_extension(F,A,B))
+          proof
+            thus thesis by Source, Target, Get;
+          end;
+          Merge: (for C being set st C in F holds
+            (induced_in(A,C) & induced_in(B,C) implies shared_stage(p,q,F)))
+          proof
+            let C be set;
+            assume Member: C in F;
+            assume Maps: induced_in(A,C) & induced_in(B,C);
+            Inclusions: (A c= C & B c= C)
+            proof
+              thus thesis by Maps, InducedDef;
+            end;
+            Witness: (ex D being set st D in F & p in D & q in D)
+            proof
+              take C;
+              thus thesis by Member, One, Two, Inclusions, SubsetDef;
+            end;
+            thus thesis by Witness, SharedDef;
+          end;
+          thus thesis by Host, Merge, HostDef;
+        end;
+        thus thesis by Second, Right, SomeDef;
+      end;
+      thus thesis by First, Left, SomeDef;
+    end;
+
+    Endpoints: (for x, y being object st ordered_pair(x,y) in order_cut(F,X) holds
+      ordered_pair(x,x) in order_cut(F,X) & ordered_pair(y,y) in order_cut(F,X))
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in order_cut(F,X);
+      Read: (ordered_pair(x,y) in order_cut(F,X) iff occurs_in(ordered_pair(x,y),F))
+      proof
+        thus thesis by Exact;
+      end;
+      Hit: (occurs_in(ordered_pair(x,y),F))
+      proof
+        thus thesis by Edge, Read;
+      end;
+      Lift: (for A being set st A in F holds (ordered_pair(x,y) in A implies
+        (ordered_pair(x,x) in order_cut(F,X) & ordered_pair(y,y) in order_cut(F,X))))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Pair: ordered_pair(x,y) in A;
+        Local: (has_endpoints(A))
+        proof
+          thus thesis by Family, Member, OrdersDef;
+        end;
+        LoopLaw: (for u, v being object st ordered_pair(u,v) in A holds
+          ordered_pair(u,u) in A & ordered_pair(v,v) in A)
+        proof
+          thus thesis by Local, EndsDef;
+        end;
+        Loops: (ordered_pair(x,y) in A implies
+          ordered_pair(x,x) in A & ordered_pair(y,y) in A)
+        proof
+          thus thesis by LoopLaw;
+        end;
+        Sub: (A c= order_cut(F,X))
+        proof
+          thus thesis by Include, Member;
+        end;
+        Send: (for p being object st p in A holds p in order_cut(F,X))
+        proof
+          thus thesis by Sub, SubsetDef;
+        end;
+        First: (ordered_pair(x,x) in A implies ordered_pair(x,x) in order_cut(F,X))
+        proof
+          thus thesis by Send;
+        end;
+        Second: (ordered_pair(y,y) in A implies ordered_pair(y,y) in order_cut(F,X))
+        proof
+          thus thesis by Send;
+        end;
+        thus thesis by Pair, Loops, First, Second;
+      end;
+      thus thesis by Hit, Lift, SomeDef;
+    end;
+    Paths: (for x, y, z being object st
+      ordered_pair(x,y) in order_cut(F,X) & ordered_pair(y,z) in order_cut(F,X)
+      holds ordered_pair(x,z) in order_cut(F,X))
+    proof
+      let x, y, z be object;
+      assume Edges: ordered_pair(x,y) in order_cut(F,X) & ordered_pair(y,z) in order_cut(F,X);
+      Apply: (ordered_pair(x,y) in order_cut(F,X) & ordered_pair(y,z) in order_cut(F,X)
+        implies shared_stage(ordered_pair(x,y),ordered_pair(y,z),F))
+      proof
+        thus thesis by Joint;
+      end;
+      Common: (shared_stage(ordered_pair(x,y),ordered_pair(y,z),F))
+      proof
+        thus thesis by Edges, Apply;
+      end;
+      Close: (for A being set st A in F holds
+        (ordered_pair(x,y) in A & ordered_pair(y,z) in A implies ordered_pair(x,z) in order_cut(F,X)))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Path: ordered_pair(x,y) in A & ordered_pair(y,z) in A;
+        Local: (is_transitive(A))
+        proof
+          thus thesis by Family, Member, OrdersDef;
+        end;
+        PathLaw: (for u, v, w being object st ordered_pair(u,v) in A &
+          ordered_pair(v,w) in A holds ordered_pair(u,w) in A)
+        proof
+          thus thesis by Local, TransDef;
+        end;
+        Step: (ordered_pair(x,y) in A & ordered_pair(y,z) in A implies ordered_pair(x,z) in A)
+        proof
+          thus thesis by PathLaw;
+        end;
+        Sub: (A c= order_cut(F,X))
+        proof
+          thus thesis by Include, Member;
+        end;
+        Send: (for p being object st p in A holds p in order_cut(F,X))
+        proof
+          thus thesis by Sub, SubsetDef;
+        end;
+        Lift: (ordered_pair(x,z) in A implies ordered_pair(x,z) in order_cut(F,X))
+        proof
+          thus thesis by Send;
+        end;
+        thus thesis by Path, Step, Lift;
+      end;
+      thus thesis by Common, Close, SharedDef;
+    end;
+    Cycles: (for x, y being object st
+      ordered_pair(x,y) in order_cut(F,X) & ordered_pair(y,x) in order_cut(F,X) holds x = y)
+    proof
+      let x, y be object;
+      assume Edges: ordered_pair(x,y) in order_cut(F,X) & ordered_pair(y,x) in order_cut(F,X);
+      Apply: (ordered_pair(x,y) in order_cut(F,X) & ordered_pair(y,x) in order_cut(F,X)
+        implies shared_stage(ordered_pair(x,y),ordered_pair(y,x),F))
+      proof
+        thus thesis by Joint;
+      end;
+      Common: (shared_stage(ordered_pair(x,y),ordered_pair(y,x),F))
+      proof
+        thus thesis by Edges, Apply;
+      end;
+      Collapse: (for A being set st A in F holds
+        (ordered_pair(x,y) in A & ordered_pair(y,x) in A implies x = y))
+      proof
+        let A be set;
+        assume Member: A in F;
+        Local: (is_antisymmetric(A))
+        proof
+          thus thesis by Family, Member, OrdersDef;
+        end;
+        CycleLaw: (for u, v being object st ordered_pair(u,v) in A &
+          ordered_pair(v,u) in A holds u = v)
+        proof
+          thus thesis by Local, AntiDef;
+        end;
+        thus thesis by CycleLaw;
+      end;
+      thus thesis by Common, Collapse, SharedDef;
+    end;
+
+    :: A comparison seen anywhere reflects back to every old carrier
+    :: containing both endpoints, via a common induced extension.
+    Recover: (upper_bound(F,order_cut(F,X)))
+    proof
+      AllStages: (for A being set st A in F holds induced_in(A,order_cut(F,X)))
+      proof
+        let A be set;
+        assume Source: A in F;
+        Sub: (A c= order_cut(F,X))
+        proof
+          thus thesis by Include, Source;
+        end;
+        Reflect: (for x, y being object st ordered_pair(x,x) in A &
+          ordered_pair(y,y) in A & ordered_pair(x,y) in order_cut(F,X) holds ordered_pair(x,y) in A)
+        proof
+          let x, y be object;
+          assume Points: ordered_pair(x,x) in A & ordered_pair(y,y) in A &
+            ordered_pair(x,y) in order_cut(F,X);
+          Read: (ordered_pair(x,y) in order_cut(F,X) iff occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Exact;
+          end;
+          Hit: (occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Points, Read;
+          end;
+          Pull: (for B being set st B in F holds
+            (ordered_pair(x,y) in B implies ordered_pair(x,y) in A))
+          proof
+            let B be set;
+            assume Target: B in F;
+            assume Pair: ordered_pair(x,y) in B;
+            Get: (A in F & B in F implies common_extension(F,A,B))
+            proof
+              thus thesis by Directed;
+            end;
+            Host: (common_extension(F,A,B))
+            proof
+              thus thesis by Source, Target, Get;
+            end;
+            Back: (for C being set st C in F holds
+              (induced_in(A,C) & induced_in(B,C) implies ordered_pair(x,y) in A))
+            proof
+              let C be set;
+              assume Member: C in F;
+              assume Maps: induced_in(A,C) & induced_in(B,C);
+              Into: (B c= C)
+              proof
+                thus thesis by Maps, InducedDef;
+              end;
+              Send: (for p being object st p in B holds p in C)
+              proof
+                thus thesis by Into, SubsetDef;
+              end;
+              Move: (ordered_pair(x,y) in B implies ordered_pair(x,y) in C)
+              proof
+                thus thesis by Send;
+              end;
+              ReflectLaw: (for u, v being object st ordered_pair(u,u) in A &
+                ordered_pair(v,v) in A & ordered_pair(u,v) in C holds ordered_pair(u,v) in A)
+              proof
+                thus thesis by Maps, InducedDef;
+              end;
+              Restrict: (ordered_pair(x,x) in A & ordered_pair(y,y) in A &
+                ordered_pair(x,y) in C implies ordered_pair(x,y) in A)
+              proof
+                thus thesis by ReflectLaw;
+              end;
+              thus thesis by Points, Pair, Move, Restrict;
+            end;
+            thus thesis by Host, Back, HostDef;
+          end;
+          thus thesis by Hit, Pull, SomeDef;
+        end;
+        thus thesis by Sub, Reflect, InducedDef;
+      end;
+      thus thesis by AllStages, UpperDef;
+    end;
+
+    :: For leastness the two edges to put together are the loops.
+    Least: (for V being set st upper_bound(F,V) holds induced_in(order_cut(F,X),V))
+    proof
+      let V be set;
+      assume Upper: upper_bound(F,V);
+      Points: (for p being object st p in order_cut(F,X) holds p in V)
+      proof
+        let p be object;
+        assume Edge: p in order_cut(F,X);
+        Read: (p in order_cut(F,X) iff occurs_in(p,F))
+        proof
+          thus thesis by Exact;
+        end;
+        Hit: (occurs_in(p,F))
+        proof
+          thus thesis by Edge, Read;
+        end;
+        Move: (for A being set st A in F holds (p in A implies p in V))
+        proof
+          let A be set;
+          assume Member: A in F;
+          Map: (induced_in(A,V))
+          proof
+            thus thesis by Upper, Member, UpperDef;
+          end;
+          thus thesis by Map, InducedDef, SubsetDef;
+        end;
+        thus thesis by Hit, Move, SomeDef;
+      end;
+      Sub: (order_cut(F,X) c= V)
+      proof
+        thus thesis by Points, SubsetDef;
+      end;
+      Reflect: (for x, y being object st ordered_pair(x,x) in order_cut(F,X) &
+        ordered_pair(y,y) in order_cut(F,X) & ordered_pair(x,y) in V
+        holds ordered_pair(x,y) in order_cut(F,X))
+      proof
+        let x, y be object;
+        assume Entry: ordered_pair(x,x) in order_cut(F,X) &
+          ordered_pair(y,y) in order_cut(F,X) & ordered_pair(x,y) in V;
+        Apply: (ordered_pair(x,x) in order_cut(F,X) & ordered_pair(y,y) in order_cut(F,X)
+          implies shared_stage(ordered_pair(x,x),ordered_pair(y,y),F))
+        proof
+          thus thesis by Joint;
+        end;
+        Common: (shared_stage(ordered_pair(x,x),ordered_pair(y,y),F))
+        proof
+          thus thesis by Entry, Apply;
+        end;
+        Back: (for A being set st A in F holds
+          (ordered_pair(x,x) in A & ordered_pair(y,y) in A implies ordered_pair(x,y) in order_cut(F,X)))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Loops: ordered_pair(x,x) in A & ordered_pair(y,y) in A;
+          Map: (induced_in(A,V))
+          proof
+            thus thesis by Upper, Member, UpperDef;
+          end;
+          ReflectLaw: (for u, v being object st ordered_pair(u,u) in A &
+            ordered_pair(v,v) in A & ordered_pair(u,v) in V holds ordered_pair(u,v) in A)
+          proof
+            thus thesis by Map, InducedDef;
+          end;
+          Restrict: (ordered_pair(x,x) in A & ordered_pair(y,y) in A &
+            ordered_pair(x,y) in V implies ordered_pair(x,y) in A)
+          proof
+            thus thesis by ReflectLaw;
+          end;
+          Pair: (ordered_pair(x,y) in A)
+          proof
+            thus thesis by Loops, Entry, Restrict;
+          end;
+          Into: (A c= order_cut(F,X))
+          proof
+            thus thesis by Include, Member;
+          end;
+          Send: (for p being object st p in A holds p in order_cut(F,X))
+          proof
+            thus thesis by Into, SubsetDef;
+          end;
+          Move: (ordered_pair(x,y) in A implies ordered_pair(x,y) in order_cut(F,X))
+          proof
+            thus thesis by Send;
+          end;
+          thus thesis by Pair, Move;
+        end;
+        thus thesis by Common, Back, SharedDef;
+      end;
+      thus thesis by Sub, Reflect, InducedDef;
+    end;
+    thus thesis by Bound, Endpoints, Paths, Cycles, Exact, Recover, Least,
+      EndsDef, TransDef, AntiDef;
+  end;
+  thus thesis by Construct, OrdersDef, DirectedDef, EndsDef, TransDef, AntiDef, HostDef,
+    InducedDef, SomeDef, UpperDef;
+end;
