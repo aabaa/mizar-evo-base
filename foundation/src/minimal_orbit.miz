@@ -1,0 +1,160 @@
+:: The least invariant subset containing a key of a finite self-map.
+import .subset;
+import .relations;
+import .ordinals;
+import .finite;
+
+definition
+  let F, D be set;
+  private pred InvariantDef: invariant_under(F,D) means
+    for x, y being object st x in D & ordered_pair(x,y) in F holds y in D;
+end;
+
+definition
+  let F, n, i be set;
+  private func OrbitCutDef: orbit_cut(F,n,i) -> set means
+    for x being object holds x in it iff x in n &
+      (for D being set st D c= n & i in D & invariant_under(F,D) holds x in D);
+end;
+
+definition
+  let A be set;
+  private pred ExtremaDef: has_extrema(A) means
+    (ex a being set st least_member(A,a)) & (ex b being set st greatest_member(A,b));
+end;
+
+theorem MinimalOrbit:
+  for F, n, i being set st finite_sequence(F,n,n) & i in n holds
+    ex O being set st O c= n & i in O &
+      (for x, y being object st x in O & ordered_pair(x,y) in F holds y in O) &
+      (for D being set st D c= n & i in D &
+        (for u, v being object st u in D & ordered_pair(u,v) in F holds v in D)
+        holds O c= D) &
+      (ex a being set st least_member(O,a)) &
+      (ex b being set st greatest_member(O,b))
+proof
+  let F, n, i be set;
+  assume Input: finite_sequence(F,n,n) & i in n;
+  take orbit_cut(F,n,i);
+  Part: (orbit_cut(F,n,i) c= n)
+  proof
+    thus thesis by OrbitCutDef, SubsetDef;
+  end;
+  Seed: (i in orbit_cut(F,n,i))
+  proof
+    Common: (for D being set st D c= n & i in D & invariant_under(F,D) holds i in D)
+    proof
+      let D be set;
+      assume Test: D c= n & i in D & invariant_under(F,D);
+      thus thesis by Test;
+    end;
+    thus thesis by Input, Common, OrbitCutDef;
+  end;
+
+  :: First bound the output in n, then test it in each invariant D.
+  Range: (graph_range(F) c= n)
+  proof
+    thus thesis by Input, FiniteSequenceDef;
+  end;
+  Closed: (for x, y being object st x in orbit_cut(F,n,i) &
+    ordered_pair(x,y) in F holds y in orbit_cut(F,n,i))
+  proof
+    let x, y be object;
+    assume Edge: x in orbit_cut(F,n,i) & ordered_pair(x,y) in F;
+    Hit: (ex u being object st ordered_pair(u,y) in F)
+    proof
+      take x;
+      thus thesis by Edge;
+    end;
+    Output: (y in graph_range(F))
+    proof
+      thus thesis by Hit, GraphRangeDef;
+    end;
+    Within: (y in n)
+    proof
+      thus thesis by Output, Range, SubsetDef;
+    end;
+    Every: (for D being set st D c= n & i in D & invariant_under(F,D) holds x in D)
+    proof
+      thus thesis by Edge, OrbitCutDef;
+    end;
+    Preserved: (for D being set st D c= n & i in D & invariant_under(F,D) holds y in D)
+    proof
+      let D be set;
+      assume Test: D c= n & i in D & invariant_under(F,D);
+      AtD: (D c= n & i in D & invariant_under(F,D) implies x in D)
+      proof
+        thus thesis by Every;
+      end;
+      Inside: (x in D)
+      proof
+        thus thesis by Test, AtD;
+      end;
+      Rows: (for u, v being object st u in D & ordered_pair(u,v) in F holds v in D)
+      proof
+        thus thesis by Test, InvariantDef;
+      end;
+      Step: (x in D & ordered_pair(x,y) in F implies y in D)
+      proof
+        thus thesis by Rows;
+      end;
+      thus thesis by Inside, Edge, Step;
+    end;
+    thus thesis by Within, Preserved, OrbitCutDef;
+  end;
+  Minimal: (for D being set st D c= n & i in D & invariant_under(F,D)
+    holds orbit_cut(F,n,i) c= D)
+  proof
+    let D be set;
+    assume Test: D c= n & i in D & invariant_under(F,D);
+    Members: (for x being object st x in orbit_cut(F,n,i) holds x in D)
+    proof
+      let x be object;
+      assume Member: x in orbit_cut(F,n,i);
+      Every: (for B being set st B c= n & i in B & invariant_under(F,B) holds x in B)
+      proof
+        thus thesis by Member, OrbitCutDef;
+      end;
+      AtD: (D c= n & i in D & invariant_under(F,D) implies x in D)
+      proof
+        thus thesis by Every;
+      end;
+      thus thesis by Test, AtD;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: The two endpoints come from naturality of n on the actual cut.
+  Natural: (natural_ordinal(n))
+  proof
+    thus thesis by Input, FiniteSequenceDef;
+  end;
+  Bounds: (for A being set st A c= n & A <> {} holds has_extrema(A))
+  proof
+    thus thesis by Natural, NaturalOrdinalDef, ExtremaDef;
+  end;
+  Nonempty: (orbit_cut(F,n,i) <> {})
+  proof
+    Empty: (for A being set st A = {} holds not i in A)
+    proof
+      let A be set;
+      assume Zero: A = {};
+      thus thesis by Zero;
+    end;
+    Void: (orbit_cut(F,n,i) = {} implies not i in orbit_cut(F,n,i))
+    proof
+      thus thesis by Empty;
+    end;
+    thus thesis by Seed, Void;
+  end;
+  Rule: (orbit_cut(F,n,i) c= n & orbit_cut(F,n,i) <> {} implies
+    has_extrema(orbit_cut(F,n,i)))
+  proof
+    thus thesis by Bounds;
+  end;
+  Ends: (has_extrema(orbit_cut(F,n,i)))
+  proof
+    thus thesis by Part, Nonempty, Rule;
+  end;
+  thus thesis by Part, Seed, Closed, Minimal, Ends, InvariantDef, ExtremaDef;
+end;
