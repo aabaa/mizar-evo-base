@@ -1,0 +1,187 @@
+:: Original Base construction. Separate upper bounds in Y, then least
+:: elements inside each upper cut. Equality includes the empty cases.
+import .relations;
+import .subset;
+
+definition
+  let Y, S, A be set;
+  private func UpperDef: upper_cut(Y,S,A) -> set means
+    for u being object holds u in it iff u in Y &
+      (for x being object st x in A holds ordered_pair(x,u) in S);
+end;
+
+definition
+  let U, S be set;
+  private func LeastDef: least_cut(U,S) -> set means
+    for u being object holds u in it iff u in U &
+      (for v being object st v in U holds ordered_pair(u,v) in S);
+end;
+
+definition
+  let C, D, Y, S be set;
+  private pred DataDef: cofinal_data(C,D,Y,S) means
+    D <> {} & D c= Y & C c= D &
+    (for x being object st x in D holds
+      ex z being object st z in C & ordered_pair(x,z) in S) &
+    (for x, z, u being object st x in Y & z in Y & u in Y &
+      ordered_pair(x,z) in S & ordered_pair(z,u) in S holds ordered_pair(x,u) in S);
+end;
+
+:: Image corollary. For a cofinal subset of the source in MonotoneDirectedImage,
+:: take D = I (the exact source image) and C = J (the exact subset image).
+:: That result gives I <> {}, I c= Y, J c= I and an edge from each i in I
+:: to some j in J. With S transitive on Y, the two equalities below thus
+:: compare the images in Y, even when their least bounds lie outside I.
+theorem CofinalBounds:
+  for C, D, Y, S being set st D <> {} & D c= Y & C c= D &
+    (for x being object st x in D holds
+      ex z being object st z in C & ordered_pair(x,z) in S) &
+    (for x, z, u being object st x in Y & z in Y & u in Y &
+      ordered_pair(x,z) in S & ordered_pair(z,u) in S holds ordered_pair(x,u) in S)
+  holds ex U, V, L, K being set st C <> {} &
+    (for u being object holds (u in U iff (u in Y &
+      (for x being object st x in D holds ordered_pair(x,u) in S)))) &
+    (for u being object holds (u in V iff (u in Y &
+      (for z being object st z in C holds ordered_pair(z,u) in S)))) &
+    (for u being object holds (u in L iff (u in U &
+      (for v being object st v in U holds ordered_pair(u,v) in S)))) &
+    (for u being object holds (u in K iff (u in V &
+      (for v being object st v in V holds ordered_pair(u,v) in S)))) &
+    U = V & L = K
+proof
+  Construct: (for C, D, Y, S being set st cofinal_data(C,D,Y,S)
+    holds ex U, V, L, K being set st C <> {} &
+      (for u being object holds (u in U iff (u in Y &
+        (for x being object st x in D holds ordered_pair(x,u) in S)))) &
+      (for u being object holds (u in V iff (u in Y &
+        (for z being object st z in C holds ordered_pair(z,u) in S)))) &
+      (for u being object holds (u in L iff (u in U &
+        (for v being object st v in U holds ordered_pair(u,v) in S)))) &
+      (for u being object holds (u in K iff (u in V &
+        (for v being object st v in V holds ordered_pair(u,v) in S)))) &
+      U = V & L = K)
+  proof
+    let C, D, Y, S be set;
+    assume Data: cofinal_data(C,D,Y,S);
+    Ambient: (for x being object st x in D holds x in Y)
+    proof
+      thus thesis by Data, DataDef, SubsetDef;
+    end;
+    Part: (for z being object st z in C holds z in D)
+    proof
+      thus thesis by Data, DataDef, SubsetDef;
+    end;
+    Cofinal: (for x being object st x in D holds
+      ex z being object st z in C & ordered_pair(x,z) in S)
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Transitive: (for x, z, u being object st x in Y & z in Y & u in Y &
+      ordered_pair(x,z) in S & ordered_pair(z,u) in S holds ordered_pair(x,u) in S)
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Nonempty: (C <> {})
+    proof
+      Empty: (C = {} implies D = {})
+      proof
+        assume Void: C = {};
+        None: (for x being object holds not x in D)
+        proof
+          let x be object;
+          Impossible: (x in D implies x in {})
+          proof
+            assume Member: x in D;
+            Witness: (ex z being object st z in C & ordered_pair(x,z) in S)
+            proof
+              thus thesis by Member, Cofinal;
+            end;
+            thus thesis by Witness, Void;
+          end;
+          thus thesis by Impossible;
+        end;
+        thus thesis by None;
+      end;
+      thus thesis by Empty, Data, DataDef;
+    end;
+
+    Agree: (for u being object holds
+      (u in upper_cut(Y,S,D) iff u in upper_cut(Y,S,C)))
+    proof
+      let u be object;
+      Restrict: (u in upper_cut(Y,S,D) implies u in upper_cut(Y,S,C))
+      proof
+        assume Large: u in upper_cut(Y,S,D);
+        thus thesis by Large, Part, UpperDef;
+      end;
+      Extend: (u in upper_cut(Y,S,C) implies u in upper_cut(Y,S,D))
+      proof
+        assume Small: u in upper_cut(Y,S,C);
+        InY: (u in Y)
+        proof
+          thus thesis by Small, UpperDef;
+        end;
+        All: (for x being object st x in D holds ordered_pair(x,u) in S)
+        proof
+          let x be object;
+          assume Point: x in D;
+          Start: (x in Y)
+          proof
+            thus thesis by Point, Ambient;
+          end;
+          Above: (ex z being object st z in C & ordered_pair(x,z) in S)
+          proof
+            thus thesis by Point, Cofinal;
+          end;
+          Via: (for z being object st z in C holds
+            (ordered_pair(x,z) in S implies ordered_pair(x,u) in S))
+          proof
+            let z be object;
+            assume Intermediate: z in C;
+            assume Edge: ordered_pair(x,z) in S;
+            Middle: (z in Y)
+            proof
+              thus thesis by Intermediate, Part, Ambient;
+            end;
+            Last: (ordered_pair(z,u) in S)
+            proof
+              thus thesis by Intermediate, Small, UpperDef;
+            end;
+            Rule: (x in Y & z in Y & u in Y & ordered_pair(x,z) in S &
+              ordered_pair(z,u) in S implies ordered_pair(x,u) in S)
+            proof
+              thus thesis by Transitive;
+            end;
+            thus thesis by Start, Middle, InY, Edge, Last, Rule;
+          end;
+          thus thesis by Above, Via;
+        end;
+        thus thesis by InY, All, UpperDef;
+      end;
+      thus thesis by Restrict, Extend;
+    end;
+    UpperEqual: (upper_cut(Y,S,D) = upper_cut(Y,S,C))
+    proof
+      thus thesis by Agree;
+    end;
+    LeastEqual: (least_cut(upper_cut(Y,S,D),S) = least_cut(upper_cut(Y,S,C),S))
+    proof
+      Replace: (for U, V being set st U = V holds least_cut(U,S) = least_cut(V,S))
+      proof
+        let U, V be set;
+        assume Same: U = V;
+        thus thesis by Same;
+      end;
+      Instance: (upper_cut(Y,S,D) = upper_cut(Y,S,C) implies
+        least_cut(upper_cut(Y,S,D),S) = least_cut(upper_cut(Y,S,C),S))
+      proof
+        thus thesis by Replace;
+      end;
+      thus thesis by UpperEqual, Instance;
+    end;
+    take upper_cut(Y,S,D), upper_cut(Y,S,C),
+      least_cut(upper_cut(Y,S,D),S), least_cut(upper_cut(Y,S,C),S);
+    thus thesis by Nonempty, UpperDef, LeastDef, UpperEqual, LeastEqual;
+  end;
+  thus thesis by Construct, DataDef;
+end;
