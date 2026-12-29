@@ -94,3 +94,27 @@ membership on all 16,369 nonempty subsets of m. Of these, 13 contained
 only n, 8,178 omitted n and 8,178 contained n and an old member.
 These are finite examples. The comparator requires Cargo metadata and
 was left unrun.
+
+
+## Fixed comparison evidence (limited, not formal admission)
+
+On the exact Base #58 statement at `bbc22dba16e29bf830665d7febf0066c70301a39`,
+the isolated client built the actual witness using the existing TG Pair and
+Union rules and proved the unchanged quantified theorem with the fixed
+`b909a5faba5cb31877c17e0d6f6359db3972eb55` comparator. The only new invocation
+returned JSON command success, exit 0 and empty stderr in 0.48 wall seconds,
+36,100 KiB peak RSS, under locked/offline metadata, CPU 5, 55 CPU seconds,
+59 wall seconds and 2 GiB address-space limit. No retry or prior test rerun.
+The independent source review checked all 46 input/provenance/output entries
+and nine freeze entries; no new axiom or successor premise.
+
+[Owner-side proof candidate](src/natural_successor.miz) differs from the
+isolated client source only in the three explicit import prefixes
+(`base.` to `.`). The candidate is not yet separately verified in its
+owner module; the isolated comparison is not a formal admission, export,
+signature, certificate, pin change or full workspace verification.
+The fixed tested source SHA-256 is
+`786b623429a936bb805673e6b8e997ca295d1259a949470d4629eaa79cb741f4`.
+Preserved evidence archive SHA-256
+`b19d74a2b6abd2b2174e52ddf9e4ec6472e6cb70c6a12ccfc644153fd6371f98`.
+Prior HOLD/STOP/NO-RETEST and TG authority remain unchanged.
