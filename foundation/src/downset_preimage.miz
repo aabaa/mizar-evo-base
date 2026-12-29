@@ -1,0 +1,503 @@
+:: Original Base construction. Test the monotonicity premise of
+:: MonotoneChainImage on preorders. A point without reads may lie
+:: below a hit, so close the hit set downwards inside D.
+import .relations;
+import .subset;
+
+definition
+  let A, D, U be set;
+  private pred ClosedDef: closed_below(A,D,U) means
+    for x, y being object st x in D & y in A & ordered_pair(x,y) in U holds x in A;
+end;
+
+definition
+  let D, U, G, Y, V, H be set;
+  private pred DataDef: cut_data(D,U,G,Y,V,H) means
+    (for x being object st x in D holds ordered_pair(x,x) in U) &
+    (for x, y, z being object st x in D & y in D & z in D &
+      ordered_pair(x,y) in U & ordered_pair(y,z) in U holds ordered_pair(x,z) in U) &
+    (for u being object st u in Y holds ordered_pair(u,u) in V) &
+    (for u, v, w being object st u in Y & v in Y & w in Y &
+      ordered_pair(u,v) in V & ordered_pair(v,w) in V holds ordered_pair(u,w) in V) &
+    (for x, u being object st x in D & ordered_pair(x,u) in G holds u in Y) &
+    (for A being set st A c= D & closed_below(A,D,U) holds A in H);
+end;
+
+definition
+  let D, U, G, V be set;
+  private pred MapDef: preserves_order(D,U,G,V) means
+    for x, y, u, v being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U
+      holds ordered_pair(u,v) in V;
+end;
+
+definition
+  let y be object;
+  let G, B be set;
+  private pred HitDef: hits(y,G,B) means
+    ex v being object st v in B & ordered_pair(y,v) in G;
+end;
+
+definition
+  let x be object;
+  let D, U, G, B be set;
+  private pred BelowDef: below_hit(x,D,U,G,B) means
+    ex y being object st y in D & ordered_pair(x,y) in U & hits(y,G,B);
+end;
+
+definition
+  let D, U, G, B be set;
+  private func CutDef: lower_cut(D,U,G,B) -> set means
+    for x being object holds x in it iff x in D & below_hit(x,D,U,G,B);
+end;
+
+definition
+  let A, D, G, B be set;
+  private pred ContainsDef: contains_hits(A,D,G,B) means
+    for y being object st y in D & hits(y,G,B) holds y in A;
+end;
+
+definition
+  let P, D, U, G, B be set;
+  private pred ExactDef: exact_cut(P,D,U,G,B) means
+    for x being object holds (x in P iff (x in D & below_hit(x,D,U,G,B)));
+end;
+
+definition
+  let P, D, U, G, B be set;
+  private pred LeastDef: least_cut(P,D,U,G,B) means
+    for A being set st A c= D & closed_below(A,D,U) & contains_hits(A,D,G,B)
+      holds P c= A;
+end;
+
+definition
+  let P, G, B be set;
+  private pred SafeDef: maps_into(P,G,B) means
+    for x, u being object st x in P & ordered_pair(x,u) in G holds u in B;
+end;
+
+definition
+  let P, D, U, G, B be set;
+  private pred LawsDef: cut_laws(P,D,U,G,B) means
+    P c= D & closed_below(P,D,U) &
+      contains_hits(P,D,G,B) & exact_cut(P,D,U,G,B) & least_cut(P,D,U,G,B) &
+      maps_into(P,G,B);
+end;
+
+definition
+  let B, D, U, G, H be set;
+  private pred SupplyDef: has_cut(B,D,U,G,H) means
+    ex P being set st P in H & cut_laws(P,D,U,G,B);
+end;
+
+definition
+  let D, U, G, Y, V, H be set;
+  private pred TestsDef: passes_cuts(D,U,G,Y,V,H) means
+    for B being set st B c= Y & closed_below(B,Y,V) holds has_cut(B,D,U,G,H);
+end;
+
+definition
+  let Y, V be set;
+  let v be object;
+  private func PrincipalDef: principal_cut(Y,V,v) -> set means
+    for u being object holds u in it iff u in Y & ordered_pair(u,v) in V;
+end;
+
+theorem DownsetPreimage:
+  for D, U, G, Y, V, H being set st
+    (for x being object st x in D holds ordered_pair(x,x) in U) &
+    (for x, y, z being object st x in D & y in D & z in D &
+      ordered_pair(x,y) in U & ordered_pair(y,z) in U holds ordered_pair(x,z) in U) &
+    (for u being object st u in Y holds ordered_pair(u,u) in V) &
+    (for u, v, w being object st u in Y & v in Y & w in Y &
+      ordered_pair(u,v) in V & ordered_pair(v,w) in V holds ordered_pair(u,w) in V) &
+    (for x, u being object st x in D & ordered_pair(x,u) in G holds u in Y) &
+    (for A being set st A c= D &
+      (for x, y being object st x in D & y in A & ordered_pair(x,y) in U holds x in A)
+      holds A in H)
+  holds ((for x, y, u, v being object st x in D & y in D &
+    ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U
+    holds ordered_pair(u,v) in V) iff
+    (for B being set st B c= Y &
+      (for u, v being object st u in Y & v in B & ordered_pair(u,v) in V holds u in B)
+    holds ex P being set st P in H & (P c= D &
+      (for x, y being object st x in D & y in P & ordered_pair(x,y) in U holds x in P) &
+      (for y being object st y in D &
+        (ex v being object st v in B & ordered_pair(y,v) in G) holds y in P) &
+      (for x being object holds (x in P iff (x in D &
+        (ex y being object st y in D & ordered_pair(x,y) in U &
+          (ex v being object st v in B & ordered_pair(y,v) in G))))) &
+      (for A being set st A c= D &
+        (for x, y being object st x in D & y in A & ordered_pair(x,y) in U holds x in A) &
+        (for y being object st y in D &
+          (ex v being object st v in B & ordered_pair(y,v) in G) holds y in A)
+        holds P c= A) &
+      (for x, u being object st x in P & ordered_pair(x,u) in G holds u in B))))
+proof
+  Criterion: (for D, U, G, Y, V, H being set st cut_data(D,U,G,Y,V,H)
+    holds (preserves_order(D,U,G,V) iff passes_cuts(D,U,G,Y,V,H)))
+  proof
+    let D, U, G, Y, V, H be set;
+    assume Data: cut_data(D,U,G,Y,V,H);
+    Typed: (for x, u being object st x in D & ordered_pair(x,u) in G holds u in Y)
+    proof
+      thus thesis by Data, DataDef;
+    end;
+
+    Forward: (preserves_order(D,U,G,V) implies passes_cuts(D,U,G,Y,V,H))
+    proof
+      assume Monotone: preserves_order(D,U,G,V);
+      Map: (for x, y, u, v being object st x in D & y in D &
+        ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U
+        holds ordered_pair(u,v) in V)
+      proof
+        thus thesis by Monotone, MapDef;
+      end;
+      LoopsU: (for x being object st x in D holds ordered_pair(x,x) in U)
+      proof
+        thus thesis by Data, DataDef;
+      end;
+      TransU: (for x, y, z being object st x in D & y in D & z in D &
+        ordered_pair(x,y) in U & ordered_pair(y,z) in U holds ordered_pair(x,z) in U)
+      proof
+        thus thesis by Data, DataDef;
+      end;
+      Pool: (for A being set st A c= D & closed_below(A,D,U) holds A in H)
+      proof
+        thus thesis by Data, DataDef;
+      end;
+      Build: (for B being set st B c= Y & closed_below(B,Y,V) holds
+        ex P being set st P in H & cut_laws(P,D,U,G,B))
+      proof
+        let B be set;
+        assume Target: B c= Y & closed_below(B,Y,V);
+        take lower_cut(D,U,G,B);
+        LowerB: (for u, v being object st u in Y & v in B & ordered_pair(u,v) in V holds u in B)
+        proof
+          thus thesis by Target, ClosedDef;
+        end;
+        Bound: (lower_cut(D,U,G,B) c= D)
+        proof
+          thus thesis by CutDef, SubsetDef;
+        end;
+        Exact: (exact_cut(lower_cut(D,U,G,B),D,U,G,B))
+        proof
+          thus thesis by ExactDef, CutDef;
+        end;
+
+        :: Each hit witnesses its own membership. For a predecessor,
+        :: reuse the same upper hit by transitivity.
+        Include: (for y being object st y in D & hits(y,G,B) holds y in lower_cut(D,U,G,B))
+        proof
+          let y be object;
+          assume Hit: y in D & hits(y,G,B);
+          Loop: (y in D implies ordered_pair(y,y) in U)
+          proof
+            thus thesis by LoopsU;
+          end;
+          Edge: (ordered_pair(y,y) in U)
+          proof
+            thus thesis by Hit, Loop;
+          end;
+          thus thesis by Edge, Hit, CutDef, BelowDef;
+        end;
+        Down: (for x, y being object st x in D & y in lower_cut(D,U,G,B) &
+          ordered_pair(x,y) in U holds x in lower_cut(D,U,G,B))
+        proof
+          let x, y be object;
+          assume Step: x in D & y in lower_cut(D,U,G,B) & ordered_pair(x,y) in U;
+          Start: (x in D & ordered_pair(x,y) in U)
+          proof
+            thus thesis by Step;
+          end;
+          Key: (y in D)
+          proof
+            thus thesis by Step, CutDef;
+          end;
+          Above: (below_hit(y,D,U,G,B))
+          proof
+            thus thesis by Step, CutDef;
+          end;
+          Extend: (for z being object st z in D holds
+            (ordered_pair(y,z) in U & hits(z,G,B) implies x in lower_cut(D,U,G,B)))
+          proof
+            let z be object;
+            assume Last: z in D;
+            assume EndHit: ordered_pair(y,z) in U & hits(z,G,B);
+            Next: (ordered_pair(y,z) in U)
+            proof
+              thus thesis by EndHit;
+            end;
+            Trans: (x in D & y in D & z in D & ordered_pair(x,y) in U &
+              ordered_pair(y,z) in U implies ordered_pair(x,z) in U)
+            proof
+              thus thesis by TransU;
+            end;
+            Long: (ordered_pair(x,z) in U)
+            proof
+              thus thesis by Start, Key, Last, Next, Trans;
+            end;
+            thus thesis by Start, Last, Long, EndHit, CutDef, BelowDef;
+          end;
+          thus thesis by Above, Extend, BelowDef;
+        end;
+        Closed: (closed_below(lower_cut(D,U,G,B),D,U))
+        proof
+          thus thesis by Down, ClosedDef;
+        end;
+        Host: (lower_cut(D,U,G,B) c= D & closed_below(lower_cut(D,U,G,B),D,U)
+          implies lower_cut(D,U,G,B) in H)
+        proof
+          thus thesis by Pool;
+        end;
+        Inside: (lower_cut(D,U,G,B) in H)
+        proof
+          thus thesis by Bound, Closed, Host;
+        end;
+
+        Least: (for A being set st A c= D & closed_below(A,D,U) & contains_hits(A,D,G,B)
+          holds lower_cut(D,U,G,B) c= A)
+        proof
+          let A be set;
+          assume Other: A c= D & closed_below(A,D,U) & contains_hits(A,D,G,B);
+          SeedsA: (for y being object st y in D & hits(y,G,B) holds y in A)
+          proof
+            thus thesis by Other, ContainsDef;
+          end;
+          LowerA: (for x, y being object st x in D & y in A & ordered_pair(x,y) in U holds x in A)
+          proof
+            thus thesis by Other, ClosedDef;
+          end;
+          Part: (for x being object st x in lower_cut(D,U,G,B) holds x in A)
+          proof
+            let x be object;
+            assume Member: x in lower_cut(D,U,G,B);
+            First: (x in D)
+            proof
+              thus thesis by Member, CutDef;
+            end;
+            Path: (below_hit(x,D,U,G,B))
+            proof
+              thus thesis by Member, CutDef;
+            end;
+            Pull: (for y being object st y in D holds
+              (ordered_pair(x,y) in U & hits(y,G,B) implies x in A))
+            proof
+              let y be object;
+              assume Second: y in D;
+              assume Tail: ordered_pair(x,y) in U & hits(y,G,B);
+              Seed: (y in D & hits(y,G,B) implies y in A)
+              proof
+                thus thesis by SeedsA;
+              end;
+              Lower: (x in D & y in A & ordered_pair(x,y) in U implies x in A)
+              proof
+                thus thesis by LowerA;
+              end;
+              thus thesis by First, Second, Tail, Seed, Lower;
+            end;
+            thus thesis by Path, Pull, BelowDef;
+          end;
+          thus thesis by Part, SubsetDef;
+        end;
+
+        :: Every read at x lies below the particular value witnessing
+        :: the hit at y. No selection of one value per row is needed.
+        Safe: (for x, u being object st x in lower_cut(D,U,G,B) & ordered_pair(x,u) in G
+          holds u in B)
+        proof
+          let x, u be object;
+          assume Read: x in lower_cut(D,U,G,B) & ordered_pair(x,u) in G;
+          Source: (x in D)
+          proof
+            thus thesis by Read, CutDef;
+          end;
+          AtX: (ordered_pair(x,u) in G)
+          proof
+            thus thesis by Read;
+          end;
+          TypeRule: (x in D & ordered_pair(x,u) in G implies u in Y)
+          proof
+            thus thesis by Typed;
+          end;
+          Value: (u in Y)
+          proof
+            thus thesis by Source, Read, TypeRule;
+          end;
+          Reach: (below_hit(x,D,U,G,B))
+          proof
+            thus thesis by Read, CutDef;
+          end;
+          Follow: (for y being object st y in D holds
+            (ordered_pair(x,y) in U & hits(y,G,B) implies u in B))
+          proof
+            let y be object;
+            assume KeyY: y in D;
+            assume Link: ordered_pair(x,y) in U & hits(y,G,B);
+            Along: (ordered_pair(x,y) in U)
+            proof
+              thus thesis by Link;
+            end;
+            Finish: (for v being object st v in B holds
+              (ordered_pair(y,v) in G implies u in B))
+            proof
+              let v be object;
+              assume InB: v in B;
+              assume AtY: ordered_pair(y,v) in G;
+              Send: (x in D & y in D & ordered_pair(x,u) in G &
+                ordered_pair(y,v) in G & ordered_pair(x,y) in U implies ordered_pair(u,v) in V)
+              proof
+                thus thesis by Map;
+              end;
+              Sent: (ordered_pair(u,v) in V)
+              proof
+                thus thesis by Source, KeyY, AtX, AtY, Along, Send;
+              end;
+              Drop: (u in Y & v in B & ordered_pair(u,v) in V implies u in B)
+              proof
+                thus thesis by LowerB;
+              end;
+              thus thesis by Value, InB, Sent, Drop;
+            end;
+            thus thesis by Link, Finish, HitDef;
+          end;
+          thus thesis by Reach, Follow, BelowDef;
+        end;
+        thus thesis by Inside, Bound, Closed, Include, Exact, Least, Safe,
+          LawsDef, ContainsDef, LeastDef, SafeDef;
+      end;
+      thus thesis by Build, TestsDef, SupplyDef;
+    end;
+
+    :: Test the principal downset of the second read. Any supplied
+    :: downset containing the hits and mapping into this test suffices.
+    Reverse: (passes_cuts(D,U,G,Y,V,H) implies preserves_order(D,U,G,V))
+    proof
+      assume Tests: passes_cuts(D,U,G,Y,V,H);
+      AllCuts: (for B being set st B c= Y & closed_below(B,Y,V) holds has_cut(B,D,U,G,H))
+      proof
+        thus thesis by Tests, TestsDef;
+      end;
+      LoopsV: (for u being object st u in Y holds ordered_pair(u,u) in V)
+      proof
+        thus thesis by Data, DataDef;
+      end;
+      TransV: (for u, v, w being object st u in Y & v in Y & w in Y &
+        ordered_pair(u,v) in V & ordered_pair(v,w) in V holds ordered_pair(u,w) in V)
+      proof
+        thus thesis by Data, DataDef;
+      end;
+      Recover: (for x, y, u, v being object st x in D & y in D &
+        ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U
+        holds ordered_pair(u,v) in V)
+      proof
+        let x, y, u, v be object;
+        assume Edges: x in D & y in D & ordered_pair(x,u) in G &
+          ordered_pair(y,v) in G & ordered_pair(x,y) in U;
+        TypeV: (y in D & ordered_pair(y,v) in G implies v in Y)
+        proof
+          thus thesis by Typed;
+        end;
+        InY: (v in Y)
+        proof
+          thus thesis by Edges, TypeV;
+        end;
+        Refl: (v in Y implies ordered_pair(v,v) in V)
+        proof
+          thus thesis by LoopsV;
+        end;
+        Top: (v in principal_cut(Y,V,v))
+        proof
+          thus thesis by InY, Refl, PrincipalDef;
+        end;
+        Small: (principal_cut(Y,V,v) c= Y)
+        proof
+          thus thesis by PrincipalDef, SubsetDef;
+        end;
+        Principal: (for a, b being object st a in Y & b in principal_cut(Y,V,v) &
+          ordered_pair(a,b) in V holds a in principal_cut(Y,V,v))
+        proof
+          let a, b be object;
+          assume Below: a in Y & b in principal_cut(Y,V,v) & ordered_pair(a,b) in V;
+          Compose: (a in Y & b in Y & v in Y & ordered_pair(a,b) in V &
+            ordered_pair(b,v) in V implies ordered_pair(a,v) in V)
+          proof
+            thus thesis by TransV;
+          end;
+          thus thesis by Below, InY, Compose, PrincipalDef;
+        end;
+        Test: (principal_cut(Y,V,v) c= Y & closed_below(principal_cut(Y,V,v),Y,V)
+          implies has_cut(principal_cut(Y,V,v),D,U,G,H))
+        proof
+          thus thesis by AllCuts;
+        end;
+        LowerTest: (closed_below(principal_cut(Y,V,v),Y,V))
+        proof
+          thus thesis by Principal, ClosedDef;
+        end;
+        Supply: (has_cut(principal_cut(Y,V,v),D,U,G,H))
+        proof
+          thus thesis by Small, LowerTest, Test;
+        end;
+        Struck: (hits(y,G,principal_cut(Y,V,v)))
+        proof
+          thus thesis by Top, Edges, HitDef;
+        end;
+        Use: (for P being set st P in H holds
+          (cut_laws(P,D,U,G,principal_cut(Y,V,v)) implies ordered_pair(u,v) in V))
+        proof
+          let P be set;
+          assume InHost: P in H;
+          assume Laws: cut_laws(P,D,U,G,principal_cut(Y,V,v));
+          Seeds: (for z being object st z in D & hits(z,G,principal_cut(Y,V,v)) holds z in P)
+          proof
+            thus thesis by Laws, LawsDef, ContainsDef;
+          end;
+          Enter: (y in D & hits(y,G,principal_cut(Y,V,v)) implies y in P)
+          proof
+            thus thesis by Seeds;
+          end;
+          LowerP: (for a, b being object st a in D & b in P & ordered_pair(a,b) in U holds a in P)
+          proof
+            thus thesis by Laws, LawsDef, ClosedDef;
+          end;
+          Back: (x in D & y in P & ordered_pair(x,y) in U implies x in P)
+          proof
+            thus thesis by LowerP;
+          end;
+          Contained: (for a, b being object st a in P & ordered_pair(a,b) in G
+            holds b in principal_cut(Y,V,v))
+          proof
+            thus thesis by Laws, LawsDef, SafeDef;
+          end;
+          Out: (x in P & ordered_pair(x,u) in G implies u in principal_cut(Y,V,v))
+          proof
+            thus thesis by Contained;
+          end;
+          SecondKey: (y in D)
+          proof
+            thus thesis by Edges;
+          end;
+          InP: (y in P)
+          proof
+            thus thesis by SecondKey, Struck, Enter;
+          end;
+          FromX: (x in D & ordered_pair(x,y) in U & ordered_pair(x,u) in G)
+          proof
+            thus thesis by Edges;
+          end;
+          Result: (u in principal_cut(Y,V,v))
+          proof
+            thus thesis by FromX, InP, Back, Out;
+          end;
+          thus thesis by Result, PrincipalDef;
+        end;
+        thus thesis by Supply, Use, SupplyDef;
+      end;
+      thus thesis by Recover, MapDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by Criterion, DataDef, MapDef, TestsDef, SupplyDef, LawsDef, ClosedDef,
+    ContainsDef, ExactDef, LeastDef, SafeDef, BelowDef, HitDef;
+end;
