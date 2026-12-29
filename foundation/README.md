@@ -57,3 +57,7 @@ separate graph construction stopped at comparison.
 [Reversing a finite listing](listing_inverse.md) constructs the relation
 from each value to all its indices and characterizes when it is a function
 and when it enumerates the indices.
+
+[Selecting the first occurrence](least_occurrence_selection.md) constructs
+a right inverse inside a supplied bound. Each value maps to its least
+original index, even when the listing repeats values.
