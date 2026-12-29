@@ -1,0 +1,538 @@
+:: Base #58. Binary union is the union of the pair of its arguments.
+import .subset;
+import .relations;
+import .ordinals;
+
+definition
+  let X, Y be set;
+  private func BinaryUnionDef: binary_union(X,Y) -> set means
+    for t being object holds t in it iff t in X or t in Y;
+  private pred AdjoinDef: adjoins_top(X,Y) means
+    for t being object holds (t in Y iff t in X or t = X);
+end;
+
+definition
+  let t be object;
+  private pred SetWitnessDef: has_set_witness(t) means
+    ex x being set st t = x;
+end;
+
+definition
+  let A, n, B be set;
+  private pred CutDef: is_cut(A,n,B) means
+    for t being object holds (t in B iff t in A & t in n);
+end;
+
+definition
+  let A be set;
+  private pred HasLeastDef: has_least(A) means
+    ex a being set st least_member(A,a);
+  private pred HasGreatestDef: has_greatest(A) means
+    ex b being set st greatest_member(A,b);
+end;
+
+definition
+  let A, a be set;
+  private pred LowerDef: lower_bound(A,a) means
+    for x being set st x in A holds a = x or a in x;
+end;
+
+theorem NaturalSuccessorExists:
+  for n being set st natural_ordinal(n) holds
+    ex m being set st ordinal_successor(n,m) & greatest_member(m,n) &
+      (for k being set holds (ordinal_successor(n,k) iff k = m))
+proof
+  let n be set;
+  assume Given: natural_ordinal(n);
+  take binary_union(n,unordered_pair(n,n));
+  Built: (adjoins_top(n,binary_union(n,unordered_pair(n,n))))
+  proof
+    thus thesis by AdjoinDef, BinaryUnionDef, UnorderedPairDef;
+  end;
+  Trans: (transitive_set(n))
+  proof
+    thus thesis by Given, NaturalOrdinalDef;
+  end;
+  OldSets: (for t being object st t in n holds has_set_witness(t))
+  proof
+    thus thesis by Trans, TransitiveSetDef, SetMembersDef, SetWitnessDef;
+  end;
+  Down: (for i being set st i in n holds i c= n)
+  proof
+    thus thesis by Trans, TransitiveSetDef;
+  end;
+  Members: (for i being set st i in n holds transitive_set(i) & not i in i)
+  proof
+    thus thesis by Given, NaturalOrdinalDef;
+  end;
+  Fresh: (not n in n)
+  proof
+    Diagonal: (n in n implies transitive_set(n) & not n in n)
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Diagonal;
+  end;
+  Order: (for i, j being set st i in n & j in n holds i in j or i = j or j in i)
+  proof
+    thus thesis by Given, NaturalOrdinalDef;
+  end;
+  Ends: (for A being set st A c= n & A <> {} holds has_least(A) & has_greatest(A))
+  proof
+    thus thesis by Given, NaturalOrdinalDef, HasLeastDef, HasGreatestDef;
+  end;
+
+  :: Prove closure for the membership law, then apply it to the constructed set.
+  Closure: (for m being set st adjoins_top(n,m) holds
+    ordinal_successor(n,m) & greatest_member(m,n))
+  proof
+    let m be set;
+    assume Shape: adjoins_top(n,m);
+    Law: (for t being object holds (t in m iff t in n or t = n))
+    proof
+      thus thesis by Shape, AdjoinDef;
+    end;
+    Top: (n in m iff n in n or n = n)
+    proof
+      thus thesis by Law;
+    end;
+    Include: (for t being object st t in n holds t in m)
+    proof
+      let t be object;
+      assume Old: t in n;
+      Test: (t in m iff t in n or t = n)
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Test, Old;
+    end;
+    Part: (n c= m)
+    proof
+      thus thesis by Include, SubsetDef;
+    end;
+    Sets: (for t being object st t in m holds has_set_witness(t))
+    proof
+      let t be object;
+      assume Inside: t in m;
+      Test: (t in m iff t in n or t = n)
+      proof
+        thus thesis by Law;
+      end;
+      Old: (t in n implies has_set_witness(t))
+      proof
+        thus thesis by OldSets;
+      end;
+      New: (t = n implies has_set_witness(t))
+      proof
+        assume Same: t = n;
+        Witness: (ex x being set st t = x)
+        proof
+          take n;
+          thus thesis by Same;
+        end;
+        thus thesis by Witness, SetWitnessDef;
+      end;
+      thus thesis by Inside, Test, Old, New;
+    end;
+    Closed: (for i being set st i in m holds i c= m)
+    proof
+      let i be set;
+      assume Inside: i in m;
+      Test: (i in m iff i in n or i = n)
+      proof
+        thus thesis by Law;
+      end;
+      Old: (i in n implies i c= m)
+      proof
+        assume Earlier: i in n;
+        Small: (i c= n)
+        proof
+          thus thesis by Earlier, Down;
+        end;
+        Through: (for t being object st t in i holds t in m)
+        proof
+          let t be object;
+          assume Key: t in i;
+          Middle: (t in n)
+          proof
+            thus thesis by Small, SubsetDef, Key;
+          end;
+          thus thesis by Middle, Include;
+        end;
+        thus thesis by Through, SubsetDef;
+      end;
+      New: (i = n implies i c= m)
+      proof
+        assume Same: i = n;
+        thus thesis by Same, Part;
+      end;
+      thus thesis by Inside, Test, Old, New;
+    end;
+    Transitive: (transitive_set(m))
+    proof
+      thus thesis by Sets, Closed, TransitiveSetDef, SetMembersDef, SetWitnessDef;
+    end;
+    Regular: (for i being set st i in m holds transitive_set(i) & not i in i)
+    proof
+      let i be set;
+      assume Inside: i in m;
+      Test: (i in m iff i in n or i = n)
+      proof
+        thus thesis by Law;
+      end;
+      Old: (i in n implies transitive_set(i) & not i in i)
+      proof
+        thus thesis by Members;
+      end;
+      New: (i = n implies transitive_set(i) & not i in i)
+      proof
+        assume Same: i = n;
+        thus thesis by Same, Trans, Fresh;
+      end;
+      thus thesis by Inside, Test, Old, New;
+    end;
+    Linear: (for i, j being set st i in m & j in m holds i in j or i = j or j in i)
+    proof
+      let i, j be set;
+      assume Both: i in m & j in m;
+      Left: (i in m iff i in n or i = n)
+      proof
+        thus thesis by Law;
+      end;
+      Right: (j in m iff j in n or j = n)
+      proof
+        thus thesis by Law;
+      end;
+      Old: (i in n & j in n implies i in j or i = j or j in i)
+      proof
+        thus thesis by Order;
+      end;
+      First: (i = n & j in n implies j in i)
+      proof
+        assume Data: i = n & j in n;
+        thus thesis by Data;
+      end;
+      Second: (j = n & i in n implies i in j)
+      proof
+        assume Data: j = n & i in n;
+        thus thesis by Data;
+      end;
+      Equal: (i = n & j = n implies i = j)
+      proof
+        assume Data: i = n & j = n;
+        thus thesis by Data;
+      end;
+      LeftCases: (i in n or i = n)
+      proof
+        thus thesis by Both, Left;
+      end;
+      RightCases: (j in n or j = n)
+      proof
+        thus thesis by Both, Right;
+      end;
+      Earlier: (i in n implies i in j or i = j or j in i)
+      proof
+        assume Key: i in n;
+        thus thesis by Key, RightCases, Old, Second;
+      end;
+      Latest: (i = n implies i in j or i = j or j in i)
+      proof
+        assume Key: i = n;
+        thus thesis by Key, RightCases, First, Equal;
+      end;
+      thus thesis by LeftCases, Earlier, Latest;
+    end;
+    Bounds: (for A being set st A c= m & A <> {} holds has_least(A) & has_greatest(A))
+    proof
+      let A be set;
+      assume Nonempty: A c= m & A <> {};
+      Split: (for t being object st t in A holds t in n or t = n)
+      proof
+        let t be object;
+        assume Key: t in A;
+        Inside: (t in m)
+        proof
+          thus thesis by Nonempty, Key, SubsetDef;
+        end;
+        Test: (t in m iff t in n or t = n)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Inside, Test;
+      end;
+      Last: (n in A implies has_greatest(A))
+      proof
+        assume Present: n in A;
+        Upper: (for x being set st x in A holds x = n or x in n)
+        proof
+          let x be set;
+          assume Key: x in A;
+          Options: (x in n or x = n)
+          proof
+            thus thesis by Split, Key;
+          end;
+          thus thesis by Options;
+        end;
+        Witness: (ex b being set st greatest_member(A,b))
+        proof
+          take n;
+          thus thesis by Present, Upper, GreatestMemberDef;
+        end;
+        thus thesis by Witness, HasGreatestDef;
+      end;
+      Transfer: (for B being set st is_cut(A,n,B) holds has_least(A) & has_greatest(A))
+      proof
+        let B be set;
+        assume Cut: is_cut(A,n,B);
+        Meet: (for t being object holds (t in B iff t in A & t in n))
+        proof
+          thus thesis by Cut, CutDef;
+        end;
+        Small: (for t being object st t in B holds t in A & t in n)
+        proof
+          let t be object;
+          assume Key: t in B;
+          Test: (t in B iff t in A & t in n)
+          proof
+            thus thesis by Meet;
+          end;
+          thus thesis by Test, Key;
+        end;
+        Sub: (B c= n)
+        proof
+          thus thesis by Small, SubsetDef;
+        end;
+        Cover: (for t being object st t in A holds t in B or t = n)
+        proof
+          let t be object;
+          assume Key: t in A;
+          Test: (t in B iff t in A & t in n)
+          proof
+            thus thesis by Meet;
+          end;
+          Options: (t in n or t = n)
+          proof
+            thus thesis by Key, Split;
+          end;
+          thus thesis by Key, Options, Test;
+        end;
+        :: When n is absent the cut is the original set.
+        AllOld: (not n in A implies A = B)
+        proof
+          assume Missing: not n in A;
+          Same: (for t being object holds (t in A iff t in B))
+          proof
+            let t be object;
+            Forward: (t in A implies t in B)
+            proof
+              assume Key: t in A;
+              Options: (t in B or t = n)
+              proof
+                thus thesis by Key, Cover;
+              end;
+              Exclude: (t = n implies n in A)
+              proof
+                assume Equal: t = n;
+                thus thesis by Key, Equal;
+              end;
+              thus thesis by Options, Exclude, Missing;
+            end;
+            Back: (t in B implies t in A & t in n)
+            proof
+              thus thesis by Small;
+            end;
+            thus thesis by Forward, Back;
+          end;
+          thus thesis by Same;
+        end;
+        Alone: (B = {} implies has_least(A) & has_greatest(A))
+        proof
+          assume Empty: B = {};
+          Missing: (not n in A implies A = {})
+          proof
+            assume Absent: not n in A;
+            Same: (A = B)
+            proof
+              thus thesis by Absent, AllOld;
+            end;
+            thus thesis by Same, Empty;
+          end;
+          Present: (n in A)
+          proof
+            thus thesis by Missing, Nonempty;
+          end;
+          Bottom: (for x being set st x in A holds n = x or n in x)
+          proof
+            let x be set;
+            assume Key: x in A;
+            Options: (x in B or x = n)
+            proof
+              thus thesis by Key, Cover;
+            end;
+            thus thesis by Options, Empty;
+          end;
+          Witness: (ex a being set st least_member(A,a))
+          proof
+            take n;
+            thus thesis by Present, Bottom, LeastMemberDef;
+          end;
+          First: (has_least(A))
+          proof
+            thus thesis by Witness, HasLeastDef;
+          end;
+          thus thesis by First, Last, Present;
+        end;
+        Earlier: (B <> {} implies has_least(A) & has_greatest(A))
+        proof
+          assume Positive: B <> {};
+          Rule: (B c= n & B <> {} implies has_least(B) & has_greatest(B))
+          proof
+            thus thesis by Ends;
+          end;
+          Both: (has_least(B) & has_greatest(B))
+          proof
+            thus thesis by Rule, Sub, Positive;
+          end;
+          OldFirst: (has_least(B))
+          proof
+            thus thesis by Both;
+          end;
+          Minimum: (ex a being set st a in B & lower_bound(B,a))
+          proof
+            thus thesis by OldFirst, HasLeastDef, LeastMemberDef, LowerDef;
+          end;
+          Lift: (for a being set st a in B holds (lower_bound(B,a) implies has_least(A)))
+          proof
+            let a be set;
+            assume Key: a in B;
+            assume Least: lower_bound(B,a);
+            Location: (a in A & a in n)
+            proof
+              thus thesis by Key, Small;
+            end;
+            Lower: (for x being set st x in A holds a = x or a in x)
+            proof
+              let x be set;
+              assume Element: x in A;
+              Options: (x in B or x = n)
+              proof
+                thus thesis by Element, Cover;
+              end;
+              Old: (x in B implies a = x or a in x)
+              proof
+                assume Before: x in B;
+                thus thesis by Least, LowerDef, Before;
+              end;
+              New: (x = n implies a in x)
+              proof
+                assume Equal: x = n;
+                thus thesis by Equal, Location;
+              end;
+              thus thesis by Options, Old, New;
+            end;
+            Witness: (ex y being set st least_member(A,y))
+            proof
+              take a;
+              thus thesis by Location, Lower, LeastMemberDef;
+            end;
+            thus thesis by Witness, HasLeastDef;
+          end;
+          First: (has_least(A))
+          proof
+            thus thesis by Minimum, Lift;
+          end;
+          OldLast: (not n in A implies has_greatest(A))
+          proof
+            assume Absent: not n in A;
+            Same: (A = B)
+            proof
+              thus thesis by Absent, AllOld;
+            end;
+            thus thesis by Same, Both;
+          end;
+          thus thesis by First, Last, OldLast;
+        end;
+        thus thesis by Alone, Earlier;
+      end;
+      Actual: (is_cut(A,n,set_intersection(A,n)))
+      proof
+        thus thesis by CutDef, SetIntersectionDef;
+      end;
+      Apply: (is_cut(A,n,set_intersection(A,n)) implies has_least(A) & has_greatest(A))
+      proof
+        thus thesis by Transfer;
+      end;
+      thus thesis by Actual, Apply;
+    end;
+    Natural: (natural_ordinal(m))
+    proof
+      thus thesis by Transitive, Regular, Linear, Bounds,
+        NaturalOrdinalDef, HasLeastDef, HasGreatestDef;
+    end;
+    Successor: (ordinal_successor(n,m))
+    proof
+      thus thesis by Given, Natural, Law, OrdinalSuccessorDef;
+    end;
+    Upper: (for x being set st x in m holds x = n or x in n)
+    proof
+      let x be set;
+      assume Key: x in m;
+      Test: (x in m iff x in n or x = n)
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Test, Key;
+    end;
+    thus thesis by Successor, Top, Upper, GreatestMemberDef;
+  end;
+  Apply: (adjoins_top(n,binary_union(n,unordered_pair(n,n))) implies
+    ordinal_successor(n,binary_union(n,unordered_pair(n,n))) &
+    greatest_member(binary_union(n,unordered_pair(n,n)),n))
+  proof
+    thus thesis by Closure;
+  end;
+  Result: (ordinal_successor(n,binary_union(n,unordered_pair(n,n))) &
+    greatest_member(binary_union(n,unordered_pair(n,n)),n))
+  proof
+    thus thesis by Built, Apply;
+  end;
+  Unique: (for k being set holds
+    (ordinal_successor(n,k) iff k = binary_union(n,unordered_pair(n,n))))
+  proof
+    let k be set;
+    Forward: (ordinal_successor(n,k) implies k = binary_union(n,unordered_pair(n,n)))
+    proof
+      assume Other: ordinal_successor(n,k);
+      OtherLaw: (for t being object holds (t in k iff t in n or t = n))
+      proof
+        thus thesis by Other, OrdinalSuccessorDef;
+      end;
+      OurLaw: (for t being object holds
+        (t in binary_union(n,unordered_pair(n,n)) iff t in n or t = n))
+      proof
+        thus thesis by Built, AdjoinDef;
+      end;
+      Same: (for t being object holds (t in k iff t in binary_union(n,unordered_pair(n,n))))
+      proof
+        let t be object;
+        Left: (t in k iff t in n or t = n)
+        proof
+          thus thesis by OtherLaw;
+        end;
+        Right: (t in binary_union(n,unordered_pair(n,n)) iff t in n or t = n)
+        proof
+          thus thesis by OurLaw;
+        end;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Same;
+    end;
+    Back: (k = binary_union(n,unordered_pair(n,n)) implies ordinal_successor(n,k))
+    proof
+      assume Same: k = binary_union(n,unordered_pair(n,n));
+      thus thesis by Same, Result;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Result, Unique;
+end;
