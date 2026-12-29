@@ -1,0 +1,586 @@
+:: Original Base construction for the induced stages of BoundedDirectedOrders.
+:: P is generated inside itself by singleton vertices and binary unions.
+:: It can be infinite. Only a single face at a time needs a common stage.
+import .relations;
+import .subset;
+
+definition
+  let p be object;
+  let F be set;
+  private pred OccursDef: occurs_in(p,F) means
+    ex A being set st A in F & p in A;
+end;
+
+definition
+  let A, B, F be set;
+  private pred JoinDef: have_extension(A,B,F) means
+    ex C being set st C in F & A c= C & B c= C;
+end;
+
+definition
+  let A, U be set;
+  private pred StageDef: stage_of(A,U) means
+    A c= U & (for x, y being object st ordered_pair(x,x) in A &
+      ordered_pair(y,y) in A & ordered_pair(x,y) in U holds ordered_pair(x,y) in A);
+end;
+
+definition
+  let F, U be set;
+  private pred SystemDef: directed_stages(F,U) means
+    (for p being object holds (p in U iff occurs_in(p,F))) &
+    (for A, B being set st A in F & B in F holds have_extension(A,B,F)) &
+    (for A being set st A in F holds stage_of(A,U));
+end;
+
+:: Keep identity explicit during the two presentations of the seed rule.
+definition
+  let y, x be object;
+  private pred SameDef: same_point(y,x) means y = x;
+end;
+
+definition
+  let x be object;
+  let D, U be set;
+  private pred VertexDef: vertex_face(x,D,U) means
+    x in D & ordered_pair(x,x) in U & (for y being object st y in D holds same_point(y,x));
+end;
+
+definition
+  let D, E, H be set;
+  private pred UnionDef: union_of(D,E,H) means
+    for x being object holds (x in H iff (x in D or x in E));
+end;
+
+definition
+  let P, U, T be set;
+  private pred SeedsDef: contains_vertices(P,U,T) means
+    for D being set st D in P holds for x being object st
+      x in D & ordered_pair(x,x) in U & (for y being object st y in D holds same_point(y,x))
+      holds D in T;
+end;
+
+definition
+  let P, T be set;
+  private pred MergeDef: closed_in_pool(P,T) means
+    for D, E, H being set st D in T & E in T & H in P & union_of(D,E,H) holds H in T;
+  private pred FullDef: contains_faces(P,T) means
+    for D being set st D in P holds D in T;
+end;
+
+definition
+  let P, U be set;
+  private pred GeneratedDef: generated_pool(P,U) means
+    for T being set st T c= P & contains_vertices(P,U,T) & closed_in_pool(P,T)
+      holds contains_faces(P,T);
+end;
+
+definition
+  let D, A be set;
+  private pred HostDef: on_stage(D,A) means
+    for x being object st x in D holds ordered_pair(x,x) in A;
+  private pred ChainDef: chain_in(D,A) means
+    for x, y being object st x in D & y in D holds
+      ordered_pair(x,y) in A or ordered_pair(y,x) in A;
+end;
+
+definition
+  let D, F be set;
+  private pred SupportedDef: supported(D,F) means
+    ex A being set st A in F & on_stage(D,A);
+  private pred LocalDef: local_chain(D,F) means
+    ex A being set st A in F & chain_in(D,A);
+end;
+
+definition
+  let P, F be set;
+  private func SupportedCutDef: supported_faces(P,F) -> set means
+    for w being object holds w in it iff w in P &
+      (ex D being set st w = D & supported(D,F));
+end;
+
+definition
+  let P, U be set;
+  private func ChainCutDef: chain_faces(P,U) -> set means
+    for w being object holds w in it iff w in P &
+      (ex D being set st w = D & chain_in(D,U));
+end;
+
+theorem DirectedOrderChains:
+  for F, U, P being set st
+    (for p being object holds (p in U iff (ex A being set st A in F & p in A))) &
+    (for A, B being set st A in F & B in F holds
+      ex C being set st C in F & A c= C & B c= C) &
+    (for A being set st A in F holds A c= U &
+      (for x, y being object st ordered_pair(x,x) in A & ordered_pair(y,y) in A &
+        ordered_pair(x,y) in U holds ordered_pair(x,y) in A)) &
+    (for T being set st T c= P &
+      (for D being set st D in P holds for x being object st
+        x in D & ordered_pair(x,x) in U & (for y being object st y in D holds y = x)
+        holds D in T) &
+      (for D, E, H being set st D in T & E in T & H in P &
+        (for x being object holds (x in H iff (x in D or x in E))) holds H in T)
+      holds for D being set st D in P holds D in T)
+  holds ex K being set st K c= P &
+    (for w being object holds (w in K iff (w in P & (ex D being set st w = D &
+      (for x, y being object st x in D & y in D holds
+        ordered_pair(x,y) in U or ordered_pair(y,x) in U))))) &
+    (for D being set st D in P holds
+      ex A being set st A in F & (for x being object st x in D holds ordered_pair(x,x) in A)) &
+    (for D, A being set st D in P & A in F &
+      (for x being object st x in D holds ordered_pair(x,x) in A) holds
+      (D in K iff (for x, y being object st x in D & y in D holds
+        ordered_pair(x,y) in A or ordered_pair(y,x) in A))) &
+    (for D being set st D in P holds (D in K iff
+      (ex A being set st A in F & (for x, y being object st x in D & y in D holds
+        ordered_pair(x,y) in A or ordered_pair(y,x) in A))))
+proof
+  Construct: (for F, U, P being set st directed_stages(F,U) & generated_pool(P,U)
+    holds ex K being set st K c= P &
+      (for w being object holds (w in K iff (w in P &
+        (ex D being set st w = D & chain_in(D,U))))) &
+      (for D being set st D in P holds supported(D,F)) &
+      (for D, A being set st D in P & A in F & on_stage(D,A) holds
+        (D in K iff chain_in(D,A))) &
+      (for D being set st D in P holds (D in K iff local_chain(D,F))))
+  proof
+    let F, U, P be set;
+    assume Data: directed_stages(F,U) & generated_pool(P,U);
+    take chain_faces(P,U);
+    Union: (for p being object holds (p in U iff occurs_in(p,F)))
+    proof
+      thus thesis by Data, SystemDef;
+    end;
+    Directed: (for A, B being set st A in F & B in F holds have_extension(A,B,F))
+    proof
+      thus thesis by Data, SystemDef;
+    end;
+    Stages: (for A being set st A in F holds stage_of(A,U))
+    proof
+      thus thesis by Data, SystemDef;
+    end;
+
+    :: The supported subfamily contains the generators.
+    Seeds: (for D being set st D in P holds for x being object st vertex_face(x,D,U)
+      holds D in supported_faces(P,F))
+    proof
+      let D be set;
+      assume Face: D in P;
+      let x be object;
+      assume Point: vertex_face(x,D,U);
+      Read: (ordered_pair(x,x) in U iff occurs_in(ordered_pair(x,x),F))
+      proof
+        thus thesis by Union;
+      end;
+      Found: (occurs_in(ordered_pair(x,x),F))
+      proof
+        thus thesis by Point, VertexDef, Read;
+      end;
+      Use: (for A being set st A in F holds
+        (ordered_pair(x,x) in A implies supported(D,F)))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Loop: ordered_pair(x,x) in A;
+        All: (for y being object st y in D holds ordered_pair(y,y) in A)
+        proof
+          let y be object;
+          assume InD: y in D;
+          Unique: (for z being object st z in D holds same_point(z,x))
+          proof
+            thus thesis by Point, VertexDef;
+          end;
+          AtY: (y in D implies same_point(y,x))
+          proof
+            thus thesis by Unique;
+          end;
+          Same: (same_point(y,x))
+          proof
+            thus thesis by AtY, InD;
+          end;
+          thus thesis by Same, SameDef, Loop;
+        end;
+        Witness: (ex B being set st B in F & on_stage(D,B))
+        proof
+          take A;
+          thus thesis by Member, All, HostDef;
+        end;
+        thus thesis by Witness, SupportedDef;
+      end;
+      Present: (supported(D,F))
+      proof
+        thus thesis by Use, Found, OccursDef;
+      end;
+      thus thesis by Face, Present, SupportedCutDef;
+    end;
+
+    :: Combine the two hosts, without assuming that the union is a chain.
+    Merge: (for D, E, H being set st D in supported_faces(P,F) &
+      E in supported_faces(P,F) & H in P & union_of(D,E,H)
+      holds H in supported_faces(P,F))
+    proof
+      let D, E, H be set;
+      assume Parts: D in supported_faces(P,F) & E in supported_faces(P,F) & H in P &
+        union_of(D,E,H);
+      Pieces: (for x being object holds (x in H iff (x in D or x in E)))
+      proof
+        thus thesis by Parts, UnionDef;
+      end;
+      FirstHost: (ex A being set st A in F & on_stage(D,A))
+      proof
+        FaceD: (supported(D,F))
+        proof
+          thus thesis by Parts, SupportedCutDef;
+        end;
+        thus thesis by FaceD, SupportedDef;
+      end;
+      SecondHost: (ex B being set st B in F & on_stage(E,B))
+      proof
+        FaceE: (supported(E,F))
+        proof
+          thus thesis by Parts, SupportedCutDef;
+        end;
+        thus thesis by FaceE, SupportedDef;
+      end;
+      InPool: (H in P)
+      proof
+        thus thesis by Parts;
+      end;
+      Left: (for A being set st A in F holds (on_stage(D,A) implies supported(H,F)))
+      proof
+        let A be set;
+        assume First: A in F;
+        assume One: on_stage(D,A);
+        Right: (for B being set st B in F holds (on_stage(E,B) implies supported(H,F)))
+        proof
+          let B be set;
+          assume Second: B in F;
+          assume Two: on_stage(E,B);
+          Rule: (A in F & B in F implies have_extension(A,B,F))
+          proof
+            thus thesis by Directed;
+          end;
+          Common: (have_extension(A,B,F))
+          proof
+            thus thesis by First, Second, Rule;
+          end;
+          Join: (for C being set st C in F holds
+            (A c= C & B c= C implies supported(H,F)))
+          proof
+            let C be set;
+            assume Member: C in F;
+            assume Maps: A c= C & B c= C;
+            FromA: (for p being object st p in A holds p in C)
+            proof
+              thus thesis by Maps, SubsetDef;
+            end;
+            FromB: (for p being object st p in B holds p in C)
+            proof
+              thus thesis by Maps, SubsetDef;
+            end;
+            Old: (for x being object st x in D holds ordered_pair(x,x) in A)
+            proof
+              thus thesis by One, HostDef;
+            end;
+            New: (for x being object st x in E holds ordered_pair(x,x) in B)
+            proof
+              thus thesis by Two, HostDef;
+            end;
+            All: (for x being object st x in H holds ordered_pair(x,x) in C)
+            proof
+              let x be object;
+              assume Point: x in H;
+              Split: (x in H iff (x in D or x in E))
+              proof
+                thus thesis by Pieces;
+              end;
+              Send: (ordered_pair(x,x) in A implies ordered_pair(x,x) in C)
+              proof
+                thus thesis by FromA;
+              end;
+              Bring: (ordered_pair(x,x) in B implies ordered_pair(x,x) in C)
+              proof
+                thus thesis by FromB;
+              end;
+              OnD: (x in D implies ordered_pair(x,x) in A)
+              proof
+                thus thesis by Old;
+              end;
+              OnE: (x in E implies ordered_pair(x,x) in B)
+              proof
+                thus thesis by New;
+              end;
+              Cases: (x in D or x in E)
+              proof
+                thus thesis by Point, Split;
+              end;
+              thus thesis by Cases, OnD, OnE, Send, Bring;
+            end;
+            Witness: (ex Z being set st Z in F & on_stage(H,Z))
+            proof
+              take C;
+              thus thesis by Member, All, HostDef;
+            end;
+            thus thesis by Witness, SupportedDef;
+          end;
+          thus thesis by Common, Join, JoinDef;
+        end;
+        thus thesis by SecondHost, Right;
+      end;
+      Present: (supported(H,F))
+      proof
+        thus thesis by FirstHost, Left;
+      end;
+      thus thesis by InPool, Present, SupportedCutDef;
+    end;
+
+    Coverage: (for D being set st D in P holds supported(D,F))
+    proof
+      Rule: (for T being set st T c= P & contains_vertices(P,U,T) & closed_in_pool(P,T)
+        holds contains_faces(P,T))
+      proof
+        thus thesis by Data, GeneratedDef;
+      end;
+      Apply: (supported_faces(P,F) c= P & contains_vertices(P,U,supported_faces(P,F)) &
+        closed_in_pool(P,supported_faces(P,F)) implies contains_faces(P,supported_faces(P,F)))
+      proof
+        thus thesis by Rule;
+      end;
+      Bound: (supported_faces(P,F) c= P)
+      proof
+        thus thesis by SubsetDef, SupportedCutDef;
+      end;
+      Base: (contains_vertices(P,U,supported_faces(P,F)))
+      proof
+        thus thesis by Seeds, SeedsDef, VertexDef;
+      end;
+      Step: (closed_in_pool(P,supported_faces(P,F)))
+      proof
+        thus thesis by Merge, MergeDef;
+      end;
+      Full: (contains_faces(P,supported_faces(P,F)))
+      proof
+        thus thesis by Bound, Base, Step, Apply;
+      end;
+      let D be set;
+      assume Face: D in P;
+      AllFaces: (for H being set st H in P holds H in supported_faces(P,F))
+      proof
+        thus thesis by Full, FullDef;
+      end;
+      Included: (D in supported_faces(P,F))
+      proof
+        thus thesis by AllFaces, Face;
+      end;
+      thus thesis by Included, SupportedCutDef;
+    end;
+
+    :: Both orientations reflect on every stage carrying the face.
+    Decide: (for D, A being set st D in P & A in F & on_stage(D,A) holds
+      (D in chain_faces(P,U) iff chain_in(D,A)))
+    proof
+      let D, A be set;
+      assume Host: D in P & A in F & on_stage(D,A);
+      Stage: (stage_of(A,U))
+      proof
+        thus thesis by Host, Stages;
+      end;
+      Include: (for p being object st p in A holds p in U)
+      proof
+        thus thesis by Stage, StageDef, SubsetDef;
+      end;
+      Reflect: (for x, y being object st ordered_pair(x,x) in A &
+        ordered_pair(y,y) in A & ordered_pair(x,y) in U holds ordered_pair(x,y) in A)
+      proof
+        thus thesis by Stage, StageDef;
+      end;
+      Carrier: (for x being object st x in D holds ordered_pair(x,x) in A)
+      proof
+        thus thesis by Host, HostDef;
+      end;
+      Agree: (for x, y being object st x in D & y in D holds
+        (ordered_pair(x,y) in A iff ordered_pair(x,y) in U))
+      proof
+        let x, y be object;
+        assume Points: x in D & y in D;
+        Loops: (ordered_pair(x,x) in A & ordered_pair(y,y) in A)
+        proof
+          thus thesis by Carrier, Points;
+        end;
+        Down: (ordered_pair(x,x) in A & ordered_pair(y,y) in A &
+          ordered_pair(x,y) in U implies ordered_pair(x,y) in A)
+        proof
+          thus thesis by Reflect;
+        end;
+        Up: (ordered_pair(x,y) in A implies ordered_pair(x,y) in U)
+        proof
+          thus thesis by Include;
+        end;
+        thus thesis by Loops, Down, Up;
+      end;
+      Compare: (for x, y being object st x in D & y in D holds
+        ((ordered_pair(x,y) in A or ordered_pair(y,x) in A) iff
+         (ordered_pair(x,y) in U or ordered_pair(y,x) in U)))
+      proof
+        let x, y be object;
+        assume Points: x in D & y in D;
+        Forward: (x in D & y in D implies (ordered_pair(x,y) in A iff ordered_pair(x,y) in U))
+        proof
+          thus thesis by Agree;
+        end;
+        Reverse: (y in D & x in D implies (ordered_pair(y,x) in A iff ordered_pair(y,x) in U))
+        proof
+          thus thesis by Agree;
+        end;
+        thus thesis by Points, Forward, Reverse;
+      end;
+      Down: (chain_in(D,U) implies chain_in(D,A))
+      proof
+        assume Global: chain_in(D,U);
+        Test: (for x, y being object st x in D & y in D holds
+          ordered_pair(x,y) in U or ordered_pair(y,x) in U)
+        proof
+          thus thesis by Global, ChainDef;
+        end;
+        Here: (for x, y being object st x in D & y in D holds
+          ordered_pair(x,y) in A or ordered_pair(y,x) in A)
+        proof
+          let x, y be object;
+          assume Points: x in D & y in D;
+          Edge: (x in D & y in D implies (ordered_pair(x,y) in U or ordered_pair(y,x) in U))
+          proof
+            thus thesis by Test;
+          end;
+          Same: (x in D & y in D implies
+            ((ordered_pair(x,y) in A or ordered_pair(y,x) in A) iff
+             (ordered_pair(x,y) in U or ordered_pair(y,x) in U)))
+          proof
+            thus thesis by Compare;
+          end;
+          thus thesis by Points, Edge, Same;
+        end;
+        thus thesis by Here, ChainDef;
+      end;
+      Up: (chain_in(D,A) implies chain_in(D,U))
+      proof
+        assume Local: chain_in(D,A);
+        Test: (for x, y being object st x in D & y in D holds
+          ordered_pair(x,y) in A or ordered_pair(y,x) in A)
+        proof
+          thus thesis by Local, ChainDef;
+        end;
+        There: (for x, y being object st x in D & y in D holds
+          ordered_pair(x,y) in U or ordered_pair(y,x) in U)
+        proof
+          let x, y be object;
+          assume Points: x in D & y in D;
+          Edge: (x in D & y in D implies (ordered_pair(x,y) in A or ordered_pair(y,x) in A))
+          proof
+            thus thesis by Test;
+          end;
+          Same: (x in D & y in D implies
+            ((ordered_pair(x,y) in A or ordered_pair(y,x) in A) iff
+             (ordered_pair(x,y) in U or ordered_pair(y,x) in U)))
+          proof
+            thus thesis by Compare;
+          end;
+          thus thesis by Points, Edge, Same;
+        end;
+        thus thesis by There, ChainDef;
+      end;
+      thus thesis by Host, Down, Up, ChainCutDef;
+    end;
+
+    Locality: (for D being set st D in P holds (D in chain_faces(P,U) iff local_chain(D,F)))
+    proof
+      let D be set;
+      assume Face: D in P;
+      Test: (for A being set st A in F holds
+        (on_stage(D,A) implies (D in chain_faces(P,U) iff chain_in(D,A))))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Host: on_stage(D,A);
+        Law: (D in P & A in F & on_stage(D,A) implies
+          (D in chain_faces(P,U) iff chain_in(D,A)))
+        proof
+          thus thesis by Decide;
+        end;
+        thus thesis by Face, Member, Host, Law;
+      end;
+      Locate: (D in chain_faces(P,U) implies local_chain(D,F))
+      proof
+        assume Hit: D in chain_faces(P,U);
+        Exists: (supported(D,F))
+        proof
+          thus thesis by Coverage, Face;
+        end;
+        Use: (for A being set st A in F holds (on_stage(D,A) implies local_chain(D,F)))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Host: on_stage(D,A);
+          Law: (A in F implies (on_stage(D,A) implies
+            (D in chain_faces(P,U) iff chain_in(D,A))))
+          proof
+            thus thesis by Test;
+          end;
+          Witness: (ex B being set st B in F & chain_in(D,B))
+          proof
+            take A;
+            thus thesis by Member, Host, Law, Hit;
+          end;
+          thus thesis by Witness, LocalDef;
+        end;
+        thus thesis by Exists, Use, SupportedDef;
+      end;
+      Lift: (for A being set st A in F holds (chain_in(D,A) implies D in chain_faces(P,U)))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Chain: chain_in(D,A);
+        Pairs: (for x, y being object st x in D & y in D holds
+          ordered_pair(x,y) in A or ordered_pair(y,x) in A)
+        proof
+          thus thesis by Chain, ChainDef;
+        end;
+        Loops: (for x being object st x in D holds ordered_pair(x,x) in A)
+        proof
+          let x be object;
+          assume Point: x in D;
+          Self: (x in D & x in D implies (ordered_pair(x,x) in A or ordered_pair(x,x) in A))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Self, Point;
+        end;
+        Host: (on_stage(D,A))
+        proof
+          thus thesis by Loops, HostDef;
+        end;
+        Law: (A in F implies (on_stage(D,A) implies
+          (D in chain_faces(P,U) iff chain_in(D,A))))
+        proof
+          thus thesis by Test;
+        end;
+        thus thesis by Law, Member, Host, Chain;
+      end;
+      Global: (local_chain(D,F) implies D in chain_faces(P,U))
+      proof
+        thus thesis by Lift, LocalDef;
+      end;
+      thus thesis by Locate, Global;
+    end;
+    Bound: (chain_faces(P,U) c= P)
+    proof
+      thus thesis by ChainCutDef, SubsetDef;
+    end;
+    Exact: (for w being object holds (w in chain_faces(P,U) iff (w in P &
+      (ex D being set st w = D & chain_in(D,U)))))
+    proof
+      thus thesis by ChainCutDef;
+    end;
+    thus thesis by Bound, Exact, Coverage, Decide, Locality;
+  end;
+  thus thesis by Construct, SystemDef, OccursDef, JoinDef, StageDef, GeneratedDef,
+    SeedsDef, SameDef, MergeDef, UnionDef, FullDef, SupportedDef, HostDef, LocalDef, ChainDef;
+end;
