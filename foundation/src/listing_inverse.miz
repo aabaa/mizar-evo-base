@@ -1,0 +1,539 @@
+:: All occurrences survive reversal, even when a value occurs more than once.
+import .subset;
+import .relations;
+import .ordinals;
+import .graphs;
+import .finite;
+import .bounded_inverse;
+
+definition
+  let R, n be set;
+  private pred KeyBoundDef: key_bound(R,n) means
+    for i, x being object st ordered_pair(i,x) in R holds i in n;
+end;
+
+definition
+  let R, I be set;
+  private pred ReverseLawDef: reverse_law(R,I) means
+    for p being object holds (p in I iff
+      ex i, x being object st ordered_pair(i,x) in R & p = ordered_pair(x,i));
+  private pred ExchangeDef: exchange(R,I) means
+    for i, x being object holds (ordered_pair(x,i) in I iff ordered_pair(i,x) in R);
+end;
+
+:: Include the owner's whole conclusion when opening its existential.
+definition
+  let R, n, I be set;
+  private pred ReversalDef: reversal(R,n,I) means
+    I c= cartesian_product(graph_range(R),n) & reverse_law(R,I) & exchange(R,I);
+end;
+
+definition
+  let R, n be set;
+  private pred HasReverseDef: has_reverse(R,n) means
+    ex I being set st reversal(R,n,I) &
+      (for D being set st reverse_law(R,D) holds D = I);
+end;
+
+definition
+  let R be set;
+  let i be object;
+  private pred OccupiedDef: occupied(R,i) means
+    ex x being object st ordered_pair(i,x) in R;
+end;
+
+definition
+  let G, H be set;
+  private pred ProjectionDef: projects(G,H) means
+    for t being object holds (t in graph_range(G) iff occupied(H,t));
+end;
+
+definition
+  let p be object;
+  private pred SetRowDef: set_row(p) means
+    ex i, x being set st p = ordered_pair(i,x);
+end;
+
+definition
+  let R, A, n be set;
+  private pred LookupDef: has_lookup(R,A,n) means
+    ex I being set st reverse_law(R,I) & exchange(R,I) &
+      set_rows(I) & graph_domain(I,A) & graph_range(I) = n &
+      (single_valued(I) iff enumerates(R,A,n)) &
+      (enumerates(I,n,A) iff natural_ordinal(A) & enumerates(R,A,n));
+end;
+
+theorem ListingInverse:
+  for R, A, n being set st finite_listing(R,A,n) holds
+    ex I being set st
+      (for p being object holds (p in I iff
+        ex i, x being object st ordered_pair(i,x) in R & p = ordered_pair(x,i))) &
+      (for i, x being object holds (ordered_pair(x,i) in I iff ordered_pair(i,x) in R)) &
+      set_rows(I) & graph_domain(I,A) & graph_range(I) = n &
+      (single_valued(I) iff enumerates(R,A,n)) &
+      (enumerates(I,n,A) iff natural_ordinal(A) & enumerates(R,A,n))
+proof
+  Build: (for R, n being set st key_bound(R,n) holds has_reverse(R,n))
+  proof
+    thus thesis by BoundedInverse, KeyBoundDef, HasReverseDef, ReversalDef,
+      ReverseLawDef, ExchangeDef;
+  end;
+  :: A value of G is a key of H. Use this fact in both orientations.
+  Project: (for G, H being set st exchange(G,H) holds projects(G,H))
+  proof
+    let G, H be set;
+    assume Flipped: exchange(G,H);
+    Every: (for t being object holds (t in graph_range(G) iff occupied(H,t)))
+    proof
+      let t be object;
+      Edges: (for i, x being object holds (ordered_pair(x,i) in H iff ordered_pair(i,x) in G))
+      proof
+        thus thesis by Flipped, ExchangeDef;
+      end;
+      Forward: (t in graph_range(G) implies occupied(H,t))
+      proof
+        assume Seen: t in graph_range(G);
+        Hit: (ex i being object st i in {i} & ordered_pair(i,t) in G)
+        proof
+          thus thesis by Seen, GraphRangeDef;
+        end;
+        Each: (for i being object st i in {i} holds
+          (ordered_pair(i,t) in G implies occupied(H,t)))
+        proof
+          let i be object;
+          assume Point: i in {i};
+          assume Edge: ordered_pair(i,t) in G;
+          Read: (ordered_pair(t,i) in H iff ordered_pair(i,t) in G)
+          proof
+            thus thesis by Edges;
+          end;
+          Row: (ex j being object st ordered_pair(t,j) in H)
+          proof
+            take i;
+            thus thesis by Edge, Read;
+          end;
+          thus thesis by Row, OccupiedDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Back: (occupied(H,t) implies t in graph_range(G))
+      proof
+        assume Seen: occupied(H,t);
+        Hit: (ex i being object st i in {i} & ordered_pair(t,i) in H)
+        proof
+          thus thesis by Seen, OccupiedDef;
+        end;
+        Each: (for i being object st i in {i} holds
+          (ordered_pair(t,i) in H implies t in graph_range(G)))
+        proof
+          let i be object;
+          assume Point: i in {i};
+          assume Edge: ordered_pair(t,i) in H;
+          Read: (ordered_pair(t,i) in H iff ordered_pair(i,t) in G)
+          proof
+            thus thesis by Edges;
+          end;
+          HitG: (ex j being object st ordered_pair(j,t) in G)
+          proof
+            take i;
+            thus thesis by Edge, Read;
+          end;
+          thus thesis by HitG, GraphRangeDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Every, ProjectionDef;
+  end;
+
+  let R, A, n be set;
+  assume Input: finite_listing(R,A,n);
+  Data: (natural_ordinal(n) & set_members(A) & graph_domain(R,n) &
+    graph_range(R) = A & single_valued(R))
+  proof
+    thus thesis by Input, FiniteListingDef, FiniteSequenceDef;
+  end;
+  Indices: (set_members(n))
+  proof
+    thus thesis by Data, NaturalOrdinalDef, TransitiveSetDef;
+  end;
+  Domain: (for i being object holds (i in n iff occupied(R,i)))
+  proof
+    thus thesis by Data, GraphDomainDef, OccupiedDef;
+  end;
+  Keys: (for i, x being object st ordered_pair(i,x) in R holds i in n)
+  proof
+    let i, x be object;
+    assume Edge: ordered_pair(i,x) in R;
+    Hit: (ex y being object st ordered_pair(i,y) in R)
+    proof
+      take x;
+      thus thesis by Edge;
+    end;
+    Present: (occupied(R,i))
+    proof
+      thus thesis by Hit, OccupiedDef;
+    end;
+    Test: (i in n iff occupied(R,i))
+    proof
+      thus thesis by Domain;
+    end;
+    thus thesis by Present, Test;
+  end;
+  Apply: (key_bound(R,n) implies has_reverse(R,n))
+  proof
+    thus thesis by Build;
+  end;
+  BoundKeys: (key_bound(R,n))
+  proof
+    thus thesis by Keys, KeyBoundDef;
+  end;
+  Exists: (has_reverse(R,n))
+  proof
+    thus thesis by BoundKeys, Apply;
+  end;
+  Witness: (ex I being set st I in unordered_pair(I,I) & reversal(R,n,I) &
+    (for D being set st reverse_law(R,D) holds D = I))
+  proof
+    thus thesis by Exists, HasReverseDef, UnorderedPairDef;
+  end;
+
+  :: The product bound accounts for every member, including possible nonpairs.
+  Grid: (for p being object st p in cartesian_product(A,n) holds set_row(p))
+  proof
+    let p be object;
+    assume Member: p in cartesian_product(A,n);
+    Parts: (ex x, i being object st x in A & i in n & p = ordered_pair(x,i))
+    proof
+      thus thesis by Member, CartesianProductDef;
+    end;
+    Each: (for x being object st x in A holds
+      for i being object st i in n holds (p = ordered_pair(x,i) implies set_row(p)))
+    proof
+      let x be object;
+      assume Value: x in A;
+      let i be object;
+      assume Key: i in n;
+      assume Pair: p = ordered_pair(x,i);
+      Coordinates: (ex y, j being set st x = y & i = j & p = ordered_pair(y,j))
+      proof
+        thus thesis by Value, Key, Pair, Data, Indices, SetMembersDef;
+      end;
+      thus thesis by Pair, Coordinates, SetRowDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Parts, Each;
+  end;
+
+  Use: (for I being set st I in unordered_pair(I,I) holds
+    (reversal(R,n,I) implies has_lookup(R,A,n)))
+  proof
+    let I be set;
+    assume Point: I in unordered_pair(I,I);
+    assume Built: reversal(R,n,I);
+    Shape: (I c= cartesian_product(A,n) & reverse_law(R,I) & exchange(R,I))
+    proof
+      thus thesis by Built, ReversalDef, Data;
+    end;
+    Edges: (for i, x being object holds
+      (ordered_pair(x,i) in I iff ordered_pair(i,x) in R))
+    proof
+      thus thesis by Shape, ExchangeDef;
+    end;
+    Rows: (set_rows(I))
+    proof
+      Every: (for p being object st p in I holds set_row(p))
+      proof
+        let p be object;
+        assume Member: p in I;
+        thus thesis by Member, Shape, SubsetDef, Grid;
+      end;
+      thus thesis by Every, SetRowsDef, SetRowDef;
+    end;
+    Swap: (exchange(I,R))
+    proof
+      Every: (for x, i being object holds (ordered_pair(i,x) in R iff ordered_pair(x,i) in I))
+      proof
+        let x, i be object;
+        Read: (ordered_pair(x,i) in I iff ordered_pair(i,x) in R)
+        proof
+          thus thesis by Edges;
+        end;
+        thus thesis by Read;
+      end;
+      thus thesis by Every, ExchangeDef;
+    end;
+    ProjectR: (exchange(R,I) implies projects(R,I))
+    proof
+      thus thesis by Project;
+    end;
+    ProjectI: (exchange(I,R) implies projects(I,R))
+    proof
+      thus thesis by Project;
+    end;
+    FirstProjection: (projects(R,I))
+    proof
+      thus thesis by Shape, ProjectR;
+    end;
+    SecondProjection: (projects(I,R))
+    proof
+      thus thesis by Swap, ProjectI;
+    end;
+    Inputs: (for t being object holds (t in graph_range(R) iff occupied(I,t)))
+    proof
+      thus thesis by FirstProjection, ProjectionDef;
+    end;
+    Outputs: (for t being object holds (t in graph_range(I) iff occupied(R,t)))
+    proof
+      thus thesis by SecondProjection, ProjectionDef;
+    end;
+    Exact: (graph_domain(I,A))
+    proof
+      Every: (for t being object holds (t in A iff occupied(I,t)))
+      proof
+        let t be object;
+        Test: (t in graph_range(R) iff occupied(I,t))
+        proof
+          thus thesis by Inputs;
+        end;
+        thus thesis by Test, Data;
+      end;
+      thus thesis by Every, GraphDomainDef, OccupiedDef;
+    end;
+    Range: (for t being object holds (t in graph_range(I) iff t in n))
+    proof
+      let t be object;
+      Read: (t in graph_range(I) iff occupied(R,t))
+      proof
+        thus thesis by Outputs;
+      end;
+      Index: (t in n iff occupied(R,t))
+      proof
+        thus thesis by Domain;
+      end;
+      thus thesis by Read, Index;
+    end;
+    Target: (graph_range(I) = n)
+    proof
+      thus thesis by Range;
+    end;
+
+    Forward: (enumerates(R,A,n) implies single_valued(I))
+    proof
+      assume Enum: enumerates(R,A,n);
+      :: Lift cancellation at set coordinates to arbitrary object reads.
+      Distinct: (for a, b, y being set st a in n & b in n &
+        ordered_pair(a,y) in R & ordered_pair(b,y) in R holds a = b)
+      proof
+        thus thesis by Enum, EnumeratesDef;
+      end;
+      Rule: (for i, j, x being object st
+        ordered_pair(i,x) in R & ordered_pair(j,x) in R holds i = j)
+      proof
+        let i, j, x be object;
+        assume Both: ordered_pair(i,x) in R & ordered_pair(j,x) in R;
+        FirstKey: (ordered_pair(i,x) in R implies i in n)
+        proof
+          thus thesis by Keys;
+        end;
+        SecondKey: (ordered_pair(j,x) in R implies j in n)
+        proof
+          thus thesis by Keys;
+        end;
+        Hit: (ex k being object st ordered_pair(k,x) in R)
+        proof
+          take i;
+          thus thesis by Both;
+        end;
+        Value: (x in A)
+        proof
+          thus thesis by Hit, Data, GraphRangeDef;
+        end;
+        Output: (ex y being set st y in A & x = y)
+        proof
+          thus thesis by Value, Data, SetMembersDef;
+        end;
+        First: (ex a being set st a in n & i = a)
+        proof
+          thus thesis by Both, FirstKey, Indices, SetMembersDef;
+        end;
+        Second: (ex b being set st b in n & j = b)
+        proof
+          thus thesis by Both, SecondKey, Indices, SetMembersDef;
+        end;
+        AtValue: (for y being set st y in A holds (x = y implies i = j))
+        proof
+          let y be set;
+          assume Listed: y in A;
+          assume X: x = y;
+          Compare: (for a being set st a in n holds (i = a implies i = j))
+          proof
+            let a be set;
+            assume One: a in n;
+            assume Left: i = a;
+            Against: (for b being set st b in n holds (j = b implies i = j))
+            proof
+              let b be set;
+              assume Two: b in n;
+              assume Right: j = b;
+              Reads: (a in n & b in n & ordered_pair(a,y) in R & ordered_pair(b,y) in R)
+              proof
+                thus thesis by One, Two, Both, Left, Right, X;
+              end;
+              Rule: (a in n & b in n & ordered_pair(a,y) in R & ordered_pair(b,y) in R
+                implies a = b)
+              proof
+                thus thesis by Distinct;
+              end;
+              thus thesis by Reads, Rule, Left, Right;
+            end;
+            thus thesis by Second, Against;
+          end;
+          thus thesis by First, Compare;
+        end;
+        thus thesis by Output, AtValue;
+      end;
+      Each: (for x, i, j being object st
+        ordered_pair(x,i) in I & ordered_pair(x,j) in I holds i = j)
+      proof
+        let x, i, j be object;
+        assume Both: ordered_pair(x,i) in I & ordered_pair(x,j) in I;
+        Left: (ordered_pair(x,i) in I iff ordered_pair(i,x) in R)
+        proof
+          thus thesis by Edges;
+        end;
+        Right: (ordered_pair(x,j) in I iff ordered_pair(j,x) in R)
+        proof
+          thus thesis by Edges;
+        end;
+        Same: (ordered_pair(i,x) in R & ordered_pair(j,x) in R implies i = j)
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by Both, Left, Right, Same;
+      end;
+      thus thesis by Each, SingleValuedDef;
+    end;
+    Back: (single_valued(I) implies enumerates(R,A,n))
+    proof
+      assume Function: single_valued(I);
+      Rule: (for x, i, j being object st
+        ordered_pair(x,i) in I & ordered_pair(x,j) in I holds i = j)
+      proof
+        thus thesis by Function, SingleValuedDef;
+      end;
+      Distinct: (for i, j, x being set st i in n & j in n &
+        ordered_pair(i,x) in R & ordered_pair(j,x) in R holds i = j)
+      proof
+        let i, j, x be set;
+        assume Both: i in n & j in n & ordered_pair(i,x) in R & ordered_pair(j,x) in R;
+        Left: (ordered_pair(x,i) in I iff ordered_pair(i,x) in R)
+        proof
+          thus thesis by Edges;
+        end;
+        Right: (ordered_pair(x,j) in I iff ordered_pair(j,x) in R)
+        proof
+          thus thesis by Edges;
+        end;
+        Reads: (ordered_pair(x,i) in I & ordered_pair(x,j) in I)
+        proof
+          thus thesis by Both, Left, Right;
+        end;
+        Same: (ordered_pair(x,i) in I & ordered_pair(x,j) in I implies i = j)
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by Reads, Same;
+      end;
+      thus thesis by Input, Distinct, EnumeratesDef;
+    end;
+    Criterion: (single_valued(I) iff enumerates(R,A,n))
+    proof
+      thus thesis by Forward, Back;
+    end;
+
+    :: Different values cannot share an index, even in a repeating listing.
+    DistinctValues: (for x, y, i being set st x in A & y in A &
+      ordered_pair(x,i) in I & ordered_pair(y,i) in I holds x = y)
+    proof
+      let x, y, i be set;
+      assume Both: x in A & y in A & ordered_pair(x,i) in I & ordered_pair(y,i) in I;
+      Left: (ordered_pair(x,i) in I iff ordered_pair(i,x) in R)
+      proof
+        thus thesis by Edges;
+      end;
+      Right: (ordered_pair(y,i) in I iff ordered_pair(i,y) in R)
+      proof
+        thus thesis by Edges;
+      end;
+      Rule: (for k, u, v being object st
+        ordered_pair(k,u) in R & ordered_pair(k,v) in R holds u = v)
+      proof
+        thus thesis by Data, SingleValuedDef;
+      end;
+      Reads: (ordered_pair(i,x) in R & ordered_pair(i,y) in R)
+      proof
+        thus thesis by Both, Left, Right;
+      end;
+      Same: (ordered_pair(i,x) in R & ordered_pair(i,y) in R implies x = y)
+      proof
+        thus thesis by Rule;
+      end;
+      thus thesis by Reads, Same;
+    end;
+    Sufficient: (natural_ordinal(A) & enumerates(R,A,n) implies enumerates(I,n,A))
+    proof
+      assume Ready: natural_ordinal(A) & enumerates(R,A,n);
+      Function: (single_valued(I))
+      proof
+        thus thesis by Ready, Criterion;
+      end;
+      Bound: (graph_range(I) c= n)
+      proof
+        Every: (for t being object st t in graph_range(I) holds t in n)
+        proof
+          let t be object;
+          assume Seen: t in graph_range(I);
+          thus thesis by Seen, Target;
+        end;
+        thus thesis by Every, SubsetDef;
+      end;
+      Sequence: (finite_sequence(I,n,A))
+      proof
+        thus thesis by Ready, Rows, Function, Exact, Bound, FiniteSequenceDef;
+      end;
+      Listing: (finite_listing(I,n,A))
+      proof
+        thus thesis by Indices, Sequence, Target, FiniteListingDef;
+      end;
+      thus thesis by Listing, DistinctValues, EnumeratesDef;
+    end;
+    Necessary: (enumerates(I,n,A) implies natural_ordinal(A) & enumerates(R,A,n))
+    proof
+      assume Enum: enumerates(I,n,A);
+      Required: (natural_ordinal(A) & single_valued(I))
+      proof
+        thus thesis by Enum, EnumeratesDef, FiniteListingDef, FiniteSequenceDef;
+      end;
+      thus thesis by Required, Criterion;
+    end;
+    ReverseEnum: (enumerates(I,n,A) iff natural_ordinal(A) & enumerates(R,A,n))
+    proof
+      thus thesis by Sufficient, Necessary;
+    end;
+    Result: (ex J being set st reverse_law(R,J) & exchange(R,J) &
+      set_rows(J) & graph_domain(J,A) & graph_range(J) = n &
+      (single_valued(J) iff enumerates(R,A,n)) &
+      (enumerates(J,n,A) iff natural_ordinal(A) & enumerates(R,A,n)))
+    proof
+      take I;
+      thus thesis by Shape, Rows, Exact, Target, Criterion, ReverseEnum;
+    end;
+    thus thesis by Result, LookupDef;
+  end;
+  Conclusion: (has_lookup(R,A,n))
+  proof
+    thus thesis by Witness, Use;
+  end;
+  thus thesis by Conclusion, LookupDef, ReverseLawDef, ExchangeDef;
+end;

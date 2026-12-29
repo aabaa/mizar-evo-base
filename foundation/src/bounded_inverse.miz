@@ -1,0 +1,154 @@
+:: Original X-REL construction. A bounds only the first coordinates of edges.
+import base.relations;
+import base.subset;
+import base.membership_agreement;
+import base.extensionality;
+
+definition
+  let p be object;
+  let R be set;
+  private pred ReversedEdgeDef: reversed_edge(p,R) means
+    ex x, y being object st ordered_pair(x,y) in R & p = ordered_pair(y,x);
+end;
+
+:: Filter an existing set G. The test is independent of the result.
+definition
+  let G, R be set;
+  private func ReverseCutDef: reverse_cut(G,R) -> set means
+    for p being object holds p in it iff p in G & reversed_edge(p,R);
+end;
+
+definition
+  let R, D be set;
+  private pred ExactReverseDef: exact_reverse(R,D) means
+    for p being object holds (p in D iff reversed_edge(p,R));
+end;
+
+:: Abbreviate the entire quantified premise inside the proof.
+definition
+  let R, A be set;
+  private pred KeysBoundDef: keys_bound(R,A) means
+    for x, y being object st ordered_pair(x,y) in R holds x in A;
+end;
+
+theorem BoundedInverse:
+  for R, A being set st (for x, y being object st ordered_pair(x,y) in R holds x in A)
+  holds ex I being set st I c= cartesian_product(graph_range(R),A) &
+    (for p being object holds (p in I iff
+      (ex x, y being object st ordered_pair(x,y) in R & p = ordered_pair(y,x)))) &
+    (for x, y being object holds (ordered_pair(y,x) in I iff ordered_pair(x,y) in R)) &
+    (for D being set st (for p being object holds (p in D iff
+      (ex x, y being object st ordered_pair(x,y) in R & p = ordered_pair(y,x)))) holds D = I)
+proof
+  Guarded: (for R, A being set st keys_bound(R,A) holds
+    ex I being set st I c= cartesian_product(graph_range(R),A) &
+      (for p being object holds (p in I iff reversed_edge(p,R))) &
+      (for x, y being object holds (ordered_pair(y,x) in I iff ordered_pair(x,y) in R)) &
+      (for D being set st exact_reverse(R,D) holds D = I))
+  proof
+    let R, A be set;
+    assume Keys: keys_bound(R,A);
+    take reverse_cut(cartesian_product(graph_range(R),A),R);
+    Bound: (for x, y being object st ordered_pair(x,y) in R holds x in A)
+    proof
+      thus thesis by Keys, KeysBoundDef;
+    end;
+    :: Both local guards hold for every x and y, including x = y.
+    Flip: (for x being object st x in unordered_pair(x,x) holds
+      for y being object st y in unordered_pair(x,y) holds
+        (ordered_pair(x,y) in R implies ordered_pair(y,x) in cartesian_product(graph_range(R),A)))
+    proof
+      let x be object;
+      assume First: x in unordered_pair(x,x);
+      let y be object;
+      assume Second: y in unordered_pair(x,y);
+      assume Edge: ordered_pair(x,y) in R;
+      Key: (ordered_pair(x,y) in R implies x in A)
+      proof
+        thus thesis by Bound;
+      end;
+      Source: (x in A)
+      proof
+        thus thesis by Edge, Key;
+      end;
+      Preimage: (ex t being object st ordered_pair(t,y) in R)
+      proof
+        take x;
+        thus thesis by Edge;
+      end;
+      Value: (y in graph_range(R))
+      proof
+        thus thesis by Preimage, GraphRangeDef;
+      end;
+      thus thesis by Source, Value, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    :: The grid removes no reversed edge. Nonpairs cannot pass the test.
+    Members: (for p being object holds
+      (p in reverse_cut(cartesian_product(graph_range(R),A),R) iff reversed_edge(p,R)))
+    proof
+      let p be object;
+      Inside: (reversed_edge(p,R) implies p in cartesian_product(graph_range(R),A))
+      proof
+        assume Hit: reversed_edge(p,R);
+        Coordinates: (ex x, y being object st x in unordered_pair(x,x) &
+          y in unordered_pair(x,y) & ordered_pair(x,y) in R & p = ordered_pair(y,x))
+        proof
+          thus thesis by Hit, ReversedEdgeDef, UnorderedPairDef;
+        end;
+        thus thesis by Coordinates, Flip;
+      end;
+      thus thesis by Inside, ReverseCutDef;
+    end;
+    Shape: (reverse_cut(cartesian_product(graph_range(R),A),R) c=
+      cartesian_product(graph_range(R),A))
+    proof
+      thus thesis by SubsetDef, ReverseCutDef;
+    end;
+    Exchange: (for x, y being object holds
+      (ordered_pair(y,x) in reverse_cut(cartesian_product(graph_range(R),A),R) iff
+        ordered_pair(x,y) in R))
+    proof
+      let x, y be object;
+      Entry: (ordered_pair(y,x) in reverse_cut(cartesian_product(graph_range(R),A),R) iff
+        reversed_edge(ordered_pair(y,x),R))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Entry, ReversedEdgeDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    :: No bound is required of a competing set.
+    Unique: (for D being set st exact_reverse(R,D) holds
+      D = reverse_cut(cartesian_product(graph_range(R),A),R))
+    proof
+      let D be set;
+      assume Law: exact_reverse(R,D);
+      Pointwise: (for p being object holds
+        (p in D iff p in reverse_cut(cartesian_product(graph_range(R),A),R)))
+      proof
+        let p be object;
+        Left: (p in D iff reversed_edge(p,R))
+        proof
+          thus thesis by Law, ExactReverseDef;
+        end;
+        Right: (p in reverse_cut(cartesian_product(graph_range(R),A),R) iff reversed_edge(p,R))
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Left, Right;
+      end;
+      Agreement: (ex U being set st U = D &
+        same_members(U,reverse_cut(cartesian_product(graph_range(R),A),R)))
+      proof
+        take D;
+        thus thesis by Pointwise, MemberAgreementDef;
+      end;
+      Ext: (for X, Y being set st same_members(X,Y) holds X = Y)
+      proof
+        thus thesis by SetExtensionality, MemberAgreementDef;
+      end;
+      thus thesis by Agreement, Ext;
+    end;
+    thus thesis by Shape, Members, Exchange, Unique;
+  end;
+  thus thesis by Guarded, KeysBoundDef, ExactReverseDef, ReversedEdgeDef;
+end;
