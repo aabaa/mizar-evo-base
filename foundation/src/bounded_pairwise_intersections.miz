@@ -1,0 +1,308 @@
+:: Original bounded construction supporting SETFAM_1 D5.
+:: P covers the pair outputs. X is needed only for their union as a set.
+import .relations;
+import .subset;
+
+definition
+  let F, G, P be set;
+  private pred PoolDef: covers_pairs(F,G,P) means
+    for A, B being set st A in F & B in G holds set_intersection(A,B) in P;
+end;
+
+definition
+  let w be object;
+  let A, G be set;
+  private pred PartnerDef: has_partner(w,A,G) means
+    ex B being set st B in G & w = set_intersection(A,B);
+end;
+
+definition
+  let w be object;
+  let F, G be set;
+  private pred PairDef: from_pair(w,F,G) means
+    ex A being set st A in F & has_partner(w,A,G);
+end;
+
+definition
+  let F, G, P be set;
+  private func FamilyDef: pair_cut(F,G,P) -> set means
+    for w being object holds w in it iff w in P & from_pair(w,F,G);
+end;
+
+definition
+  let F, G, H be set;
+  private pred ExactDef: exact_family(F,G,H) means
+    for w being object holds (w in H iff from_pair(w,F,G));
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred SomeDef: in_some(x,F) means
+    ex A being set st A in F & x in A;
+end;
+
+definition
+  let F, G, X be set;
+  private pred BoundDef: bounds_hits(F,G,X) means
+    for x being object st in_some(x,F) & in_some(x,G) holds x in X;
+end;
+
+definition
+  let H, X be set;
+  private func UnionDef: union_cut(H,X) -> set means
+    for x being object holds x in it iff x in X & in_some(x,H);
+end;
+
+theorem BoundedPairwiseIntersections:
+  for F, G, P being set st
+    (for A, B being set st A in F & B in G holds set_intersection(A,B) in P)
+  holds ex H being set st H c= P &
+    (for w being object holds (w in H iff
+      (ex A being set st A in F & (ex B being set st B in G & w = set_intersection(A,B))))) &
+    (for K being set st (for w being object holds (w in K iff
+      (ex A being set st A in F & (ex B being set st B in G & w = set_intersection(A,B)))))
+      holds K = H) &
+    (for x being object holds ((ex T being set st T in H & x in T) iff
+      ((ex A being set st A in F & x in A) & (ex B being set st B in G & x in B)))) &
+    (for X being set st (for x being object st
+      (ex A being set st A in F & x in A) & (ex B being set st B in G & x in B)
+      holds x in X)
+      holds ex U being set st U c= X &
+        (for x being object holds (x in U iff (ex T being set st T in H & x in T))))
+proof
+  Construct: (for F, G, P being set st covers_pairs(F,G,P)
+    holds ex H being set st H c= P & exact_family(F,G,H) &
+      (for K being set st exact_family(F,G,K) holds K = H) &
+      (for x being object holds (in_some(x,H) iff (in_some(x,F) & in_some(x,G)))) &
+      (for X being set st bounds_hits(F,G,X) holds ex U being set st U c= X &
+        (for x being object holds (x in U iff in_some(x,H)))))
+  proof
+    let F, G, P be set;
+    assume Pool: covers_pairs(F,G,P);
+    take pair_cut(F,G,P);
+    Inside: (pair_cut(F,G,P) c= P)
+    proof
+      thus thesis by FamilyDef, SubsetDef;
+    end;
+    Available: (for A, B being set st A in F & B in G holds set_intersection(A,B) in P)
+    proof
+      thus thesis by Pool, PoolDef;
+    end;
+    Exact: (for w being object holds (w in pair_cut(F,G,P) iff from_pair(w,F,G)))
+    proof
+      let w be object;
+      Row: (for A being set st A in F holds (has_partner(w,A,G) implies w in P))
+      proof
+        let A be set;
+        assume First: A in F;
+        assume Partner: has_partner(w,A,G);
+        Entry: (for B being set st B in G holds (w = set_intersection(A,B) implies w in P))
+        proof
+          let B be set;
+          assume Second: B in G;
+          assume Name: w = set_intersection(A,B);
+          Admit: (A in F & B in G implies set_intersection(A,B) in P)
+          proof
+            thus thesis by Available;
+          end;
+          thus thesis by First, Second, Admit, Name;
+        end;
+        thus thesis by Partner, Entry, PartnerDef;
+      end;
+      Allowed: (from_pair(w,F,G) implies w in P)
+      proof
+        thus thesis by Row, PairDef;
+      end;
+      thus thesis by Allowed, FamilyDef;
+    end;
+    Unique: (for K being set st exact_family(F,G,K) holds K = pair_cut(F,G,P))
+    proof
+      let K be set;
+      assume Other: exact_family(F,G,K);
+      Agree: (for w being object holds (w in K iff w in pair_cut(F,G,P)))
+      proof
+        let w be object;
+        Left: (w in K iff from_pair(w,F,G))
+        proof
+          thus thesis by Other, ExactDef;
+        end;
+        Right: (w in pair_cut(F,G,P) iff from_pair(w,F,G))
+        proof
+          thus thesis by Exact;
+        end;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Agree;
+    end;
+
+    :: A pair still contributes a member when its intersection is empty.
+    Members: (for A, B being set st A in F & B in G holds
+      set_intersection(A,B) in pair_cut(F,G,P))
+    proof
+      let A, B be set;
+      assume Inputs: A in F & B in G;
+      Named: (for w being object st w = set_intersection(A,B) holds w in pair_cut(F,G,P))
+      proof
+        let w be object;
+        assume Name: w = set_intersection(A,B);
+        Second: (ex Y being set st Y in G & w = set_intersection(A,Y))
+        proof
+          take B;
+          thus thesis by Inputs, Name;
+        end;
+        First: (ex X being set st X in F & has_partner(w,X,G))
+        proof
+          take A;
+          thus thesis by Inputs, Second, PartnerDef;
+        end;
+        Represented: (from_pair(w,F,G))
+        proof
+          thus thesis by First, PairDef;
+        end;
+        Read: (w in pair_cut(F,G,P) iff from_pair(w,F,G))
+        proof
+          thus thesis by Exact;
+        end;
+        thus thesis by Represented, Read;
+      end;
+      Apply: (set_intersection(A,B) = set_intersection(A,B) implies
+        set_intersection(A,B) in pair_cut(F,G,P))
+      proof
+        thus thesis by Named;
+      end;
+      thus thesis by Apply;
+    end;
+
+    Hits: (for x being object holds
+      (in_some(x,pair_cut(F,G,P)) iff (in_some(x,F) & in_some(x,G))))
+    proof
+      let x be object;
+      Split: (for T being set st T in pair_cut(F,G,P) holds
+        (x in T implies (in_some(x,F) & in_some(x,G))))
+      proof
+        let T be set;
+        assume Member: T in pair_cut(F,G,P);
+        assume Point: x in T;
+        Read: (T in pair_cut(F,G,P) iff from_pair(T,F,G))
+        proof
+          thus thesis by Exact;
+        end;
+        Represented: (from_pair(T,F,G))
+        proof
+          thus thesis by Member, Read;
+        end;
+        Origin: (ex A being set st A in F & has_partner(T,A,G))
+        proof
+          thus thesis by Represented, PairDef;
+        end;
+        Row: (for A being set st A in F holds
+          (has_partner(T,A,G) implies (in_some(x,F) & in_some(x,G))))
+        proof
+          let A be set;
+          assume First: A in F;
+          assume Partner: has_partner(T,A,G);
+          Project: (for B being set st B in G holds
+            (T = set_intersection(A,B) implies (in_some(x,F) & in_some(x,G))))
+          proof
+            let B be set;
+            assume Second: B in G;
+            assume Name: T = set_intersection(A,B);
+            Both: (x in set_intersection(A,B))
+            proof
+              thus thesis by Point, Name;
+            end;
+            Left: (ex Y being set st Y in F & x in Y)
+            proof
+              take A;
+              thus thesis by First, Both, SetIntersectionDef;
+            end;
+            Right: (ex Y being set st Y in G & x in Y)
+            proof
+              take B;
+              thus thesis by Second, Both, SetIntersectionDef;
+            end;
+            thus thesis by Left, Right, SomeDef;
+          end;
+          thus thesis by Partner, Project, PartnerDef;
+        end;
+        thus thesis by Origin, Row;
+      end;
+      Forward: (in_some(x,pair_cut(F,G,P)) implies (in_some(x,F) & in_some(x,G)))
+      proof
+        assume Hit: in_some(x,pair_cut(F,G,P));
+        thus thesis by Hit, Split, SomeDef;
+      end;
+      Back: ((in_some(x,F) & in_some(x,G)) implies in_some(x,pair_cut(F,G,P)))
+      proof
+        assume HitsBoth: in_some(x,F) & in_some(x,G);
+        First: (ex A being set st A in F & x in A)
+        proof
+          thus thesis by HitsBoth, SomeDef;
+        end;
+        Second: (ex B being set st B in G & x in B)
+        proof
+          thus thesis by HitsBoth, SomeDef;
+        end;
+        Join: (for A being set st A in F holds (x in A implies in_some(x,pair_cut(F,G,P))))
+        proof
+          let A be set;
+          assume Source: A in F;
+          assume Left: x in A;
+          Combine: (for B being set st B in G holds (x in B implies in_some(x,pair_cut(F,G,P))))
+          proof
+            let B be set;
+            assume Target: B in G;
+            assume Right: x in B;
+            Include: (A in F & B in G implies set_intersection(A,B) in pair_cut(F,G,P))
+            proof
+              thus thesis by Members;
+            end;
+            Witness: (ex T being set st T in pair_cut(F,G,P) & x in T)
+            proof
+              take set_intersection(A,B);
+              thus thesis by Include, Source, Target, Left, Right, SetIntersectionDef;
+            end;
+            thus thesis by Witness, SomeDef;
+          end;
+          thus thesis by Second, Combine;
+        end;
+        thus thesis by First, Join;
+      end;
+      thus thesis by Forward, Back;
+    end;
+
+    Bounded: (for X being set st bounds_hits(F,G,X) holds ex U being set st U c= X &
+      (for x being object holds (x in U iff in_some(x,pair_cut(F,G,P)))))
+    proof
+      let X be set;
+      assume Bound: bounds_hits(F,G,X);
+      take union_cut(pair_cut(F,G,P),X);
+      Small: (union_cut(pair_cut(F,G,P),X) c= X)
+      proof
+        thus thesis by UnionDef, SubsetDef;
+      end;
+      Cover: (for x being object st in_some(x,F) & in_some(x,G) holds x in X)
+      proof
+        thus thesis by Bound, BoundDef;
+      end;
+      Law: (for x being object holds
+        (x in union_cut(pair_cut(F,G,P),X) iff in_some(x,pair_cut(F,G,P))))
+      proof
+        let x be object;
+        Read: (in_some(x,pair_cut(F,G,P)) iff (in_some(x,F) & in_some(x,G)))
+        proof
+          thus thesis by Hits;
+        end;
+        Allowed: (in_some(x,F) & in_some(x,G) implies x in X)
+        proof
+          thus thesis by Cover;
+        end;
+        thus thesis by Read, Allowed, UnionDef;
+      end;
+      thus thesis by Small, Law;
+    end;
+    thus thesis by Inside, Exact, Unique, Hits, Bounded, ExactDef;
+  end;
+  thus thesis by Construct, PoolDef, ExactDef, PairDef, PartnerDef, BoundDef, SomeDef;
+end;
