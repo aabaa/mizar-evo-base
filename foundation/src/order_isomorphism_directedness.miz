@@ -1,0 +1,978 @@
+:: Original Base transport. Use the image cut of OrderIsomorphismBounds,
+:: but test common upper witnesses and extrema inside the subset itself.
+:: Only the edges on the supplied carriers are relevant.
+import .relations;
+import .subset;
+
+definition
+  let D, Y, R, S, G be set;
+  private pred IsoDef: edge_bijection(D,Y,R,S,G) means
+    G c= cartesian_product(D,Y) &
+    (for x being object st x in D holds ex u being object st u in Y & ordered_pair(x,u) in G) &
+    (for u being object st u in Y holds ex x being object st x in D & ordered_pair(x,u) in G) &
+    (for x, u, v being object st ordered_pair(x,u) in G & ordered_pair(x,v) in G holds u = v) &
+    (for x, y, u being object st ordered_pair(x,u) in G & ordered_pair(y,u) in G holds x = y) &
+    (for x, y, u, v being object st ordered_pair(x,u) in G & ordered_pair(y,v) in G holds
+      (ordered_pair(x,y) in R iff ordered_pair(u,v) in S));
+end;
+
+definition
+  let u be object;
+  let A, G be set;
+  private pred HitDef: hit_from(u,A,G) means
+    ex x being object st x in A & ordered_pair(x,u) in G;
+end;
+
+definition
+  let A, Y, G be set;
+  private func ImageDef: image_cut(A,Y,G) -> set means
+    for u being object holds u in it iff u in Y & hit_from(u,A,G);
+end;
+
+definition
+  let A, B, G be set;
+  private pred MatchDef: agrees_on_graph(A,B,G) means
+    for x, u being object st ordered_pair(x,u) in G holds (x in A iff u in B);
+end;
+
+definition
+  let A, B, G be set;
+  private pred ExactDef: transported(A,B,G) means
+    agrees_on_graph(A,B,G) &
+    (for u being object holds (u in B iff hit_from(u,A,G)));
+end;
+
+definition
+  let x, y be object;
+  let A, R be set;
+  private pred BoundDef: jointly_bounded(x,y,A,R) means
+    ex z being object st z in A &
+      ordered_pair(x,z) in R & ordered_pair(y,z) in R;
+end;
+
+definition
+  let x be object;
+  let A, R be set;
+  private pred BoundRowDef: jointly_bounded_with_all(x,A,R) means
+    for y being object st y in A holds jointly_bounded(x,y,A,R);
+end;
+
+definition
+  let x, y be object;
+  let R be set;
+  private pred ChainDef: comparable(x,y,R) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let x be object;
+  let A, R be set;
+  private pred ChainRowDef: comparable_with_all(x,A,R) means
+    for y being object st y in A holds comparable(x,y,R);
+end;
+
+definition
+  let x, y be object;
+  let R be set;
+  private pred MaxDef: no_larger(x,y,R) means
+    ordered_pair(x,y) in R implies x = y;
+end;
+
+definition
+  let x be object;
+  let A, R be set;
+  private pred MaxRowDef: has_no_larger(x,A,R) means
+    for y being object st y in A holds no_larger(x,y,R);
+end;
+
+definition
+  let x, y be object;
+  let R be set;
+  private pred MinDef: no_smaller(x,y,R) means
+    ordered_pair(y,x) in R implies x = y;
+end;
+
+definition
+  let x be object;
+  let A, R be set;
+  private pred MinRowDef: has_no_smaller(x,A,R) means
+    for y being object st y in A holds no_smaller(x,y,R);
+end;
+
+definition
+  let x, y, u, v be object;
+  let R, S be set;
+  private pred ShapeDef: same_shape(x,y,u,v,R,S) means
+    (comparable(x,y,R) iff comparable(u,v,S)) &
+    (no_larger(x,y,R) iff no_larger(u,v,S)) &
+    (no_smaller(x,y,R) iff no_smaller(u,v,S));
+end;
+
+definition
+  let x, u be object;
+  let A, I, R, S be set;
+  private pred RowsDef: same_rows(x,u,A,I,R,S) means
+    (jointly_bounded_with_all(x,A,R) iff jointly_bounded_with_all(u,I,S)) &
+    (comparable_with_all(x,A,R) iff comparable_with_all(u,I,S));
+end;
+
+definition
+  let x, u be object;
+  let A, I, R, S be set;
+  private pred ExtremesDef: same_extremes(x,u,A,I,R,S) means
+    (has_no_larger(x,A,R) iff has_no_larger(u,I,S)) &
+    (has_no_smaller(x,A,R) iff has_no_smaller(u,I,S));
+end;
+
+definition
+  let A, R be set;
+  private pred BoundAllDef: all_pairs_bounded(A,R) means
+    for x being object st x in A holds jointly_bounded_with_all(x,A,R);
+end;
+
+definition
+  let A, R be set;
+  private pred ChainAllDef: is_chain(A,R) means
+    for x being object st x in A holds comparable_with_all(x,A,R);
+end;
+
+definition
+  let A, I, R, S, G be set;
+  private pred PropertiesDef: same_properties(A,I,R,S,G) means
+    (A <> {} iff I <> {}) &
+    ((A <> {} & all_pairs_bounded(A,R)) iff (I <> {} & all_pairs_bounded(I,S))) &
+    (is_chain(A,R) iff is_chain(I,S)) &
+    (for x, u being object st ordered_pair(x,u) in G holds
+      ((x in A & has_no_larger(x,A,R)) iff
+       (u in I & has_no_larger(u,I,S))) &
+      ((x in A & has_no_smaller(x,A,R)) iff
+       (u in I & has_no_smaller(u,I,S))));
+end;
+
+theorem OrderIsomorphismDirectedness:
+  for D, Y, R, S, G, A being set st
+    (G c= cartesian_product(D,Y) &
+    (for x being object st x in D holds ex u being object st u in Y & ordered_pair(x,u) in G) &
+    (for u being object st u in Y holds ex x being object st x in D & ordered_pair(x,u) in G) &
+    (for x, u, v being object st ordered_pair(x,u) in G & ordered_pair(x,v) in G holds u = v) &
+    (for x, y, u being object st ordered_pair(x,u) in G & ordered_pair(y,u) in G holds x = y) &
+    (for x, y, u, v being object st ordered_pair(x,u) in G & ordered_pair(y,v) in G holds
+      (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))) & A c= D
+  holds ex I being set st I c= Y &
+    ((for x, u being object st ordered_pair(x,u) in G holds (x in A iff u in I)) &
+      (for u being object holds (u in I iff (ex x being object st x in A & ordered_pair(x,u) in G)))) &
+    (A <> {} iff I <> {}) &
+    ((A <> {} & (for x being object st x in A holds (for y being object st y in A holds
+        (ex z being object st z in A &
+          ordered_pair(x,z) in R & ordered_pair(y,z) in R)))) iff
+     (I <> {} & (for u being object st u in I holds (for v being object st v in I holds
+        (ex w being object st w in I &
+          ordered_pair(u,w) in S & ordered_pair(v,w) in S))))) &
+    ((for x being object st x in A holds (for y being object st y in A holds
+        (ordered_pair(x,y) in R or ordered_pair(y,x) in R))) iff
+     (for u being object st u in I holds (for v being object st v in I holds
+        (ordered_pair(u,v) in S or ordered_pair(v,u) in S)))) &
+    (for x, u being object st ordered_pair(x,u) in G holds
+      ((x in A & (for y being object st y in A holds
+        (ordered_pair(x,y) in R implies x = y))) iff
+       (u in I & (for v being object st v in I holds
+        (ordered_pair(u,v) in S implies u = v)))) &
+      ((x in A & (for y being object st y in A holds
+        (ordered_pair(y,x) in R implies x = y))) iff
+       (u in I & (for v being object st v in I holds
+        (ordered_pair(v,u) in S implies u = v)))))
+proof
+  Construct: (for D, Y, R, S, G, A being set st edge_bijection(D,Y,R,S,G) & A c= D
+    holds ex I being set st I c= Y &
+    transported(A,I,G) &
+    (A <> {} iff I <> {}) &
+    ((A <> {} & all_pairs_bounded(A,R)) iff (I <> {} & all_pairs_bounded(I,S))) &
+    (is_chain(A,R) iff is_chain(I,S)) &
+    (for x, u being object st ordered_pair(x,u) in G holds
+      ((x in A & (for y being object st y in A holds no_larger(x,y,R))) iff
+       (u in I & (for v being object st v in I holds no_larger(u,v,S)))) &
+      ((x in A & (for y being object st y in A holds no_smaller(x,y,R))) iff
+       (u in I & (for v being object st v in I holds no_smaller(u,v,S))))))
+  proof
+    let D, Y, R, S, G, A be set;
+    assume Data: edge_bijection(D,Y,R,S,G) & A c= D;
+    Grid: (for p being object st p in G holds p in cartesian_product(D,Y))
+    proof
+      thus thesis by Data, IsoDef, SubsetDef;
+    end;
+    Typed: (for x, u being object st ordered_pair(x,u) in G holds x in D & u in Y)
+    proof
+      let x, u be object;
+      assume Read: ordered_pair(x,u) in G;
+      Inside: (ordered_pair(x,u) in G implies ordered_pair(x,u) in cartesian_product(D,Y))
+      proof
+        thus thesis by Grid;
+      end;
+      Pair: (ordered_pair(x,u) in cartesian_product(D,Y))
+      proof
+        thus thesis by Inside, Read;
+      end;
+      thus thesis by Pair, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Total: (for x being object st x in D holds ex u being object st u in Y & ordered_pair(x,u) in G)
+    proof
+      thus thesis by Data, IsoDef;
+    end;
+    Injective: (for x, y, u being object st ordered_pair(x,u) in G & ordered_pair(y,u) in G holds x = y)
+    proof
+      thus thesis by Data, IsoDef;
+    end;
+    Edges: (for x, y, u, v being object st ordered_pair(x,u) in G & ordered_pair(y,v) in G holds
+      (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+    proof
+      thus thesis by Data, IsoDef;
+    end;
+
+    :: Injectivity reflects membership in the separated image of A.
+    Initial: (agrees_on_graph(A,image_cut(A,Y,G),G))
+    proof
+      Law: (for x, u being object st ordered_pair(x,u) in G holds
+        (x in A iff u in image_cut(A,Y,G)))
+      proof
+        let x, u be object;
+        assume PairInG: ordered_pair(x,u) in G;
+        Bounds: (ordered_pair(x,u) in G implies x in D & u in Y)
+        proof
+          thus thesis by Typed;
+        end;
+        ToImage: (x in A implies u in image_cut(A,Y,G))
+        proof
+          assume InA: x in A;
+          Witness: (hit_from(u,A,G))
+          proof
+            thus thesis by InA, PairInG, HitDef;
+          end;
+          thus thesis by PairInG, Bounds, Witness, ImageDef;
+        end;
+        FromImage: (u in image_cut(A,Y,G) implies x in A)
+        proof
+          assume InImage: u in image_cut(A,Y,G);
+          Recover: (for y being object st y in A holds (ordered_pair(y,u) in G implies x in A))
+          proof
+            let y be object;
+            assume Original: y in A;
+            assume Other: ordered_pair(y,u) in G;
+            Rule: (ordered_pair(x,u) in G & ordered_pair(y,u) in G implies x = y)
+            proof
+              thus thesis by Injective;
+            end;
+            Same: (x = y)
+            proof
+              thus thesis by PairInG, Other, Rule;
+            end;
+            thus thesis by Original, Same;
+          end;
+          thus thesis by InImage, Recover, ImageDef, HitDef;
+        end;
+        thus thesis by ToImage, FromImage;
+      end;
+      thus thesis by Law, MatchDef;
+    end;
+
+    ImageSubset: (image_cut(A,Y,G) c= Y)
+    proof
+      thus thesis by ImageDef, SubsetDef;
+    end;
+    Exact: (transported(A,image_cut(A,Y,G),G))
+    proof
+      AllHits: (for u being object holds (u in image_cut(A,Y,G) iff hit_from(u,A,G)))
+      proof
+        let u be object;
+        InRange: (for x being object st x in A holds (ordered_pair(x,u) in G implies u in Y))
+        proof
+          let x be object;
+          assume Point: x in A;
+          assume Map: ordered_pair(x,u) in G;
+          TypeRule: (ordered_pair(x,u) in G implies x in D & u in Y)
+          proof
+            thus thesis by Typed;
+          end;
+          thus thesis by Map, TypeRule;
+        end;
+        thus thesis by InRange, ImageDef, HitDef;
+      end;
+      thus thesis by Initial, AllHits, ExactDef;
+    end;
+
+    :: Transfer along the restricted graph without selecting an inverse.
+    Transfer: (for I being set st I c= Y & transported(A,I,G) holds same_properties(A,I,R,S,G))
+    proof
+      let I be set;
+      assume Image: I c= Y & transported(A,I,G);
+      Across: (for x, u being object st ordered_pair(x,u) in G holds (x in A iff u in I))
+      proof
+        thus thesis by Image, ExactDef, MatchDef;
+      end;
+      Send: (for x being object st x in A holds ex u being object st u in I & ordered_pair(x,u) in G)
+      proof
+        let x be object;
+        assume Member: x in A;
+        Value: (ex u being object st u in Y & ordered_pair(x,u) in G)
+        proof
+          thus thesis by Data, Member, Total, SubsetDef;
+        end;
+        Restrict: (for u being object st u in Y holds (ordered_pair(x,u) in G implies u in I))
+        proof
+          let u be object;
+          assume InY: u in Y;
+          assume ReadX: ordered_pair(x,u) in G;
+          Translate: (ordered_pair(x,u) in G implies (x in A iff u in I))
+          proof
+            thus thesis by Across;
+          end;
+          thus thesis by Member, ReadX, Translate;
+        end;
+        thus thesis by Value, Restrict;
+      end;
+      Lift: (for u being object st u in I holds ex x being object st x in A & ordered_pair(x,u) in G)
+      proof
+        let u be object;
+        assume InI: u in I;
+        Hits: (u in I iff hit_from(u,A,G))
+        proof
+          thus thesis by Image, ExactDef;
+        end;
+        HasSource: (hit_from(u,A,G))
+        proof
+          thus thesis by InI, Hits;
+        end;
+        thus thesis by HasSource, HitDef;
+      end;
+      SourceEmpty: (I = {} implies A = {})
+      proof
+        assume SourceVoid: I = {};
+        SourceNone: (for x being object holds not x in A)
+        proof
+          let x be object;
+          SourceImpossible: (x in A implies x in {})
+          proof
+            assume SourceMember: x in A;
+            SourceRead: (ex u being object st u in I & ordered_pair(x,u) in G)
+            proof
+              thus thesis by SourceMember, Send;
+            end;
+            thus thesis by SourceRead, SourceVoid;
+          end;
+          thus thesis by SourceImpossible;
+        end;
+        thus thesis by SourceNone;
+      end;
+      TargetEmpty: (A = {} implies I = {})
+      proof
+        assume TargetVoid: A = {};
+        TargetNone: (for u being object holds not u in I)
+        proof
+          let u be object;
+          TargetImpossible: (u in I implies u in {})
+          proof
+            assume TargetMember: u in I;
+            TargetRead: (ex x being object st x in A & ordered_pair(x,u) in G)
+            proof
+              thus thesis by TargetMember, Lift;
+            end;
+            thus thesis by TargetRead, TargetVoid;
+          end;
+          thus thesis by TargetImpossible;
+        end;
+        thus thesis by TargetNone;
+      end;
+      Inhabited: (A <> {} iff I <> {})
+      proof
+        thus thesis by SourceEmpty, TargetEmpty;
+      end;
+
+      :: For each pair, carry a common upper witness in the same subset.
+      Common: (for x, y, u, v being object st ordered_pair(x,u) in G & ordered_pair(y,v) in G holds
+        (jointly_bounded(x,y,A,R) iff jointly_bounded(u,v,I,S)))
+      proof
+        let x, y, u, v be object;
+        assume Reads: ordered_pair(x,u) in G & ordered_pair(y,v) in G;
+        Push: (jointly_bounded(x,y,A,R) implies jointly_bounded(u,v,I,S))
+        proof
+          assume PushBound: jointly_bounded(x,y,A,R);
+          PushUse: (for z being object st z in A holds
+            (ordered_pair(x,z) in R & ordered_pair(y,z) in R implies jointly_bounded(u,v,I,S)))
+          proof
+            let z be object;
+            assume PushPoint: z in A;
+            assume PushAbove: ordered_pair(x,z) in R & ordered_pair(y,z) in R;
+            PushRow: (ex w being object st w in I & ordered_pair(z,w) in G)
+            proof
+              thus thesis by PushPoint, Send;
+            end;
+            PushMap: (for w being object st w in I holds
+              (ordered_pair(z,w) in G implies jointly_bounded(u,v,I,S)))
+            proof
+              let w be object;
+              assume PushInside: w in I;
+              assume PushRead: ordered_pair(z,w) in G;
+              PushX: (ordered_pair(u,w) in S)
+              proof
+                PushXRule: (ordered_pair(x,u) in G & ordered_pair(z,w) in G implies
+                  (ordered_pair(x,z) in R iff ordered_pair(u,w) in S))
+                proof
+                  thus thesis by Edges;
+                end;
+                thus thesis by Reads, PushRead, PushAbove, PushXRule;
+              end;
+              PushY: (ordered_pair(v,w) in S)
+              proof
+                PushYRule: (ordered_pair(y,v) in G & ordered_pair(z,w) in G implies
+                  (ordered_pair(y,z) in R iff ordered_pair(v,w) in S))
+                proof
+                  thus thesis by Edges;
+                end;
+                thus thesis by Reads, PushRead, PushAbove, PushYRule;
+              end;
+              thus thesis by PushInside, PushX, PushY, BoundDef;
+            end;
+            thus thesis by PushRow, PushMap;
+          end;
+          PushWitness: (ex z being object st z in A &
+            ordered_pair(x,z) in R & ordered_pair(y,z) in R)
+          proof
+            thus thesis by PushBound, BoundDef;
+          end;
+          thus thesis by PushWitness, PushUse;
+        end;
+        Pull: (jointly_bounded(u,v,I,S) implies jointly_bounded(x,y,A,R))
+        proof
+          assume PullBound: jointly_bounded(u,v,I,S);
+          PullUse: (for w being object st w in I holds
+            (ordered_pair(u,w) in S & ordered_pair(v,w) in S implies jointly_bounded(x,y,A,R)))
+          proof
+            let w be object;
+            assume PullPoint: w in I;
+            assume PullAbove: ordered_pair(u,w) in S & ordered_pair(v,w) in S;
+            PullRow: (ex z being object st z in A & ordered_pair(z,w) in G)
+            proof
+              thus thesis by PullPoint, Lift;
+            end;
+            PullMap: (for z being object st z in A holds
+              (ordered_pair(z,w) in G implies jointly_bounded(x,y,A,R)))
+            proof
+              let z be object;
+              assume PullInside: z in A;
+              assume PullRead: ordered_pair(z,w) in G;
+              PullX: (ordered_pair(x,z) in R)
+              proof
+                PullXRule: (ordered_pair(x,u) in G & ordered_pair(z,w) in G implies
+                  (ordered_pair(x,z) in R iff ordered_pair(u,w) in S))
+                proof
+                  thus thesis by Edges;
+                end;
+                thus thesis by Reads, PullRead, PullAbove, PullXRule;
+              end;
+              PullY: (ordered_pair(y,z) in R)
+              proof
+                PullYRule: (ordered_pair(y,v) in G & ordered_pair(z,w) in G implies
+                  (ordered_pair(y,z) in R iff ordered_pair(v,w) in S))
+                proof
+                  thus thesis by Edges;
+                end;
+                thus thesis by Reads, PullRead, PullAbove, PullYRule;
+              end;
+              thus thesis by PullInside, PullX, PullY, BoundDef;
+            end;
+            thus thesis by PullRow, PullMap;
+          end;
+          PullWitness: (ex w being object st w in I &
+            ordered_pair(u,w) in S & ordered_pair(v,w) in S)
+          proof
+            thus thesis by PullBound, BoundDef;
+          end;
+          thus thesis by PullWitness, PullUse;
+        end;
+        thus thesis by Push, Pull;
+      end;
+
+      :: Equality of corresponding endpoints uses both uniqueness guards.
+      Shape: (for x, y, u, v being object st ordered_pair(x,u) in G & ordered_pair(y,v) in G holds
+        same_shape(x,y,u,v,R,S))
+      proof
+        let x, y, u, v be object;
+        assume Both: ordered_pair(x,u) in G & ordered_pair(y,v) in G;
+        Equal: (x = y iff u = v)
+        proof
+          Functional: (for a, b, c being object st ordered_pair(a,b) in G &
+            ordered_pair(a,c) in G holds b = c)
+          proof
+            thus thesis by Data, IsoDef;
+          end;
+          Unique: (ordered_pair(x,u) in G & ordered_pair(x,v) in G implies u = v)
+          proof
+            thus thesis by Functional;
+          end;
+          Single: (ordered_pair(x,u) in G & ordered_pair(y,u) in G implies x = y)
+          proof
+            thus thesis by Injective;
+          end;
+          thus thesis by Both, Unique, Single;
+        end;
+        Along: (ordered_pair(x,y) in R iff ordered_pair(u,v) in S)
+        proof
+          Direct: (ordered_pair(x,u) in G & ordered_pair(y,v) in G implies
+            (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+          proof
+            thus thesis by Edges;
+          end;
+          thus thesis by Both, Direct;
+        end;
+        Against: (ordered_pair(y,x) in R iff ordered_pair(v,u) in S)
+        proof
+          Reverse: (ordered_pair(y,v) in G & ordered_pair(x,u) in G implies
+            (ordered_pair(y,x) in R iff ordered_pair(v,u) in S))
+          proof
+            thus thesis by Edges;
+          end;
+          thus thesis by Both, Reverse;
+        end;
+        thus thesis by Along, Against, Equal, ShapeDef, ChainDef, MaxDef, MinDef;
+      end;
+
+      :: First quantify over the second point, keeping the first fixed.
+      Rows: (for x, u being object st ordered_pair(x,u) in G holds
+        same_rows(x,u,A,I,R,S) & same_extremes(x,u,A,I,R,S))
+      proof
+        let x, u be object;
+        assume First: ordered_pair(x,u) in G;
+        BoundsSend: (jointly_bounded_with_all(x,A,R) implies
+          jointly_bounded_with_all(u,I,S))
+        proof
+          assume BoundsSendInput: jointly_bounded_with_all(x,A,R);
+          BoundsSendTest: (for v being object st v in I holds jointly_bounded(u,v,I,S))
+          proof
+            let v be object;
+            assume BoundsSendMember: v in I;
+            BoundsSendUse: (for y being object st y in A holds
+              (ordered_pair(y,v) in G implies jointly_bounded(u,v,I,S)))
+            proof
+              let y be object;
+              assume BoundsSendPoint: y in A;
+              assume BoundsSendRead: ordered_pair(y,v) in G;
+              BoundsSendRule: (ordered_pair(x,u) in G & ordered_pair(y,v) in G
+                implies (jointly_bounded(x,y,A,R) iff jointly_bounded(u,v,I,S)))
+              proof
+                thus thesis by Common;
+              end;
+              thus thesis by First, BoundsSendRead, BoundsSendRule,
+                BoundsSendPoint, BoundsSendInput, BoundRowDef;
+            end;
+            thus thesis by BoundsSendMember, Lift, BoundsSendUse;
+          end;
+          thus thesis by BoundsSendTest, BoundRowDef;
+        end;
+        BoundsLift: (jointly_bounded_with_all(u,I,S) implies
+          jointly_bounded_with_all(x,A,R))
+        proof
+          assume BoundsLiftInput: jointly_bounded_with_all(u,I,S);
+          BoundsLiftTest: (for y being object st y in A holds jointly_bounded(x,y,A,R))
+          proof
+            let y be object;
+            assume BoundsLiftMember: y in A;
+            BoundsLiftUse: (for v being object st v in I holds
+              (ordered_pair(y,v) in G implies jointly_bounded(x,y,A,R)))
+            proof
+              let v be object;
+              assume BoundsLiftPoint: v in I;
+              assume BoundsLiftRead: ordered_pair(y,v) in G;
+              BoundsLiftRule: (ordered_pair(x,u) in G & ordered_pair(y,v) in G
+                implies (jointly_bounded(x,y,A,R) iff jointly_bounded(u,v,I,S)))
+              proof
+                thus thesis by Common;
+              end;
+              thus thesis by First, BoundsLiftRead, BoundsLiftRule,
+                BoundsLiftPoint, BoundsLiftInput, BoundRowDef;
+            end;
+            thus thesis by BoundsLiftMember, Send, BoundsLiftUse;
+          end;
+          thus thesis by BoundsLiftTest, BoundRowDef;
+        end;
+
+        CompareSend: (comparable_with_all(x,A,R) implies
+          comparable_with_all(u,I,S))
+        proof
+          assume CompareSendInput: comparable_with_all(x,A,R);
+          CompareSendTest: (for v being object st v in I holds comparable(u,v,S))
+          proof
+            let v be object;
+            assume CompareSendMember: v in I;
+            CompareSendUse: (for y being object st y in A holds
+              (ordered_pair(y,v) in G implies comparable(u,v,S)))
+            proof
+              let y be object;
+              assume CompareSendPoint: y in A;
+              assume CompareSendRead: ordered_pair(y,v) in G;
+              CompareSendSource: (comparable(x,y,R))
+              proof
+                thus thesis by CompareSendPoint, CompareSendInput, ChainRowDef;
+              end;
+              CompareSendRule: (ordered_pair(x,u) in G & ordered_pair(y,v) in G
+                implies same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by Shape;
+              end;
+              CompareSendMatch: (same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by First, CompareSendRead, CompareSendRule;
+              end;
+              thus thesis by CompareSendMatch, CompareSendSource, ShapeDef;
+            end;
+            thus thesis by CompareSendMember, Lift, CompareSendUse;
+          end;
+          thus thesis by CompareSendTest, ChainRowDef;
+        end;
+        CompareLift: (comparable_with_all(u,I,S) implies
+          comparable_with_all(x,A,R))
+        proof
+          assume CompareLiftInput: comparable_with_all(u,I,S);
+          CompareLiftTest: (for y being object st y in A holds comparable(x,y,R))
+          proof
+            let y be object;
+            assume CompareLiftMember: y in A;
+            CompareLiftUse: (for v being object st v in I holds
+              (ordered_pair(y,v) in G implies comparable(x,y,R)))
+            proof
+              let v be object;
+              assume CompareLiftPoint: v in I;
+              assume CompareLiftRead: ordered_pair(y,v) in G;
+              CompareLiftSource: (comparable(u,v,S))
+              proof
+                thus thesis by CompareLiftPoint, CompareLiftInput, ChainRowDef;
+              end;
+              CompareLiftRule: (ordered_pair(x,u) in G & ordered_pair(y,v) in G
+                implies same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by Shape;
+              end;
+              CompareLiftMatch: (same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by First, CompareLiftRead, CompareLiftRule;
+              end;
+              thus thesis by CompareLiftMatch, CompareLiftSource, ShapeDef;
+            end;
+            thus thesis by CompareLiftMember, Send, CompareLiftUse;
+          end;
+          thus thesis by CompareLiftTest, ChainRowDef;
+        end;
+
+        MaxSend: (has_no_larger(x,A,R) implies
+          has_no_larger(u,I,S))
+        proof
+          assume MaxSendInput: has_no_larger(x,A,R);
+          MaxSendTest: (for v being object st v in I holds no_larger(u,v,S))
+          proof
+            let v be object;
+            assume MaxSendMember: v in I;
+            MaxSendUse: (for y being object st y in A holds
+              (ordered_pair(y,v) in G implies no_larger(u,v,S)))
+            proof
+              let y be object;
+              assume MaxSendPoint: y in A;
+              assume MaxSendRead: ordered_pair(y,v) in G;
+              MaxSendSource: (no_larger(x,y,R))
+              proof
+                thus thesis by MaxSendPoint, MaxSendInput, MaxRowDef;
+              end;
+              MaxSendRule: (ordered_pair(x,u) in G & ordered_pair(y,v) in G
+                implies same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by Shape;
+              end;
+              MaxSendMatch: (same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by First, MaxSendRead, MaxSendRule;
+              end;
+              thus thesis by MaxSendMatch, MaxSendSource, ShapeDef;
+            end;
+            thus thesis by MaxSendMember, Lift, MaxSendUse;
+          end;
+          thus thesis by MaxSendTest, MaxRowDef;
+        end;
+        MaxLift: (has_no_larger(u,I,S) implies
+          has_no_larger(x,A,R))
+        proof
+          assume MaxLiftInput: has_no_larger(u,I,S);
+          MaxLiftTest: (for y being object st y in A holds no_larger(x,y,R))
+          proof
+            let y be object;
+            assume MaxLiftMember: y in A;
+            MaxLiftUse: (for v being object st v in I holds
+              (ordered_pair(y,v) in G implies no_larger(x,y,R)))
+            proof
+              let v be object;
+              assume MaxLiftPoint: v in I;
+              assume MaxLiftRead: ordered_pair(y,v) in G;
+              MaxLiftSource: (no_larger(u,v,S))
+              proof
+                thus thesis by MaxLiftPoint, MaxLiftInput, MaxRowDef;
+              end;
+              MaxLiftRule: (ordered_pair(x,u) in G & ordered_pair(y,v) in G
+                implies same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by Shape;
+              end;
+              MaxLiftMatch: (same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by First, MaxLiftRead, MaxLiftRule;
+              end;
+              thus thesis by MaxLiftMatch, MaxLiftSource, ShapeDef;
+            end;
+            thus thesis by MaxLiftMember, Send, MaxLiftUse;
+          end;
+          thus thesis by MaxLiftTest, MaxRowDef;
+        end;
+
+        MinSend: (has_no_smaller(x,A,R) implies
+          has_no_smaller(u,I,S))
+        proof
+          assume MinSendInput: has_no_smaller(x,A,R);
+          MinSendTest: (for v being object st v in I holds no_smaller(u,v,S))
+          proof
+            let v be object;
+            assume MinSendMember: v in I;
+            MinSendUse: (for y being object st y in A holds
+              (ordered_pair(y,v) in G implies no_smaller(u,v,S)))
+            proof
+              let y be object;
+              assume MinSendPoint: y in A;
+              assume MinSendRead: ordered_pair(y,v) in G;
+              MinSendSource: (no_smaller(x,y,R))
+              proof
+                thus thesis by MinSendPoint, MinSendInput, MinRowDef;
+              end;
+              MinSendRule: (ordered_pair(x,u) in G & ordered_pair(y,v) in G
+                implies same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by Shape;
+              end;
+              MinSendMatch: (same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by First, MinSendRead, MinSendRule;
+              end;
+              thus thesis by MinSendMatch, MinSendSource, ShapeDef;
+            end;
+            thus thesis by MinSendMember, Lift, MinSendUse;
+          end;
+          thus thesis by MinSendTest, MinRowDef;
+        end;
+        MinLift: (has_no_smaller(u,I,S) implies
+          has_no_smaller(x,A,R))
+        proof
+          assume MinLiftInput: has_no_smaller(u,I,S);
+          MinLiftTest: (for y being object st y in A holds no_smaller(x,y,R))
+          proof
+            let y be object;
+            assume MinLiftMember: y in A;
+            MinLiftUse: (for v being object st v in I holds
+              (ordered_pair(y,v) in G implies no_smaller(x,y,R)))
+            proof
+              let v be object;
+              assume MinLiftPoint: v in I;
+              assume MinLiftRead: ordered_pair(y,v) in G;
+              MinLiftSource: (no_smaller(u,v,S))
+              proof
+                thus thesis by MinLiftPoint, MinLiftInput, MinRowDef;
+              end;
+              MinLiftRule: (ordered_pair(x,u) in G & ordered_pair(y,v) in G
+                implies same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by Shape;
+              end;
+              MinLiftMatch: (same_shape(x,y,u,v,R,S))
+              proof
+                thus thesis by First, MinLiftRead, MinLiftRule;
+              end;
+              thus thesis by MinLiftMatch, MinLiftSource, ShapeDef;
+            end;
+            thus thesis by MinLiftMember, Send, MinLiftUse;
+          end;
+          thus thesis by MinLiftTest, MinRowDef;
+        end;
+        PairRows: (same_rows(x,u,A,I,R,S))
+        proof
+          thus thesis by BoundsSend, BoundsLift, CompareSend, CompareLift, RowsDef;
+        end;
+        ExtremeRows: (same_extremes(x,u,A,I,R,S))
+        proof
+          thus thesis by MaxSend, MaxLift, MinSend, MinLift, ExtremesDef;
+        end;
+        thus thesis by PairRows, ExtremeRows;
+      end;
+
+      :: Now quantify over the first point for directedness and comparability.
+      PairsSend: (all_pairs_bounded(A,R) implies all_pairs_bounded(I,S))
+      proof
+        assume PairsSendInput: all_pairs_bounded(A,R);
+        PairsSendTest: (for u being object st u in I holds jointly_bounded_with_all(u,I,S))
+        proof
+          let u be object;
+          assume PairsSendMember: u in I;
+          PairsSendUse: (for x being object st x in A holds
+            (ordered_pair(x,u) in G implies jointly_bounded_with_all(u,I,S)))
+          proof
+            let x be object;
+            assume PairsSendPoint: x in A;
+            assume PairsSendRead: ordered_pair(x,u) in G;
+            PairsSendRule: (ordered_pair(x,u) in G implies
+              same_rows(x,u,A,I,R,S) & same_extremes(x,u,A,I,R,S))
+            proof
+              thus thesis by Rows;
+            end;
+            PairsSendMatch: (same_rows(x,u,A,I,R,S))
+            proof
+              thus thesis by PairsSendRead, PairsSendRule;
+            end;
+            thus thesis by PairsSendMatch, PairsSendPoint,
+              PairsSendInput, BoundAllDef, RowsDef;
+          end;
+          thus thesis by PairsSendMember, Lift, PairsSendUse;
+        end;
+        thus thesis by PairsSendTest, BoundAllDef;
+      end;
+      PairsLift: (all_pairs_bounded(I,S) implies all_pairs_bounded(A,R))
+      proof
+        assume PairsLiftInput: all_pairs_bounded(I,S);
+        PairsLiftTest: (for x being object st x in A holds jointly_bounded_with_all(x,A,R))
+        proof
+          let x be object;
+          assume PairsLiftMember: x in A;
+          PairsLiftUse: (for u being object st u in I holds
+            (ordered_pair(x,u) in G implies jointly_bounded_with_all(x,A,R)))
+          proof
+            let u be object;
+            assume PairsLiftPoint: u in I;
+            assume PairsLiftRead: ordered_pair(x,u) in G;
+            PairsLiftRule: (ordered_pair(x,u) in G implies
+              same_rows(x,u,A,I,R,S) & same_extremes(x,u,A,I,R,S))
+            proof
+              thus thesis by Rows;
+            end;
+            PairsLiftMatch: (same_rows(x,u,A,I,R,S))
+            proof
+              thus thesis by PairsLiftRead, PairsLiftRule;
+            end;
+            thus thesis by PairsLiftMatch, PairsLiftPoint,
+              PairsLiftInput, BoundAllDef, RowsDef;
+          end;
+          thus thesis by PairsLiftMember, Send, PairsLiftUse;
+        end;
+        thus thesis by PairsLiftTest, BoundAllDef;
+      end;
+      ChainSend: (is_chain(A,R) implies is_chain(I,S))
+      proof
+        assume ChainSendInput: is_chain(A,R);
+        ChainSendTest: (for u being object st u in I holds comparable_with_all(u,I,S))
+        proof
+          let u be object;
+          assume ChainSendMember: u in I;
+          ChainSendUse: (for x being object st x in A holds
+            (ordered_pair(x,u) in G implies comparable_with_all(u,I,S)))
+          proof
+            let x be object;
+            assume ChainSendPoint: x in A;
+            assume ChainSendRead: ordered_pair(x,u) in G;
+            ChainSendRule: (ordered_pair(x,u) in G implies
+              same_rows(x,u,A,I,R,S) & same_extremes(x,u,A,I,R,S))
+            proof
+              thus thesis by Rows;
+            end;
+            ChainSendMatch: (same_rows(x,u,A,I,R,S))
+            proof
+              thus thesis by ChainSendRead, ChainSendRule;
+            end;
+            thus thesis by ChainSendMatch, ChainSendPoint,
+              ChainSendInput, ChainAllDef, RowsDef;
+          end;
+          thus thesis by ChainSendMember, Lift, ChainSendUse;
+        end;
+        thus thesis by ChainSendTest, ChainAllDef;
+      end;
+      ChainLift: (is_chain(I,S) implies is_chain(A,R))
+      proof
+        assume ChainLiftInput: is_chain(I,S);
+        ChainLiftTest: (for x being object st x in A holds comparable_with_all(x,A,R))
+        proof
+          let x be object;
+          assume ChainLiftMember: x in A;
+          ChainLiftUse: (for u being object st u in I holds
+            (ordered_pair(x,u) in G implies comparable_with_all(x,A,R)))
+          proof
+            let u be object;
+            assume ChainLiftPoint: u in I;
+            assume ChainLiftRead: ordered_pair(x,u) in G;
+            ChainLiftRule: (ordered_pair(x,u) in G implies
+              same_rows(x,u,A,I,R,S) & same_extremes(x,u,A,I,R,S))
+            proof
+              thus thesis by Rows;
+            end;
+            ChainLiftMatch: (same_rows(x,u,A,I,R,S))
+            proof
+              thus thesis by ChainLiftRead, ChainLiftRule;
+            end;
+            thus thesis by ChainLiftMatch, ChainLiftPoint,
+              ChainLiftInput, ChainAllDef, RowsDef;
+          end;
+          thus thesis by ChainLiftMember, Send, ChainLiftUse;
+        end;
+        thus thesis by ChainLiftTest, ChainAllDef;
+      end;
+
+      :: A point outside the subset cannot be an extremal element of it.
+      Ends: (for x, u being object st ordered_pair(x,u) in G holds
+        ((x in A & has_no_larger(x,A,R)) iff (u in I & has_no_larger(u,I,S))) &
+        ((x in A & has_no_smaller(x,A,R)) iff (u in I & has_no_smaller(u,I,S))))
+      proof
+        let x, u be object;
+        assume AtPoint: ordered_pair(x,u) in G;
+        Membership: (ordered_pair(x,u) in G implies (x in A iff u in I))
+        proof
+          thus thesis by Across;
+        end;
+        EndRule: (ordered_pair(x,u) in G implies
+          same_rows(x,u,A,I,R,S) & same_extremes(x,u,A,I,R,S))
+        proof
+          thus thesis by Rows;
+        end;
+        EndTests: (same_extremes(x,u,A,I,R,S))
+        proof
+          thus thesis by AtPoint, EndRule;
+        end;
+        InSubset: (x in A iff u in I)
+        proof
+          thus thesis by AtPoint, Membership;
+        end;
+        thus thesis by InSubset, EndTests, ExtremesDef;
+      end;
+      Directed: ((A <> {} & all_pairs_bounded(A,R)) iff (I <> {} & all_pairs_bounded(I,S)))
+      proof
+        thus thesis by Inhabited, PairsSend, PairsLift;
+      end;
+      Chains: (is_chain(A,R) iff is_chain(I,S))
+      proof
+        thus thesis by ChainSend, ChainLift;
+      end;
+      thus thesis by Inhabited, Directed, Chains, Ends, PropertiesDef;
+    end;
+
+    Apply: (image_cut(A,Y,G) c= Y & transported(A,image_cut(A,Y,G),G) implies
+      same_properties(A,image_cut(A,Y,G),R,S,G))
+    proof
+      thus thesis by Transfer;
+    end;
+    Properties: (same_properties(A,image_cut(A,Y,G),R,S,G))
+    proof
+      thus thesis by ImageSubset, Exact, Apply;
+    end;
+    take image_cut(A,Y,G);
+    thus thesis by ImageSubset, Exact, Properties, PropertiesDef, MaxRowDef, MinRowDef;
+  end;
+  thus thesis by Construct, IsoDef, ExactDef, MatchDef, HitDef,
+    BoundAllDef, ChainAllDef, BoundRowDef, ChainRowDef,
+    BoundDef, ChainDef, MaxDef, MinDef;
+end;
