@@ -1,0 +1,797 @@
+:: Postcompose the exact union supplied by DirectedMapUnion. Even when G
+:: identifies distinct values, one original member witnesses both reads.
+import .relations;
+import .subset;
+import .graphs;
+import .bounded_composition;
+
+definition
+  let x be object;
+  let R be set;
+  private pred KeyDef: has_key(x,R) means
+    ex y being object st ordered_pair(x,y) in R;
+  private pred OccursDef: occurs_in(x,R) means
+    ex A being set st A in R & x in A;
+  private pred SourceDef: source_in(x,R) means
+    ex A being set st A in R & has_key(x,A);
+end;
+
+definition
+  let D, F be set;
+  private pred SourcesDef: sources(D,F) means
+    for x being object holds (x in D iff source_in(x,F));
+end;
+
+definition
+  let F, A, B be set;
+  private pred HostDef: has_host(F,A,B) means
+    ex H being set st H in F & A c= H & B c= H;
+end;
+
+definition
+  let F, D, Y, U, S, G be set;
+  private pred DataDef: union_data(F,D,Y,U,S,G) means
+    U c= cartesian_product(D,Y) & single_valued(U) &
+    (for p being object holds (p in U iff occurs_in(p,F))) &
+    (for A being set st A in F holds A c= U) &
+    (for A, B being set st A in F & B in F holds has_host(F,A,B)) &
+    graph_domain(U,S) & sources(S,F) & single_valued(G) &
+    (for y being object st y in graph_range(U) holds has_key(y,G));
+end;
+
+definition
+  let x, z be object;
+  let R, G be set;
+  private pred PathDef: path(x,z,R,G) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in G;
+  private pred LocalDef: local_path(x,z,R,G) means
+    ex A being set st A in R & path(x,z,A,G);
+end;
+
+:: Retain the complete object law of BoundedComposition.
+definition
+  let U, G, C be set;
+  private pred EntriesDef: entries(U,G,C) means
+    for p being object holds (p in C iff
+      ex x, z being object st path(x,z,U,G) & p = ordered_pair(x,z));
+end;
+
+definition
+  let D, U, G, C be set;
+  private pred CompositeDef: composite(D,U,G,C) means
+    C c= cartesian_product(D,graph_range(G)) & entries(U,G,C) &
+    (for x, z being object holds (ordered_pair(x,z) in C iff path(x,z,U,G)));
+end;
+
+definition
+  let D, U, G be set;
+  private pred ExistsDef: has_composite(D,U,G) means
+    ex C being set st composite(D,U,G,C) &
+      (for V being set st entries(U,G,V) holds V = C);
+end;
+
+definition
+  let x, z, u, w be object;
+  let F, G be set;
+  private pred JointDef: together(x,z,u,w,F,G) means
+    ex A being set st A in F & path(x,z,A,G) & path(u,w,A,G);
+end;
+
+definition
+  let z be object;
+  let F, G be set;
+  private pred TargetDef: reached(z,F,G) means
+    ex x being object st local_path(x,z,F,G);
+end;
+
+definition
+  let F, G, C be set;
+  private pred ReadsDef: reads(F,G,C) means
+    for x, z being object holds (ordered_pair(x,z) in C iff local_path(x,z,F,G));
+  private pred PairsDef: joint_reads(F,G,C) means
+    for x, z, u, w being object st ordered_pair(x,z) in C & ordered_pair(u,w) in C
+      holds together(x,z,u,w,F,G);
+  private pred TargetsDef: targets(F,G,C) means
+    for z being object holds (z in C iff reached(z,F,G));
+end;
+
+definition
+  let F, D, U, S, G, T be set;
+  private pred ResultDef: has_result(F,D,U,S,G,T) means
+    ex C being set st C c= cartesian_product(D,graph_range(G)) & entries(U,G,C) &
+      single_valued(C) & graph_domain(C,S) & reads(F,G,C) & joint_reads(F,G,C) &
+      (graph_domain(C,D) iff sources(D,F)) &
+      (graph_range(C) = T iff targets(F,G,T));
+end;
+
+theorem DirectedUnionComposition:
+  for F, D, Y, U, S, G, T being set st
+    U c= cartesian_product(D,Y) & single_valued(U) &
+    (for p being object holds (p in U iff (ex A being set st A in F & p in A))) &
+    (for A being set st A in F holds A c= U) &
+    (for A, B being set st A in F & B in F holds
+      ex H being set st H in F & A c= H & B c= H) &
+    graph_domain(U,S) &
+    (for x being object holds (x in S iff
+      (ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A)))) &
+    single_valued(G) &
+    (for y being object st y in graph_range(U) holds
+      ex z being object st ordered_pair(y,z) in G)
+  holds ex C being set st
+    C c= cartesian_product(D,graph_range(G)) &
+    (for p being object holds (p in C iff
+      ex x, z being object st
+        (ex y being object st ordered_pair(x,y) in U & ordered_pair(y,z) in G) &
+        p = ordered_pair(x,z))) &
+    single_valued(C) & graph_domain(C,S) &
+    (for x, z being object holds (ordered_pair(x,z) in C iff
+      (ex A being set st A in F &
+        (ex y being object st ordered_pair(x,y) in A & ordered_pair(y,z) in G)))) &
+    (for x, z, u, w being object st ordered_pair(x,z) in C & ordered_pair(u,w) in C
+      holds ex A being set st A in F &
+        (ex y being object st ordered_pair(x,y) in A & ordered_pair(y,z) in G) &
+        (ex v being object st ordered_pair(u,v) in A & ordered_pair(v,w) in G)) &
+    (graph_domain(C,D) iff (for x being object holds (x in D iff
+      (ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A))))) &
+    (graph_range(C) = T iff (for z being object holds (z in T iff
+      (ex x being object st ex A being set st A in F &
+        (ex y being object st ordered_pair(x,y) in A & ordered_pair(y,z) in G)))))
+proof
+  Build: (for D, Y, U, G being set st U c= cartesian_product(D,Y)
+    holds has_composite(D,U,G))
+  proof
+    thus thesis by BoundedComposition, ExistsDef, CompositeDef, EntriesDef, PathDef;
+  end;
+
+  Construct: (for F, D, Y, U, S, G, T being set st union_data(F,D,Y,U,S,G)
+    holds has_result(F,D,U,S,G,T))
+  proof
+    let F, D, Y, U, S, G, T be set;
+    assume Data: union_data(F,D,Y,U,S,G);
+    Exact: (for p being object holds (p in U iff occurs_in(p,F)))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Include: (for A being set st A in F holds A c= U)
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Directed: (for A, B being set st A in F & B in F holds has_host(F,A,B))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+
+    :: A path persists when its first edge is carried to a larger member.
+    Lift: (for A, H being set holds for x, z being object st
+      A c= H & path(x,z,A,G) holds path(x,z,H,G))
+    proof
+      let A, H be set;
+      let x, z be object;
+      assume Given: A c= H & path(x,z,A,G);
+      Hit: (ex y being object st y in {y} &
+        ordered_pair(x,y) in A & ordered_pair(y,z) in G)
+      proof
+        thus thesis by Given, PathDef;
+      end;
+      Each: (for y being object st y in {y} holds
+        (ordered_pair(x,y) in A & ordered_pair(y,z) in G implies path(x,z,H,G)))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Edges: ordered_pair(x,y) in A & ordered_pair(y,z) in G;
+        Bound: (for p being object st p in A holds p in H)
+        proof
+          thus thesis by Given, SubsetDef;
+        end;
+        First: (ordered_pair(x,y) in H)
+        proof
+          Move: (ordered_pair(x,y) in A implies ordered_pair(x,y) in H)
+          proof
+            thus thesis by Bound;
+          end;
+          thus thesis by Edges, Move;
+        end;
+        Route: (ex t being object st ordered_pair(x,t) in H & ordered_pair(t,z) in G)
+        proof
+          take y;
+          thus thesis by First, Edges;
+        end;
+        thus thesis by Route, PathDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+
+    Local: (for x, z being object holds (path(x,z,U,G) iff local_path(x,z,F,G)))
+    proof
+      let x, z be object;
+      Forward: (path(x,z,U,G) implies local_path(x,z,F,G))
+      proof
+        assume Route: path(x,z,U,G);
+        Hit: (ex y being object st y in {y} &
+          ordered_pair(x,y) in U & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Route, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in U & ordered_pair(y,z) in G implies local_path(x,z,F,G)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edges: ordered_pair(x,y) in U & ordered_pair(y,z) in G;
+          Test: (ordered_pair(x,y) in U iff occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Exact;
+          end;
+          Seen: (occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Edges, Test;
+          end;
+          Stage: (for A being set st A in F holds
+            (ordered_pair(x,y) in A implies local_path(x,z,F,G)))
+          proof
+            let A be set;
+            assume Member: A in F;
+            assume Edge: ordered_pair(x,y) in A;
+            Via: (ex t being object st ordered_pair(x,t) in A & ordered_pair(t,z) in G)
+            proof
+              take y;
+              thus thesis by Edge, Edges;
+            end;
+            Here: (path(x,z,A,G))
+            proof
+              thus thesis by Via, PathDef;
+            end;
+            Witness: (ex B being set st B in F & path(x,z,B,G))
+            proof
+              take A;
+              thus thesis by Member, Here;
+            end;
+            thus thesis by Witness, LocalDef;
+          end;
+          thus thesis by Seen, Stage, OccursDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Back: (local_path(x,z,F,G) implies path(x,z,U,G))
+      proof
+        assume Seen: local_path(x,z,F,G);
+        Stage: (for A being set st A in F holds (path(x,z,A,G) implies path(x,z,U,G)))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Here: path(x,z,A,G);
+          Bound: (A c= U)
+          proof
+            thus thesis by Member, Include;
+          end;
+          Step: (A c= U & path(x,z,A,G) implies path(x,z,U,G))
+          proof
+            thus thesis by Lift;
+          end;
+          thus thesis by Bound, Here, Step;
+        end;
+        thus thesis by Seen, Stage, LocalDef;
+      end;
+      thus thesis by Forward, Back;
+    end;
+
+    :: Neither middle value nor output has to distinguish the two keys.
+    Joint: (for x, z, u, w being object st local_path(x,z,F,G) & local_path(u,w,F,G)
+      holds together(x,z,u,w,F,G))
+    proof
+      let x, z, u, w be object;
+      assume Both: local_path(x,z,F,G) & local_path(u,w,F,G);
+      Left: (local_path(x,z,F,G))
+      proof
+        thus thesis by Both;
+      end;
+      Right: (local_path(u,w,F,G))
+      proof
+        thus thesis by Both;
+      end;
+      First: (for A being set st A in F holds (path(x,z,A,G) implies together(x,z,u,w,F,G)))
+      proof
+        let A be set;
+        assume One: A in F;
+        assume Start: path(x,z,A,G);
+        Second: (for B being set st B in F holds (path(u,w,B,G) implies together(x,z,u,w,F,G)))
+        proof
+          let B be set;
+          assume Two: B in F;
+          assume Other: path(u,w,B,G);
+          Join: (A in F & B in F implies has_host(F,A,B))
+          proof
+            thus thesis by Directed;
+          end;
+          Host: (has_host(F,A,B))
+          proof
+            thus thesis by One, Two, Join;
+          end;
+          Carry: (for H being set st H in F holds
+            (A c= H & B c= H implies together(x,z,u,w,F,G)))
+          proof
+            let H be set;
+            assume Member: H in F;
+            assume Bounds: A c= H & B c= H;
+            FromA: (A c= H & path(x,z,A,G) implies path(x,z,H,G))
+            proof
+              thus thesis by Lift;
+            end;
+            FromB: (B c= H & path(u,w,B,G) implies path(u,w,H,G))
+            proof
+              thus thesis by Lift;
+            end;
+            Here: (path(x,z,H,G) & path(u,w,H,G))
+            proof
+              thus thesis by Start, Other, Bounds, FromA, FromB;
+            end;
+            Witness: (ex V being set st V in F & path(x,z,V,G) & path(u,w,V,G))
+            proof
+              take H;
+              thus thesis by Member, Here;
+            end;
+            thus thesis by Witness, JointDef;
+          end;
+          thus thesis by Host, Carry, HostDef;
+        end;
+        thus thesis by Right, Second, LocalDef;
+      end;
+      thus thesis by Left, First, LocalDef;
+    end;
+
+    Bound: (U c= cartesian_product(D,Y))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Apply: (U c= cartesian_product(D,Y) implies has_composite(D,U,G))
+    proof
+      thus thesis by Build;
+    end;
+    Exists: (has_composite(D,U,G))
+    proof
+      thus thesis by Bound, Apply;
+    end;
+    Witness: (ex C being set st C in unordered_pair(C,C) & composite(D,U,G,C) &
+      (for V being set st entries(U,G,V) holds V = C))
+    proof
+      thus thesis by Exists, ExistsDef, UnorderedPairDef;
+    end;
+    Use: (for C being set st C in unordered_pair(C,C) holds
+      (composite(D,U,G,C) implies has_result(F,D,U,S,G,T)))
+    proof
+      let C be set;
+      assume Point: C in unordered_pair(C,C);
+      assume Built: composite(D,U,G,C);
+      Shape: (C c= cartesian_product(D,graph_range(G)) & entries(U,G,C))
+      proof
+        thus thesis by Built, CompositeDef;
+      end;
+      Edges: (for x, z being object holds (ordered_pair(x,z) in C iff path(x,z,U,G)))
+      proof
+        thus thesis by Built, CompositeDef;
+      end;
+      Reads: (for x, z being object holds (ordered_pair(x,z) in C iff local_path(x,z,F,G)))
+      proof
+        let x, z be object;
+        Read: (ordered_pair(x,z) in C iff path(x,z,U,G))
+        proof
+          thus thesis by Edges;
+        end;
+        Stages: (path(x,z,U,G) iff local_path(x,z,F,G))
+        proof
+          thus thesis by Local;
+        end;
+        thus thesis by Read, Stages;
+      end;
+      Individual: (reads(F,G,C))
+      proof
+        thus thesis by Reads, ReadsDef;
+      end;
+      Paired: (joint_reads(F,G,C))
+      proof
+        Each: (for x, z, u, w being object st ordered_pair(x,z) in C & ordered_pair(u,w) in C
+          holds together(x,z,u,w,F,G))
+        proof
+          let x, z, u, w be object;
+          assume Both: ordered_pair(x,z) in C & ordered_pair(u,w) in C;
+          Left: (ordered_pair(x,z) in C iff local_path(x,z,F,G))
+          proof
+            thus thesis by Reads;
+          end;
+          Right: (ordered_pair(u,w) in C iff local_path(u,w,F,G))
+          proof
+            thus thesis by Reads;
+          end;
+          Join: (local_path(x,z,F,G) & local_path(u,w,F,G) implies together(x,z,u,w,F,G))
+          proof
+            thus thesis by Joint;
+          end;
+          thus thesis by Both, Left, Right, Join;
+        end;
+        thus thesis by Each, PairsDef;
+      end;
+
+      :: Identify the two intermediate reads before using functionality of G.
+      Unique: (for x, y, v being object st ordered_pair(x,y) in U & ordered_pair(x,v) in U
+        holds y = v)
+      proof
+        UnionMap: (single_valued(U))
+        proof
+          thus thesis by Data, DataDef;
+        end;
+        thus thesis by UnionMap, SingleValuedDef;
+      end;
+      Fixed: (for y, z, w being object st ordered_pair(y,z) in G & ordered_pair(y,w) in G
+        holds z = w)
+      proof
+        PostMap: (single_valued(G))
+        proof
+          thus thesis by Data, DataDef;
+        end;
+        thus thesis by PostMap, SingleValuedDef;
+      end;
+      Function: (single_valued(C))
+      proof
+        Each: (for x, z, w being object st ordered_pair(x,z) in C & ordered_pair(x,w) in C
+          holds z = w)
+        proof
+          let x, z, w be object;
+          assume Both: ordered_pair(x,z) in C & ordered_pair(x,w) in C;
+          Left: (ordered_pair(x,z) in C iff path(x,z,U,G))
+          proof
+            thus thesis by Edges;
+          end;
+          Right: (ordered_pair(x,w) in C iff path(x,w,U,G))
+          proof
+            thus thesis by Edges;
+          end;
+          FirstPath: (path(x,z,U,G))
+          proof
+            thus thesis by Both, Left;
+          end;
+          SecondPath: (path(x,w,U,G))
+          proof
+            thus thesis by Both, Right;
+          end;
+          One: (ex y being object st y in {y} &
+            ordered_pair(x,y) in U & ordered_pair(y,z) in G)
+          proof
+            thus thesis by FirstPath, PathDef;
+          end;
+          Two: (ex v being object st v in {v} &
+            ordered_pair(x,v) in U & ordered_pair(v,w) in G)
+          proof
+            thus thesis by SecondPath, PathDef;
+          end;
+          First: (for y being object st y in {y} holds
+            (ordered_pair(x,y) in U & ordered_pair(y,z) in G implies z = w))
+          proof
+            let y be object;
+            assume Middle: y in {y};
+            assume Start: ordered_pair(x,y) in U & ordered_pair(y,z) in G;
+            Second: (for v being object st v in {v} holds
+              (ordered_pair(x,v) in U & ordered_pair(v,w) in G implies z = w))
+            proof
+              let v be object;
+              assume Other: v in {v};
+              assume Finish: ordered_pair(x,v) in U & ordered_pair(v,w) in G;
+              Rule: (ordered_pair(x,y) in U & ordered_pair(x,v) in U implies y = v)
+              proof
+                thus thesis by Unique;
+              end;
+              Equal: (y = v)
+              proof
+                thus thesis by Start, Finish, Rule;
+              end;
+              Last: (ordered_pair(y,w) in G)
+              proof
+                thus thesis by Equal, Finish;
+              end;
+              Same: (ordered_pair(y,z) in G & ordered_pair(y,w) in G implies z = w)
+              proof
+                thus thesis by Fixed;
+              end;
+              thus thesis by Start, Last, Same;
+            end;
+            thus thesis by Two, Second;
+          end;
+          thus thesis by One, First;
+        end;
+        thus thesis by Each, SingleValuedDef;
+      end;
+
+      :: Coverage is needed only at values actually reached by U.
+      Start: (for x being object holds (x in S iff has_key(x,U)))
+      proof
+        Given: (graph_domain(U,S))
+        proof
+          thus thesis by Data, DataDef;
+        end;
+        thus thesis by Given, GraphDomainDef, KeyDef;
+      end;
+      Cover: (for y being object st y in graph_range(U) holds has_key(y,G))
+      proof
+        thus thesis by Data, DataDef;
+      end;
+      Keys: (for x being object holds (x in S iff has_key(x,C)))
+      proof
+        let x be object;
+        Test: (x in S iff has_key(x,U))
+        proof
+          thus thesis by Start;
+        end;
+        Forward: (x in S implies has_key(x,C))
+        proof
+          assume Key: x in S;
+          Live: (has_key(x,U))
+          proof
+            thus thesis by Key, Test;
+          end;
+          Hit: (ex y being object st y in {y} & ordered_pair(x,y) in U)
+          proof
+            thus thesis by Live, KeyDef;
+          end;
+          Extend: (for y being object st y in {y} holds
+            (ordered_pair(x,y) in U implies has_key(x,C)))
+          proof
+            let y be object;
+            assume Middle: y in {y};
+            assume First: ordered_pair(x,y) in U;
+            Image: (ex t being object st ordered_pair(t,y) in U)
+            proof
+              take x;
+              thus thesis by First;
+            end;
+            Reach: (y in graph_range(U))
+            proof
+              thus thesis by Image, GraphRangeDef;
+            end;
+            Defined: (has_key(y,G))
+            proof
+              thus thesis by Reach, Cover;
+            end;
+            Last: (ex z being object st z in {z} & ordered_pair(y,z) in G)
+            proof
+              thus thesis by Defined, KeyDef;
+            end;
+            Follow: (for z being object st z in {z} holds
+              (ordered_pair(y,z) in G implies has_key(x,C)))
+            proof
+              let z be object;
+              assume Value: z in {z};
+              assume Second: ordered_pair(y,z) in G;
+              Route: (ex t being object st ordered_pair(x,t) in U & ordered_pair(t,z) in G)
+              proof
+                take y;
+                thus thesis by First, Second;
+              end;
+              Path: (path(x,z,U,G))
+              proof
+                thus thesis by Route, PathDef;
+              end;
+              Read: (ordered_pair(x,z) in C iff path(x,z,U,G))
+              proof
+                thus thesis by Edges;
+              end;
+              Row: (ex t being object st ordered_pair(x,t) in C)
+              proof
+                take z;
+                thus thesis by Path, Read;
+              end;
+              thus thesis by Row, KeyDef;
+            end;
+            thus thesis by Last, Follow;
+          end;
+          thus thesis by Hit, Extend;
+        end;
+        Back: (has_key(x,C) implies x in S)
+        proof
+          assume Live: has_key(x,C);
+          Hit: (ex z being object st z in {z} & ordered_pair(x,z) in C)
+          proof
+            thus thesis by Live, KeyDef;
+          end;
+          Each: (for z being object st z in {z} holds
+            (ordered_pair(x,z) in C implies x in S))
+          proof
+            let z be object;
+            assume Value: z in {z};
+            assume Edge: ordered_pair(x,z) in C;
+            Read: (ordered_pair(x,z) in C iff path(x,z,U,G))
+            proof
+              thus thesis by Edges;
+            end;
+            Path: (path(x,z,U,G))
+            proof
+              thus thesis by Read, Edge;
+            end;
+            Middle: (ex y being object st y in {y} &
+              ordered_pair(x,y) in U & ordered_pair(y,z) in G)
+            proof
+              thus thesis by Path, PathDef;
+            end;
+            Project: (for y being object st y in {y} holds
+              (ordered_pair(x,y) in U & ordered_pair(y,z) in G implies x in S))
+            proof
+              let y be object;
+              assume Guard: y in {y};
+              assume Route: ordered_pair(x,y) in U & ordered_pair(y,z) in G;
+              Row: (ex t being object st ordered_pair(x,t) in U)
+              proof
+                take y;
+                thus thesis by Route;
+              end;
+              Key: (has_key(x,U))
+              proof
+                thus thesis by Row, KeyDef;
+              end;
+              thus thesis by Key, Test;
+            end;
+            thus thesis by Middle, Project;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      Domain: (graph_domain(C,S))
+      proof
+        thus thesis by Keys, GraphDomainDef, KeyDef;
+      end;
+      Sources: (sources(S,F))
+      proof
+        thus thesis by Data, DataDef;
+      end;
+      Total: (graph_domain(C,D) iff sources(D,F))
+      proof
+        Forward: (graph_domain(C,D) implies sources(D,F))
+        proof
+          assume Full: graph_domain(C,D);
+          Equal: (for x being object holds (x in S iff x in D))
+          proof
+            let x be object;
+            Left: (x in S iff has_key(x,C))
+            proof
+              thus thesis by Keys;
+            end;
+            Right: (x in D iff has_key(x,C))
+            proof
+              thus thesis by Full, GraphDomainDef, KeyDef;
+            end;
+            thus thesis by Left, Right;
+          end;
+          Same: (S = D)
+          proof
+            thus thesis by Equal;
+          end;
+          thus thesis by Sources, Same;
+        end;
+        Back: (sources(D,F) implies graph_domain(C,D))
+        proof
+          assume Full: sources(D,F);
+          Equal: (for x being object holds (x in S iff x in D))
+          proof
+            let x be object;
+            Left: (x in S iff source_in(x,F))
+            proof
+              thus thesis by Sources, SourcesDef;
+            end;
+            Right: (x in D iff source_in(x,F))
+            proof
+              thus thesis by Full, SourcesDef;
+            end;
+            thus thesis by Left, Right;
+          end;
+          Same: (S = D)
+          proof
+            thus thesis by Equal;
+          end;
+          thus thesis by Domain, Same;
+        end;
+        thus thesis by Forward, Back;
+      end;
+
+      :: Extra keys of G need not contribute any outputs to C.
+      Range: (for z being object holds (z in graph_range(C) iff reached(z,F,G)))
+      proof
+        let z be object;
+        Forward: (z in graph_range(C) implies reached(z,F,G))
+        proof
+          assume Seen: z in graph_range(C);
+          Hit: (ex x being object st x in {x} & ordered_pair(x,z) in C)
+          proof
+            thus thesis by Seen, GraphRangeDef;
+          end;
+          Each: (for x being object st x in {x} holds
+            (ordered_pair(x,z) in C implies reached(z,F,G)))
+          proof
+            let x be object;
+            assume Guard: x in {x};
+            assume Edge: ordered_pair(x,z) in C;
+            Read: (ordered_pair(x,z) in C iff local_path(x,z,F,G))
+            proof
+              thus thesis by Reads;
+            end;
+            Origin: (ex t being object st local_path(t,z,F,G))
+            proof
+              take x;
+              thus thesis by Edge, Read;
+            end;
+            thus thesis by Origin, TargetDef;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        Back: (reached(z,F,G) implies z in graph_range(C))
+        proof
+          assume Seen: reached(z,F,G);
+          Hit: (ex x being object st x in unordered_pair(x,x) & local_path(x,z,F,G))
+          proof
+            thus thesis by Seen, TargetDef, UnorderedPairDef;
+          end;
+          Each: (for x being object st x in unordered_pair(x,x) holds
+            (local_path(x,z,F,G) implies z in graph_range(C)))
+          proof
+            let x be object;
+            assume Guard: x in unordered_pair(x,x);
+            assume Path: local_path(x,z,F,G);
+            Read: (ordered_pair(x,z) in C iff local_path(x,z,F,G))
+            proof
+              thus thesis by Reads;
+            end;
+            Image: (ex t being object st ordered_pair(t,z) in C)
+            proof
+              take x;
+              thus thesis by Path, Read;
+            end;
+            thus thesis by Image, GraphRangeDef;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      Onto: (graph_range(C) = T iff targets(F,G,T))
+      proof
+        Forward: (graph_range(C) = T implies targets(F,G,T))
+        proof
+          assume Full: graph_range(C) = T;
+          All: (targets(F,G,graph_range(C)))
+          proof
+            thus thesis by Range, TargetsDef;
+          end;
+          thus thesis by All, Full;
+        end;
+        Back: (targets(F,G,T) implies graph_range(C) = T)
+        proof
+          assume Full: targets(F,G,T);
+          Equal: (for z being object holds (z in graph_range(C) iff z in T))
+          proof
+            let z be object;
+            Left: (z in graph_range(C) iff reached(z,F,G))
+            proof
+              thus thesis by Range;
+            end;
+            Right: (z in T iff reached(z,F,G))
+            proof
+              thus thesis by Full, TargetsDef;
+            end;
+            thus thesis by Left, Right;
+          end;
+          thus thesis by Equal;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      Result: (ex V being set st V c= cartesian_product(D,graph_range(G)) & entries(U,G,V) &
+        single_valued(V) & graph_domain(V,S) & reads(F,G,V) & joint_reads(F,G,V) &
+        (graph_domain(V,D) iff sources(D,F)) &
+        (graph_range(V) = T iff targets(F,G,T)))
+      proof
+        take C;
+        thus thesis by Shape, Function, Domain, Individual, Paired, Total, Onto;
+      end;
+      thus thesis by Result, ResultDef;
+    end;
+    thus thesis by Witness, Use;
+  end;
+  thus thesis by Construct, DataDef, OccursDef, HostDef, SourcesDef, SourceDef,
+    KeyDef, ResultDef, EntriesDef, ReadsDef, PairsDef, JointDef, TargetsDef,
+    TargetDef, LocalDef, PathDef;
+end;
