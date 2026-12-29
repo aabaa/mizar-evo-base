@@ -1,0 +1,322 @@
+:: Original Base construction. Use the comparability test of DirectedOrderChains
+:: on D and the antisymmetry clause of BoundedDirectedOrders on the target.
+:: Only reads on D matter. They may be partial and may identify points.
+import .relations;
+import .subset;
+
+definition
+  let u be object;
+  let D, G be set;
+  private pred HitDef: hit_from(u,D,G) means
+    ex x being object st x in D & ordered_pair(x,u) in G;
+end;
+
+definition
+  let D, G be set;
+  private func ImageDef: chain_image(D,G) -> set means
+    for u being object holds u in it iff u in graph_range(G) & hit_from(u,D,G);
+end;
+
+definition
+  let u, v be object;
+  let D, U, G be set;
+  private pred LiftDef: has_lift(u,v,D,U,G) means
+    ex x, y being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U;
+end;
+
+definition
+  let x, v be object;
+  let D, U, G be set;
+  private pred EndDef: reaches_value(x,v,D,U,G) means
+    ex y being object st y in D & ordered_pair(y,v) in G & ordered_pair(x,y) in U;
+end;
+
+definition
+  let D, U, G, V be set;
+  private pred ConditionsDef: chain_map(D,U,G,V) means
+    (for x, y being object st x in D & y in D holds
+      ordered_pair(x,y) in U or ordered_pair(y,x) in U) &
+    (for x, y, u, v being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U
+      holds ordered_pair(u,v) in V) &
+    (for u, v being object st ordered_pair(u,v) in V & ordered_pair(v,u) in V
+      holds u = v);
+end;
+
+theorem MonotoneChainImage:
+  for D, U, G, V being set st
+    (for x, y being object st x in D & y in D holds
+      ordered_pair(x,y) in U or ordered_pair(y,x) in U) &
+    (for x, y, u, v being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U
+      holds ordered_pair(u,v) in V) &
+    (for u, v being object st ordered_pair(u,v) in V & ordered_pair(v,u) in V
+      holds u = v)
+  holds ex I, H being set st I c= graph_range(G) &
+    (for u being object holds (u in I iff
+      (ex x being object st x in D & ordered_pair(x,u) in G))) &
+    H = set_intersection(V,cartesian_product(I,I)) &
+    (for u, v being object holds (ordered_pair(u,v) in H iff
+      (ex x, y being object st x in D & y in D &
+        ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U))) &
+    (for u, v being object st u in I & v in I holds
+      ordered_pair(u,v) in H or ordered_pair(v,u) in H)
+proof
+  Construct: (for D, U, G, V being set st chain_map(D,U,G,V)
+    holds ex I, H being set st I c= graph_range(G) &
+      (for u being object holds (u in I iff hit_from(u,D,G))) &
+      H = set_intersection(V,cartesian_product(I,I)) &
+      (for u, v being object holds (ordered_pair(u,v) in H iff has_lift(u,v,D,U,G))) &
+      (for u, v being object st u in I & v in I holds
+        ordered_pair(u,v) in H or ordered_pair(v,u) in H))
+  proof
+    let D, U, G, V be set;
+    assume Data: chain_map(D,U,G,V);
+    Chain: (for x, y being object st x in D & y in D holds
+      ordered_pair(x,y) in U or ordered_pair(y,x) in U)
+    proof
+      thus thesis by Data, ConditionsDef;
+    end;
+    Monotone: (for x, y, u, v being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in U
+      holds ordered_pair(u,v) in V)
+    proof
+      thus thesis by Data, ConditionsDef;
+    end;
+    Antisymmetric: (for u, v being object st ordered_pair(u,v) in V &
+      ordered_pair(v,u) in V holds u = v)
+    proof
+      thus thesis by Data, ConditionsDef;
+    end;
+
+    :: Each lifted edge survives in the target, with both endpoints in the image.
+    Send: (for u, v being object st has_lift(u,v,D,U,G) holds ordered_pair(u,v) in V)
+    proof
+      let u, v be object;
+      assume Lift: has_lift(u,v,D,U,G);
+      Start: (ex x being object st x in D & ordered_pair(x,u) in G & reaches_value(x,v,D,U,G))
+      proof
+        thus thesis by Lift, LiftDef, EndDef;
+      end;
+      Use: (for x being object st x in D holds
+        (ordered_pair(x,u) in G & reaches_value(x,v,D,U,G) implies ordered_pair(u,v) in V))
+      proof
+        let x be object;
+        assume First: x in D;
+        assume Path: ordered_pair(x,u) in G & reaches_value(x,v,D,U,G);
+        Read: (ordered_pair(x,u) in G)
+        proof
+          thus thesis by Path;
+        end;
+        Last: (reaches_value(x,v,D,U,G))
+        proof
+          thus thesis by Path;
+        end;
+        Finish: (for y being object st y in D holds
+          (ordered_pair(y,v) in G & ordered_pair(x,y) in U implies ordered_pair(u,v) in V))
+        proof
+          let y be object;
+          assume Second: y in D;
+          assume Edges: ordered_pair(y,v) in G & ordered_pair(x,y) in U;
+          Rule: (x in D & y in D & ordered_pair(x,u) in G & ordered_pair(y,v) in G &
+            ordered_pair(x,y) in U implies ordered_pair(u,v) in V)
+          proof
+            thus thesis by Monotone;
+          end;
+          thus thesis by First, Second, Read, Edges, Rule;
+        end;
+        thus thesis by Last, Finish, EndDef;
+      end;
+      thus thesis by Start, Use;
+    end;
+    Ends: (for u, v being object st has_lift(u,v,D,U,G) holds hit_from(u,D,G) & hit_from(v,D,G))
+    proof
+      thus thesis by LiftDef, HitDef;
+    end;
+
+    :: Compare any two preimages. Keep the witnesses in the order of the source edge.
+    Compare: (for u, v being object st hit_from(u,D,G) & hit_from(v,D,G)
+      holds has_lift(u,v,D,U,G) or has_lift(v,u,D,U,G))
+    proof
+      let u, v be object;
+      assume Hits: hit_from(u,D,G) & hit_from(v,D,G);
+      Left: (hit_from(u,D,G))
+      proof
+        thus thesis by Hits;
+      end;
+      Right: (hit_from(v,D,G))
+      proof
+        thus thesis by Hits;
+      end;
+      First: (for x being object st x in D holds (ordered_pair(x,u) in G implies
+        (has_lift(u,v,D,U,G) or has_lift(v,u,D,U,G))))
+      proof
+        let x be object;
+        assume Source: x in D;
+        assume Read: ordered_pair(x,u) in G;
+        Second: (for y being object st y in D holds (ordered_pair(y,v) in G implies
+          (has_lift(u,v,D,U,G) or has_lift(v,u,D,U,G))))
+        proof
+          let y be object;
+          assume Target: y in D;
+          assume Other: ordered_pair(y,v) in G;
+          Rule: (x in D & y in D implies (ordered_pair(x,y) in U or ordered_pair(y,x) in U))
+          proof
+            thus thesis by Chain;
+          end;
+          Either: (ordered_pair(x,y) in U or ordered_pair(y,x) in U)
+          proof
+            thus thesis by Source, Target, Rule;
+          end;
+          Forward: (ordered_pair(x,y) in U implies has_lift(u,v,D,U,G))
+          proof
+            assume Edge: ordered_pair(x,y) in U;
+            Witness: (ex a, b being object st a in D & b in D &
+              ordered_pair(a,u) in G & ordered_pair(b,v) in G & ordered_pair(a,b) in U)
+            proof
+              take x, y;
+              thus thesis by Source, Target, Read, Other, Edge;
+            end;
+            thus thesis by Witness, LiftDef;
+          end;
+          Reverse: (ordered_pair(y,x) in U implies has_lift(v,u,D,U,G))
+          proof
+            assume Edge: ordered_pair(y,x) in U;
+            Witness: (ex a, b being object st a in D & b in D &
+              ordered_pair(a,v) in G & ordered_pair(b,u) in G & ordered_pair(a,b) in U)
+            proof
+              take y, x;
+              thus thesis by Target, Source, Other, Read, Edge;
+            end;
+            thus thesis by Witness, LiftDef;
+          end;
+          thus thesis by Either, Forward, Reverse;
+        end;
+        thus thesis by Right, Second, HitDef;
+      end;
+      thus thesis by Left, First, HitDef;
+    end;
+
+    :: If the available lift runs backwards, both values coincide.
+    Recover: (for u, v being object st hit_from(u,D,G) & hit_from(v,D,G) &
+      ordered_pair(u,v) in V holds has_lift(u,v,D,U,G))
+    proof
+      let u, v be object;
+      assume Given: hit_from(u,D,G) & hit_from(v,D,G) & ordered_pair(u,v) in V;
+      Choices: (hit_from(u,D,G) & hit_from(v,D,G) implies
+        (has_lift(u,v,D,U,G) or has_lift(v,u,D,U,G)))
+      proof
+        thus thesis by Compare;
+      end;
+      Either: (has_lift(u,v,D,U,G) or has_lift(v,u,D,U,G))
+      proof
+        thus thesis by Given, Choices;
+      end;
+      Turn: (has_lift(v,u,D,U,G) implies has_lift(u,v,D,U,G))
+      proof
+        assume Back: has_lift(v,u,D,U,G);
+        Map: (has_lift(v,u,D,U,G) implies ordered_pair(v,u) in V)
+        proof
+          thus thesis by Send;
+        end;
+        Opposite: (ordered_pair(v,u) in V)
+        proof
+          thus thesis by Back, Map;
+        end;
+        Rule: (ordered_pair(u,v) in V & ordered_pair(v,u) in V implies u = v)
+        proof
+          thus thesis by Antisymmetric;
+        end;
+        Same: (u = v)
+        proof
+          thus thesis by Given, Opposite, Rule;
+        end;
+        thus thesis by Back, Same;
+      end;
+      thus thesis by Either, Turn;
+    end;
+
+    take chain_image(D,G),
+      set_intersection(V,cartesian_product(chain_image(D,G),chain_image(D,G)));
+    Bound: (chain_image(D,G) c= graph_range(G))
+    proof
+      thus thesis by ImageDef, SubsetDef;
+    end;
+    Image: (for u being object holds (u in chain_image(D,G) iff hit_from(u,D,G)))
+    proof
+      let u be object;
+      Range: (hit_from(u,D,G) implies u in graph_range(G))
+      proof
+        thus thesis by HitDef, GraphRangeDef;
+      end;
+      thus thesis by Range, ImageDef;
+    end;
+    Exact: (for u, v being object holds
+      (ordered_pair(u,v) in set_intersection(V,cartesian_product(chain_image(D,G),chain_image(D,G)))
+        iff has_lift(u,v,D,U,G)))
+    proof
+      let u, v be object;
+      Grid: (ordered_pair(u,v) in set_intersection(V,cartesian_product(chain_image(D,G),chain_image(D,G)))
+        iff (ordered_pair(u,v) in V & u in chain_image(D,G) & v in chain_image(D,G)))
+      proof
+        thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Left: (u in chain_image(D,G) iff hit_from(u,D,G))
+      proof
+        thus thesis by Image;
+      end;
+      Right: (v in chain_image(D,G) iff hit_from(v,D,G))
+      proof
+        thus thesis by Image;
+      end;
+      InGrid: (ordered_pair(u,v) in set_intersection(V,cartesian_product(chain_image(D,G),chain_image(D,G)))
+        iff (hit_from(u,D,G) & hit_from(v,D,G) & ordered_pair(u,v) in V))
+      proof
+        thus thesis by Grid, Left, Right;
+      end;
+      Values: (has_lift(u,v,D,U,G) implies hit_from(u,D,G) & hit_from(v,D,G))
+      proof
+        thus thesis by Ends;
+      end;
+      Forward: (has_lift(u,v,D,U,G) implies ordered_pair(u,v) in V)
+      proof
+        thus thesis by Send;
+      end;
+      Back: (hit_from(u,D,G) & hit_from(v,D,G) & ordered_pair(u,v) in V implies has_lift(u,v,D,U,G))
+      proof
+        thus thesis by Recover;
+      end;
+      thus thesis by InGrid, Values, Forward, Back;
+    end;
+    Total: (for u, v being object st u in chain_image(D,G) & v in chain_image(D,G) holds
+      ordered_pair(u,v) in set_intersection(V,cartesian_product(chain_image(D,G),chain_image(D,G))) or
+      ordered_pair(v,u) in set_intersection(V,cartesian_product(chain_image(D,G),chain_image(D,G))))
+    proof
+      let u, v be object;
+      assume Points: u in chain_image(D,G) & v in chain_image(D,G);
+      Hits: (hit_from(u,D,G) & hit_from(v,D,G))
+      proof
+        thus thesis by Points, ImageDef;
+      end;
+      Rule: (hit_from(u,D,G) & hit_from(v,D,G) implies
+        (has_lift(u,v,D,U,G) or has_lift(v,u,D,U,G)))
+      proof
+        thus thesis by Compare;
+      end;
+      Forward: (ordered_pair(u,v) in set_intersection(V,cartesian_product(chain_image(D,G),chain_image(D,G)))
+        iff has_lift(u,v,D,U,G))
+      proof
+        thus thesis by Exact;
+      end;
+      Reverse: (ordered_pair(v,u) in set_intersection(V,cartesian_product(chain_image(D,G),chain_image(D,G)))
+        iff has_lift(v,u,D,U,G))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by Hits, Rule, Forward, Reverse;
+    end;
+    thus thesis by Bound, Image, Exact, Total;
+  end;
+  thus thesis by Construct, ConditionsDef, HitDef, LiftDef;
+end;
