@@ -1,0 +1,486 @@
+:: A client of the exact union and projection laws of DirectedMapUnion.
+:: Keep the values with collisions even when only some fibers are injective.
+import .relations;
+import .subset;
+import .graphs;
+
+definition
+  let p be object;
+  let F be set;
+  private pred EntryDef: occurs_in(p,F) means
+    ex A being set st A in F & p in A;
+end;
+
+definition
+  let F, A, B be set;
+  private pred HostDef: has_host(F,A,B) means
+    ex C being set st C in F & A c= C & B c= C;
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred SourceDef: source_in(x,F) means
+    ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A);
+  private pred TargetDef: target_in(x,F) means
+    ex A being set st A in F & x in graph_range(A);
+end;
+
+definition
+  let D, F be set;
+  private pred SourcesDef: exact_sources(D,F) means
+    for x being object holds (x in D iff source_in(x,F));
+  private pred TargetsDef: exact_targets(D,F) means
+    for y being object holds (y in D iff target_in(y,F));
+end;
+
+definition
+  let U, D, Y be set;
+  private pred MapDef: partial_map(U,D,Y) means
+    U c= cartesian_product(D,Y) & single_valued(U);
+end;
+
+definition
+  let x be object;
+  let U be set;
+  private pred KeyDef: has_key(x,U) means
+    ex y being object st ordered_pair(x,y) in U;
+end;
+
+definition
+  let F, D, Y, U, S be set;
+  private pred DataDef: union_data(F,D,Y,U,S) means
+    partial_map(U,D,Y) &
+    (for p being object holds (p in U iff occurs_in(p,F))) &
+    (for A, B being set st A in F & B in F holds has_host(F,A,B)) &
+    graph_domain(U,S) & exact_sources(S,F) & exact_targets(graph_range(U),F);
+end;
+
+definition
+  let y be object;
+  let R be set;
+  private pred FiberDef: unique_at(y,R) means
+    for x, z being object st ordered_pair(x,y) in R & ordered_pair(z,y) in R
+      holds x = z;
+end;
+
+definition
+  let y be object;
+  let R be set;
+  private pred LocalDef: unique_in_members(y,R) means
+    for A being set st A in R holds unique_at(y,A);
+end;
+
+definition
+  let R be set;
+  private pred InjectiveDef: injective(R) means
+    for y being object holds unique_at(y,R);
+end;
+
+definition
+  let R be set;
+  private pred MembersDef: injective_members(R) means
+    for A being set st A in R holds injective(A);
+end;
+
+definition
+  let R be set;
+  private func CollisionDef: collisions(R) -> set means
+    for y being object holds y in it iff y in graph_range(R) & not unique_at(y,R);
+end;
+
+theorem DirectedUnionInjectivity:
+  for F, D, Y, U, S being set st
+    U c= cartesian_product(D,Y) & single_valued(U) &
+    (for p being object holds (p in U iff (ex A being set st A in F & p in A))) &
+    (for A, B being set st A in F & B in F holds
+      ex C being set st C in F & A c= C & B c= C) &
+    graph_domain(U,S) &
+    (for x being object holds (x in S iff
+      (ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A)))) &
+    (for y being object holds (y in graph_range(U) iff
+      (ex A being set st A in F & y in graph_range(A))))
+  holds ex K being set st
+    (for y being object holds (y in K iff (y in graph_range(U) &
+      not (for x, z being object st ordered_pair(x,y) in U & ordered_pair(z,y) in U
+        holds x = z)))) &
+    (for y being object holds (y in K iff (y in graph_range(U) &
+      not (for A being set st A in F holds
+        for x, z being object st ordered_pair(x,y) in A & ordered_pair(z,y) in A
+          holds x = z)))) &
+    ((for y, x, z being object st ordered_pair(x,y) in U & ordered_pair(z,y) in U
+      holds x = z) iff
+      (for A being set st A in F holds
+        for y, x, z being object st ordered_pair(x,y) in A & ordered_pair(z,y) in A
+          holds x = z)) &
+    ((graph_domain(U,D) & graph_range(U) = Y &
+      (for y, x, z being object st ordered_pair(x,y) in U & ordered_pair(z,y) in U
+        holds x = z)) iff
+      ((for A being set st A in F holds
+        for y, x, z being object st ordered_pair(x,y) in A & ordered_pair(z,y) in A
+          holds x = z) &
+       (for x being object holds (x in D iff
+         (ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A)))) &
+       (for y being object holds (y in Y iff
+         (ex A being set st A in F & y in graph_range(A))))))
+proof
+  Construct: (for F, D, Y, U, S being set st union_data(F,D,Y,U,S)
+    holds ex K being set st
+      (for y being object holds (y in K iff (y in graph_range(U) &
+        not unique_at(y,U)))) &
+      (for y being object holds (y in K iff (y in graph_range(U) &
+        not unique_in_members(y,F)))) &
+      (injective(U) iff injective_members(F)) &
+      ((graph_domain(U,D) & graph_range(U) = Y & injective(U)) iff
+        (injective_members(F) & exact_sources(D,F) & exact_targets(Y,F))))
+  proof
+    let F, D, Y, U, S be set;
+    assume Data: union_data(F,D,Y,U,S);
+    Exact: (for p being object holds (p in U iff occurs_in(p,F)))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Directed: (for A, B being set st A in F & B in F holds has_host(F,A,B))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Include: (for A being set st A in F holds A c= U)
+    proof
+      let A be set;
+      assume Member: A in F;
+      Points: (for p being object st p in A holds p in U)
+      proof
+        let p be object;
+        assume Edge: p in A;
+        Witness: (ex B being set st B in F & p in B)
+        proof
+          take A;
+          thus thesis by Member, Edge;
+        end;
+        Hit: (occurs_in(p,F))
+        proof
+          thus thesis by Witness, EntryDef;
+        end;
+        Read: (p in U iff occurs_in(p,F))
+        proof
+          thus thesis by Exact;
+        end;
+        thus thesis by Hit, Read;
+      end;
+      thus thesis by Points, SubsetDef;
+    end;
+
+    :: Compare preimages at a fixed value. No other fiber needs to be unique.
+    Fibers: (for y being object holds (unique_at(y,U) iff unique_in_members(y,F)))
+    proof
+      let y be object;
+      Down: (unique_at(y,U) implies unique_in_members(y,F))
+      proof
+        assume Global: unique_at(y,U);
+        Each: (for A being set st A in F holds unique_at(y,A))
+        proof
+          let A be set;
+          assume Member: A in F;
+          Sub: (A c= U)
+          proof
+            thus thesis by Member, Include;
+          end;
+          Into: (for p being object st p in A holds p in U)
+          proof
+            thus thesis by Sub, SubsetDef;
+          end;
+          Pairs: (for x, z being object st ordered_pair(x,y) in A &
+            ordered_pair(z,y) in A holds x = z)
+          proof
+            let x, z be object;
+            assume Edges: ordered_pair(x,y) in A & ordered_pair(z,y) in A;
+            One: (ordered_pair(x,y) in A implies ordered_pair(x,y) in U)
+            proof
+              thus thesis by Into;
+            end;
+            Two: (ordered_pair(z,y) in A implies ordered_pair(z,y) in U)
+            proof
+              thus thesis by Into;
+            end;
+            Both: (ordered_pair(x,y) in U & ordered_pair(z,y) in U)
+            proof
+              thus thesis by Edges, One, Two;
+            end;
+            Same: (ordered_pair(x,y) in U & ordered_pair(z,y) in U implies x = z)
+            proof
+              Rule: (for a, b being object st ordered_pair(a,y) in U &
+                ordered_pair(b,y) in U holds a = b)
+              proof
+                thus thesis by Global, FiberDef;
+              end;
+              thus thesis by Rule;
+            end;
+            thus thesis by Both, Same;
+          end;
+          thus thesis by Pairs, FiberDef;
+        end;
+        thus thesis by Each, LocalDef;
+      end;
+      Up: (unique_in_members(y,F) implies unique_at(y,U))
+      proof
+        assume Local: unique_in_members(y,F);
+        Pairs: (for x, z being object st ordered_pair(x,y) in U &
+          ordered_pair(z,y) in U holds x = z)
+        proof
+          let x, z be object;
+          assume Edges: ordered_pair(x,y) in U & ordered_pair(z,y) in U;
+          ReadX: (ordered_pair(x,y) in U iff occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Exact;
+          end;
+          ReadZ: (ordered_pair(z,y) in U iff occurs_in(ordered_pair(z,y),F))
+          proof
+            thus thesis by Exact;
+          end;
+          HitX: (occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Edges, ReadX;
+          end;
+          HitZ: (occurs_in(ordered_pair(z,y),F))
+          proof
+            thus thesis by Edges, ReadZ;
+          end;
+          First: (for A being set st A in F holds (ordered_pair(x,y) in A implies x = z))
+          proof
+            let A be set;
+            assume Left: A in F;
+            assume XEdge: ordered_pair(x,y) in A;
+            Second: (for B being set st B in F holds (ordered_pair(z,y) in B implies x = z))
+            proof
+              let B be set;
+              assume Right: B in F;
+              assume ZEdge: ordered_pair(z,y) in B;
+              Join: (A in F & B in F implies has_host(F,A,B))
+              proof
+                thus thesis by Directed;
+              end;
+              Host: (has_host(F,A,B))
+              proof
+                thus thesis by Left, Right, Join;
+              end;
+              Compare: (for C being set st C in F holds (A c= C & B c= C implies x = z))
+              proof
+                let C be set;
+                assume Member: C in F;
+                assume Bounds: A c= C & B c= C;
+                Law: (unique_at(y,C))
+                proof
+                  thus thesis by Local, Member, LocalDef;
+                end;
+                Same: (ordered_pair(x,y) in C & ordered_pair(z,y) in C implies x = z)
+                proof
+                  Rule: (for a, b being object st ordered_pair(a,y) in C &
+                    ordered_pair(b,y) in C holds a = b)
+                  proof
+                    thus thesis by Law, FiberDef;
+                  end;
+                  thus thesis by Rule;
+                end;
+                FromA: (for p being object st p in A holds p in C)
+                proof
+                  thus thesis by Bounds, SubsetDef;
+                end;
+                FromB: (for p being object st p in B holds p in C)
+                proof
+                  thus thesis by Bounds, SubsetDef;
+                end;
+                One: (ordered_pair(x,y) in A implies ordered_pair(x,y) in C)
+                proof
+                  thus thesis by FromA;
+                end;
+                Two: (ordered_pair(z,y) in B implies ordered_pair(z,y) in C)
+                proof
+                  thus thesis by FromB;
+                end;
+                Both: (ordered_pair(x,y) in C & ordered_pair(z,y) in C)
+                proof
+                  thus thesis by XEdge, ZEdge, One, Two;
+                end;
+                thus thesis by Both, Same;
+              end;
+              thus thesis by Host, Compare, HostDef;
+            end;
+            thus thesis by HitZ, Second, EntryDef;
+          end;
+          thus thesis by HitX, First, EntryDef;
+        end;
+        thus thesis by Pairs, FiberDef;
+      end;
+      thus thesis by Down, Up;
+    end;
+    Bad: (for y being object holds (y in collisions(U) iff
+      (y in graph_range(U) & not unique_in_members(y,F))))
+    proof
+      let y be object;
+      Test: (unique_at(y,U) iff unique_in_members(y,F))
+      proof
+        thus thesis by Fibers;
+      end;
+      thus thesis by Test, CollisionDef;
+    end;
+
+    Reflect: (injective(U) implies injective_members(F))
+    proof
+      assume Global: injective(U);
+      Each: (for A being set st A in F holds injective(A))
+      proof
+        let A be set;
+        assume Member: A in F;
+        Values: (for y being object holds unique_at(y,A))
+        proof
+          let y be object;
+          Test: (unique_at(y,U) iff unique_in_members(y,F))
+          proof
+            thus thesis by Fibers;
+          end;
+          One: (unique_at(y,U))
+          proof
+            thus thesis by Global, InjectiveDef;
+          end;
+          All: (unique_in_members(y,F))
+          proof
+            thus thesis by One, Test;
+          end;
+          thus thesis by All, Member, LocalDef;
+        end;
+        thus thesis by Values, InjectiveDef;
+      end;
+      thus thesis by Each, MembersDef;
+    end;
+    Preserve: (injective_members(F) implies injective(U))
+    proof
+      assume Local: injective_members(F);
+      Values: (for y being object holds unique_at(y,U))
+      proof
+        let y be object;
+        Each: (for A being set st A in F holds unique_at(y,A))
+        proof
+          let A be set;
+          assume Member: A in F;
+          Map: (injective(A))
+          proof
+            thus thesis by Member, Local, MembersDef;
+          end;
+          thus thesis by Map, InjectiveDef;
+        end;
+        All: (unique_in_members(y,F))
+        proof
+          thus thesis by Each, LocalDef;
+        end;
+        Test: (unique_at(y,U) iff unique_in_members(y,F))
+        proof
+          thus thesis by Fibers;
+        end;
+        thus thesis by All, Test;
+      end;
+      thus thesis by Values, InjectiveDef;
+    end;
+    Injection: (injective(U) iff injective_members(F))
+    proof
+      thus thesis by Reflect, Preserve;
+    end;
+
+    :: Boundedness makes the two exact projection tests coverage tests.
+    Domain: (graph_domain(U,S))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Keys: (exact_sources(S,F))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Values: (exact_targets(graph_range(U),F))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Total: (graph_domain(U,D) iff exact_sources(D,F))
+    proof
+      Forward: (graph_domain(U,D) implies exact_sources(D,F))
+      proof
+        assume Full: graph_domain(U,D);
+        Equal: (for x being object holds (x in D iff x in S))
+        proof
+          let x be object;
+          InD: (x in D iff has_key(x,U))
+          proof
+            thus thesis by Full, GraphDomainDef, KeyDef;
+          end;
+          InS: (x in S iff has_key(x,U))
+          proof
+            thus thesis by Domain, GraphDomainDef, KeyDef;
+          end;
+          thus thesis by InD, InS;
+        end;
+        Same: (D = S)
+        proof
+          thus thesis by Equal;
+        end;
+        thus thesis by Keys, Same;
+      end;
+      Reverse: (exact_sources(D,F) implies graph_domain(U,D))
+      proof
+        assume Full: exact_sources(D,F);
+        Equal: (for x being object holds (x in D iff x in S))
+        proof
+          let x be object;
+          InD: (x in D iff source_in(x,F))
+          proof
+            thus thesis by Full, SourcesDef;
+          end;
+          InS: (x in S iff source_in(x,F))
+          proof
+            thus thesis by Keys, SourcesDef;
+          end;
+          thus thesis by InD, InS;
+        end;
+        Same: (D = S)
+        proof
+          thus thesis by Equal;
+        end;
+        thus thesis by Domain, Same;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    Onto: (graph_range(U) = Y iff exact_targets(Y,F))
+    proof
+      Forward: (graph_range(U) = Y implies exact_targets(Y,F))
+      proof
+        assume Full: graph_range(U) = Y;
+        thus thesis by Values, Full;
+      end;
+      Reverse: (exact_targets(Y,F) implies graph_range(U) = Y)
+      proof
+        assume Full: exact_targets(Y,F);
+        Equal: (for y being object holds (y in graph_range(U) iff y in Y))
+        proof
+          let y be object;
+          InRange: (y in graph_range(U) iff target_in(y,F))
+          proof
+            thus thesis by Values, TargetsDef;
+          end;
+          InY: (y in Y iff target_in(y,F))
+          proof
+            thus thesis by Full, TargetsDef;
+          end;
+          thus thesis by InRange, InY;
+        end;
+        thus thesis by Equal;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    Bijection: ((graph_domain(U,D) & graph_range(U) = Y & injective(U)) iff
+      (injective_members(F) & exact_sources(D,F) & exact_targets(Y,F)))
+    proof
+      thus thesis by Injection, Total, Onto;
+    end;
+    take collisions(U);
+    thus thesis by CollisionDef, Bad, Injection, Bijection;
+  end;
+  thus thesis by Construct, DataDef, MapDef, EntryDef, HostDef, SourcesDef, TargetsDef,
+    SourceDef, TargetDef, MembersDef, InjectiveDef, LocalDef, FiberDef;
+end;
