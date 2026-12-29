@@ -1,0 +1,445 @@
+:: Original Base construction. The bound B is needed only to collect
+:: the images. It may contain sets unrelated to the relation.
+import .relations;
+import .subset;
+
+definition
+  let F, X be set;
+  private pred FamilyDef: family_on(F,X) means
+    for w being object st w in F holds ex A being set st w = A & A c= X;
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred SomeDef: in_some(x,F) means
+    ex A being set st A in F & x in A;
+end;
+
+definition
+  let F, S be set;
+  private pred JoinDef: joins(F,S) means
+    for x being object holds (x in S iff in_some(x,F));
+end;
+
+definition
+  let X, F be set;
+  private func JoinCutDef: join_cut(X,F) -> set means
+    for x being object holds x in it iff x in X & in_some(x,F);
+end;
+
+definition
+  let y be object;
+  let A, R be set;
+  private pred HitDef: hit_from(y,A,R) means
+    ex x being object st x in A & ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R, I be set;
+  private pred ImageDef: image_law(A,R,I) means
+    for y being object holds (y in I iff hit_from(y,A,R));
+end;
+
+definition
+  let A, R be set;
+  private func ImageCutDef: image_cut(A,R) -> set means
+    for y being object holds y in it iff y in graph_range(R) & hit_from(y,A,R);
+end;
+
+definition
+  let I, R, F be set;
+  private pred FromDef: image_from(I,R,F) means
+    ex A being set st A in F & image_law(A,R,I);
+end;
+
+definition
+  let w be object;
+  let R, F be set;
+  private pred RepresentedDef: represented(w,R,F) means
+    ex I being set st w = I & image_from(I,R,F);
+end;
+
+definition
+  let B, R, F be set;
+  private func ImagesDef: images(B,R,F) -> set means
+    for w being object holds w in it iff w in B & represented(w,R,F);
+end;
+
+definition
+  let B, J be set;
+  private pred BoundDef: covers_subsets(B,J) means
+    for I being set st I c= J holds I in B;
+end;
+
+definition
+  let F, R, J be set;
+  private pred CollectionDef: collected(F,R,J) means
+    for B being set st covers_subsets(B,J) holds ex H being set st H c= B &
+      (for A being set st A in F holds ex I being set st I in H & image_law(A,R,I)) &
+      (for w being object holds (w in H iff represented(w,R,F))) &
+      joins(H,J);
+end;
+
+theorem BoundedFamilyImage:
+  for X, F, R being set st
+    (for w being object st w in F holds ex A being set st w = A & A c= X)
+  holds ex S, J being set st
+    S c= X & J c= graph_range(R) &
+    (for x being object holds (x in S iff (ex A being set st A in F & x in A))) &
+    (for y being object holds (y in J iff
+      (ex x being object st x in S & ordered_pair(x,y) in R))) &
+    (for B being set st (for I being set st I c= J holds I in B)
+      holds ex H being set st H c= B &
+        (for A being set st A in F holds ex I being set st I in H &
+          (for y being object holds (y in I iff
+            (ex x being object st x in A & ordered_pair(x,y) in R)))) &
+        (for w being object holds (w in H iff
+          (ex I being set st w = I & (ex A being set st A in F &
+            (for y being object holds (y in I iff
+              (ex x being object st x in A & ordered_pair(x,y) in R))))))) &
+        (for y being object holds (y in J iff (ex I being set st I in H & y in I))))
+proof
+  Construct: (for X, F, R being set st family_on(F,X) holds ex S, J being set st
+    S c= X & J c= graph_range(R) & joins(F,S) & image_law(S,R,J) & collected(F,R,J))
+  proof
+    let X, F, R be set;
+    assume Family: family_on(F,X);
+    take join_cut(X,F), image_cut(join_cut(X,F),R);
+
+    :: No source member loses a point when the union is cut down to X.
+    Source: (joins(F,join_cut(X,F)))
+    proof
+      Full: (for x being object holds (x in join_cut(X,F) iff in_some(x,F)))
+      proof
+        let x be object;
+        Inside: (for A being set st A in F holds (x in A implies x in X))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Point: x in A;
+          Sub: (A c= X)
+          proof
+            thus thesis by Family, Member, FamilyDef;
+          end;
+          thus thesis by Point, Sub, SubsetDef;
+        end;
+        Bound: (in_some(x,F) implies x in X)
+        proof
+          thus thesis by Inside, SomeDef;
+        end;
+        thus thesis by Bound, JoinCutDef;
+      end;
+      thus thesis by Full, JoinDef;
+    end;
+
+    :: The same construction works for each member and for the union.
+    Single: (for A being set holds image_law(A,R,image_cut(A,R)))
+    proof
+      let A be set;
+      Full: (for y being object holds (y in image_cut(A,R) iff hit_from(y,A,R)))
+      proof
+        let y be object;
+        Endpoints: (for x being object st x in A holds
+          (ordered_pair(x,y) in R implies y in graph_range(R)))
+        proof
+          let x be object;
+          assume Point: x in A;
+          assume Edge: ordered_pair(x,y) in R;
+          Witness: (ex z being object st ordered_pair(z,y) in R)
+          proof
+            take x;
+            thus thesis by Edge;
+          end;
+          thus thesis by Witness, GraphRangeDef;
+        end;
+        Bound: (hit_from(y,A,R) implies y in graph_range(R))
+        proof
+          thus thesis by Endpoints, HitDef;
+        end;
+        thus thesis by Bound, ImageCutDef;
+      end;
+      thus thesis by Full, ImageDef;
+    end;
+
+    Collect: (for S, J being set st joins(F,S) & image_law(S,R,J)
+      holds collected(F,R,J))
+    proof
+      let S, J be set;
+      assume Data: joins(F,S) & image_law(S,R,J);
+
+      :: Every candidate with a source in F is bounded by the single image J.
+      Small: (for I being set st image_from(I,R,F) holds I c= J)
+      proof
+        let I be set;
+        assume Origin: image_from(I,R,F);
+        Transfer: (for A being set st A in F holds (image_law(A,R,I) implies I c= J))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Law: image_law(A,R,I);
+          Inclusion: (for y being object st y in I holds y in J)
+          proof
+            let y be object;
+            assume Value: y in I;
+            ReadI: (y in I iff hit_from(y,A,R))
+            proof
+              thus thesis by Law, ImageDef;
+            end;
+            Hit: (hit_from(y,A,R))
+            proof
+              thus thesis by Value, ReadI;
+            end;
+            Lift: (for x being object st x in A holds
+              (ordered_pair(x,y) in R implies y in J))
+            proof
+              let x be object;
+              assume Point: x in A;
+              assume Edge: ordered_pair(x,y) in R;
+              Witness: (ex D being set st D in F & x in D)
+              proof
+                take A;
+                thus thesis by Member, Point;
+              end;
+              Some: (in_some(x,F))
+              proof
+                thus thesis by Witness, SomeDef;
+              end;
+              ReadS: (x in S iff in_some(x,F))
+              proof
+                thus thesis by Data, JoinDef;
+              end;
+              Path: (ex z being object st z in S & ordered_pair(z,y) in R)
+              proof
+                take x;
+                thus thesis by Some, ReadS, Edge;
+              end;
+              Reached: (hit_from(y,S,R))
+              proof
+                thus thesis by Path, HitDef;
+              end;
+              ReadJ: (y in J iff hit_from(y,S,R))
+              proof
+                thus thesis by Data, ImageDef;
+              end;
+              thus thesis by Reached, ReadJ;
+            end;
+            thus thesis by Hit, Lift, HitDef;
+          end;
+          thus thesis by Inclusion, SubsetDef;
+        end;
+        thus thesis by Origin, Transfer, FromDef;
+      end;
+
+      FamilyLaw: (for B being set st covers_subsets(B,J) holds ex H being set st
+        H c= B &
+        (for A being set st A in F holds ex I being set st I in H & image_law(A,R,I)) &
+        (for w being object holds (w in H iff represented(w,R,F))) &
+        joins(H,J))
+      proof
+        let B be set;
+        assume Pool: covers_subsets(B,J);
+        take images(B,R,F);
+        Inside: (images(B,R,F) c= B)
+        proof
+          thus thesis by ImagesDef, SubsetDef;
+        end;
+        AllSubsets: (for I being set st I c= J holds I in B)
+        proof
+          thus thesis by Pool, BoundDef;
+        end;
+
+        :: Use a set witness for the arbitrary object in the family test.
+        Exact: (for w being object holds (w in images(B,R,F) iff represented(w,R,F)))
+        proof
+          let w be object;
+          Available: (represented(w,R,F) implies w in B)
+          proof
+            assume Given: represented(w,R,F);
+            Witness: (ex I being set st I in unordered_pair(w,w) & image_from(I,R,F))
+            proof
+              thus thesis by Given, RepresentedDef, UnorderedPairDef;
+            end;
+            Admit: (for I being set st I in unordered_pair(w,w) holds
+              (image_from(I,R,F) implies w in B))
+            proof
+              let I be set;
+              assume Named: I in unordered_pair(w,w);
+              assume From: image_from(I,R,F);
+              Limit: (image_from(I,R,F) implies I c= J)
+              proof
+                thus thesis by Small;
+              end;
+              Entry: (I c= J implies I in B)
+              proof
+                thus thesis by AllSubsets;
+              end;
+              InB: (I in B)
+              proof
+                thus thesis by From, Limit, Entry;
+              end;
+              thus thesis by Named, InB, UnorderedPairDef;
+            end;
+            thus thesis by Witness, Admit;
+          end;
+          thus thesis by Available, ImagesDef;
+        end;
+
+        :: A member with no outgoing edges still contributes its empty image.
+        Members: (for A being set st A in F holds
+          image_cut(A,R) in images(B,R,F) & image_law(A,R,image_cut(A,R)))
+        proof
+          let A be set;
+          assume Member: A in F;
+          Law: (image_law(A,R,image_cut(A,R)))
+          proof
+            thus thesis by Single;
+          end;
+          Origin: (ex D being set st D in F & image_law(D,R,image_cut(A,R)))
+          proof
+            take A;
+            thus thesis by Member, Law;
+          end;
+          Realized: (ex I being set st image_cut(A,R) = I & image_from(I,R,F))
+          proof
+            take image_cut(A,R);
+            thus thesis by Origin, FromDef;
+          end;
+          Test: (represented(image_cut(A,R),R,F))
+          proof
+            thus thesis by Realized, RepresentedDef;
+          end;
+          Read: (image_cut(A,R) in images(B,R,F) iff represented(image_cut(A,R),R,F))
+          proof
+            thus thesis by Exact;
+          end;
+          thus thesis by Test, Read, Law;
+        end;
+        Total: (for A being set st A in F holds ex I being set st
+          I in images(B,R,F) & image_law(A,R,I))
+        proof
+          let A be set;
+          assume Member: A in F;
+          take image_cut(A,R);
+          thus thesis by Members, Member;
+        end;
+
+        :: J itself is the union of the collected images.
+        Same: (for y being object holds (y in J iff in_some(y,images(B,R,F))))
+        proof
+          let y be object;
+          Forward: (y in J implies in_some(y,images(B,R,F)))
+          proof
+            assume Value: y in J;
+            ReadJ: (y in J iff hit_from(y,S,R))
+            proof
+              thus thesis by Data, ImageDef;
+            end;
+            Hit: (hit_from(y,S,R))
+            proof
+              thus thesis by Value, ReadJ;
+            end;
+            Locate: (for x being object st x in S holds
+              (ordered_pair(x,y) in R implies in_some(y,images(B,R,F))))
+            proof
+              let x be object;
+              assume Point: x in S;
+              assume Edge: ordered_pair(x,y) in R;
+              ReadS: (x in S iff in_some(x,F))
+              proof
+                thus thesis by Data, JoinDef;
+              end;
+              Covered: (in_some(x,F))
+              proof
+                thus thesis by Point, ReadS;
+              end;
+              UseBlock: (for A being set st A in F holds
+                (x in A implies in_some(y,images(B,R,F))))
+              proof
+                let A be set;
+                assume Member: A in F;
+                assume InA: x in A;
+                Partner: (image_cut(A,R) in images(B,R,F) & image_law(A,R,image_cut(A,R)))
+                proof
+                  thus thesis by Members, Member;
+                end;
+                Path: (ex z being object st z in A & ordered_pair(z,y) in R)
+                proof
+                  take x;
+                  thus thesis by InA, Edge;
+                end;
+                Reached: (hit_from(y,A,R))
+                proof
+                  thus thesis by Path, HitDef;
+                end;
+                ReadI: (y in image_cut(A,R) iff hit_from(y,A,R))
+                proof
+                  thus thesis by Partner, ImageDef;
+                end;
+                Witness: (ex I being set st I in images(B,R,F) & y in I)
+                proof
+                  take image_cut(A,R);
+                  thus thesis by Partner, ReadI, Reached;
+                end;
+                thus thesis by Witness, SomeDef;
+              end;
+              Blocks: (ex A being set st A in F & x in A)
+              proof
+                thus thesis by Covered, SomeDef;
+              end;
+              thus thesis by Blocks, UseBlock;
+            end;
+            thus thesis by Hit, Locate, HitDef;
+          end;
+          Back: (for I being set st I in images(B,R,F) holds (y in I implies y in J))
+          proof
+            let I be set;
+            assume Member: I in images(B,R,F);
+            assume Value: y in I;
+            Test: (I in images(B,R,F) iff represented(I,R,F))
+            proof
+              thus thesis by Exact;
+            end;
+            Origin: (image_from(I,R,F))
+            proof
+              thus thesis by Test, Member, RepresentedDef;
+            end;
+            Limit: (image_from(I,R,F) implies I c= J)
+            proof
+              thus thesis by Small;
+            end;
+            Inclusion: (I c= J)
+            proof
+              thus thesis by Limit, Origin;
+            end;
+            thus thesis by Inclusion, Value, SubsetDef;
+          end;
+          Reverse: (in_some(y,images(B,R,F)) implies y in J)
+          proof
+            thus thesis by Back, SomeDef;
+          end;
+          thus thesis by Forward, Reverse;
+        end;
+        thus thesis by Inside, Total, Exact, Same, JoinDef;
+      end;
+      thus thesis by FamilyLaw, CollectionDef;
+    end;
+
+    Result: (image_law(join_cut(X,F),R,image_cut(join_cut(X,F),R)))
+    proof
+      thus thesis by Single;
+    end;
+    Apply: (joins(F,join_cut(X,F)) & image_law(join_cut(X,F),R,image_cut(join_cut(X,F),R))
+      implies collected(F,R,image_cut(join_cut(X,F),R)))
+    proof
+      thus thesis by Collect;
+    end;
+    Bounds: (join_cut(X,F) c= X & image_cut(join_cut(X,F),R) c= graph_range(R))
+    proof
+      thus thesis by SubsetDef, JoinCutDef, ImageCutDef;
+    end;
+    thus thesis by Bounds, Source, Result, Apply;
+  end;
+  thus thesis by Construct, FamilyDef, JoinDef, SomeDef, ImageDef, HitDef,
+    CollectionDef, BoundDef, RepresentedDef, FromDef;
+end;
