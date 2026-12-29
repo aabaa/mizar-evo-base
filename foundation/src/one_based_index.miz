@@ -1,0 +1,811 @@
+:: Original Base indexing result. The outer successor is supplied.
+import .subset;
+import .relations;
+import .graphs;
+import .ordinals;
+import .finite;
+import .ordinal_endpoints;
+
+definition
+  let A be set;
+  private pred MinimumExistsDef: minimum_exists(A) means
+    ex a being set st least_member(A,a);
+  private pred MaximumExistsDef: maximum_exists(A) means
+    ex a being set st greatest_member(A,a);
+end;
+
+definition
+  let a, b be set;
+  private pred AtMostDef: at_most(a,b) means a = b or a in b;
+end;
+
+definition
+  let A, a be set;
+  private pred LowerBoundDef: lower_bound(A,a) means
+    for x being set st x in A holds at_most(a,x);
+  private pred UpperBoundDef: upper_bound(A,a) means
+    for x being set st x in A holds at_most(x,a);
+end;
+
+definition
+  let m, i be set;
+  private func AboveIndexDef: above_index(m,i) -> set means
+    for t being object holds t in it iff t in m &
+      (ex y being set st t = y & i in y);
+end;
+
+definition
+  let n, m be set;
+  let p be object;
+  private pred IndexEntryDef: index_entry(n,m,p) means
+    ex i, j being set st i in n & j in m & ordinal_successor(i,j) &
+      p = ordered_pair(i,j);
+end;
+
+definition
+  let n, m be set;
+  private func IndexCutDef: index_cut(n,m) -> set means
+    for p being object holds p in it iff
+      p in cartesian_product(n,m) & index_entry(n,m,p);
+end;
+
+definition
+  let n, m, D be set;
+  private pred IndexLawDef: index_law(n,m,D) means
+    for p being object holds (p in D iff index_entry(n,m,p));
+end;
+
+definition
+  let n, m be set;
+  let x, y be object;
+  private pred IndexReadDef: index_read(n,m,x,y) means
+    ex i, j being set st x = i & y = j & i in n & j in m & ordinal_successor(i,j);
+end;
+
+definition
+  let n, m be set;
+  let x be object;
+  private pred HasIndexDef: has_index(n,m,x) means
+    ex y being object st ordered_pair(x,y) in index_cut(n,m);
+end;
+
+theorem OneBasedIndex:
+  for n, m being set st ordinal_successor(n,m) holds
+    ex G being set st G c= cartesian_product(n,m) &
+      (for p being object holds (p in G iff
+        ex i, j being set st i in n & j in m & ordinal_successor(i,j) &
+          p = ordered_pair(i,j))) &
+      (for i, j being set holds (ordered_pair(i,j) in G iff
+        i in n & j in m & ordinal_successor(i,j))) &
+      graph_domain(G,n) &
+      (for t being object holds (t in graph_range(G) iff t in m & t <> {})) &
+      enumerates(G,graph_range(G),n) &
+      (for D being set st (for p being object holds (p in D iff
+        ex i, j being set st i in n & j in m & ordinal_successor(i,j) &
+          p = ordered_pair(i,j))) holds D = G)
+proof
+  let n, m be set;
+  assume Top: ordinal_successor(n,m);
+  take index_cut(n,m);
+  Data: (natural_ordinal(n) & natural_ordinal(m))
+  proof
+    thus thesis by Top, OrdinalSuccessorDef;
+  end;
+  Last: (for t being object holds (t in m iff t in n or t = n))
+  proof
+    thus thesis by Top, OrdinalSuccessorDef;
+  end;
+  Endpoint: (for a, b, c being set st ordinal_successor(a,b) & ordinal_successor(a,c)
+    holds b = c & a in b & a c= b & not a in a)
+  proof
+    thus thesis by OrdinalEndpoints;
+  end;
+  Bound: (n in m & n c= m)
+  proof
+    TopIn: (n in m iff n in n or n = n)
+    proof
+      thus thesis by Last;
+    end;
+    Part: (for t being object st t in n holds t in m)
+    proof
+      let t be object;
+      assume Key: t in n;
+      Cases: (t in m iff t in n or t = n)
+      proof
+        thus thesis by Last;
+      end;
+      thus thesis by Key, Cases;
+    end;
+    thus thesis by TopIn, Part, SubsetDef;
+  end;
+  Down: (for a being set st a in m holds a c= m)
+  proof
+    thus thesis by Data, NaturalOrdinalDef, TransitiveSetDef;
+  end;
+  Regular: (for a being set st a in m holds transitive_set(a) & not a in a)
+  proof
+    thus thesis by Data, NaturalOrdinalDef;
+  end;
+  Order: (for a, b being set st a in m & b in m holds a in b or a = b or b in a)
+  proof
+    thus thesis by Data, NaturalOrdinalDef;
+  end;
+  Ends: (for A being set st A c= m & A <> {} holds minimum_exists(A) & maximum_exists(A))
+  proof
+    thus thesis by Data, NaturalOrdinalDef, MinimumExistsDef, MaximumExistsDef;
+  end;
+
+  :: Restrict the laws of m to a member. Every subset tested here is
+  :: already a subset of m, including the subsets used for both extrema.
+  Inherit: (for a being set st a in m holds natural_ordinal(a))
+  proof
+    let a be set;
+    assume Inside: a in m;
+    Part: (a c= m)
+    proof
+      thus thesis by Inside, Down;
+    end;
+    Include: (for t being object st t in a holds t in m)
+    proof
+      thus thesis by Part, SubsetDef;
+    end;
+    Trans: (transitive_set(a))
+    proof
+      thus thesis by Inside, Regular;
+    end;
+    Members: (for i being set st i in a holds transitive_set(i) & not i in i)
+    proof
+      let i be set;
+      assume Small: i in a;
+      Key: (i in m)
+      proof
+        thus thesis by Small, Include;
+      end;
+      thus thesis by Key, Regular;
+    end;
+    Linear: (for i, j being set st i in a & j in a holds i in j or i = j or j in i)
+    proof
+      let i, j be set;
+      assume Small: i in a & j in a;
+      Keys: (i in m & j in m)
+      proof
+        thus thesis by Small, Include;
+      end;
+      Rule: (i in m & j in m implies i in j or i = j or j in i)
+      proof
+        thus thesis by Order;
+      end;
+      thus thesis by Keys, Rule;
+    end;
+    Extrema: (for A being set st A c= a & A <> {} holds minimum_exists(A) & maximum_exists(A))
+    proof
+      let A be set;
+      assume Test: A c= a & A <> {};
+      Sub: (A c= m)
+      proof
+        thus thesis by Test, Part, SubsetDef;
+      end;
+      Rule: (A c= m & A <> {} implies minimum_exists(A) & maximum_exists(A))
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Test, Sub, Rule;
+    end;
+    thus thesis by Trans, Members, Linear, Extrema, NaturalOrdinalDef,
+      MinimumExistsDef, MaximumExistsDef;
+  end;
+
+  :: The greatest element of a member j determines all members of j.
+  Step: (for i, j being set st j in m & greatest_member(j,i) holds
+    i in n & ordinal_successor(i,j))
+  proof
+    let i, j be set;
+    assume Max: j in m & greatest_member(j,i);
+    Below: (i in j)
+    proof
+      thus thesis by Max, GreatestMemberDef;
+    end;
+    Shape: (transitive_set(j) & not j in j & j c= m)
+    proof
+      thus thesis by Max, Regular, Down;
+    end;
+    Index: (i in m)
+    proof
+      thus thesis by Below, Shape, SubsetDef;
+    end;
+    Key: (i in n)
+    proof
+      Cases: (j in m iff j in n or j = n)
+      proof
+        thus thesis by Last;
+      end;
+      Old: (for x being set st x in n holds x c= n)
+      proof
+        thus thesis by Data, NaturalOrdinalDef, TransitiveSetDef;
+      end;
+      First: (j in n implies i in n)
+      proof
+        assume Inside: j in n;
+        Part: (j c= n)
+        proof
+          thus thesis by Inside, Old;
+        end;
+        thus thesis by Below, Part, SubsetDef;
+      end;
+      Final: (j = n implies i in n)
+      proof
+        thus thesis by Below;
+      end;
+      thus thesis by Max, Cases, First, Final;
+    end;
+    Natural: (natural_ordinal(i) & natural_ordinal(j))
+    proof
+      thus thesis by Max, Index, Inherit;
+    end;
+    Part: (i c= j)
+    proof
+      thus thesis by Below, Shape, TransitiveSetDef;
+    end;
+    Greatest: (for x being set st x in j holds at_most(x,i))
+    proof
+      thus thesis by Max, GreatestMemberDef, AtMostDef;
+    end;
+    Exact: (for t being object holds (t in j iff t in i or t = i))
+    proof
+      let t be object;
+      Smaller: (t in i implies t in j)
+      proof
+        thus thesis by Part, SubsetDef;
+      end;
+      Same: (t = i implies t in j)
+      proof
+        thus thesis by Below;
+      end;
+      Forward: (t in j implies t in i or t = i)
+      proof
+        assume Seen: t in j;
+        Rep: (ex x being set st x in j & t = x)
+        proof
+          thus thesis by Seen, Shape, TransitiveSetDef, SetMembersDef;
+        end;
+        thus thesis by Rep, Greatest, AtMostDef;
+      end;
+      thus thesis by Smaller, Same, Forward;
+    end;
+    thus thesis by Key, Natural, Exact, OrdinalSuccessorDef;
+  end;
+
+  :: Separate inside the product itself. The test excludes nonpairs.
+  Shape: (index_cut(n,m) c= cartesian_product(n,m))
+  proof
+    thus thesis by IndexCutDef, SubsetDef;
+  end;
+  Members: (for p being object holds (p in index_cut(n,m) iff index_entry(n,m,p)))
+  proof
+    let p be object;
+    Fits: (index_entry(n,m,p) implies p in cartesian_product(n,m))
+    proof
+      assume Entry: index_entry(n,m,p);
+      thus thesis by Entry, IndexEntryDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Fits, IndexCutDef;
+  end;
+  Rows: (set_rows(index_cut(n,m)))
+  proof
+    Every: (for p being object st p in index_cut(n,m) holds
+      ex i, j being set st p = ordered_pair(i,j))
+    proof
+      let p be object;
+      assume Present: p in index_cut(n,m);
+      Entry: (index_entry(n,m,p))
+      proof
+        thus thesis by Present, IndexCutDef;
+      end;
+      thus thesis by Entry, IndexEntryDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Every, SetRowsDef;
+  end;
+  Reads: (for x, y being object holds (ordered_pair(x,y) in index_cut(n,m) iff
+    index_read(n,m,x,y)))
+  proof
+    let x, y be object;
+    AtPair: (ordered_pair(x,y) in index_cut(n,m) iff index_entry(n,m,ordered_pair(x,y)))
+    proof
+      thus thesis by Members;
+    end;
+    Reduce: (index_entry(n,m,ordered_pair(x,y)) iff index_read(n,m,x,y))
+    proof
+      thus thesis by IndexEntryDef, IndexReadDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by AtPair, Reduce;
+  end;
+  Lookup: (for i, j being set holds (ordered_pair(i,j) in index_cut(n,m) iff
+    i in n & j in m & ordinal_successor(i,j)))
+  proof
+    thus thesis by Reads, IndexReadDef;
+  end;
+
+  :: The strict upper section of i contains n, even at the last key.
+  Total: (for i being set st i in n holds has_index(n,m,i))
+  proof
+    let i be set;
+    assume Key: i in n;
+    Small: (i in m)
+    proof
+      thus thesis by Key, Bound, SubsetDef;
+    end;
+    TopIn: (n in above_index(m,i))
+    proof
+      thus thesis by Bound, Key, AboveIndexDef;
+    end;
+    Inhabited: (above_index(m,i) <> {})
+    proof
+      Empty: (for A being set st A = {} holds not n in A)
+      proof
+        let A be set;
+        assume Zero: A = {};
+        thus thesis by Zero;
+      end;
+      Void: (above_index(m,i) = {} implies not n in above_index(m,i))
+      proof
+        thus thesis by Empty;
+      end;
+      thus thesis by TopIn, Void;
+    end;
+    Part: (above_index(m,i) c= m)
+    proof
+      thus thesis by AboveIndexDef, SubsetDef;
+    end;
+    Rule: (above_index(m,i) c= m & above_index(m,i) <> {} implies
+      minimum_exists(above_index(m,i)) & maximum_exists(above_index(m,i)))
+    proof
+      thus thesis by Ends;
+    end;
+    HasFirst: (minimum_exists(above_index(m,i)))
+    proof
+      thus thesis by Part, Inhabited, Rule;
+    end;
+    First: (ex j being set st j in above_index(m,i) & lower_bound(above_index(m,i),j))
+    proof
+      thus thesis by HasFirst, MinimumExistsDef, LeastMemberDef, LowerBoundDef, AtMostDef;
+    end;
+    Use: (for j being set st j in above_index(m,i) holds
+      (lower_bound(above_index(m,i),j) implies has_index(n,m,i)))
+    proof
+      let j be set;
+      assume Upper: j in above_index(m,i);
+      assume Least: lower_bound(above_index(m,i),j);
+      Location: (j in m & i in j)
+      proof
+        thus thesis by Upper, AboveIndexDef;
+      end;
+      Properties: (transitive_set(j) & not j in j & j c= m)
+      proof
+        thus thesis by Location, Regular, Down;
+      end;
+      Minimal: (for x being set st x in above_index(m,i) holds at_most(j,x))
+      proof
+        thus thesis by Least, LowerBoundDef;
+      end;
+      Below: (for x being set st x in j holds at_most(x,i))
+      proof
+        let x be set;
+        assume Earlier: x in j;
+        Inside: (x in m)
+        proof
+          thus thesis by Earlier, Properties, SubsetDef;
+        end;
+        Compare: (i in m & x in m implies i in x or i = x or x in i)
+        proof
+          thus thesis by Order;
+        end;
+        NoGap: (not i in x)
+        proof
+          PartX: (x c= j)
+          proof
+            thus thesis by Earlier, Properties, TransitiveSetDef;
+          end;
+          Return: (j in x implies j in j)
+          proof
+            thus thesis by PartX, SubsetDef;
+          end;
+          Same: (j = x implies j in j)
+          proof
+            thus thesis by Earlier;
+          end;
+          Cannot: (not at_most(j,x))
+          proof
+            thus thesis by Properties, Return, Same, AtMostDef;
+          end;
+          Between: (i in x implies at_most(j,x))
+          proof
+            assume Gap: i in x;
+            Candidate: (x in above_index(m,i))
+            proof
+              thus thesis by Inside, Gap, AboveIndexDef;
+            end;
+            thus thesis by Candidate, Minimal;
+          end;
+          thus thesis by Between, Cannot;
+        end;
+        thus thesis by Small, Inside, Compare, NoGap, AtMostDef;
+      end;
+      Greatest: (greatest_member(j,i))
+      proof
+        thus thesis by Location, Below, AtMostDef, GreatestMemberDef;
+      end;
+      Apply: (j in m & greatest_member(j,i) implies i in n & ordinal_successor(i,j))
+      proof
+        thus thesis by Step;
+      end;
+      Next: (ordinal_successor(i,j))
+      proof
+        thus thesis by Location, Greatest, Apply;
+      end;
+      Test: (ordered_pair(i,j) in index_cut(n,m) iff
+        i in n & j in m & ordinal_successor(i,j))
+      proof
+        thus thesis by Lookup;
+      end;
+      Hit: (ex y being object st ordered_pair(i,y) in index_cut(n,m))
+      proof
+        take j;
+        thus thesis by Key, Location, Next, Test;
+      end;
+      thus thesis by Hit, HasIndexDef;
+    end;
+    thus thesis by First, Use;
+  end;
+  Domain: (graph_domain(index_cut(n,m),n))
+  proof
+    Every: (for x being object holds (x in n iff has_index(n,m,x)))
+    proof
+      let x be object;
+      Forward: (x in n implies has_index(n,m,x))
+      proof
+        assume Inside: x in n;
+        Rep: (ex i being set st i in n & x = i)
+        proof
+          thus thesis by Inside, Data, NaturalOrdinalDef, TransitiveSetDef, SetMembersDef;
+        end;
+        thus thesis by Rep, Total;
+      end;
+      Back: (has_index(n,m,x) implies x in n)
+      proof
+        assume Present: has_index(n,m,x);
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in index_cut(n,m))
+        proof
+          thus thesis by Present, HasIndexDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in index_cut(n,m) implies x in n))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in index_cut(n,m);
+          Test: (ordered_pair(x,y) in index_cut(n,m) iff index_read(n,m,x,y))
+          proof
+            thus thesis by Reads;
+          end;
+          thus thesis by Edge, Test, IndexReadDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Every, GraphDomainDef, HasIndexDef;
+  end;
+
+  :: Read in the opposite direction by taking the greatest member of j.
+  Onto: (for j being set st j in m holds (j <> {} implies j in graph_range(index_cut(n,m))))
+  proof
+    let j be set;
+    assume Location: j in m;
+    assume Positive: j <> {};
+    Part: (j c= m)
+    proof
+      thus thesis by Location, Down;
+    end;
+    Rule: (j c= m & j <> {} implies minimum_exists(j) & maximum_exists(j))
+    proof
+      thus thesis by Ends;
+    end;
+    HasLast: (maximum_exists(j))
+    proof
+      thus thesis by Rule, Part, Positive;
+    end;
+    Greatest: (ex i being set st i in j & upper_bound(j,i))
+    proof
+      thus thesis by HasLast, MaximumExistsDef, GreatestMemberDef, UpperBoundDef, AtMostDef;
+    end;
+    Use: (for i being set st i in j holds
+      (upper_bound(j,i) implies j in graph_range(index_cut(n,m))))
+    proof
+      let i be set;
+      assume Inside: i in j;
+      assume LastKey: upper_bound(j,i);
+      Max: (greatest_member(j,i))
+      proof
+        thus thesis by Inside, LastKey, UpperBoundDef, AtMostDef, GreatestMemberDef;
+      end;
+      Apply: (j in m & greatest_member(j,i) implies i in n & ordinal_successor(i,j))
+      proof
+        thus thesis by Step;
+      end;
+      Test: (ordered_pair(i,j) in index_cut(n,m) iff
+        i in n & j in m & ordinal_successor(i,j))
+      proof
+        thus thesis by Lookup;
+      end;
+      Hit: (ex x being object st ordered_pair(x,j) in index_cut(n,m))
+      proof
+        take i;
+        thus thesis by Test, Apply, Location, Max;
+      end;
+      thus thesis by Hit, GraphRangeDef;
+    end;
+    thus thesis by Greatest, Use;
+  end;
+  Nonzero: (for i, j being set st i in n & j in m & ordinal_successor(i,j) holds j <> {})
+  proof
+    let i, j be set;
+    assume Read: i in n & j in m & ordinal_successor(i,j);
+    Law: (for u being object holds (u in j iff u in i or u = i))
+    proof
+      thus thesis by Read, OrdinalSuccessorDef;
+    end;
+    AtKey: (i in j iff i in i or i = i)
+    proof
+      thus thesis by Law;
+    end;
+    Void: (j = {} implies not i in j)
+    proof
+      assume Empty: j = {};
+      thus thesis by Empty;
+    end;
+    thus thesis by AtKey, Void;
+  end;
+  PositiveRead: (for x, y being object st index_read(n,m,x,y) holds y <> {})
+  proof
+    thus thesis by Nonzero, IndexReadDef;
+  end;
+  Range: (for t being object holds (t in graph_range(index_cut(n,m)) iff t in m & t <> {}))
+  proof
+    let t be object;
+    Forward: (t in graph_range(index_cut(n,m)) implies t in m & t <> {})
+    proof
+      assume Seen: t in graph_range(index_cut(n,m));
+      Hit: (ex x being object st x in {x} & ordered_pair(x,t) in index_cut(n,m))
+      proof
+        thus thesis by Seen, GraphRangeDef;
+      end;
+      Each: (for x being object st x in {x} holds
+        (ordered_pair(x,t) in index_cut(n,m) implies t in m & t <> {}))
+      proof
+        let x be object;
+        assume Point: x in {x};
+        assume Edge: ordered_pair(x,t) in index_cut(n,m);
+        Test: (ordered_pair(x,t) in index_cut(n,m) iff index_read(n,m,x,t))
+        proof
+          thus thesis by Reads;
+        end;
+        Value: (t in m)
+        proof
+          thus thesis by Edge, Test, IndexReadDef;
+        end;
+        Read: (index_read(n,m,x,t))
+        proof
+          thus thesis by Edge, Test;
+        end;
+        Rule: (index_read(n,m,x,t) implies t <> {})
+        proof
+          thus thesis by PositiveRead;
+        end;
+        thus thesis by Value, Read, Rule;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Back: (t in m & t <> {} implies t in graph_range(index_cut(n,m)))
+    proof
+      assume Good: t in m & t <> {};
+      Rep: (ex j being set st j in m & t = j)
+      proof
+        thus thesis by Good, Data, NaturalOrdinalDef, TransitiveSetDef, SetMembersDef;
+      end;
+      thus thesis by Good, Rep, Onto;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  :: The two directions of cancellation have different reasons.
+  Function: (single_valued(index_cut(n,m)))
+  proof
+    UniqueNext: (for i, j, k being set st index_read(n,m,i,j) &
+      index_read(n,m,i,k) holds j = k)
+    proof
+      let i, j, k be set;
+      assume Both: index_read(n,m,i,j) & index_read(n,m,i,k);
+      Steps: (ordinal_successor(i,j) & ordinal_successor(i,k))
+      proof
+        thus thesis by Both, IndexReadDef;
+      end;
+      Rule: (ordinal_successor(i,j) & ordinal_successor(i,k) implies
+        j = k & i in j & i c= j & not i in i)
+      proof
+        thus thesis by Endpoint;
+      end;
+      thus thesis by Steps, Rule;
+    end;
+    Every: (for x, y, z being object st ordered_pair(x,y) in index_cut(n,m) &
+      ordered_pair(x,z) in index_cut(n,m) holds y = z)
+    proof
+      let x, y, z be object;
+      assume Both: ordered_pair(x,y) in index_cut(n,m) &
+        ordered_pair(x,z) in index_cut(n,m);
+      Left: (ordered_pair(x,y) in index_cut(n,m) iff index_read(n,m,x,y))
+      proof
+        thus thesis by Reads;
+      end;
+      Right: (ordered_pair(x,z) in index_cut(n,m) iff index_read(n,m,x,z))
+      proof
+        thus thesis by Reads;
+      end;
+      Rule: (index_read(n,m,x,y) & index_read(n,m,x,z) implies y = z)
+      proof
+        thus thesis by UniqueNext;
+      end;
+      thus thesis by Both, Left, Right, Rule;
+    end;
+    thus thesis by Every, SingleValuedDef;
+  end;
+  Predecessor: (for a, b being set st ordinal_successor(a,b) holds greatest_member(b,a))
+  proof
+    let a, b be set;
+    assume Next: ordinal_successor(a,b);
+    Law: (for t being object holds (t in b iff t in a or t = a))
+    proof
+      thus thesis by Next, OrdinalSuccessorDef;
+    end;
+    LastIn: (a in b iff a in a or a = a)
+    proof
+      thus thesis by Law;
+    end;
+    Max: (for t being set st t in b holds at_most(t,a))
+    proof
+      let t be set;
+      assume Member: t in b;
+      Test: (t in b iff t in a or t = a)
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Test, Member, AtMostDef;
+    end;
+    thus thesis by LastIn, Max, AtMostDef, GreatestMemberDef;
+  end;
+  Cancel: (for i, j, x being set st i in n & j in n &
+    ordered_pair(i,x) in index_cut(n,m) & ordered_pair(j,x) in index_cut(n,m) holds i = j)
+  proof
+    let i, j, x be set;
+    assume Both: i in n & j in n & ordered_pair(i,x) in index_cut(n,m) &
+      ordered_pair(j,x) in index_cut(n,m);
+    Left: (ordered_pair(i,x) in index_cut(n,m) iff index_read(n,m,i,x))
+    proof
+      thus thesis by Reads;
+    end;
+    Right: (ordered_pair(j,x) in index_cut(n,m) iff index_read(n,m,j,x))
+    proof
+      thus thesis by Reads;
+    end;
+    Values: (index_read(n,m,i,x) & index_read(n,m,j,x))
+    proof
+      thus thesis by Both, Left, Right;
+    end;
+    Steps: (ordinal_successor(i,x) & ordinal_successor(j,x))
+    proof
+      thus thesis by Values, IndexReadDef;
+    end;
+    First: (ordinal_successor(i,x) implies greatest_member(x,i))
+    proof
+      thus thesis by Predecessor;
+    end;
+    Second: (ordinal_successor(j,x) implies greatest_member(x,j))
+    proof
+      thus thesis by Predecessor;
+    end;
+    Maxima: (greatest_member(x,i) & greatest_member(x,j))
+    proof
+      thus thesis by Steps, First, Second;
+    end;
+    L: (for a being set st a in x holds at_most(a,i))
+    proof
+      thus thesis by Maxima, GreatestMemberDef, AtMostDef;
+    end;
+    R: (for a being set st a in x holds at_most(a,j))
+    proof
+      thus thesis by Maxima, GreatestMemberDef, AtMostDef;
+    end;
+    Points: (i in x & j in x)
+    proof
+      thus thesis by Maxima, GreatestMemberDef;
+    end;
+    Compare: (at_most(j,i) & at_most(i,j))
+    proof
+      thus thesis by Points, L, R;
+    end;
+    Key: (i in m)
+    proof
+      thus thesis by Both, Bound, SubsetDef;
+    end;
+    Properties: (transitive_set(i) & not i in i)
+    proof
+      thus thesis by Key, Regular;
+    end;
+    Cycle: (j in i implies not i in j)
+    proof
+      assume Earlier: j in i;
+      Part: (j c= i)
+      proof
+        thus thesis by Earlier, Properties, TransitiveSetDef;
+      end;
+      Loop: (i in j implies i in i)
+      proof
+        thus thesis by Part, SubsetDef;
+      end;
+      thus thesis by Properties, Loop;
+    end;
+    thus thesis by Compare, Cycle, AtMostDef;
+  end;
+  Outputs: (set_members(graph_range(index_cut(n,m))))
+  proof
+    Every: (for t being object st t in graph_range(index_cut(n,m)) holds
+      ex a being set st t = a)
+    proof
+      let t be object;
+      assume Seen: t in graph_range(index_cut(n,m));
+      Test: (t in graph_range(index_cut(n,m)) iff t in m & t <> {})
+      proof
+        thus thesis by Range;
+      end;
+      Inside: (t in m)
+      proof
+        thus thesis by Seen, Test;
+      end;
+      thus thesis by Inside, Data, NaturalOrdinalDef, TransitiveSetDef, SetMembersDef;
+    end;
+    thus thesis by Every, SetMembersDef;
+  end;
+  Sequence: (finite_sequence(index_cut(n,m),graph_range(index_cut(n,m)),n))
+  proof
+    thus thesis by Data, Rows, Function, Domain, FiniteSequenceDef, SubsetDef;
+  end;
+  Listing: (finite_listing(index_cut(n,m),graph_range(index_cut(n,m)),n))
+  proof
+    thus thesis by Outputs, Sequence, FiniteListingDef;
+  end;
+  Enumeration: (enumerates(index_cut(n,m),graph_range(index_cut(n,m)),n))
+  proof
+    thus thesis by Listing, Cancel, EnumeratesDef;
+  end;
+  Unique: (for D being set st index_law(n,m,D) holds D = index_cut(n,m))
+  proof
+    let D be set;
+    assume Law: index_law(n,m,D);
+    Same: (for p being object holds (p in D iff p in index_cut(n,m)))
+    proof
+      let p be object;
+      Left: (p in D iff index_entry(n,m,p))
+      proof
+        thus thesis by Law, IndexLawDef;
+      end;
+      Right: (p in index_cut(n,m) iff index_entry(n,m,p))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Same;
+  end;
+  thus thesis by Shape, Members, Lookup, Domain, Range, Enumeration, Unique,
+    IndexLawDef, IndexEntryDef;
+end;
