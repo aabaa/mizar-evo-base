@@ -1,0 +1,484 @@
+:: Original Base construction. D is one candidate from DirectedOrderChains.
+:: Its host and decision laws suffice even when the pool omits D with b added.
+:: In the partial order of BoundedDirectedOrders, each fresh top is strict.
+import .relations;
+import .subset;
+
+definition
+  let p be object;
+  let F be set;
+  private pred OccursDef: occurs_in(p,F) means
+    ex A being set st A in F & p in A;
+end;
+
+definition
+  let A, B, F be set;
+  private pred JoinDef: have_extension(A,B,F) means
+    ex C being set st C in F & A c= C & B c= C;
+end;
+
+definition
+  let A, U be set;
+  private pred StageDef: stage_of(A,U) means
+    A c= U & (for x, y being object st ordered_pair(x,x) in A &
+      ordered_pair(y,y) in A & ordered_pair(x,y) in U holds ordered_pair(x,y) in A);
+end;
+
+definition
+  let D, A be set;
+  private pred HostDef: on_stage(D,A) means
+    for x being object st x in D holds ordered_pair(x,x) in A;
+  private pred ChainDef: chain_in(D,A) means
+    for x, y being object st x in D & y in D holds
+      ordered_pair(x,y) in A or ordered_pair(y,x) in A;
+end;
+
+definition
+  let F, U, K, D be set;
+  private pred SystemDef: chain_system(F,U,K,D) means
+    (for p being object holds (p in U iff occurs_in(p,F))) &
+    (for A, B being set st A in F & B in F holds have_extension(A,B,F)) &
+    (for A being set st A in F holds stage_of(A,U)) &
+    (ex A being set st A in F & on_stage(D,A)) &
+    (for A being set st A in F & on_stage(D,A) holds (D in K iff chain_in(D,A)));
+end;
+
+definition
+  let b be object;
+  let D, A be set;
+  private pred AboveDef: above_all(b,D,A) means
+    for x being object st x in D holds ordered_pair(x,b) in A;
+end;
+
+definition
+  let b be object;
+  let D, K, U be set;
+  private pred EligibleDef: eligible(b,D,K,U) means
+    D in K & ordered_pair(b,b) in U & above_all(b,D,U);
+end;
+
+definition
+  let D, K, U, X be set;
+  private func TopDef: fresh_tops(D,K,U,X) -> set means
+    for b being object holds b in it iff b in X & not b in D & D in K &
+      ordered_pair(b,b) in U & above_all(b,D,U);
+end;
+
+definition
+  let S, D, F be set;
+  private pred LaterHostDef: later_host(S,D,F) means
+    ex A being set st A in F & S c= A & on_stage(D,A);
+end;
+
+definition
+  let b be object;
+  let S, D, F be set;
+  private pred LaterTopDef: later_top(b,S,D,F) means
+    ex C being set st C in F & S c= C & chain_in(D,C) &
+      ordered_pair(b,b) in C & above_all(b,D,C);
+end;
+
+theorem ChainTopExtensions:
+  for F, U, K, D, X being set st
+    (for p being object holds (p in U iff (ex A being set st A in F & p in A))) &
+    (for A, B being set st A in F & B in F holds
+      ex C being set st C in F & A c= C & B c= C) &
+    (for A being set st A in F holds A c= U &
+      (for x, y being object st ordered_pair(x,x) in A & ordered_pair(y,y) in A &
+        ordered_pair(x,y) in U holds ordered_pair(x,y) in A)) &
+    (ex A being set st A in F & (for x being object st x in D holds ordered_pair(x,x) in A)) &
+    (for A being set st A in F & (for x being object st x in D holds ordered_pair(x,x) in A)
+      holds (D in K iff (for x, y being object st x in D & y in D holds
+        ordered_pair(x,y) in A or ordered_pair(y,x) in A)))
+  holds ex T being set st T c= X &
+    (for b being object holds (b in T iff (b in X & not b in D & D in K &
+      ordered_pair(b,b) in U & (for x being object st x in D holds ordered_pair(x,b) in U)))) &
+    (for S being set st S in F holds for b being object holds
+      (b in T iff (b in X & not b in D & (ex C being set st C in F & S c= C &
+        (for x, y being object st x in D & y in D holds
+          ordered_pair(x,y) in C or ordered_pair(y,x) in C) &
+        ordered_pair(b,b) in C & (for x being object st x in D holds ordered_pair(x,b) in C)))))
+proof
+  Construct: (for F, U, K, D, X being set st chain_system(F,U,K,D)
+    holds ex T being set st T c= X &
+      (for b being object holds (b in T iff (b in X & not b in D & D in K &
+        ordered_pair(b,b) in U & above_all(b,D,U)))) &
+      (for S being set st S in F holds for b being object holds
+        (b in T iff (b in X & not b in D & later_top(b,S,D,F)))))
+  proof
+    let F, U, K, D, X be set;
+    assume Data: chain_system(F,U,K,D);
+    take fresh_tops(D,K,U,X);
+    Union: (for p being object holds (p in U iff occurs_in(p,F)))
+    proof
+      thus thesis by Data, SystemDef;
+    end;
+    Directed: (for A, B being set st A in F & B in F holds have_extension(A,B,F))
+    proof
+      thus thesis by Data, SystemDef;
+    end;
+    Stages: (for A being set st A in F holds stage_of(A,U))
+    proof
+      thus thesis by Data, SystemDef;
+    end;
+    Decide: (for A being set st A in F & on_stage(D,A) holds (D in K iff chain_in(D,A)))
+    proof
+      thus thesis by Data, SystemDef;
+    end;
+
+    Carry: (for A, B being set st on_stage(D,A) & A c= B holds on_stage(D,B))
+    proof
+      let A, B be set;
+      assume Maps: on_stage(D,A) & A c= B;
+      Include: (for p being object st p in A holds p in B)
+      proof
+        thus thesis by Maps, SubsetDef;
+      end;
+      Loops: (for x being object st x in D holds ordered_pair(x,x) in A)
+      proof
+        thus thesis by Maps, HostDef;
+      end;
+      There: (for x being object st x in D holds ordered_pair(x,x) in B)
+      proof
+        let x be object;
+        assume Point: x in D;
+        Loop: (ordered_pair(x,x) in A)
+        proof
+          thus thesis by Point, Loops;
+        end;
+        Send: (ordered_pair(x,x) in A implies ordered_pair(x,x) in B)
+        proof
+          thus thesis by Include;
+        end;
+        thus thesis by Loop, Send;
+      end;
+      thus thesis by There, HostDef;
+    end;
+
+    :: First place D above an arbitrary starting stage.
+    Hosts: (for S being set st S in F holds later_host(S,D,F))
+    proof
+      let S be set;
+      assume Start: S in F;
+      Exists: (ex A being set st A in F & on_stage(D,A))
+      proof
+        thus thesis by Data, SystemDef;
+      end;
+      Use: (for A being set st A in F holds (on_stage(D,A) implies later_host(S,D,F)))
+      proof
+        let A be set;
+        assume Member: A in F;
+        assume Host: on_stage(D,A);
+        Rule: (S in F & A in F implies have_extension(S,A,F))
+        proof
+          thus thesis by Directed;
+        end;
+        Common: (have_extension(S,A,F))
+        proof
+          thus thesis by Start, Member, Rule;
+        end;
+        Join: (for B being set st B in F holds (S c= B & A c= B implies later_host(S,D,F)))
+        proof
+          let B be set;
+          assume Next: B in F;
+          assume Maps: S c= B & A c= B;
+          RuleHost: (on_stage(D,A) & A c= B implies on_stage(D,B))
+          proof
+            thus thesis by Carry;
+          end;
+          There: (on_stage(D,B))
+          proof
+            thus thesis by RuleHost, Host, Maps;
+          end;
+          Witness: (ex C being set st C in F & S c= C & on_stage(D,C))
+          proof
+            take B;
+            thus thesis by Next, Maps, There;
+          end;
+          thus thesis by Witness, LaterHostDef;
+        end;
+        thus thesis by Common, Join, JoinDef;
+      end;
+      thus thesis by Exists, Use;
+    end;
+
+    :: On a joint host, inducedness recovers the entire column into b.
+    Reflect: (for C being set holds for b being object st C in F & on_stage(D,C) &
+      ordered_pair(b,b) in C & above_all(b,D,U) holds above_all(b,D,C))
+    proof
+      let C be set;
+      let b be object;
+      assume Top: C in F & on_stage(D,C) & ordered_pair(b,b) in C & above_all(b,D,U);
+      Stage: (stage_of(C,U))
+      proof
+        thus thesis by Top, Stages;
+      end;
+      Down: (for x, y being object st ordered_pair(x,x) in C &
+        ordered_pair(y,y) in C & ordered_pair(x,y) in U holds ordered_pair(x,y) in C)
+      proof
+        thus thesis by Stage, StageDef;
+      end;
+      Loops: (for x being object st x in D holds ordered_pair(x,x) in C)
+      proof
+        thus thesis by Top, HostDef;
+      end;
+      Column: (for x being object st x in D holds ordered_pair(x,b) in U)
+      proof
+        thus thesis by Top, AboveDef;
+      end;
+      Here: (for x being object st x in D holds ordered_pair(x,b) in C)
+      proof
+        let x be object;
+        assume Point: x in D;
+        Ends: (ordered_pair(x,x) in C & ordered_pair(x,b) in U)
+        proof
+          thus thesis by Point, Loops, Column;
+        end;
+        Rule: (ordered_pair(x,x) in C & ordered_pair(b,b) in C &
+          ordered_pair(x,b) in U implies ordered_pair(x,b) in C)
+        proof
+          thus thesis by Down;
+        end;
+        Loop: (ordered_pair(b,b) in C)
+        proof
+          thus thesis by Top;
+        end;
+        thus thesis by Ends, Loop, Rule;
+      end;
+      thus thesis by Here, AboveDef;
+    end;
+
+    Local: (for S being set st S in F holds for b being object holds
+      (b in fresh_tops(D,K,U,X) iff (b in X & not b in D & later_top(b,S,D,F))))
+    proof
+      let S be set;
+      assume Start: S in F;
+      let b be object;
+      Exact: (b in fresh_tops(D,K,U,X) iff (b in X & not b in D & eligible(b,D,K,U)))
+      proof
+        thus thesis by TopDef, EligibleDef;
+      end;
+
+      :: Join the later host to the stage supplied by occurrence of b's loop.
+      Forward: (b in fresh_tops(D,K,U,X) implies later_top(b,S,D,F))
+      proof
+        assume Hit: b in fresh_tops(D,K,U,X);
+        Global: (eligible(b,D,K,U))
+        proof
+          thus thesis by Hit, Exact;
+        end;
+        Accepted: (D in K)
+        proof
+          thus thesis by Global, EligibleDef;
+        end;
+        Above: (above_all(b,D,U))
+        proof
+          thus thesis by Global, EligibleDef;
+        end;
+        Read: (ordered_pair(b,b) in U iff occurs_in(ordered_pair(b,b),F))
+        proof
+          thus thesis by Union;
+        end;
+        Found: (occurs_in(ordered_pair(b,b),F))
+        proof
+          thus thesis by Read, Global, EligibleDef;
+        end;
+        Located: (later_host(S,D,F))
+        proof
+          thus thesis by Hosts, Start;
+        end;
+        First: (for A being set st A in F holds
+          (S c= A & on_stage(D,A) implies later_top(b,S,D,F)))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Host: S c= A & on_stage(D,A);
+          Second: (for B being set st B in F holds
+            (ordered_pair(b,b) in B implies later_top(b,S,D,F)))
+          proof
+            let B be set;
+            assume Other: B in F;
+            assume Loop: ordered_pair(b,b) in B;
+            Rule: (A in F & B in F implies have_extension(A,B,F))
+            proof
+              thus thesis by Directed;
+            end;
+            Common: (have_extension(A,B,F))
+            proof
+              thus thesis by Rule, Member, Other;
+            end;
+            Join: (for C being set st C in F holds
+              (A c= C & B c= C implies later_top(b,S,D,F)))
+            proof
+              let C be set;
+              assume Next: C in F;
+              assume Maps: A c= C & B c= C;
+              FromS: (for p being object st p in S holds p in A)
+              proof
+                thus thesis by Host, SubsetDef;
+              end;
+              FromA: (for p being object st p in A holds p in C)
+              proof
+                thus thesis by Maps, SubsetDef;
+              end;
+              FromB: (for p being object st p in B holds p in C)
+              proof
+                thus thesis by Maps, SubsetDef;
+              end;
+              Later: (for p being object st p in S holds p in C)
+              proof
+                let p be object;
+                assume InS: p in S;
+                InA: (p in A)
+                proof
+                  thus thesis by FromS, InS;
+                end;
+                thus thesis by FromA, InA;
+              end;
+              Beyond: (S c= C)
+              proof
+                thus thesis by Later, SubsetDef;
+              end;
+              Send: (ordered_pair(b,b) in B implies ordered_pair(b,b) in C)
+              proof
+                thus thesis by FromB;
+              end;
+              New: (ordered_pair(b,b) in C)
+              proof
+                thus thesis by Send, Loop;
+              end;
+              HostRule: (on_stage(D,A) & A c= C implies on_stage(D,C))
+              proof
+                thus thesis by Carry;
+              end;
+              Old: (on_stage(D,C))
+              proof
+                thus thesis by HostRule, Host, Maps;
+              end;
+              ChainRule: (C in F & on_stage(D,C) implies (D in K iff chain_in(D,C)))
+              proof
+                thus thesis by Decide;
+              end;
+              Chain: (chain_in(D,C))
+              proof
+                thus thesis by ChainRule, Next, Old, Accepted;
+              end;
+              ColumnRule: (C in F & on_stage(D,C) & ordered_pair(b,b) in C &
+                above_all(b,D,U) implies above_all(b,D,C))
+              proof
+                thus thesis by Reflect;
+              end;
+              Column: (above_all(b,D,C))
+              proof
+                thus thesis by ColumnRule, Next, Old, New, Above;
+              end;
+              Witness: (ex Z being set st Z in F & S c= Z & chain_in(D,Z) &
+                ordered_pair(b,b) in Z & above_all(b,D,Z))
+              proof
+                take C;
+                thus thesis by Next, Beyond, Chain, New, Column;
+              end;
+              thus thesis by Witness, LaterTopDef;
+            end;
+            thus thesis by Common, Join, JoinDef;
+          end;
+          thus thesis by Found, Second, OccursDef;
+        end;
+        thus thesis by Located, First, LaterHostDef;
+      end;
+
+      :: The diagonal instances of comparability certify the local host.
+      Lift: (for C being set st C in F holds
+        (S c= C & chain_in(D,C) & ordered_pair(b,b) in C & above_all(b,D,C) implies
+          eligible(b,D,K,U)))
+      proof
+        let C be set;
+        assume Member: C in F;
+        assume Here: S c= C & chain_in(D,C) & ordered_pair(b,b) in C & above_all(b,D,C);
+        Pairs: (for x, y being object st x in D & y in D holds
+          ordered_pair(x,y) in C or ordered_pair(y,x) in C)
+        proof
+          thus thesis by Here, ChainDef;
+        end;
+        Loops: (for x being object st x in D holds ordered_pair(x,x) in C)
+        proof
+          let x be object;
+          assume Point: x in D;
+          Self: (x in D & x in D implies (ordered_pair(x,x) in C or ordered_pair(x,x) in C))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Self, Point;
+        end;
+        Host: (on_stage(D,C))
+        proof
+          thus thesis by Loops, HostDef;
+        end;
+        Rule: (C in F & on_stage(D,C) implies (D in K iff chain_in(D,C)))
+        proof
+          thus thesis by Decide;
+        end;
+        Chain: (chain_in(D,C))
+        proof
+          thus thesis by Here;
+        end;
+        Accepted: (D in K)
+        proof
+          thus thesis by Rule, Member, Host, Chain;
+        end;
+        Stage: (stage_of(C,U))
+        proof
+          thus thesis by Member, Stages;
+        end;
+        Include: (for p being object st p in C holds p in U)
+        proof
+          thus thesis by Stage, StageDef, SubsetDef;
+        end;
+        Send: (ordered_pair(b,b) in C implies ordered_pair(b,b) in U)
+        proof
+          thus thesis by Include;
+        end;
+        Loop: (ordered_pair(b,b) in U)
+        proof
+          thus thesis by Here, Send;
+        end;
+        Column: (for x being object st x in D holds ordered_pair(x,b) in C)
+        proof
+          thus thesis by Here, AboveDef;
+        end;
+        Up: (for x being object st x in D holds ordered_pair(x,b) in U)
+        proof
+          let x be object;
+          assume Point: x in D;
+          Edge: (ordered_pair(x,b) in C)
+          proof
+            thus thesis by Point, Column;
+          end;
+          SendEdge: (ordered_pair(x,b) in C implies ordered_pair(x,b) in U)
+          proof
+            thus thesis by Include;
+          end;
+          thus thesis by Edge, SendEdge;
+        end;
+        thus thesis by Accepted, Loop, Up, AboveDef, EligibleDef;
+      end;
+      Back: (later_top(b,S,D,F) implies eligible(b,D,K,U))
+      proof
+        thus thesis by Lift, LaterTopDef;
+      end;
+      thus thesis by Exact, Forward, Back;
+    end;
+    Bound: (fresh_tops(D,K,U,X) c= X)
+    proof
+      thus thesis by TopDef, SubsetDef;
+    end;
+    Test: (for b being object holds (b in fresh_tops(D,K,U,X) iff
+      (b in X & not b in D & D in K & ordered_pair(b,b) in U & above_all(b,D,U))))
+    proof
+      thus thesis by TopDef;
+    end;
+    thus thesis by Bound, Test, Local;
+  end;
+  thus thesis by Construct, SystemDef, OccursDef, JoinDef, StageDef,
+    HostDef, ChainDef, AboveDef, LaterTopDef;
+end;
