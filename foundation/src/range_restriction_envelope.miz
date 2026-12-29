@@ -1,0 +1,239 @@
+:: Original Base result. Keep the key bound D fixed. Retaining every
+:: ambient edge into the range of T can add keys but cannot add values.
+import .relations;
+import .subset;
+
+theorem RangeRestrictionEnvelope:
+  for R, T, D, B being set st T c= R & T c= cartesian_product(D,B)
+  holds ex H being set st H = set_intersection(R,cartesian_product(D,graph_range(T))) &
+    T c= H & graph_range(H) = graph_range(T) &
+    (for C being set holds
+      (T c= set_intersection(R,cartesian_product(D,C)) iff graph_range(T) c= C)) &
+    (for C being set st T c= set_intersection(R,cartesian_product(D,C))
+      holds H c= set_intersection(R,cartesian_product(D,C))) &
+    (for U being set st U c= R & U c= cartesian_product(D,B)
+      holds (U c= H iff graph_range(U) c= graph_range(T)))
+proof
+  let R, T, D, B be set;
+  assume Input: T c= R & T c= cartesian_product(D,B);
+  take set_intersection(R,cartesian_product(D,graph_range(T)));
+
+  :: Each pair in U supplies its own range witness.
+  Retain: (for U, V being set st U c= R & U c= cartesian_product(D,V)
+    holds U c= set_intersection(R,cartesian_product(D,graph_range(U))))
+  proof
+    let U, V be set;
+    assume Bounds: U c= R & U c= cartesian_product(D,V);
+    Grid: (for p being object st p in U holds p in cartesian_product(D,graph_range(U)))
+    proof
+      let p be object;
+      assume Entry: p in U;
+      Pair: (p in cartesian_product(D,V))
+      proof
+        thus thesis by Bounds, Entry, SubsetDef;
+      end;
+      thus thesis by Pair, Entry, CartesianProductDef, OrderedPairDef,
+        UnorderedPairDef, GraphRangeDef;
+    end;
+    thus thesis by Bounds, Grid, SubsetDef, SetIntersectionDef;
+  end;
+
+  :: A covering cut must admit every value, even for a branching graph.
+  Necessary: (for U, C being set st U c= set_intersection(R,cartesian_product(D,C))
+    holds graph_range(U) c= C)
+  proof
+    let U, C be set;
+    assume Cover: U c= set_intersection(R,cartesian_product(D,C));
+    Inclusion: (for p being object st p in U holds
+      p in set_intersection(R,cartesian_product(D,C)))
+    proof
+      thus thesis by Cover, SubsetDef;
+    end;
+    Values: (for v being object st v in graph_range(U) holds v in C)
+    proof
+      let v be object;
+      assume Value: v in graph_range(U);
+      Hit: (ex x being object st x in unordered_pair(x,x) & ordered_pair(x,v) in U)
+      proof
+        thus thesis by Value, GraphRangeDef, UnorderedPairDef;
+      end;
+      Locate: (for x being object st x in unordered_pair(x,x) holds
+        (ordered_pair(x,v) in U implies v in C))
+      proof
+        let x be object;
+        assume Guard: x in unordered_pair(x,x);
+        assume Edge: ordered_pair(x,v) in U;
+        Lift: (ordered_pair(x,v) in U implies
+          ordered_pair(x,v) in set_intersection(R,cartesian_product(D,C)))
+        proof
+          thus thesis by Inclusion;
+        end;
+        thus thesis by Lift, Edge, SetIntersectionDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Hit, Locate;
+    end;
+    thus thesis by Values, SubsetDef;
+  end;
+  Enlarge: (for V, C being set st V c= C holds
+    set_intersection(R,cartesian_product(D,V)) c= set_intersection(R,cartesian_product(D,C)))
+  proof
+    let V, C be set;
+    assume Inclusion: V c= C;
+    thus thesis by Inclusion, SubsetDef, SetIntersectionDef, CartesianProductDef,
+      OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Use the same cover test with either the subgraph or the target varying.
+  Test: (for U, C being set st U c= R & U c= cartesian_product(D,B) holds
+    (U c= set_intersection(R,cartesian_product(D,C)) iff graph_range(U) c= C))
+  proof
+    let U, C be set;
+    assume Bounds: U c= R & U c= cartesian_product(D,B);
+    Forward: (U c= set_intersection(R,cartesian_product(D,C)) implies graph_range(U) c= C)
+    proof
+      thus thesis by Necessary;
+    end;
+    Backward: (graph_range(U) c= C implies U c= set_intersection(R,cartesian_product(D,C)))
+    proof
+      assume Allowed: graph_range(U) c= C;
+      Keep: (U c= R & U c= cartesian_product(D,B) implies
+        U c= set_intersection(R,cartesian_product(D,graph_range(U))))
+      proof
+        thus thesis by Retain;
+      end;
+      Small: (U c= set_intersection(R,cartesian_product(D,graph_range(U))))
+      proof
+        thus thesis by Bounds, Keep;
+      end;
+      Grow: (graph_range(U) c= C implies
+        set_intersection(R,cartesian_product(D,graph_range(U))) c=
+          set_intersection(R,cartesian_product(D,C)))
+      proof
+        thus thesis by Enlarge;
+      end;
+      Large: (set_intersection(R,cartesian_product(D,graph_range(U))) c=
+        set_intersection(R,cartesian_product(D,C)))
+      proof
+        thus thesis by Allowed, Grow;
+      end;
+      thus thesis by Small, Large, SubsetDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+  Covers: (for C being set holds
+    (T c= set_intersection(R,cartesian_product(D,C)) iff graph_range(T) c= C))
+  proof
+    let C be set;
+    Apply: (T c= R & T c= cartesian_product(D,B) implies
+      (T c= set_intersection(R,cartesian_product(D,C)) iff graph_range(T) c= C))
+    proof
+      thus thesis by Test;
+    end;
+    thus thesis by Input, Apply;
+  end;
+  Least: (for C being set st T c= set_intersection(R,cartesian_product(D,C))
+    holds set_intersection(R,cartesian_product(D,graph_range(T))) c=
+      set_intersection(R,cartesian_product(D,C)))
+  proof
+    let C be set;
+    assume Cover: T c= set_intersection(R,cartesian_product(D,C));
+    Criterion: (T c= set_intersection(R,cartesian_product(D,C)) iff graph_range(T) c= C)
+    proof
+      thus thesis by Covers;
+    end;
+    Grow: (graph_range(T) c= C implies
+      set_intersection(R,cartesian_product(D,graph_range(T))) c=
+        set_intersection(R,cartesian_product(D,C)))
+    proof
+      thus thesis by Enlarge;
+    end;
+    thus thesis by Cover, Criterion, Grow;
+  end;
+  Greatest: (for U being set st U c= R & U c= cartesian_product(D,B) holds
+    (U c= set_intersection(R,cartesian_product(D,graph_range(T))) iff
+      graph_range(U) c= graph_range(T)))
+  proof
+    let U be set;
+    thus thesis by Test;
+  end;
+
+  Contains: (T c= set_intersection(R,cartesian_product(D,graph_range(T))))
+  proof
+    Keep: (T c= R & T c= cartesian_product(D,B) implies
+      T c= set_intersection(R,cartesian_product(D,graph_range(T))))
+    proof
+      thus thesis by Retain;
+    end;
+    thus thesis by Input, Keep;
+  end;
+  :: Apply necessity first to the cut itself, then to T inside its cover.
+  SameRange: (for H being set st H = set_intersection(R,cartesian_product(D,graph_range(T)))
+    holds graph_range(H) = graph_range(T))
+  proof
+    let H be set;
+    assume Cut: H = set_intersection(R,cartesian_product(D,graph_range(T)));
+    Self: (H c= set_intersection(R,cartesian_product(D,graph_range(T))))
+    proof
+      thus thesis by Cut, SubsetDef;
+    end;
+    Bound: (H c= set_intersection(R,cartesian_product(D,graph_range(T))) implies
+      graph_range(H) c= graph_range(T))
+    proof
+      thus thesis by Necessary;
+    end;
+    Upper: (graph_range(H) c= graph_range(T))
+    proof
+      thus thesis by Self, Bound;
+    end;
+    Bounds: (H c= R & H c= cartesian_product(D,graph_range(T)))
+    proof
+      thus thesis by Self, SubsetDef, SetIntersectionDef;
+    end;
+    Keep: (H c= R & H c= cartesian_product(D,graph_range(T)) implies
+      H c= set_intersection(R,cartesian_product(D,graph_range(H))))
+    proof
+      thus thesis by Retain;
+    end;
+    Retained: (H c= set_intersection(R,cartesian_product(D,graph_range(H))))
+    proof
+      thus thesis by Bounds, Keep;
+    end;
+    Inside: (T c= H)
+    proof
+      thus thesis by Contains, Cut;
+    end;
+    Both: (T c= set_intersection(R,cartesian_product(D,graph_range(H))))
+    proof
+      thus thesis by Inside, Retained, SubsetDef;
+    end;
+    Criterion: (T c= set_intersection(R,cartesian_product(D,graph_range(H))) iff
+      graph_range(T) c= graph_range(H))
+    proof
+      thus thesis by Covers;
+    end;
+    Lower: (graph_range(T) c= graph_range(H))
+    proof
+      thus thesis by Both, Criterion;
+    end;
+    Agreement: (for v being object holds
+      (v in graph_range(H) iff v in graph_range(T)))
+    proof
+      thus thesis by Upper, Lower, SubsetDef;
+    end;
+    thus thesis by Agreement;
+  end;
+  Exact: (graph_range(set_intersection(R,cartesian_product(D,graph_range(T)))) =
+    graph_range(T))
+  proof
+    Instance: (set_intersection(R,cartesian_product(D,graph_range(T))) =
+      set_intersection(R,cartesian_product(D,graph_range(T))) implies
+      graph_range(set_intersection(R,cartesian_product(D,graph_range(T)))) =
+        graph_range(T))
+    proof
+      thus thesis by SameRange;
+    end;
+    thus thesis by Instance;
+  end;
+  thus thesis by Contains, Exact, Covers, Least, Greatest;
+end;
