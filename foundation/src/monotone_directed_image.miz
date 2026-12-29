@@ -1,0 +1,458 @@
+:: Original Base construction. Only reads on D matter. A common upper
+:: witness can serve two different source points even when their values
+:: coincide. Cofinality is relative to the separated image.
+import .relations;
+import .subset;
+
+definition
+  let u be object;
+  let A, G be set;
+  private pred HitDef: hit_from(u,A,G) means
+    ex x being object st x in A & ordered_pair(x,u) in G;
+end;
+
+definition
+  let A, Y, G be set;
+  private func ImageDef: image_cut(A,Y,G) -> set means
+    for u being object holds u in it iff u in Y & hit_from(u,A,G);
+end;
+
+definition
+  let I be set;
+  private pred NonemptyDef: is_inhabited(I) means I <> {};
+end;
+
+definition
+  let D, I, G be set;
+  private pred SendDef: maps_into(D,I,G) means
+    for x being object st x in D holds
+      ex u being object st u in I & ordered_pair(x,u) in G;
+end;
+
+definition
+  let x, y be object;
+  let A, R be set;
+  private pred BoundDef: jointly_bounded(x,y,A,R) means
+    ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(y,z) in R;
+end;
+
+definition
+  let x be object;
+  let A, R be set;
+  private pred AboveDef: bounded_by(x,A,R) means
+    ex z being object st z in A & ordered_pair(x,z) in R;
+end;
+
+definition
+  let C, D, R be set;
+  private pred CofinalDef: cofinal_in(C,D,R) means
+    C c= D & (for x being object st x in D holds bounded_by(x,C,R));
+end;
+
+definition
+  let D, Y, R, S, G be set;
+  private pred DataDef: directed_map(D,Y,R,S,G) means
+    D <> {} &
+    (for x, y being object st x in D & y in D holds jointly_bounded(x,y,D,R)) &
+    (for x being object st x in D holds
+      ex u being object st u in Y & ordered_pair(x,u) in G) &
+    (for x, u, v being object st x in D & ordered_pair(x,u) in G & ordered_pair(x,v) in G
+      holds u = v) &
+    (for x, y, u, v being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in R
+      holds ordered_pair(u,v) in S);
+end;
+
+theorem MonotoneDirectedImage:
+  for D, Y, R, S, G being set st
+    D <> {} &
+    (for x, y being object st x in D & y in D holds
+      ex z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R) &
+    (for x being object st x in D holds
+      ex u being object st u in Y & ordered_pair(x,u) in G) &
+    (for x, u, v being object st x in D & ordered_pair(x,u) in G & ordered_pair(x,v) in G
+      holds u = v) &
+    (for x, y, u, v being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in R
+      holds ordered_pair(u,v) in S)
+  holds ex I being set st I c= Y &
+    (for u being object holds (u in I iff
+      (ex x being object st x in D & ordered_pair(x,u) in G))) &
+    I <> {} &
+    (for u, v being object st u in I & v in I holds
+      ex w being object st w in I & ordered_pair(u,w) in S & ordered_pair(v,w) in S) &
+    (for C being set st C c= D &
+      (for x being object st x in D holds ex z being object st z in C & ordered_pair(x,z) in R)
+     holds ex J being set st J c= I &
+      (for v being object holds (v in J iff
+        (ex y being object st y in C & ordered_pair(y,v) in G))) &
+      (for u being object st u in I holds ex w being object st w in J & ordered_pair(u,w) in S))
+proof
+  Construct: (for D, Y, R, S, G being set st directed_map(D,Y,R,S,G)
+    holds ex I being set st I c= Y &
+      (for u being object holds (u in I iff hit_from(u,D,G))) &
+      I <> {} &
+      (for u, v being object st u in I & v in I holds jointly_bounded(u,v,I,S)) &
+      (for C being set st cofinal_in(C,D,R)
+       holds ex J being set st J c= I &
+        (for v being object holds (v in J iff hit_from(v,C,G))) &
+        (for u being object st u in I holds bounded_by(u,J,S))))
+  proof
+    let D, Y, R, S, G be set;
+    assume Data: directed_map(D,Y,R,S,G);
+    Total: (for x being object st x in D holds
+      ex u being object st u in Y & ordered_pair(x,u) in G)
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Unique: (for x, u, v being object st x in D & ordered_pair(x,u) in G &
+      ordered_pair(x,v) in G holds u = v)
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Monotone: (for x, y, u, v being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G & ordered_pair(x,y) in R
+      holds ordered_pair(u,v) in S)
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Directed: (for x, y being object st x in D & y in D holds jointly_bounded(x,y,D,R))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+
+    :: Totality gives a read in Y. Uniqueness puts every read there.
+    Range: (for u being object st hit_from(u,D,G) holds u in Y)
+    proof
+      let u be object;
+      assume Hit: hit_from(u,D,G);
+      Source: (for x being object st x in D holds (ordered_pair(x,u) in G implies u in Y))
+      proof
+        let x be object;
+        assume InD: x in D;
+        assume Read: ordered_pair(x,u) in G;
+        Value: (ex v being object st v in Y & ordered_pair(x,v) in G)
+        proof
+          thus thesis by InD, Total;
+        end;
+        Compare: (for v being object st v in Y holds (ordered_pair(x,v) in G implies u in Y))
+        proof
+          let v be object;
+          assume InY: v in Y;
+          assume Other: ordered_pair(x,v) in G;
+          Rule: (x in D & ordered_pair(x,u) in G & ordered_pair(x,v) in G implies u = v)
+          proof
+            thus thesis by Unique;
+          end;
+          Same: (u = v)
+          proof
+            thus thesis by InD, Read, Other, Rule;
+          end;
+          thus thesis by Same, InY;
+        end;
+        thus thesis by Value, Compare;
+      end;
+      thus thesis by Hit, HitDef, Source;
+    end;
+    take image_cut(D,Y,G);
+    Bound: (image_cut(D,Y,G) c= Y)
+    proof
+      thus thesis by ImageDef, SubsetDef;
+    end;
+    Exact: (for u being object holds (u in image_cut(D,Y,G) iff hit_from(u,D,G)))
+    proof
+      let u be object;
+      Inside: (hit_from(u,D,G) implies u in Y)
+      proof
+        thus thesis by Range;
+      end;
+      thus thesis by Inside, ImageDef;
+    end;
+    Send: (for x being object st x in D holds
+      ex u being object st u in image_cut(D,Y,G) & ordered_pair(x,u) in G)
+    proof
+      let x be object;
+      assume Point: x in D;
+      Row: (ex u being object st u in Y & ordered_pair(x,u) in G)
+      proof
+        thus thesis by Point, Total;
+      end;
+      thus thesis by Point, Row, ImageDef, HitDef;
+    end;
+    Nonempty: (for I being set st maps_into(D,I,G) holds is_inhabited(I))
+    proof
+      let I be set;
+      assume Maps: maps_into(D,I,G);
+      Rows: (for x being object st x in D holds
+        ex u being object st u in I & ordered_pair(x,u) in G)
+      proof
+        thus thesis by Maps, SendDef;
+      end;
+      Empty: (I = {} implies D = {})
+      proof
+        assume Void: I = {};
+        None: (for x being object holds not x in D)
+        proof
+          let x be object;
+          Impossible: (x in D implies x in {})
+          proof
+            assume Member: x in D;
+            Entry: (ex u being object st u in I & ordered_pair(x,u) in G)
+            proof
+              thus thesis by Member, Rows;
+            end;
+            thus thesis by Entry, Void;
+          end;
+          thus thesis by Impossible;
+        end;
+        thus thesis by None;
+      end;
+      thus thesis by Empty, Data, DataDef, NonemptyDef;
+    end;
+    Inhabited: (image_cut(D,Y,G) <> {})
+    proof
+      MapsImage: (maps_into(D,image_cut(D,Y,G),G))
+      proof
+        thus thesis by Send, SendDef;
+      end;
+      Rule: (maps_into(D,image_cut(D,Y,G),G) implies is_inhabited(image_cut(D,Y,G)))
+      proof
+        thus thesis by Nonempty;
+      end;
+      Present: (is_inhabited(image_cut(D,Y,G)))
+      proof
+        thus thesis by MapsImage, Rule;
+      end;
+      thus thesis by Present, NonemptyDef;
+    end;
+
+    :: Map one common upper witness, keeping the same read on both edges.
+    Push: (for x, y, u, v being object st x in D & y in D &
+      ordered_pair(x,u) in G & ordered_pair(y,v) in G
+      holds jointly_bounded(u,v,image_cut(D,Y,G),S))
+    proof
+      let x, y, u, v be object;
+      assume Points: x in D & y in D & ordered_pair(x,u) in G & ordered_pair(y,v) in G;
+      Rule: (x in D & y in D implies jointly_bounded(x,y,D,R))
+      proof
+        thus thesis by Directed;
+      end;
+      Common: (jointly_bounded(x,y,D,R))
+      proof
+        thus thesis by Points, Rule;
+      end;
+      Use: (for z being object st z in D holds
+        (ordered_pair(x,z) in R & ordered_pair(y,z) in R implies
+          jointly_bounded(u,v,image_cut(D,Y,G),S)))
+      proof
+        let z be object;
+        assume InD: z in D;
+        assume Above: ordered_pair(x,z) in R & ordered_pair(y,z) in R;
+        Row: (ex w being object st w in image_cut(D,Y,G) & ordered_pair(z,w) in G)
+        proof
+          thus thesis by InD, Send;
+        end;
+        Map: (for w being object st w in image_cut(D,Y,G) holds
+          (ordered_pair(z,w) in G implies jointly_bounded(u,v,image_cut(D,Y,G),S)))
+        proof
+          let w be object;
+          assume Inside: w in image_cut(D,Y,G);
+          assume Read: ordered_pair(z,w) in G;
+          Left: (x in D & z in D & ordered_pair(x,u) in G &
+            ordered_pair(z,w) in G & ordered_pair(x,z) in R implies ordered_pair(u,w) in S)
+          proof
+            thus thesis by Monotone;
+          end;
+          Right: (y in D & z in D & ordered_pair(y,v) in G &
+            ordered_pair(z,w) in G & ordered_pair(y,z) in R implies ordered_pair(v,w) in S)
+          proof
+            thus thesis by Monotone;
+          end;
+          First: (x in D & ordered_pair(x,u) in G)
+          proof
+            thus thesis by Points;
+          end;
+          Second: (y in D & ordered_pair(y,v) in G)
+          proof
+            thus thesis by Points;
+          end;
+          FromX: (ordered_pair(x,z) in R)
+          proof
+            thus thesis by Above;
+          end;
+          FromY: (ordered_pair(y,z) in R)
+          proof
+            thus thesis by Above;
+          end;
+          FromU: (ordered_pair(u,w) in S)
+          proof
+            thus thesis by First, InD, FromX, Read, Left;
+          end;
+          FromV: (ordered_pair(v,w) in S)
+          proof
+            thus thesis by Second, InD, FromY, Read, Right;
+          end;
+          thus thesis by Inside, FromU, FromV, BoundDef;
+        end;
+        thus thesis by Row, Map;
+      end;
+      Witness: (ex z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R)
+      proof
+        thus thesis by Common, BoundDef;
+      end;
+      thus thesis by Witness, Use;
+    end;
+    Pairs: (for u, v being object st u in image_cut(D,Y,G) & v in image_cut(D,Y,G)
+      holds jointly_bounded(u,v,image_cut(D,Y,G),S))
+    proof
+      let u, v be object;
+      assume Values: u in image_cut(D,Y,G) & v in image_cut(D,Y,G);
+      Left: (hit_from(u,D,G))
+      proof
+        thus thesis by Values, ImageDef;
+      end;
+      Right: (hit_from(v,D,G))
+      proof
+        thus thesis by Values, ImageDef;
+      end;
+      First: (for x being object st x in D holds
+        (ordered_pair(x,u) in G implies jointly_bounded(u,v,image_cut(D,Y,G),S)))
+      proof
+        let x be object;
+        assume Start: x in D;
+        assume Read: ordered_pair(x,u) in G;
+        Second: (for y being object st y in D holds
+          (ordered_pair(y,v) in G implies jointly_bounded(u,v,image_cut(D,Y,G),S)))
+        proof
+          let y be object;
+          assume Finish: y in D;
+          assume Other: ordered_pair(y,v) in G;
+          Rule: (x in D & y in D & ordered_pair(x,u) in G & ordered_pair(y,v) in G
+            implies jointly_bounded(u,v,image_cut(D,Y,G),S))
+          proof
+            thus thesis by Push;
+          end;
+          thus thesis by Start, Finish, Read, Other, Rule;
+        end;
+        thus thesis by Right, Second, HitDef;
+      end;
+      thus thesis by Left, First, HitDef;
+    end;
+
+    :: A cofinal source point gives an upper value in the smaller cut.
+    Subimages: (for C being set st cofinal_in(C,D,R)
+      holds ex J being set st J c= image_cut(D,Y,G) &
+        (for v being object holds (v in J iff hit_from(v,C,G))) &
+        (for u being object st u in image_cut(D,Y,G) holds bounded_by(u,J,S)))
+    proof
+      let C be set;
+      assume Cofinal: cofinal_in(C,D,R);
+      Subset: (for z being object st z in C holds z in D)
+      proof
+        thus thesis by Cofinal, CofinalDef, SubsetDef;
+      end;
+      Dominates: (for x being object st x in D holds bounded_by(x,C,R))
+      proof
+        thus thesis by Cofinal, CofinalDef;
+      end;
+      take image_cut(C,Y,G);
+      Extend: (for v being object st hit_from(v,C,G) holds hit_from(v,D,G))
+      proof
+        thus thesis by Subset, HitDef;
+      end;
+      Included: (image_cut(C,Y,G) c= image_cut(D,Y,G))
+      proof
+        Law: (for v being object st v in image_cut(C,Y,G) holds v in image_cut(D,Y,G))
+        proof
+          let v be object;
+          assume Member: v in image_cut(C,Y,G);
+          Rule: (hit_from(v,C,G) implies hit_from(v,D,G))
+          proof
+            thus thesis by Extend;
+          end;
+          thus thesis by Member, Rule, ImageDef;
+        end;
+        thus thesis by Law, SubsetDef;
+      end;
+      Smaller: (for v being object holds (v in image_cut(C,Y,G) iff hit_from(v,C,G)))
+      proof
+        let v be object;
+        Rule: (hit_from(v,C,G) implies hit_from(v,D,G))
+        proof
+          thus thesis by Extend;
+        end;
+        Inside: (hit_from(v,D,G) implies v in Y)
+        proof
+          thus thesis by Range;
+        end;
+        thus thesis by Rule, Inside, ImageDef;
+      end;
+      Covers: (for u being object st u in image_cut(D,Y,G) holds bounded_by(u,image_cut(C,Y,G),S))
+      proof
+        let u be object;
+        assume Value: u in image_cut(D,Y,G);
+        Hit: (hit_from(u,D,G))
+        proof
+          thus thesis by Value, ImageDef;
+        end;
+        Source: (for x being object st x in D holds
+          (ordered_pair(x,u) in G implies bounded_by(u,image_cut(C,Y,G),S)))
+        proof
+          let x be object;
+          assume Start: x in D;
+          assume Read: ordered_pair(x,u) in G;
+          Higher: (bounded_by(x,C,R))
+          proof
+            thus thesis by Start, Dominates;
+          end;
+          Witness: (ex z being object st z in C & ordered_pair(x,z) in R)
+          proof
+            thus thesis by Higher, AboveDef;
+          end;
+          Use: (for z being object st z in C holds
+            (ordered_pair(x,z) in R implies bounded_by(u,image_cut(C,Y,G),S)))
+          proof
+            let z be object;
+            assume InC: z in C;
+            assume Edge: ordered_pair(x,z) in R;
+            InD: (z in D)
+            proof
+              thus thesis by InC, Subset;
+            end;
+            Row: (ex w being object st w in Y & ordered_pair(z,w) in G)
+            proof
+              thus thesis by InD, Total;
+            end;
+            Map: (for w being object st w in Y holds
+              (ordered_pair(z,w) in G implies bounded_by(u,image_cut(C,Y,G),S)))
+            proof
+              let w be object;
+              assume InY: w in Y;
+              assume Other: ordered_pair(z,w) in G;
+              Inside: (w in image_cut(C,Y,G))
+              proof
+                thus thesis by InY, InC, Other, ImageDef, HitDef;
+              end;
+              Rule: (x in D & z in D & ordered_pair(x,u) in G &
+                ordered_pair(z,w) in G & ordered_pair(x,z) in R implies ordered_pair(u,w) in S)
+              proof
+                thus thesis by Monotone;
+              end;
+              Above: (ordered_pair(u,w) in S)
+              proof
+                thus thesis by Start, InD, Read, Other, Edge, Rule;
+              end;
+              thus thesis by Inside, Above, AboveDef;
+            end;
+            thus thesis by Row, Map;
+          end;
+          thus thesis by Witness, Use;
+        end;
+        thus thesis by Hit, Source, HitDef;
+      end;
+      thus thesis by Included, Smaller, Covers;
+    end;
+    thus thesis by Bound, Exact, Inhabited, Pairs, Subimages;
+  end;
+  thus thesis by Construct, DataDef, BoundDef, HitDef, CofinalDef, AboveDef;
+end;
