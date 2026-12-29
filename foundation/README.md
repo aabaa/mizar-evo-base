@@ -41,6 +41,9 @@ with candidate predicates and five bounded comparisons, including the
 exact cardinal of the empty set. General enumeration and length uniqueness
 remain open in Base.
 
+[Taking a prefix](prefix_listing.md) keeps the original reads up to a
+given natural length, even when a value occurs on both sides of the cut.
+
 [Filtering a finite listing](filtered_listing.md) constructs a listing
 of an intersection when the selected occurrences form a natural prefix.
 
