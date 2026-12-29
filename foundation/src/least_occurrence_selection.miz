@@ -1,0 +1,533 @@
+:: Original Base construction. The two cuts retain original indices.
+import .subset;
+import .relations;
+import .ordinals;
+import .graphs;
+import .finite;
+import .membership_agreement;
+import .extensionality;
+
+definition
+  let R, n be set;
+  let x be object;
+  private func OccurrencesDef: occurrences(R,n,x) -> set means
+    for i being object holds i in it iff i in n & ordered_pair(i,x) in R;
+end;
+
+definition
+  let U be set;
+  private pred ExtremaDef: has_extrema(U) means
+    (ex a being set st least_member(U,a)) &
+    (ex b being set st greatest_member(U,b));
+end;
+
+:: The right operand of membership must be a set.
+definition
+  let i be object;
+  let j be set;
+  private pred NoLaterDef: no_later(i,j) means i = j or i in j;
+end;
+
+definition
+  let R, n be set;
+  let x, i be object;
+  private pred EarliestDef: earliest(R,n,x,i) means
+    for j being set st j in n & ordered_pair(j,x) in R holds no_later(i,j);
+end;
+
+definition
+  let R, A, n be set;
+  let x, i be object;
+  private pred FirstReadDef: first_read(R,A,n,x,i) means
+    x in A & i in n & ordered_pair(i,x) in R & earliest(R,n,x,i);
+end;
+
+definition
+  let R, A, n be set;
+  let p be object;
+  private pred FirstEntryDef: first_entry(R,A,n,p) means
+    ex x, i being object st x in A & i in n & ordered_pair(i,x) in R &
+      (for j being set st j in n & ordered_pair(j,x) in R holds no_later(i,j)) &
+      p = ordered_pair(x,i);
+end;
+
+definition
+  let R, A, n, B be set;
+  private func SelectionCutDef: selection_cut(R,A,n,B) -> set means
+    for p being object holds p in it iff p in B & first_entry(R,A,n,p);
+end;
+
+definition
+  let R, A, n, D be set;
+  private pred SelectionLawDef: selection_law(R,A,n,D) means
+    for p being object holds (p in D iff first_entry(R,A,n,p));
+end;
+
+definition
+  let G be set;
+  let x be object;
+  private pred KeyPresentDef: key_present(G,x) means
+    ex i being object st ordered_pair(x,i) in G;
+end;
+
+definition
+  let p be object;
+  private pred PairRowDef: pair_row(p) means
+    ex x, i being set st p = ordered_pair(x,i);
+end;
+
+theorem LeastOccurrenceSelection:
+  for R, A, n, B being set st finite_listing(R,A,n) & cartesian_product(A,n) c= B
+  holds ex S being set st S c= B & S c= cartesian_product(A,n) &
+    (for p being object holds (p in S iff
+      ex x, i being object st x in A & i in n & ordered_pair(i,x) in R &
+        (for j being set st j in n & ordered_pair(j,x) in R holds i = j or i in j) &
+        p = ordered_pair(x,i))) &
+    (for x, i being object holds (ordered_pair(x,i) in S iff
+      x in A & i in n & ordered_pair(i,x) in R &
+      (for j being set st j in n & ordered_pair(j,x) in R holds i = j or i in j))) &
+    set_rows(S) & graph_domain(S,A) & single_valued(S) &
+    (for x, i, y being object st ordered_pair(x,i) in S holds
+      (ordered_pair(i,y) in R iff y = x)) &
+    (for D being set st (for p being object holds (p in D iff
+      ex x, i being object st x in A & i in n & ordered_pair(i,x) in R &
+        (for j being set st j in n & ordered_pair(j,x) in R holds i = j or i in j) &
+        p = ordered_pair(x,i))) holds D = S)
+proof
+  let R, A, n, B be set;
+  assume Input: finite_listing(R,A,n) & cartesian_product(A,n) c= B;
+  take selection_cut(R,A,n,B);
+  Data: (natural_ordinal(n) & set_members(A) & graph_domain(R,n) &
+    graph_range(R) = A & single_valued(R))
+  proof
+    thus thesis by Input, FiniteListingDef, FiniteSequenceDef;
+  end;
+  Indices: (set_members(n))
+  proof
+    thus thesis by Data, NaturalOrdinalDef, TransitiveSetDef;
+  end;
+  Domain: (for i being object holds (i in n iff key_present(R,i)))
+  proof
+    thus thesis by Data, GraphDomainDef, KeyPresentDef;
+  end;
+  Bounds: (for U being set st U c= n & U <> {} holds has_extrema(U))
+  proof
+    thus thesis by Data, NaturalOrdinalDef, ExtremaDef;
+  end;
+
+  :: The supplied bound may contain unrelated objects. No first read is lost.
+  Included: (selection_cut(R,A,n,B) c= B)
+  proof
+    thus thesis by SelectionCutDef, SubsetDef;
+  end;
+  Grid: (for p being object st first_entry(R,A,n,p) holds p in cartesian_product(A,n))
+  proof
+    let p be object;
+    assume Entry: first_entry(R,A,n,p);
+    thus thesis by Entry, FirstEntryDef, CartesianProductDef,
+      OrderedPairDef, UnorderedPairDef;
+  end;
+  Members: (for p being object holds
+    (p in selection_cut(R,A,n,B) iff first_entry(R,A,n,p)))
+  proof
+    let p be object;
+    Fits: (first_entry(R,A,n,p) implies p in cartesian_product(A,n))
+    proof
+      thus thesis by Grid;
+    end;
+    Cover: (for t being object st t in cartesian_product(A,n) holds t in B)
+    proof
+      thus thesis by Input, SubsetDef;
+    end;
+    Available: (p in cartesian_product(A,n) implies p in B)
+    proof
+      thus thesis by Cover;
+    end;
+    thus thesis by Fits, Available, SelectionCutDef;
+  end;
+  Shape: (selection_cut(R,A,n,B) c= cartesian_product(A,n))
+  proof
+    Every: (for p being object st p in selection_cut(R,A,n,B) holds
+      p in cartesian_product(A,n))
+    proof
+      let p be object;
+      assume Present: p in selection_cut(R,A,n,B);
+      Fits: (first_entry(R,A,n,p) implies p in cartesian_product(A,n))
+      proof
+        thus thesis by Grid;
+      end;
+      thus thesis by Present, Fits, SelectionCutDef;
+    end;
+    thus thesis by Every, SubsetDef;
+  end;
+  Edges: (for x, i being object holds
+    (ordered_pair(x,i) in selection_cut(R,A,n,B) iff first_read(R,A,n,x,i)))
+  proof
+    let x, i be object;
+    AtPair: (ordered_pair(x,i) in selection_cut(R,A,n,B) iff
+      first_entry(R,A,n,ordered_pair(x,i)))
+    proof
+      thus thesis by Members;
+    end;
+    Coordinates: (first_entry(R,A,n,ordered_pair(x,i)) iff first_read(R,A,n,x,i))
+    proof
+      thus thesis by FirstEntryDef, FirstReadDef, EarliestDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by AtPair, Coordinates;
+  end;
+  Pairs: (for x, i being object holds (ordered_pair(x,i) in selection_cut(R,A,n,B) iff
+    x in A & i in n & ordered_pair(i,x) in R &
+    (for j being set st j in n & ordered_pair(j,x) in R holds no_later(i,j))))
+  proof
+    thus thesis by Edges, FirstReadDef, EarliestDef;
+  end;
+  Rows: (set_rows(selection_cut(R,A,n,B)))
+  proof
+    Every: (for p being object st p in selection_cut(R,A,n,B) holds pair_row(p))
+    proof
+      let p be object;
+      assume Present: p in selection_cut(R,A,n,B);
+      InGrid: (p in cartesian_product(A,n))
+      proof
+        thus thesis by Present, Shape, SubsetDef;
+      end;
+      Parts: (ex x, i being object st x in A & i in n & p = ordered_pair(x,i))
+      proof
+        thus thesis by InGrid, CartesianProductDef;
+      end;
+      Each: (for x being object st x in A holds for i being object st i in n holds
+        (p = ordered_pair(x,i) implies pair_row(p)))
+      proof
+        let x be object;
+        assume Value: x in A;
+        let i be object;
+        assume Index: i in n;
+        assume Pair: p = ordered_pair(x,i);
+        Representatives: (ex y, j being set st x = y & i = j & p = ordered_pair(y,j))
+        proof
+          thus thesis by Value, Index, Pair, Data, Indices, SetMembersDef;
+        end;
+        thus thesis by Pair, Representatives, PairRowDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Parts, Each;
+    end;
+    thus thesis by Every, SetRowsDef, PairRowDef;
+  end;
+
+  :: Range equality supplies a read. Exact domain places it inside the cut.
+  Inhabited: (for x being object st x in A holds occurrences(R,n,x) <> {})
+  proof
+    let x be object;
+    assume Value: x in A;
+    Hit: (ex i being object st i in {i} & ordered_pair(i,x) in R)
+    proof
+      thus thesis by Value, Data, GraphRangeDef;
+    end;
+    Each: (for i being object st i in {i} holds
+      (ordered_pair(i,x) in R implies occurrences(R,n,x) <> {}))
+    proof
+      let i be object;
+      assume Point: i in {i};
+      assume Read: ordered_pair(i,x) in R;
+      Source: (ex y being object st ordered_pair(i,y) in R)
+      proof
+        take x;
+        thus thesis by Read;
+      end;
+      Present: (key_present(R,i))
+      proof
+        thus thesis by Source, KeyPresentDef;
+      end;
+      Test: (i in n iff key_present(R,i))
+      proof
+        thus thesis by Domain;
+      end;
+      Inside: (i in occurrences(R,n,x))
+      proof
+        thus thesis by Present, Test, Read, OccurrencesDef;
+      end;
+      Empty: (for U being set st U = {} holds not i in U)
+      proof
+        let U be set;
+        assume Zero: U = {};
+        thus thesis by Zero;
+      end;
+      Excluded: (occurrences(R,n,x) = {} implies not i in occurrences(R,n,x))
+      proof
+        thus thesis by Empty;
+      end;
+      thus thesis by Inside, Excluded;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  :: Apply the endpoint law to this particular subset, with no length change.
+  Total: (for x being object st x in A holds key_present(selection_cut(R,A,n,B),x))
+  proof
+    let x be object;
+    assume Value: x in A;
+    Part: (occurrences(R,n,x) c= n)
+    proof
+      thus thesis by OccurrencesDef, SubsetDef;
+    end;
+    Nonempty: (occurrences(R,n,x) <> {})
+    proof
+      thus thesis by Value, Inhabited;
+    end;
+    Rule: (occurrences(R,n,x) c= n & occurrences(R,n,x) <> {} implies
+      has_extrema(occurrences(R,n,x)))
+    proof
+      thus thesis by Bounds;
+    end;
+    Ends: (has_extrema(occurrences(R,n,x)))
+    proof
+      thus thesis by Part, Nonempty, Rule;
+    end;
+    Minimum: (ex a being set st least_member(occurrences(R,n,x),a))
+    proof
+      thus thesis by Ends, ExtremaDef;
+    end;
+    First: (ex a being set st a in occurrences(R,n,x) & earliest(R,n,x,a))
+    proof
+      thus thesis by Minimum, LeastMemberDef, OccurrencesDef, EarliestDef, NoLaterDef;
+    end;
+    Use: (for a being set st a in occurrences(R,n,x) holds
+      (earliest(R,n,x,a) implies key_present(selection_cut(R,A,n,B),x)))
+    proof
+      let a be set;
+      assume Occurs: a in occurrences(R,n,x);
+      assume Least: earliest(R,n,x,a);
+      Selected: (first_read(R,A,n,x,a))
+      proof
+        thus thesis by Value, Occurs, Least, OccurrencesDef, FirstReadDef;
+      end;
+      Test: (ordered_pair(x,a) in selection_cut(R,A,n,B) iff first_read(R,A,n,x,a))
+      proof
+        thus thesis by Edges;
+      end;
+      Witness: (ex i being object st ordered_pair(x,i) in selection_cut(R,A,n,B))
+      proof
+        take a;
+        thus thesis by Selected, Test;
+      end;
+      thus thesis by Witness, KeyPresentDef;
+    end;
+    thus thesis by First, Use;
+  end;
+  Exact: (graph_domain(selection_cut(R,A,n,B),A))
+  proof
+    Every: (for x being object holds (x in A iff key_present(selection_cut(R,A,n,B),x)))
+    proof
+      let x be object;
+      Forward: (x in A implies key_present(selection_cut(R,A,n,B),x))
+      proof
+        thus thesis by Total;
+      end;
+      Back: (key_present(selection_cut(R,A,n,B),x) implies x in A)
+      proof
+        assume Present: key_present(selection_cut(R,A,n,B),x);
+        Hit: (ex i being object st i in {i} & ordered_pair(x,i) in selection_cut(R,A,n,B))
+        proof
+          thus thesis by Present, KeyPresentDef;
+        end;
+        Each: (for i being object st i in {i} holds
+          (ordered_pair(x,i) in selection_cut(R,A,n,B) implies x in A))
+        proof
+          let i be object;
+          assume Point: i in {i};
+          assume Edge: ordered_pair(x,i) in selection_cut(R,A,n,B);
+          Test: (ordered_pair(x,i) in selection_cut(R,A,n,B) iff first_read(R,A,n,x,i))
+          proof
+            thus thesis by Edges;
+          end;
+          thus thesis by Edge, Test, FirstReadDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Every, GraphDomainDef, KeyPresentDef;
+  end;
+
+  :: Two least set indices would otherwise lie in one another.
+  Cancel: (for x being object holds for a, b being set st
+    first_read(R,A,n,x,a) & first_read(R,A,n,x,b) holds a = b)
+  proof
+    let x be object;
+    let a, b be set;
+    assume Both: first_read(R,A,n,x,a) & first_read(R,A,n,x,b);
+    Reads: (a in n & ordered_pair(a,x) in R & b in n & ordered_pair(b,x) in R)
+    proof
+      thus thesis by Both, FirstReadDef;
+    end;
+    Left: (for j being set st j in n & ordered_pair(j,x) in R holds no_later(a,j))
+    proof
+      thus thesis by Both, FirstReadDef, EarliestDef;
+    end;
+    Right: (for j being set st j in n & ordered_pair(j,x) in R holds no_later(b,j))
+    proof
+      thus thesis by Both, FirstReadDef, EarliestDef;
+    end;
+    Compare: (b in n & ordered_pair(b,x) in R implies no_later(a,b))
+    proof
+      thus thesis by Left;
+    end;
+    Reverse: (a in n & ordered_pair(a,x) in R implies no_later(b,a))
+    proof
+      thus thesis by Right;
+    end;
+    Before: (a = b or a in b)
+    proof
+      thus thesis by Reads, Compare, NoLaterDef;
+    end;
+    After: (b = a or b in a)
+    proof
+      thus thesis by Reads, Reverse, NoLaterDef;
+    end;
+    Regular: (for k being set st k in n holds transitive_set(k) & not k in k)
+    proof
+      thus thesis by Data, NaturalOrdinalDef;
+    end;
+    Properties: (transitive_set(a) & not a in a)
+    proof
+      thus thesis by Reads, Regular;
+    end;
+    Down: (for k being set st k in a holds k c= a)
+    proof
+      thus thesis by Properties, TransitiveSetDef;
+    end;
+    Cycle: (b in a implies not a in b)
+    proof
+      assume Earlier: b in a;
+      Sub: (b c= a)
+      proof
+        thus thesis by Earlier, Down;
+      end;
+      All: (for t being object st t in b holds t in a)
+      proof
+        thus thesis by Sub, SubsetDef;
+      end;
+      Loop: (a in b implies a in a)
+      proof
+        thus thesis by All;
+      end;
+      thus thesis by Loop, Properties;
+    end;
+    thus thesis by Before, After, Cycle;
+  end;
+  Function: (single_valued(selection_cut(R,A,n,B)))
+  proof
+    Every: (for x, i, j being object st ordered_pair(x,i) in selection_cut(R,A,n,B) &
+      ordered_pair(x,j) in selection_cut(R,A,n,B) holds i = j)
+    proof
+      let x, i, j be object;
+      assume Both: ordered_pair(x,i) in selection_cut(R,A,n,B) &
+        ordered_pair(x,j) in selection_cut(R,A,n,B);
+      Left: (ordered_pair(x,i) in selection_cut(R,A,n,B) iff first_read(R,A,n,x,i))
+      proof
+        thus thesis by Edges;
+      end;
+      Right: (ordered_pair(x,j) in selection_cut(R,A,n,B) iff first_read(R,A,n,x,j))
+      proof
+        thus thesis by Edges;
+      end;
+      Chosen: (first_read(R,A,n,x,i) & first_read(R,A,n,x,j))
+      proof
+        thus thesis by Both, Left, Right;
+      end;
+      Keys: (i in n & j in n)
+      proof
+        thus thesis by Chosen, FirstReadDef;
+      end;
+      One: (ex a being set st a in n & i = a)
+      proof
+        thus thesis by Keys, Indices, SetMembersDef;
+      end;
+      Two: (ex b being set st b in n & j = b)
+      proof
+        thus thesis by Keys, Indices, SetMembersDef;
+      end;
+      Compare: (for a being set st a in n holds (i = a implies i = j))
+      proof
+        let a be set;
+        assume Key: a in n;
+        assume Same: i = a;
+        Against: (for b being set st b in n holds (j = b implies i = j))
+        proof
+          let b be set;
+          assume Other: b in n;
+          assume Equal: j = b;
+          Reads: (first_read(R,A,n,x,a) & first_read(R,A,n,x,b))
+          proof
+            thus thesis by Chosen, Same, Equal;
+          end;
+          Rule: (first_read(R,A,n,x,a) & first_read(R,A,n,x,b) implies a = b)
+          proof
+            thus thesis by Cancel;
+          end;
+          thus thesis by Reads, Rule, Same, Equal;
+        end;
+        thus thesis by Two, Against;
+      end;
+      thus thesis by One, Compare;
+    end;
+    thus thesis by Every, SingleValuedDef;
+  end;
+
+  :: At the selected index the original listing reads exactly the given value.
+  ReadBack: (for x, i, y being object st ordered_pair(x,i) in selection_cut(R,A,n,B)
+    holds (ordered_pair(i,y) in R iff y = x))
+  proof
+    let x, i, y be object;
+    assume Edge: ordered_pair(x,i) in selection_cut(R,A,n,B);
+    Test: (ordered_pair(x,i) in selection_cut(R,A,n,B) iff first_read(R,A,n,x,i))
+    proof
+      thus thesis by Edges;
+    end;
+    Read: (ordered_pair(i,x) in R)
+    proof
+      thus thesis by Edge, Test, FirstReadDef;
+    end;
+    Given: (for k, u, v being object st ordered_pair(k,u) in R &
+      ordered_pair(k,v) in R holds u = v)
+    proof
+      thus thesis by Data, SingleValuedDef;
+    end;
+    Rule: (ordered_pair(i,y) in R & ordered_pair(i,x) in R implies y = x)
+    proof
+      thus thesis by Given;
+    end;
+    thus thesis by Rule, Read;
+  end;
+  Unique: (for D being set st selection_law(R,A,n,D) holds D = selection_cut(R,A,n,B))
+  proof
+    let D be set;
+    assume Law: selection_law(R,A,n,D);
+    Same: (for p being object holds (p in D iff p in selection_cut(R,A,n,B)))
+    proof
+      let p be object;
+      Left: (p in D iff first_entry(R,A,n,p))
+      proof
+        thus thesis by Law, SelectionLawDef;
+      end;
+      Right: (p in selection_cut(R,A,n,B) iff first_entry(R,A,n,p))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Left, Right;
+    end;
+    Agreement: (ex U being set st U = D & same_members(U,selection_cut(R,A,n,B)))
+    proof
+      take D;
+      thus thesis by Same, MemberAgreementDef;
+    end;
+    Ext: (for X, Y being set st same_members(X,Y) holds X = Y)
+    proof
+      thus thesis by SetExtensionality, MemberAgreementDef;
+    end;
+    thus thesis by Agreement, Ext;
+  end;
+  thus thesis by Included, Shape, Members, Pairs, Rows, Exact, Function, ReadBack,
+    Unique, SelectionLawDef, FirstEntryDef, NoLaterDef;
+end;
