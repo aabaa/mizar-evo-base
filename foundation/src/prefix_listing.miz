@@ -1,0 +1,173 @@
+:: Cut at a given natural length, even if a value occurs on both sides.
+import .subset;
+import .relations;
+import .ordinals;
+import .graphs;
+import .finite;
+import .subgraph_listing;
+
+definition
+  let G be set;
+  let i be object;
+  private pred HasReadDef: has_read(G,i) means
+    ex x being object st ordered_pair(i,x) in G;
+end;
+
+definition
+  let R, A, n, S, m be set;
+  private pred ListsRangeDef: lists_range(R,A,n,S,m) means
+    finite_listing(S,graph_range(S),m) & finite_set(graph_range(S)) &
+    (enumerates(R,A,n) implies enumerates(S,graph_range(S),m));
+end;
+
+theorem PrefixListing:
+  for R, A, n, m being set st finite_listing(R,A,n) &
+    natural_ordinal(m) & m c= n holds
+  ex S being set st S = set_intersection(R,cartesian_product(m,graph_range(R))) &
+    S c= R &
+    (for i, x being object holds (ordered_pair(i,x) in S iff
+      i in m & ordered_pair(i,x) in R)) &
+    graph_domain(S,m) &
+    finite_listing(S,graph_range(S),m) & finite_set(graph_range(S)) &
+    (enumerates(R,A,n) implies enumerates(S,graph_range(S),m)) &
+    (m = {} implies S = {} & graph_range(S) = {})
+proof
+  let R, A, n, m be set;
+  assume Input: finite_listing(R,A,n) & natural_ordinal(m) & m c= n;
+  take set_intersection(R,cartesian_product(m,graph_range(R)));
+
+  Included: (set_intersection(R,cartesian_product(m,graph_range(R))) c= R)
+  proof
+    thus thesis by SetIntersectionDef, SubsetDef;
+  end;
+  :: The row itself witnesses the value bound. No test on other occurrences.
+  Rectangle: (for i, x being object holds
+    (ordered_pair(i,x) in set_intersection(R,cartesian_product(m,graph_range(R))) iff
+      ordered_pair(i,x) in R & i in m & x in graph_range(R)))
+  proof
+    thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Reads: (for i, x being object holds
+    (ordered_pair(i,x) in set_intersection(R,cartesian_product(m,graph_range(R))) iff
+      i in m & ordered_pair(i,x) in R))
+  proof
+    let i, x be object;
+    Test: (ordered_pair(i,x) in set_intersection(R,cartesian_product(m,graph_range(R))) iff
+      ordered_pair(i,x) in R & i in m & x in graph_range(R))
+    proof
+      thus thesis by Rectangle;
+    end;
+    Value: (ordered_pair(i,x) in R implies x in graph_range(R))
+    proof
+      assume Row: ordered_pair(i,x) in R;
+      Hit: (ex j being object st ordered_pair(j,x) in R)
+      proof
+        take i;
+        thus thesis by Row;
+      end;
+      thus thesis by Hit, GraphRangeDef;
+    end;
+    thus thesis by Test, Value;
+  end;
+
+  Source: (graph_domain(R,n))
+  proof
+    thus thesis by Input, FiniteListingDef, FiniteSequenceDef;
+  end;
+  Domain: (for i being object holds (i in n iff has_read(R,i)))
+  proof
+    thus thesis by Source, GraphDomainDef, HasReadDef;
+  end;
+  Keys: (for i being object holds
+    (i in m iff has_read(set_intersection(R,cartesian_product(m,graph_range(R))),i)))
+  proof
+    let i be object;
+    Forward: (i in m implies has_read(set_intersection(R,cartesian_product(m,graph_range(R))),i))
+    proof
+      assume Kept: i in m;
+      Old: (i in n)
+      proof
+        thus thesis by Kept, Input, SubsetDef;
+      end;
+      AtKey: (i in n iff has_read(R,i))
+      proof
+        thus thesis by Domain;
+      end;
+      Present: (has_read(R,i))
+      proof
+        thus thesis by Old, AtKey;
+      end;
+      Hit: (ex x being object st x in {x} & ordered_pair(i,x) in R)
+      proof
+        thus thesis by Present, HasReadDef;
+      end;
+      Keep: (for x being object st x in {x} holds (ordered_pair(i,x) in R implies
+        has_read(set_intersection(R,cartesian_product(m,graph_range(R))),i)))
+      proof
+        let x be object;
+        assume Point: x in {x};
+        assume Row: ordered_pair(i,x) in R;
+        Edge: (ordered_pair(i,x) in set_intersection(R,cartesian_product(m,graph_range(R))) iff
+          i in m & ordered_pair(i,x) in R)
+        proof
+          thus thesis by Reads;
+        end;
+        Witness: (ex y being object st
+          ordered_pair(i,y) in set_intersection(R,cartesian_product(m,graph_range(R))))
+        proof
+          take x;
+          thus thesis by Edge, Kept, Row;
+        end;
+        thus thesis by Witness, HasReadDef;
+      end;
+      thus thesis by Hit, Keep;
+    end;
+    Back: (has_read(set_intersection(R,cartesian_product(m,graph_range(R))),i) implies i in m)
+    proof
+      thus thesis by HasReadDef, SetIntersectionDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Exact: (graph_domain(set_intersection(R,cartesian_product(m,graph_range(R))),m))
+  proof
+    thus thesis by Keys, HasReadDef, GraphDomainDef;
+  end;
+
+  Law: (for G, B, k, S, l being set st finite_listing(G,B,k) & S c= G &
+    natural_ordinal(l) & l c= k & graph_domain(S,l) holds lists_range(G,B,k,S,l))
+  proof
+    thus thesis by SubgraphListing, ListsRangeDef;
+  end;
+  Apply: (finite_listing(R,A,n) & set_intersection(R,cartesian_product(m,graph_range(R))) c= R &
+    natural_ordinal(m) & m c= n & graph_domain(set_intersection(R,cartesian_product(m,graph_range(R))),m)
+    implies lists_range(R,A,n,set_intersection(R,cartesian_product(m,graph_range(R))),m))
+  proof
+    thus thesis by Law;
+  end;
+  Result: (lists_range(R,A,n,set_intersection(R,cartesian_product(m,graph_range(R))),m))
+  proof
+    thus thesis by Apply, Input, Included, Exact;
+  end;
+
+  Empty: (m = {} implies set_intersection(R,cartesian_product(m,graph_range(R))) = {} &
+    graph_range(set_intersection(R,cartesian_product(m,graph_range(R)))) = {})
+  proof
+    assume Zero: m = {};
+    NoRows: (for p being object st p in set_intersection(R,cartesian_product(m,graph_range(R)))
+      holds p in {})
+    proof
+      thus thesis by Zero, SetIntersectionDef, CartesianProductDef;
+    end;
+    Void: (set_intersection(R,cartesian_product(m,graph_range(R))) = {})
+    proof
+      thus thesis by NoRows;
+    end;
+    NoValues: (graph_range(set_intersection(R,cartesian_product(m,graph_range(R)))) = {})
+    proof
+      thus thesis by Zero, GraphRangeDef, SetIntersectionDef, CartesianProductDef;
+    end;
+    thus thesis by Void, NoValues;
+  end;
+  thus thesis by Included, Reads, Exact, Result, ListsRangeDef, Empty;
+end;
