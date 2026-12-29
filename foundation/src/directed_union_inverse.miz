@@ -1,0 +1,736 @@
+:: Use the exact union data of DirectedMapUnion and the injectivity
+:: equivalence of DirectedUnionInjectivity as hypotheses.
+import .relations;
+import .subset;
+import .graphs;
+import .bounded_inverse;
+
+definition
+  let R be set;
+  private pred InjectiveDef: injective(R) means
+    for y, x, z being object st ordered_pair(x,y) in R & ordered_pair(z,y) in R
+      holds x = z;
+  private pred LocalDef: injective_members(R) means
+    for A being set st A in R holds injective(A);
+end;
+
+definition
+  let p, q be object;
+  let F be set;
+  private pred JointDef: together(p,q,F) means
+    ex A being set st A in F & p in A & q in A;
+end;
+
+definition
+  let p be object;
+  let F be set;
+  private pred EntryDef: occurs_in(p,F) means
+    ex A being set st A in F & p in A;
+  private pred KeyDef: has_key(p,F) means
+    ex y being object st ordered_pair(p,y) in F;
+  private pred SourceDef: source_in(p,F) means
+    ex A being set st A in F & has_key(p,A);
+  private pred TargetDef: target_in(p,F) means
+    ex A being set st A in F & p in graph_range(A);
+end;
+
+definition
+  let D, F be set;
+  private pred SourcesDef: sources(D,F) means
+    for x being object holds (x in D iff source_in(x,F));
+  private pred TargetsDef: targets(D,F) means
+    for y being object holds (y in D iff target_in(y,F));
+end;
+
+definition
+  let F, A, B be set;
+  private pred HostDef: has_host(F,A,B) means
+    ex C being set st C in F & A c= C & B c= C;
+end;
+
+definition
+  let F, D, Y, U, S be set;
+  private pred DataDef: union_data(F,D,Y,U,S) means
+    U c= cartesian_product(D,Y) & single_valued(U) &
+    (for p being object holds (p in U iff occurs_in(p,F))) &
+    (for A being set st A in F holds A c= U) &
+    (for A, B being set st A in F & B in F holds has_host(F,A,B)) &
+    graph_domain(U,S) & sources(S,F) & targets(graph_range(U),F) &
+    (injective(U) iff injective_members(F)) & injective_members(F);
+end;
+
+:: Keep the full existential from BoundedInverse when opening the witness.
+definition
+  let U, S be set;
+  private pred BoundDef: key_bound(U,S) means
+    for x, y being object st ordered_pair(x,y) in U holds x in S;
+end;
+
+definition
+  let U, I be set;
+  private pred ReverseDef: reverse_law(U,I) means
+    for p being object holds (p in I iff
+      ex x, y being object st ordered_pair(x,y) in U & p = ordered_pair(y,x));
+  private pred ExchangeDef: exchange(U,I) means
+    for x, y being object holds (ordered_pair(y,x) in I iff ordered_pair(x,y) in U);
+end;
+
+definition
+  let U, S, I be set;
+  private pred ReversalDef: reversal(U,S,I) means
+    I c= cartesian_product(graph_range(U),S) & reverse_law(U,I) & exchange(U,I);
+end;
+
+definition
+  let U, S be set;
+  private pred ExistsDef: has_reverse(U,S) means
+    ex I being set st reversal(U,S,I) &
+      (for V being set st reverse_law(U,V) holds V = I);
+end;
+
+definition
+  let F, I be set;
+  private pred AgreementDef: agrees(F,I) means
+    for A being set st A in F holds for y, x being object holds
+      (ordered_pair(x,y) in A iff (y in graph_range(A) & ordered_pair(y,x) in I));
+  private pred ReadsDef: joint_reads(F,I) means
+    for x, y, z, w being object st ordered_pair(y,x) in I & ordered_pair(w,z) in I
+      holds together(ordered_pair(x,y),ordered_pair(z,w),F);
+end;
+
+definition
+  let F, D, Y, U, S be set;
+  private pred ResultDef: has_inverse(F,D,Y,U,S) means
+    ex I being set st I c= cartesian_product(graph_range(U),S) & exchange(U,I) &
+      single_valued(I) & injective(I) &
+      graph_domain(I,graph_range(U)) & graph_range(I) = S &
+      agrees(F,I) & joint_reads(F,I) &
+      (graph_domain(I,Y) iff targets(Y,F)) & (graph_range(I) = D iff sources(D,F)) &
+      ((graph_domain(I,Y) & graph_range(I) = D) iff
+        (graph_domain(U,D) & graph_range(U) = Y));
+end;
+
+theorem DirectedUnionInverse:
+  for F, D, Y, U, S being set st
+    U c= cartesian_product(D,Y) & single_valued(U) &
+    (for p being object holds (p in U iff (ex A being set st A in F & p in A))) &
+    (for A being set st A in F holds A c= U) &
+    (for A, B being set st A in F & B in F holds
+      ex C being set st C in F & A c= C & B c= C) &
+    graph_domain(U,S) &
+    (for x being object holds (x in S iff
+      (ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A)))) &
+    (for y being object holds (y in graph_range(U) iff
+      (ex A being set st A in F & y in graph_range(A)))) &
+    ((for y, x, z being object st ordered_pair(x,y) in U & ordered_pair(z,y) in U
+      holds x = z) iff
+      (for A being set st A in F holds
+        for y, x, z being object st ordered_pair(x,y) in A & ordered_pair(z,y) in A
+          holds x = z)) &
+    (for A being set st A in F holds
+      for y, x, z being object st ordered_pair(x,y) in A & ordered_pair(z,y) in A
+        holds x = z)
+  holds ex I being set st
+    I c= cartesian_product(graph_range(U),S) &
+    (for x, y being object holds (ordered_pair(y,x) in I iff ordered_pair(x,y) in U)) &
+    single_valued(I) &
+    (for x, y, z being object st ordered_pair(y,x) in I & ordered_pair(z,x) in I
+      holds y = z) &
+    graph_domain(I,graph_range(U)) & graph_range(I) = S &
+    (for A being set st A in F holds for y, x being object holds
+      (ordered_pair(x,y) in A iff (y in graph_range(A) & ordered_pair(y,x) in I))) &
+    (for x, y, z, w being object st ordered_pair(y,x) in I & ordered_pair(w,z) in I
+      holds ex A being set st A in F & ordered_pair(x,y) in A & ordered_pair(z,w) in A) &
+    (graph_domain(I,Y) iff (for y being object holds (y in Y iff
+      (ex A being set st A in F & y in graph_range(A))))) &
+    (graph_range(I) = D iff (for x being object holds (x in D iff
+      (ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A))))) &
+    ((graph_domain(I,Y) & graph_range(I) = D) iff
+      (graph_domain(U,D) & graph_range(U) = Y))
+proof
+  Build: (for U, S being set st key_bound(U,S) holds has_reverse(U,S))
+  proof
+    thus thesis by BoundedInverse, BoundDef, ExistsDef, ReversalDef, ReverseDef, ExchangeDef;
+  end;
+  :: Apply the same projection argument to both orientations.
+  Project: (for G, H being set st exchange(G,H) holds graph_domain(H,graph_range(G)))
+  proof
+    let G, H be set;
+    assume Swap: exchange(G,H);
+    Edges: (for x, y being object holds (ordered_pair(y,x) in H iff ordered_pair(x,y) in G))
+    proof
+      thus thesis by Swap, ExchangeDef;
+    end;
+    Every: (for y being object holds (y in graph_range(G) iff has_key(y,H)))
+    proof
+      let y be object;
+      Forward: (y in graph_range(G) implies has_key(y,H))
+      proof
+        assume Seen: y in graph_range(G);
+        Witness: (ex x being object st x in {x} & ordered_pair(x,y) in G)
+        proof
+          thus thesis by Seen, GraphRangeDef;
+        end;
+        Each: (for x being object st x in {x} holds
+          (ordered_pair(x,y) in G implies has_key(y,H)))
+        proof
+          let x be object;
+          assume Point: x in {x};
+          assume Edge: ordered_pair(x,y) in G;
+          Read: (ordered_pair(y,x) in H iff ordered_pair(x,y) in G)
+          proof
+            thus thesis by Edges;
+          end;
+          Row: (ex z being object st ordered_pair(y,z) in H)
+          proof
+            take x;
+            thus thesis by Edge, Read;
+          end;
+          thus thesis by Row, KeyDef;
+        end;
+        thus thesis by Witness, Each;
+      end;
+      Back: (has_key(y,H) implies y in graph_range(G))
+      proof
+        assume Seen: has_key(y,H);
+        Witness: (ex x being object st x in {x} & ordered_pair(y,x) in H)
+        proof
+          thus thesis by Seen, KeyDef;
+        end;
+        Each: (for x being object st x in {x} holds
+          (ordered_pair(y,x) in H implies y in graph_range(G)))
+        proof
+          let x be object;
+          assume Point: x in {x};
+          assume Edge: ordered_pair(y,x) in H;
+          Read: (ordered_pair(y,x) in H iff ordered_pair(x,y) in G)
+          proof
+            thus thesis by Edges;
+          end;
+          Row: (ex z being object st ordered_pair(z,y) in G)
+          proof
+            take x;
+            thus thesis by Edge, Read;
+          end;
+          thus thesis by Row, GraphRangeDef;
+        end;
+        thus thesis by Witness, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Every, GraphDomainDef, KeyDef;
+  end;
+  Domains: (for G, A, B being set st graph_domain(G,A) holds
+    (graph_domain(G,B) iff A = B))
+  proof
+    let G, A, B be set;
+    assume Given: graph_domain(G,A);
+    Forward: (graph_domain(G,B) implies A = B)
+    proof
+      assume Other: graph_domain(G,B);
+      Equal: (for x being object holds (x in A iff x in B))
+      proof
+        let x be object;
+        First: (x in A iff has_key(x,G))
+        proof
+          thus thesis by Given, GraphDomainDef, KeyDef;
+        end;
+        Second: (x in B iff has_key(x,G))
+        proof
+          thus thesis by Other, GraphDomainDef, KeyDef;
+        end;
+        thus thesis by First, Second;
+      end;
+      thus thesis by Equal;
+    end;
+    Back: (A = B implies graph_domain(G,B))
+    proof
+      assume Same: A = B;
+      thus thesis by Given, Same;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  Construct: (for F, D, Y, U, S being set st union_data(F,D,Y,U,S)
+    holds has_inverse(F,D,Y,U,S))
+  proof
+    let F, D, Y, U, S be set;
+    assume Data: union_data(F,D,Y,U,S);
+    Domain: (graph_domain(U,S))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Local: (injective_members(F))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Criterion: (injective(U) iff injective_members(F))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Global: (injective(U))
+    proof
+      thus thesis by Local, Criterion;
+    end;
+    Unique: (for y, x, z being object st ordered_pair(x,y) in U & ordered_pair(z,y) in U
+      holds x = z)
+    proof
+      thus thesis by Global, InjectiveDef;
+    end;
+    Exact: (for p being object holds (p in U iff occurs_in(p,F)))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Include: (for A being set st A in F holds A c= U)
+    proof
+      thus thesis by Data, DataDef;
+    end;
+    Directed: (for A, B being set st A in F & B in F holds has_host(F,A,B))
+    proof
+      thus thesis by Data, DataDef;
+    end;
+
+    :: The two entries can have different keys and different values.
+    Joint: (for p, q being object st p in U & q in U holds together(p,q,F))
+    proof
+      let p, q be object;
+      assume Both: p in U & q in U;
+      ReadP: (p in U iff occurs_in(p,F))
+      proof
+        thus thesis by Exact;
+      end;
+      ReadQ: (q in U iff occurs_in(q,F))
+      proof
+        thus thesis by Exact;
+      end;
+      HitP: (occurs_in(p,F))
+      proof
+        thus thesis by Both, ReadP;
+      end;
+      HitQ: (occurs_in(q,F))
+      proof
+        thus thesis by Both, ReadQ;
+      end;
+      First: (for A being set st A in F holds (p in A implies together(p,q,F)))
+      proof
+        let A be set;
+        assume Left: A in F;
+        assume One: p in A;
+        Second: (for B being set st B in F holds (q in B implies together(p,q,F)))
+        proof
+          let B be set;
+          assume Right: B in F;
+          assume Two: q in B;
+          Join: (A in F & B in F implies has_host(F,A,B))
+          proof
+            thus thesis by Directed;
+          end;
+          Host: (has_host(F,A,B))
+          proof
+            thus thesis by Left, Right, Join;
+          end;
+          Lift: (for C being set st C in F holds
+            (A c= C & B c= C implies together(p,q,F)))
+          proof
+            let C be set;
+            assume Member: C in F;
+            assume Bounds: A c= C & B c= C;
+            FromA: (for t being object st t in A holds t in C)
+            proof
+              thus thesis by Bounds, SubsetDef;
+            end;
+            FromB: (for t being object st t in B holds t in C)
+            proof
+              thus thesis by Bounds, SubsetDef;
+            end;
+            P: (p in C)
+            proof
+              thus thesis by One, FromA;
+            end;
+            Q: (q in C)
+            proof
+              thus thesis by Two, FromB;
+            end;
+            Witness: (ex T being set st T in F & p in T & q in T)
+            proof
+              take C;
+              thus thesis by Member, P, Q;
+            end;
+            thus thesis by Witness, JointDef;
+          end;
+          thus thesis by Host, Lift, HostDef;
+        end;
+        thus thesis by HitQ, Second, EntryDef;
+      end;
+      thus thesis by HitP, First, EntryDef;
+    end;
+
+    Keys: (for x, y being object st ordered_pair(x,y) in U holds x in S)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in U;
+      Row: (ex z being object st ordered_pair(x,z) in U)
+      proof
+        take y;
+        thus thesis by Edge;
+      end;
+      Hit: (has_key(x,U))
+      proof
+        thus thesis by Row, KeyDef;
+      end;
+      Test: (x in S iff has_key(x,U))
+      proof
+        thus thesis by Domain, GraphDomainDef, KeyDef;
+      end;
+      thus thesis by Hit, Test;
+    end;
+    Bound: (key_bound(U,S))
+    proof
+      thus thesis by Keys, BoundDef;
+    end;
+    Apply: (key_bound(U,S) implies has_reverse(U,S))
+    proof
+      thus thesis by Build;
+    end;
+    Exists: (has_reverse(U,S))
+    proof
+      thus thesis by Bound, Apply;
+    end;
+    Witness: (ex I being set st I in unordered_pair(I,I) & reversal(U,S,I) &
+      (for V being set st reverse_law(U,V) holds V = I))
+    proof
+      thus thesis by Exists, ExistsDef, UnorderedPairDef;
+    end;
+    Use: (for I being set st I in unordered_pair(I,I) holds
+      (reversal(U,S,I) implies has_inverse(F,D,Y,U,S)))
+    proof
+      let I be set;
+      assume Point: I in unordered_pair(I,I);
+      assume Built: reversal(U,S,I);
+      Shape: (I c= cartesian_product(graph_range(U),S) & exchange(U,I))
+      proof
+        thus thesis by Built, ReversalDef;
+      end;
+      Edges: (for x, y being object holds (ordered_pair(y,x) in I iff ordered_pair(x,y) in U))
+      proof
+        thus thesis by Shape, ExchangeDef;
+      end;
+      Function: (single_valued(I))
+      proof
+        Each: (for y, x, z being object st ordered_pair(y,x) in I & ordered_pair(y,z) in I
+          holds x = z)
+        proof
+          let y, x, z be object;
+          assume Both: ordered_pair(y,x) in I & ordered_pair(y,z) in I;
+          Left: (ordered_pair(y,x) in I iff ordered_pair(x,y) in U)
+          proof
+            thus thesis by Edges;
+          end;
+          Right: (ordered_pair(y,z) in I iff ordered_pair(z,y) in U)
+          proof
+            thus thesis by Edges;
+          end;
+          Same: (ordered_pair(x,y) in U & ordered_pair(z,y) in U implies x = z)
+          proof
+            thus thesis by Unique;
+          end;
+          thus thesis by Both, Left, Right, Same;
+        end;
+        thus thesis by Each, SingleValuedDef;
+      end;
+      Injection: (injective(I))
+      proof
+        Map: (single_valued(U))
+        proof
+          thus thesis by Data, DataDef;
+        end;
+        Rule: (for x, y, z being object st ordered_pair(x,y) in U & ordered_pair(x,z) in U
+          holds y = z)
+        proof
+          thus thesis by Map, SingleValuedDef;
+        end;
+        Each: (for x, y, z being object st ordered_pair(y,x) in I & ordered_pair(z,x) in I
+          holds y = z)
+        proof
+          let x, y, z be object;
+          assume Both: ordered_pair(y,x) in I & ordered_pair(z,x) in I;
+          Left: (ordered_pair(y,x) in I iff ordered_pair(x,y) in U)
+          proof
+            thus thesis by Edges;
+          end;
+          Right: (ordered_pair(z,x) in I iff ordered_pair(x,z) in U)
+          proof
+            thus thesis by Edges;
+          end;
+          Same: (ordered_pair(x,y) in U & ordered_pair(x,z) in U implies y = z)
+          proof
+            thus thesis by Rule;
+          end;
+          thus thesis by Both, Left, Right, Same;
+        end;
+        thus thesis by Each, InjectiveDef;
+      end;
+
+      Reads: (joint_reads(F,I))
+      proof
+        Each: (for x, y, z, w being object st ordered_pair(y,x) in I & ordered_pair(w,z) in I
+          holds together(ordered_pair(x,y),ordered_pair(z,w),F))
+        proof
+          let x, y, z, w be object;
+          assume Both: ordered_pair(y,x) in I & ordered_pair(w,z) in I;
+          Left: (ordered_pair(y,x) in I iff ordered_pair(x,y) in U)
+          proof
+            thus thesis by Edges;
+          end;
+          Right: (ordered_pair(w,z) in I iff ordered_pair(z,w) in U)
+          proof
+            thus thesis by Edges;
+          end;
+          Lift: (ordered_pair(x,y) in U & ordered_pair(z,w) in U implies
+            together(ordered_pair(x,y),ordered_pair(z,w),F))
+          proof
+            thus thesis by Joint;
+          end;
+          thus thesis by Both, Left, Right, Lift;
+        end;
+        thus thesis by Each, ReadsDef;
+      end;
+      :: On a member's range the inverse recovers that member exactly.
+      Agreement: (agrees(F,I))
+      proof
+        Each: (for A being set st A in F holds for y, x being object holds
+          (ordered_pair(x,y) in A iff (y in graph_range(A) & ordered_pair(y,x) in I)))
+        proof
+          let A be set;
+          assume Member: A in F;
+          let y, x be object;
+          Sub: (A c= U)
+          proof
+            thus thesis by Member, Include;
+          end;
+          Into: (for p being object st p in A holds p in U)
+          proof
+            thus thesis by Sub, SubsetDef;
+          end;
+          Read: (ordered_pair(y,x) in I iff ordered_pair(x,y) in U)
+          proof
+            thus thesis by Edges;
+          end;
+          Forward: (ordered_pair(x,y) in A implies
+            y in graph_range(A) & ordered_pair(y,x) in I)
+          proof
+            assume Edge: ordered_pair(x,y) in A;
+            Row: (ex z being object st ordered_pair(z,y) in A)
+            proof
+              take x;
+              thus thesis by Edge;
+            end;
+            Value: (y in graph_range(A))
+            proof
+              thus thesis by Row, GraphRangeDef;
+            end;
+            Lift: (ordered_pair(x,y) in A implies ordered_pair(x,y) in U)
+            proof
+              thus thesis by Into;
+            end;
+            thus thesis by Edge, Value, Lift, Read;
+          end;
+          Back: (y in graph_range(A) & ordered_pair(y,x) in I implies ordered_pair(x,y) in A)
+          proof
+            assume Pair: y in graph_range(A) & ordered_pair(y,x) in I;
+            Edge: (ordered_pair(x,y) in U)
+            proof
+              thus thesis by Pair, Read;
+            end;
+            Row: (ex z being object st z in {z} & ordered_pair(z,y) in A)
+            proof
+              thus thesis by Pair, GraphRangeDef;
+            end;
+            Compare: (for z being object st z in {z} holds
+              (ordered_pair(z,y) in A implies ordered_pair(x,y) in A))
+            proof
+              let z be object;
+              assume Guard: z in {z};
+              assume Seen: ordered_pair(z,y) in A;
+              Lift: (ordered_pair(z,y) in A implies ordered_pair(z,y) in U)
+              proof
+                thus thesis by Into;
+              end;
+              Same: (ordered_pair(x,y) in U & ordered_pair(z,y) in U implies x = z)
+              proof
+                thus thesis by Unique;
+              end;
+              Equal: (x = z)
+              proof
+                thus thesis by Seen, Lift, Edge, Same;
+              end;
+              thus thesis by Seen, Equal;
+            end;
+            thus thesis by Row, Compare;
+          end;
+          thus thesis by Forward, Back;
+        end;
+        thus thesis by Each, AgreementDef;
+      end;
+
+      Swap: (exchange(I,U))
+      proof
+        Each: (for y, x being object holds (ordered_pair(x,y) in U iff ordered_pair(y,x) in I))
+        proof
+          let y, x be object;
+          Read: (ordered_pair(y,x) in I iff ordered_pair(x,y) in U)
+          proof
+            thus thesis by Edges;
+          end;
+          thus thesis by Read;
+        end;
+        thus thesis by Each, ExchangeDef;
+      end;
+      ProjectU: (exchange(U,I) implies graph_domain(I,graph_range(U)))
+      proof
+        thus thesis by Project;
+      end;
+      ProjectI: (exchange(I,U) implies graph_domain(U,graph_range(I)))
+      proof
+        thus thesis by Project;
+      end;
+      Inputs: (graph_domain(I,graph_range(U)))
+      proof
+        thus thesis by Shape, ProjectU;
+      end;
+      Outputs: (graph_domain(U,graph_range(I)))
+      proof
+        thus thesis by Swap, ProjectI;
+      end;
+      Identify: (graph_domain(U,graph_range(I)) implies
+        (graph_domain(U,S) iff graph_range(I) = S))
+      proof
+        thus thesis by Domains;
+      end;
+      Range: (graph_range(I) = S)
+      proof
+        thus thesis by Outputs, Domain, Identify;
+      end;
+      AtY: (graph_domain(I,graph_range(U)) implies
+        (graph_domain(I,Y) iff graph_range(U) = Y))
+      proof
+        thus thesis by Domains;
+      end;
+      AtD: (graph_domain(U,graph_range(I)) implies
+        (graph_domain(U,D) iff graph_range(I) = D))
+      proof
+        thus thesis by Domains;
+      end;
+      Total: (graph_domain(I,Y) iff graph_range(U) = Y)
+      proof
+        thus thesis by Inputs, AtY;
+      end;
+      Onto: (graph_domain(U,D) iff graph_range(I) = D)
+      proof
+        thus thesis by Outputs, AtD;
+      end;
+      Bijections: ((graph_domain(I,Y) & graph_range(I) = D) iff
+        (graph_domain(U,D) & graph_range(U) = Y))
+      proof
+        thus thesis by Total, Onto;
+      end;
+
+      :: One-sided coverage suffices for the corresponding inverse property.
+      TargetTest: (graph_domain(I,Y) iff targets(Y,F))
+      proof
+        Values: (targets(graph_range(U),F))
+        proof
+          thus thesis by Data, DataDef;
+        end;
+        Forward: (graph_domain(I,Y) implies targets(Y,F))
+        proof
+          assume Full: graph_domain(I,Y);
+          Same: (graph_range(U) = Y)
+          proof
+            thus thesis by Full, Total;
+          end;
+          thus thesis by Same, Values;
+        end;
+        Back: (targets(Y,F) implies graph_domain(I,Y))
+        proof
+          assume Full: targets(Y,F);
+          Equal: (for y being object holds (y in graph_range(U) iff y in Y))
+          proof
+            let y be object;
+            Left: (y in graph_range(U) iff target_in(y,F))
+            proof
+              thus thesis by Values, TargetsDef;
+            end;
+            Right: (y in Y iff target_in(y,F))
+            proof
+              thus thesis by Full, TargetsDef;
+            end;
+            thus thesis by Left, Right;
+          end;
+          Same: (graph_range(U) = Y)
+          proof
+            thus thesis by Equal;
+          end;
+          thus thesis by Same, Total;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      SourceTest: (graph_range(I) = D iff sources(D,F))
+      proof
+        Sources: (sources(S,F))
+        proof
+          thus thesis by Data, DataDef;
+        end;
+        Forward: (graph_range(I) = D implies sources(D,F))
+        proof
+          assume Full: graph_range(I) = D;
+          Same: (S = D)
+          proof
+            thus thesis by Full, Range;
+          end;
+          thus thesis by Same, Sources;
+        end;
+        Back: (sources(D,F) implies graph_range(I) = D)
+        proof
+          assume Full: sources(D,F);
+          Equal: (for x being object holds (x in S iff x in D))
+          proof
+            let x be object;
+            Left: (x in S iff source_in(x,F))
+            proof
+              thus thesis by Sources, SourcesDef;
+            end;
+            Right: (x in D iff source_in(x,F))
+            proof
+              thus thesis by Full, SourcesDef;
+            end;
+            thus thesis by Left, Right;
+          end;
+          Same: (S = D)
+          proof
+            thus thesis by Equal;
+          end;
+          thus thesis by Same, Range;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      Result: (ex J being set st J c= cartesian_product(graph_range(U),S) & exchange(U,J) &
+        single_valued(J) & injective(J) &
+        graph_domain(J,graph_range(U)) & graph_range(J) = S &
+        agrees(F,J) & joint_reads(F,J) &
+        (graph_domain(J,Y) iff targets(Y,F)) & (graph_range(J) = D iff sources(D,F)) &
+        ((graph_domain(J,Y) & graph_range(J) = D) iff
+          (graph_domain(U,D) & graph_range(U) = Y)))
+      proof
+        take I;
+        thus thesis by Shape, Function, Injection, Inputs, Range, Agreement, Reads,
+          TargetTest, SourceTest, Bijections;
+      end;
+      thus thesis by Result, ResultDef;
+    end;
+    thus thesis by Witness, Use;
+  end;
+  thus thesis by Construct, DataDef, ResultDef, EntryDef, HostDef, LocalDef, InjectiveDef,
+    ExchangeDef, AgreementDef, ReadsDef, JointDef, SourcesDef, TargetsDef,
+    SourceDef, TargetDef, KeyDef;
+end;
