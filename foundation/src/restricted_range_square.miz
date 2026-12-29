@@ -1,0 +1,347 @@
+:: Follow the converse of the restriction, then the restriction itself.
+:: In particular D = B allows gaps and branching on a finite chain.
+import .relations;
+import .graphs;
+import .membership_agreement;
+import .extensionality;
+
+definition
+  let y, z be object;
+  let T be set;
+  private pred CommonKeyDef: common_key(y,z,T) means
+    ex x being object st ordered_pair(x,y) in T & ordered_pair(x,z) in T;
+end;
+
+definition
+  let p be object;
+  let T be set;
+  private pred OutputPairDef: output_pair(p,T) means
+    ex y, z being object st common_key(y,z,T) & p = ordered_pair(y,z);
+end;
+
+definition
+  let G, T be set;
+  private func SquareCutDef: square_cut(G,T) -> set means
+    for p being object holds p in it iff p in G & output_pair(p,T);
+end;
+
+definition
+  let y be object;
+  let C be set;
+  private pred StartsDef: starts(y,C) means ex z being object st ordered_pair(y,z) in C;
+  private pred EndsDef: ends(y,C) means ex z being object st ordered_pair(z,y) in C;
+end;
+
+definition
+  let C be set;
+  private pred DiagonalDef: diagonal(C) means
+    for y, z being object st ordered_pair(y,z) in C holds y = z;
+end;
+
+definition
+  let y, z be object;
+  let R, D, B be set;
+  private pred RetainedDef: retained(y,z,R,D,B) means
+    y in B & z in B & (ex x being object st x in D &
+      ordered_pair(x,y) in R & ordered_pair(x,z) in R);
+end;
+
+definition
+  let R, D, B be set;
+  private pred SquareExistsDef: square_exists(R,D,B) means
+    ex T, C being set st T = set_intersection(R,cartesian_product(D,B)) &
+      (for p being object holds (p in C iff output_pair(p,T))) &
+      (for y, z being object holds (ordered_pair(y,z) in C iff
+        y in B & z in B & (ex x being object st x in D &
+          ordered_pair(x,y) in R & ordered_pair(x,z) in R))) &
+      graph_domain(C,graph_range(T)) & graph_range(C) = graph_range(T) &
+      (single_valued(T) iff diagonal(C));
+end;
+
+theorem RestrictedRangeSquare:
+  for R, D, B being set holds
+    ex T, C being set st T = set_intersection(R,cartesian_product(D,B)) &
+      (for p being object holds (p in C iff
+        ex y, z being object st
+          (ex x being object st ordered_pair(x,y) in T & ordered_pair(x,z) in T) &
+          p = ordered_pair(y,z))) &
+      (for y, z being object holds (ordered_pair(y,z) in C iff
+        y in B & z in B & (ex x being object st x in D &
+          ordered_pair(x,y) in R & ordered_pair(x,z) in R))) &
+      graph_domain(C,graph_range(T)) & graph_range(C) = graph_range(T) &
+      (single_valued(T) iff
+        (for y, z being object st ordered_pair(y,z) in C holds y = z))
+proof
+  let R, D, B be set;
+  Build: (for T, C being set st T = set_intersection(R,cartesian_product(D,B)) &
+    C = square_cut(cartesian_product(graph_range(T),graph_range(T)),T)
+    holds square_exists(R,D,B))
+  proof
+    let T, C be set;
+    assume Names: T = set_intersection(R,cartesian_product(D,B)) &
+      C = square_cut(cartesian_product(graph_range(T),graph_range(T)),T);
+    Restriction: (T = set_intersection(R,cartesian_product(D,B)))
+    proof
+      thus thesis by Names;
+    end;
+    Cut: (C = square_cut(cartesian_product(graph_range(T),graph_range(T)),T))
+    proof
+      thus thesis by Names;
+    end;
+
+    :: A common key puts both outputs in the actual range.
+    Bounds: (for y, z being object holds
+      (common_key(y,z,T) implies y in graph_range(T) & z in graph_range(T)))
+    proof
+      thus thesis by CommonKeyDef, GraphRangeDef;
+    end;
+    Grid: (for y being object st y in unordered_pair(y,y) holds
+      for z being object st z in unordered_pair(y,z) holds
+        (common_key(y,z,T) implies
+          ordered_pair(y,z) in cartesian_product(graph_range(T),graph_range(T))))
+    proof
+      let y be object;
+      assume First: y in unordered_pair(y,y);
+      let z be object;
+      assume Second: z in unordered_pair(y,z);
+      assume Link: common_key(y,z,T);
+      Both: (common_key(y,z,T) implies y in graph_range(T) & z in graph_range(T))
+      proof
+        thus thesis by Bounds;
+      end;
+      Values: (y in graph_range(T) & z in graph_range(T))
+      proof
+        thus thesis by Both, Link;
+      end;
+      thus thesis by Values, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Members: (for p being object holds (p in C iff output_pair(p,T)))
+    proof
+      let p be object;
+      Inside: (output_pair(p,T) implies p in cartesian_product(graph_range(T),graph_range(T)))
+      proof
+        assume Pair: output_pair(p,T);
+        Coordinates: (ex y, z being object st y in unordered_pair(y,y) &
+          z in unordered_pair(y,z) & common_key(y,z,T) & p = ordered_pair(y,z))
+        proof
+          thus thesis by Pair, OutputPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Coordinates, Grid;
+      end;
+      thus thesis by Cut, Inside, SquareCutDef;
+    end;
+    Reads: (for y, z being object holds (ordered_pair(y,z) in C iff common_key(y,z,T)))
+    proof
+      let y, z be object;
+      Entry: (ordered_pair(y,z) in C iff output_pair(ordered_pair(y,z),T))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Entry, OutputPairDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Edges: (for y, z being object holds (ordered_pair(y,z) in C iff retained(y,z,R,D,B)))
+    proof
+      let y, z be object;
+      Entry: (ordered_pair(y,z) in C iff common_key(y,z,T))
+      proof
+        thus thesis by Reads;
+      end;
+      Test: (common_key(y,z,T) iff retained(y,z,R,D,B))
+      proof
+        thus thesis by Restriction, CommonKeyDef, RetainedDef, SetIntersectionDef,
+          CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Entry, Test;
+    end;
+
+    :: Reusing one read gives a loop. Conversely neither projection
+    :: can pick up a value from a discarded row.
+    Loops: (for y being object holds
+      (y in graph_range(T) implies ordered_pair(y,y) in C))
+    proof
+      let y be object;
+      assume Value: y in graph_range(T);
+      Twice: (common_key(y,y,T))
+      proof
+        thus thesis by Value, GraphRangeDef, CommonKeyDef;
+      end;
+      Entry: (ordered_pair(y,y) in C iff common_key(y,y,T))
+      proof
+        thus thesis by Reads;
+      end;
+      thus thesis by Twice, Entry;
+    end;
+    Firsts: (for y being object holds (y in graph_range(T) iff starts(y,C)))
+    proof
+      let y be object;
+      Forward: (y in graph_range(T) implies starts(y,C))
+      proof
+        assume Value: y in graph_range(T);
+        Loop: (y in graph_range(T) implies ordered_pair(y,y) in C)
+        proof
+          thus thesis by Loops;
+        end;
+        Row: (ex z being object st ordered_pair(y,z) in C)
+        proof
+          take y;
+          thus thesis by Value, Loop;
+        end;
+        thus thesis by Row, StartsDef;
+      end;
+      Back: (starts(y,C) implies y in graph_range(T))
+      proof
+        thus thesis by Cut, StartsDef, SquareCutDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Domain: (graph_domain(C,graph_range(T)))
+    proof
+      thus thesis by Firsts, StartsDef, GraphDomainDef;
+    end;
+    Seconds: (for y being object holds (y in graph_range(T) iff ends(y,C)))
+    proof
+      let y be object;
+      Forward: (y in graph_range(T) implies ends(y,C))
+      proof
+        assume Value: y in graph_range(T);
+        Loop: (y in graph_range(T) implies ordered_pair(y,y) in C)
+        proof
+          thus thesis by Loops;
+        end;
+        Row: (ex z being object st ordered_pair(z,y) in C)
+        proof
+          take y;
+          thus thesis by Value, Loop;
+        end;
+        thus thesis by Row, EndsDef;
+      end;
+      Back: (ends(y,C) implies y in graph_range(T))
+      proof
+        thus thesis by Cut, EndsDef, SquareCutDef, CartesianProductDef,
+          OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Range: (graph_range(C) = graph_range(T))
+    proof
+      Agreement: (ex U being set st U = graph_range(T) & same_members(U,graph_range(C)))
+      proof
+        take graph_range(T);
+        thus thesis by Seconds, MemberAgreementDef, EndsDef, GraphRangeDef;
+      end;
+      Ext: (for X, Y being set st same_members(X,Y) holds X = Y)
+      proof
+        thus thesis by SetExtensionality, MemberAgreementDef;
+      end;
+      thus thesis by Agreement, Ext;
+    end;
+
+    :: Off-diagonal pairs are precisely conflicts at a retained key.
+    Functional: (single_valued(T) implies diagonal(C))
+    proof
+      assume Map: single_valued(T);
+      Unique: (for x, y, z being object st
+        ordered_pair(x,y) in T & ordered_pair(x,z) in T holds y = z)
+      proof
+        thus thesis by Map, SingleValuedDef;
+      end;
+      Equal: (for y, z being object st ordered_pair(y,z) in C holds y = z)
+      proof
+        let y, z be object;
+        assume Edge: ordered_pair(y,z) in C;
+        Entry: (ordered_pair(y,z) in C iff common_key(y,z,T))
+        proof
+          thus thesis by Reads;
+        end;
+        Link: (common_key(y,z,T))
+        proof
+          thus thesis by Edge, Entry;
+        end;
+        Hit: (ex x being object st x in unordered_pair(x,x) &
+          ordered_pair(x,y) in T & ordered_pair(x,z) in T)
+        proof
+          thus thesis by Link, CommonKeyDef, UnorderedPairDef;
+        end;
+        Each: (for x being object st x in unordered_pair(x,x) holds
+          (ordered_pair(x,y) in T & ordered_pair(x,z) in T implies y = z))
+        proof
+          let x be object;
+          assume Point: x in unordered_pair(x,x);
+          thus thesis by Unique;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Equal, DiagonalDef;
+    end;
+    Converse: (diagonal(C) implies single_valued(T))
+    proof
+      assume Only: diagonal(C);
+      Equal: (for y, z being object st ordered_pair(y,z) in C holds y = z)
+      proof
+        thus thesis by Only, DiagonalDef;
+      end;
+      Unique: (for x, y, z being object st
+        ordered_pair(x,y) in T & ordered_pair(x,z) in T holds y = z)
+      proof
+        let x, y, z be object;
+        assume Rows: ordered_pair(x,y) in T & ordered_pair(x,z) in T;
+        Witness: (ex u being object st ordered_pair(u,y) in T & ordered_pair(u,z) in T)
+        proof
+          take x;
+          thus thesis by Rows;
+        end;
+        Link: (common_key(y,z,T))
+        proof
+          thus thesis by Witness, CommonKeyDef;
+        end;
+        Entry: (ordered_pair(y,z) in C iff common_key(y,z,T))
+        proof
+          thus thesis by Reads;
+        end;
+        Same: (ordered_pair(y,z) in C implies y = z)
+        proof
+          thus thesis by Equal;
+        end;
+        thus thesis by Link, Entry, Same;
+      end;
+      thus thesis by Unique, SingleValuedDef;
+    end;
+    Criterion: (single_valued(T) iff diagonal(C))
+    proof
+      thus thesis by Functional, Converse;
+    end;
+    Result: (ex U, V being set st U = set_intersection(R,cartesian_product(D,B)) &
+      (for p being object holds (p in V iff output_pair(p,U))) &
+      (for y, z being object holds (ordered_pair(y,z) in V iff
+        y in B & z in B & (ex x being object st x in D &
+          ordered_pair(x,y) in R & ordered_pair(x,z) in R))) &
+      graph_domain(V,graph_range(U)) & graph_range(V) = graph_range(U) &
+      (single_valued(U) iff diagonal(V)))
+    proof
+      take T, C;
+      thus thesis by Restriction, Members, Edges, Domain, Range, Criterion, RetainedDef;
+    end;
+    thus thesis by Result, SquareExistsDef;
+  end;
+  AtSquare: (for T being set st T = set_intersection(R,cartesian_product(D,B))
+    holds square_exists(R,D,B))
+  proof
+    let T be set;
+    assume Restriction: T = set_intersection(R,cartesian_product(D,B));
+    Apply: (T = set_intersection(R,cartesian_product(D,B)) &
+      square_cut(cartesian_product(graph_range(T),graph_range(T)),T) =
+      square_cut(cartesian_product(graph_range(T),graph_range(T)),T)
+      implies square_exists(R,D,B))
+    proof
+      thus thesis by Build;
+    end;
+    thus thesis by Restriction, Apply;
+  end;
+  AtCut: (set_intersection(R,cartesian_product(D,B)) =
+    set_intersection(R,cartesian_product(D,B)) implies square_exists(R,D,B))
+  proof
+    thus thesis by AtSquare;
+  end;
+  thus thesis by AtCut, SquareExistsDef, OutputPairDef, CommonKeyDef, DiagonalDef;
+end;
