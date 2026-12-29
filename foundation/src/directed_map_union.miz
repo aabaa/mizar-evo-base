@@ -1,0 +1,607 @@
+:: Original Base construction for partial maps ordered by graph inclusion.
+import .relations;
+import .subset;
+import .graphs;
+
+definition
+  let F, D, Y be set;
+  private pred MapsDef: maps_in(F,D,Y) means
+    for A being set st A in F holds A c= cartesian_product(D,Y) & single_valued(A);
+end;
+
+definition
+  let F, A, B be set;
+  private pred HostDef: has_host(F,A,B) means
+    ex C being set st C in F & A c= C & B c= C;
+end;
+
+definition
+  let F be set;
+  private pred DirectedDef: directed_by_inclusion(F) means
+    for A, B being set st A in F & B in F holds has_host(F,A,B);
+end;
+
+definition
+  let p be object;
+  let F be set;
+  private pred EntryDef: occurs_in(p,F) means
+    ex A being set st A in F & p in A;
+end;
+
+definition
+  let F, D, Y be set;
+  private func CutDef: map_cut(F,D,Y) -> set means
+    for p being object holds p in it iff p in cartesian_product(D,Y) & occurs_in(p,F);
+end;
+
+definition
+  let F, V be set;
+  private pred UpperDef: extends_all(F,V) means
+    for A being set st A in F holds A c= V;
+end;
+
+definition
+  let A, U be set;
+  private pred AgreementDef: agrees_with(A,U) means
+    for x, y, z being object st ordered_pair(x,y) in A & ordered_pair(x,z) in U
+      holds y = z;
+end;
+
+definition
+  let x be object;
+  let A be set;
+  private pred KeyDef: has_key(x,A) means
+    ex y being object st ordered_pair(x,y) in A;
+end;
+
+definition
+  let D, U be set;
+  private func KeysDef: keys_in(D,U) -> set means
+    for x being object holds x in it iff x in D & has_key(x,U);
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred SourceDef: source_in(x,F) means
+    ex A being set st A in F & has_key(x,A);
+  private pred TargetDef: target_in(x,F) means
+    ex A being set st A in F & x in graph_range(A);
+end;
+
+definition
+  let F, D be set;
+  private pred CoverDef: covers_keys(F,D) means
+    for x being object st x in D holds source_in(x,F);
+end;
+
+theorem DirectedMapUnion:
+  for F, D, Y being set st F <> {} &
+    (for A being set st A in F holds A c= cartesian_product(D,Y) & single_valued(A)) &
+    (for A, B being set st A in F & B in F holds
+      ex C being set st C in F & A c= C & B c= C)
+  holds ex U, S being set st
+    U c= cartesian_product(D,Y) & single_valued(U) &
+    (for p being object holds (p in U iff (ex A being set st A in F & p in A))) &
+    graph_domain(U,S) &
+    (for x being object holds (x in S iff
+      (ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A)))) &
+    (for y being object holds (y in graph_range(U) iff
+      (ex A being set st A in F & y in graph_range(A)))) &
+    (for A being set st A in F holds A c= U &
+      (for x, y, z being object st ordered_pair(x,y) in A & ordered_pair(x,z) in U
+        holds y = z)) &
+    (for V being set st (for A being set st A in F holds A c= V) holds U c= V) &
+    ((for x being object st x in D holds
+      ex A being set st A in F & (ex y being object st ordered_pair(x,y) in A))
+      implies graph_domain(U,D))
+proof
+  Construct: (for F, D, Y being set st F <> {} & maps_in(F,D,Y) & directed_by_inclusion(F)
+    holds ex U, S being set st U c= cartesian_product(D,Y) & single_valued(U) &
+      (for p being object holds (p in U iff occurs_in(p,F))) &
+      graph_domain(U,S) &
+      (for x being object holds (x in S iff source_in(x,F))) &
+      (for y being object holds (y in graph_range(U) iff target_in(y,F))) &
+      (for A being set st A in F holds A c= U & agrees_with(A,U)) &
+      (for V being set st extends_all(F,V) holds U c= V) &
+      (covers_keys(F,D) implies graph_domain(U,D)))
+  proof
+    let F, D, Y be set;
+    assume Data: F <> {} & maps_in(F,D,Y) & directed_by_inclusion(F);
+    Family: (maps_in(F,D,Y))
+    proof
+      thus thesis by Data;
+    end;
+    Directed: (for A, B being set st A in F & B in F holds has_host(F,A,B))
+    proof
+      thus thesis by Data, DirectedDef;
+    end;
+    Bound: (map_cut(F,D,Y) c= cartesian_product(D,Y))
+    proof
+      thus thesis by CutDef, SubsetDef;
+    end;
+    Exact: (for p being object holds (p in map_cut(F,D,Y) iff occurs_in(p,F)))
+    proof
+      let p be object;
+      Inside: (for A being set st A in F holds (p in A implies p in cartesian_product(D,Y)))
+      proof
+        let A be set;
+        assume Member: A in F;
+        Sub: (A c= cartesian_product(D,Y))
+        proof
+          thus thesis by Member, Family, MapsDef;
+        end;
+        thus thesis by Sub, SubsetDef;
+      end;
+      Allowed: (occurs_in(p,F) implies p in cartesian_product(D,Y))
+      proof
+        thus thesis by Inside, EntryDef;
+      end;
+      thus thesis by Allowed, CutDef;
+    end;
+    Include: (for A being set st A in F holds A c= map_cut(F,D,Y))
+    proof
+      let A be set;
+      assume Member: A in F;
+      Points: (for p being object st p in A holds p in map_cut(F,D,Y))
+      proof
+        let p be object;
+        assume Edge: p in A;
+        Witness: (ex B being set st B in F & p in B)
+        proof
+          take A;
+          thus thesis by Member, Edge;
+        end;
+        Hit: (occurs_in(p,F))
+        proof
+          thus thesis by Witness, EntryDef;
+        end;
+        Read: (p in map_cut(F,D,Y) iff occurs_in(p,F))
+        proof
+          thus thesis by Exact;
+        end;
+        thus thesis by Hit, Read;
+      end;
+      thus thesis by Points, SubsetDef;
+    end;
+    Least: (for V being set st extends_all(F,V) holds map_cut(F,D,Y) c= V)
+    proof
+      let V be set;
+      assume Upper: extends_all(F,V);
+      Points: (for p being object st p in map_cut(F,D,Y) holds p in V)
+      proof
+        let p be object;
+        assume Edge: p in map_cut(F,D,Y);
+        Read: (p in map_cut(F,D,Y) iff occurs_in(p,F))
+        proof
+          thus thesis by Exact;
+        end;
+        Hit: (occurs_in(p,F))
+        proof
+          thus thesis by Edge, Read;
+        end;
+        Move: (for A being set st A in F holds (p in A implies p in V))
+        proof
+          let A be set;
+          assume Member: A in F;
+          Sub: (A c= V)
+          proof
+            thus thesis by Upper, Member, UpperDef;
+          end;
+          thus thesis by Sub, SubsetDef;
+        end;
+        thus thesis by Hit, Move, EntryDef;
+      end;
+      thus thesis by Points, SubsetDef;
+    end;
+
+    :: Compare an old read with any new one in a common extension.
+    Agree: (for A being set st A in F holds A c= map_cut(F,D,Y) &
+      agrees_with(A,map_cut(F,D,Y)))
+    proof
+      let A be set;
+      assume First: A in F;
+      Sub: (A c= map_cut(F,D,Y))
+      proof
+        thus thesis by First, Include;
+      end;
+      Compare: (for x, y, z being object st ordered_pair(x,y) in A &
+        ordered_pair(x,z) in map_cut(F,D,Y) holds y = z)
+      proof
+        let x, y, z be object;
+        assume Reads: ordered_pair(x,y) in A & ordered_pair(x,z) in map_cut(F,D,Y);
+        AtPair: (ordered_pair(x,z) in map_cut(F,D,Y) iff occurs_in(ordered_pair(x,z),F))
+        proof
+          thus thesis by Exact;
+        end;
+        Hit: (occurs_in(ordered_pair(x,z),F))
+        proof
+          thus thesis by Reads, AtPair;
+        end;
+        Match: (for B being set st B in F holds (ordered_pair(x,z) in B implies y = z))
+        proof
+          let B be set;
+          assume Second: B in F;
+          assume Other: ordered_pair(x,z) in B;
+          Get: (A in F & B in F implies has_host(F,A,B))
+          proof
+            thus thesis by Directed;
+          end;
+          Host: (has_host(F,A,B))
+          proof
+            thus thesis by First, Second, Get;
+          end;
+          Same: (for C being set st C in F holds (A c= C & B c= C implies y = z))
+          proof
+            let C be set;
+            assume Member: C in F;
+            assume Maps: A c= C & B c= C;
+            Local: (single_valued(C))
+            proof
+              thus thesis by Family, Member, MapsDef;
+            end;
+            Law: (for i, u, v being object st ordered_pair(i,u) in C &
+              ordered_pair(i,v) in C holds u = v)
+            proof
+              thus thesis by Local, SingleValuedDef;
+            end;
+            AtKey: (ordered_pair(x,y) in C & ordered_pair(x,z) in C implies y = z)
+            proof
+              thus thesis by Law;
+            end;
+            Left: (for p being object st p in A holds p in C)
+            proof
+              thus thesis by Maps, SubsetDef;
+            end;
+            Right: (for p being object st p in B holds p in C)
+            proof
+              thus thesis by Maps, SubsetDef;
+            end;
+            One: (ordered_pair(x,y) in A implies ordered_pair(x,y) in C)
+            proof
+              thus thesis by Left;
+            end;
+            Two: (ordered_pair(x,z) in B implies ordered_pair(x,z) in C)
+            proof
+              thus thesis by Right;
+            end;
+            Both: (ordered_pair(x,y) in C & ordered_pair(x,z) in C)
+            proof
+              thus thesis by Reads, Other, One, Two;
+            end;
+            thus thesis by Both, AtKey;
+          end;
+          thus thesis by Host, Same, HostDef;
+        end;
+        thus thesis by Hit, Match, EntryDef;
+      end;
+      MatchReads: (agrees_with(A,map_cut(F,D,Y)))
+      proof
+        thus thesis by Compare, AgreementDef;
+      end;
+      thus thesis by Sub, MatchReads;
+    end;
+    Unique: (for x, y, z being object st ordered_pair(x,y) in map_cut(F,D,Y) &
+      ordered_pair(x,z) in map_cut(F,D,Y) holds y = z)
+    proof
+      let x, y, z be object;
+      assume Reads: ordered_pair(x,y) in map_cut(F,D,Y) & ordered_pair(x,z) in map_cut(F,D,Y);
+      AtPair: (ordered_pair(x,y) in map_cut(F,D,Y) iff occurs_in(ordered_pair(x,y),F))
+      proof
+        thus thesis by Exact;
+      end;
+      Hit: (occurs_in(ordered_pair(x,y),F))
+      proof
+        thus thesis by Reads, AtPair;
+      end;
+      Compare: (for A being set st A in F holds (ordered_pair(x,y) in A implies y = z))
+      proof
+        let A be set;
+        assume Member: A in F;
+        Agreement: (agrees_with(A,map_cut(F,D,Y)))
+        proof
+          thus thesis by Member, Agree;
+        end;
+        Law: (for i, u, v being object st ordered_pair(i,u) in A &
+          ordered_pair(i,v) in map_cut(F,D,Y) holds u = v)
+        proof
+          thus thesis by Agreement, AgreementDef;
+        end;
+        AtKey: (ordered_pair(x,y) in A & ordered_pair(x,z) in map_cut(F,D,Y) implies y = z)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Reads, AtKey;
+      end;
+      thus thesis by Hit, Compare, EntryDef;
+    end;
+
+    :: Read coordinates stay in the product, so the domain cut on D is exact.
+    Typed: (for x, y being object st ordered_pair(x,y) in map_cut(F,D,Y)
+      holds x in D & y in Y)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in map_cut(F,D,Y);
+      Into: (for p being object st p in map_cut(F,D,Y) holds p in cartesian_product(D,Y))
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Lift: (ordered_pair(x,y) in map_cut(F,D,Y) implies
+        ordered_pair(x,y) in cartesian_product(D,Y))
+      proof
+        thus thesis by Into;
+      end;
+      thus thesis by Edge, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Keys: (for x being object holds
+      (x in keys_in(D,map_cut(F,D,Y)) iff has_key(x,map_cut(F,D,Y))))
+    proof
+      let x be object;
+      Inside: (has_key(x,map_cut(F,D,Y)) implies x in D)
+      proof
+        assume Present: has_key(x,map_cut(F,D,Y));
+        Edge: (ex y being object st y in unordered_pair(y,y) &
+          ordered_pair(x,y) in map_cut(F,D,Y))
+        proof
+          thus thesis by Present, KeyDef, UnorderedPairDef;
+        end;
+        Locate: (for y being object st y in unordered_pair(y,y) holds
+          (ordered_pair(x,y) in map_cut(F,D,Y) implies x in D))
+        proof
+          let y be object;
+          assume Guard: y in unordered_pair(y,y);
+          Pair: (ordered_pair(x,y) in map_cut(F,D,Y) implies x in D & y in Y)
+          proof
+            thus thesis by Typed;
+          end;
+          thus thesis by Pair;
+        end;
+        thus thesis by Edge, Locate;
+      end;
+      thus thesis by Inside, KeysDef;
+    end;
+    Domain: (graph_domain(map_cut(F,D,Y),keys_in(D,map_cut(F,D,Y))))
+    proof
+      thus thesis by Keys, KeyDef, GraphDomainDef;
+    end;
+
+    :: Project in both directions, retaining the edge witness at each step.
+    Sources: (for x being object holds (has_key(x,map_cut(F,D,Y)) iff source_in(x,F)))
+    proof
+      let x be object;
+      Forward: (has_key(x,map_cut(F,D,Y)) implies source_in(x,F))
+      proof
+        assume Present: has_key(x,map_cut(F,D,Y));
+        Edge: (ex y being object st y in unordered_pair(y,y) &
+          ordered_pair(x,y) in map_cut(F,D,Y))
+        proof
+          thus thesis by Present, KeyDef, UnorderedPairDef;
+        end;
+        Locate: (for y being object st y in unordered_pair(y,y) holds
+          (ordered_pair(x,y) in map_cut(F,D,Y) implies source_in(x,F)))
+        proof
+          let y be object;
+          assume Guard: y in unordered_pair(y,y);
+          assume Pair: ordered_pair(x,y) in map_cut(F,D,Y);
+          Read: (ordered_pair(x,y) in map_cut(F,D,Y) iff occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Exact;
+          end;
+          Hit: (occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Pair, Read;
+          end;
+          Project: (for A being set st A in F holds
+            (ordered_pair(x,y) in A implies source_in(x,F)))
+          proof
+            let A be set;
+            assume Member: A in F;
+            assume Local: ordered_pair(x,y) in A;
+            Incident: (ex v being object st ordered_pair(x,v) in A)
+            proof
+              take y;
+              thus thesis by Local;
+            end;
+            Point: (has_key(x,A))
+            proof
+              thus thesis by Incident, KeyDef;
+            end;
+            Witness: (ex B being set st B in F & has_key(x,B))
+            proof
+              take A;
+              thus thesis by Member, Point;
+            end;
+            thus thesis by Witness, SourceDef;
+          end;
+          thus thesis by Hit, Project, EntryDef;
+        end;
+        thus thesis by Edge, Locate;
+      end;
+      Reverse: (source_in(x,F) implies has_key(x,map_cut(F,D,Y)))
+      proof
+        assume Present: source_in(x,F);
+        Lift: (for A being set st A in F holds
+          (has_key(x,A) implies has_key(x,map_cut(F,D,Y))))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Old: has_key(x,A);
+          Sub: (A c= map_cut(F,D,Y))
+          proof
+            thus thesis by Member, Include;
+          end;
+          Into: (for p being object st p in A holds p in map_cut(F,D,Y))
+          proof
+            thus thesis by Sub, SubsetDef;
+          end;
+          Edge: (ex y being object st y in unordered_pair(y,y) & ordered_pair(x,y) in A)
+          proof
+            thus thesis by Old, KeyDef, UnorderedPairDef;
+          end;
+          Send: (for y being object st y in unordered_pair(y,y) holds
+            (ordered_pair(x,y) in A implies has_key(x,map_cut(F,D,Y))))
+          proof
+            let y be object;
+            assume Guard: y in unordered_pair(y,y);
+            assume Local: ordered_pair(x,y) in A;
+            Move: (ordered_pair(x,y) in A implies ordered_pair(x,y) in map_cut(F,D,Y))
+            proof
+              thus thesis by Into;
+            end;
+            Incident: (ex v being object st ordered_pair(x,v) in map_cut(F,D,Y))
+            proof
+              take y;
+              thus thesis by Local, Move;
+            end;
+            thus thesis by Incident, KeyDef;
+          end;
+          thus thesis by Edge, Send;
+        end;
+        thus thesis by Present, Lift, SourceDef;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    Targets: (for y being object holds (y in graph_range(map_cut(F,D,Y)) iff target_in(y,F)))
+    proof
+      let y be object;
+      Forward: (y in graph_range(map_cut(F,D,Y)) implies target_in(y,F))
+      proof
+        assume Present: y in graph_range(map_cut(F,D,Y));
+        Edge: (ex x being object st x in unordered_pair(x,x) &
+          ordered_pair(x,y) in map_cut(F,D,Y))
+        proof
+          thus thesis by Present, GraphRangeDef, UnorderedPairDef;
+        end;
+        Locate: (for x being object st x in unordered_pair(x,x) holds
+          (ordered_pair(x,y) in map_cut(F,D,Y) implies target_in(y,F)))
+        proof
+          let x be object;
+          assume Guard: x in unordered_pair(x,x);
+          assume Pair: ordered_pair(x,y) in map_cut(F,D,Y);
+          Read: (ordered_pair(x,y) in map_cut(F,D,Y) iff occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Exact;
+          end;
+          Hit: (occurs_in(ordered_pair(x,y),F))
+          proof
+            thus thesis by Pair, Read;
+          end;
+          Project: (for A being set st A in F holds
+            (ordered_pair(x,y) in A implies target_in(y,F)))
+          proof
+            let A be set;
+            assume Member: A in F;
+            assume Local: ordered_pair(x,y) in A;
+            Incident: (ex v being object st ordered_pair(v,y) in A)
+            proof
+              take x;
+              thus thesis by Local;
+            end;
+            Point: (y in graph_range(A))
+            proof
+              thus thesis by Incident, GraphRangeDef;
+            end;
+            Witness: (ex B being set st B in F & y in graph_range(B))
+            proof
+              take A;
+              thus thesis by Member, Point;
+            end;
+            thus thesis by Witness, TargetDef;
+          end;
+          thus thesis by Hit, Project, EntryDef;
+        end;
+        thus thesis by Edge, Locate;
+      end;
+      Reverse: (target_in(y,F) implies y in graph_range(map_cut(F,D,Y)))
+      proof
+        assume Present: target_in(y,F);
+        Lift: (for A being set st A in F holds
+          (y in graph_range(A) implies y in graph_range(map_cut(F,D,Y))))
+        proof
+          let A be set;
+          assume Member: A in F;
+          assume Old: y in graph_range(A);
+          Sub: (A c= map_cut(F,D,Y))
+          proof
+            thus thesis by Member, Include;
+          end;
+          Into: (for p being object st p in A holds p in map_cut(F,D,Y))
+          proof
+            thus thesis by Sub, SubsetDef;
+          end;
+          Edge: (ex x being object st x in unordered_pair(x,x) & ordered_pair(x,y) in A)
+          proof
+            thus thesis by Old, GraphRangeDef, UnorderedPairDef;
+          end;
+          Send: (for x being object st x in unordered_pair(x,x) holds
+            (ordered_pair(x,y) in A implies y in graph_range(map_cut(F,D,Y))))
+          proof
+            let x be object;
+            assume Guard: x in unordered_pair(x,x);
+            assume Local: ordered_pair(x,y) in A;
+            Move: (ordered_pair(x,y) in A implies ordered_pair(x,y) in map_cut(F,D,Y))
+            proof
+              thus thesis by Into;
+            end;
+            Incident: (ex v being object st ordered_pair(v,y) in map_cut(F,D,Y))
+            proof
+              take x;
+              thus thesis by Local, Move;
+            end;
+            thus thesis by Incident, GraphRangeDef;
+          end;
+          thus thesis by Edge, Send;
+        end;
+        thus thesis by Present, Lift, TargetDef;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    ExactKeys: (for x being object holds (x in keys_in(D,map_cut(F,D,Y)) iff source_in(x,F)))
+    proof
+      let x be object;
+      Row: (x in keys_in(D,map_cut(F,D,Y)) iff has_key(x,map_cut(F,D,Y)))
+      proof
+        thus thesis by Keys;
+      end;
+      Some: (has_key(x,map_cut(F,D,Y)) iff source_in(x,F))
+      proof
+        thus thesis by Sources;
+      end;
+      thus thesis by Row, Some;
+    end;
+    Total: (covers_keys(F,D) implies graph_domain(map_cut(F,D,Y),D))
+    proof
+      assume Cover: covers_keys(F,D);
+      Rows: (for x being object holds (x in D iff has_key(x,map_cut(F,D,Y))))
+      proof
+        let x be object;
+        Covered: (x in D implies source_in(x,F))
+        proof
+          thus thesis by Cover, CoverDef;
+        end;
+        Read: (has_key(x,map_cut(F,D,Y)) iff source_in(x,F))
+        proof
+          thus thesis by Sources;
+        end;
+        Row: (x in keys_in(D,map_cut(F,D,Y)) iff has_key(x,map_cut(F,D,Y)))
+        proof
+          thus thesis by Keys;
+        end;
+        Inside: (x in keys_in(D,map_cut(F,D,Y)) implies x in D)
+        proof
+          thus thesis by KeysDef;
+        end;
+        thus thesis by Covered, Read, Row, Inside;
+      end;
+      thus thesis by Rows, GraphDomainDef, KeyDef;
+    end;
+    Functional: (single_valued(map_cut(F,D,Y)))
+    proof
+      thus thesis by Unique, SingleValuedDef;
+    end;
+    take map_cut(F,D,Y), keys_in(D,map_cut(F,D,Y));
+    thus thesis by Bound, Functional, Exact, Domain, ExactKeys, Targets, Agree, Least, Total;
+  end;
+  thus thesis by Construct, MapsDef, DirectedDef, HostDef, EntryDef, SourceDef,
+    KeyDef, TargetDef, AgreementDef, UpperDef, CoverDef;
+end;
