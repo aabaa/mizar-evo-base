@@ -1,0 +1,899 @@
+:: B21. Original Base comparison for arbitrary bounded relations.
+:: Paths run from left to right. Every composite below is either R
+:: itself or an intersection with a product, so has no nonpair members.
+import .relations;
+import .subset;
+
+:: BoundedDomainRestriction (4678c3b) and DiagonalRelation (5686bd5).
+definition
+  let R, A be set;
+  private pred RowBoundDef: row_bound(R,A) means
+    for x, y being object st ordered_pair(x,y) in R holds x in A;
+end;
+
+definition
+  let x be object;
+  let R be set;
+  private pred OccupiedDef: occupied(x,R) means
+    ex y being object st ordered_pair(x,y) in R;
+end;
+
+:: The only new description filters the given A, even when A is empty.
+definition
+  let R, A be set;
+  private func RowCutDef: row_cut(R,A) -> set means
+    for x being object holds x in it iff x in A & occupied(x,R);
+end;
+
+definition
+  let R, D be set;
+  private pred ExactRowsDef: exact_rows(R,D) means
+    for x being object holds (x in D iff occupied(x,R));
+end;
+
+definition
+  let p be object;
+  let A be set;
+  private pred DiagonalEntryDef: diagonal_entry(p,A) means
+    ex x being object st x in A & p = ordered_pair(x,x);
+end;
+
+definition
+  let A be set;
+  private func DiagonalCutDef: diagonal_cut(A) -> set means
+    for p being object holds p in it iff
+      p in cartesian_product(A,A) & diagonal_entry(p,A);
+end;
+
+definition
+  let U, A be set;
+  private pred DiagonalLawDef: diagonal_law(U,A) means
+    for p being object holds (p in U iff diagonal_entry(p,A));
+end;
+
+:: Path and product tests from SplittingFactorization (e3ccee1).
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let F, G, H be set;
+  private pred ProductDef: composes(F,G,H) means
+    for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G));
+end;
+
+definition
+  let R, D, M, N be set;
+  private pred SupportsDef: support_units(R,D,M,N) means
+    diagonal_law(M,D) & diagonal_law(N,graph_range(R)) &
+    composes(M,R,R) & composes(R,N,R);
+end;
+
+definition
+  let A, B, R, U, V, I, J be set;
+  private pred CutsDef: restricts(A,B,R,U,V,I,J) means
+    composes(I,R,set_intersection(R,cartesian_product(U,B))) &
+    composes(R,J,set_intersection(R,cartesian_product(A,V))) &
+    composes(set_intersection(R,cartesian_product(U,B)),J,set_intersection(R,cartesian_product(U,V))) &
+    composes(I,set_intersection(R,cartesian_product(A,V)),set_intersection(R,cartesian_product(U,V)));
+end;
+
+definition
+  let R, D, M, N, U, V, I, J be set;
+  private pred LeastDef: least_units(R,D,M,N,U,V,I,J) means
+    (composes(I,R,R) iff D c= U) &
+    (composes(R,J,R) iff graph_range(R) c= V) &
+    (D c= U implies M c= I) &
+    (graph_range(R) c= V implies N c= J);
+end;
+
+theorem PartialIdentityRestriction:
+  for A, B, R being set st R c= cartesian_product(A,B) holds
+    ex D, M, N being set st D c= A &
+      (for x being object holds (x in D iff (ex y being object st ordered_pair(x,y) in R))) &
+      graph_range(R) c= B &
+      (for p being object holds (p in M iff
+        (ex x being object st x in D & p = ordered_pair(x,x)))) &
+      (for p being object holds (p in N iff
+        (ex x being object st x in graph_range(R) & p = ordered_pair(x,x)))) &
+      (for x, z being object holds (ordered_pair(x,z) in R iff
+        ex y being object st ordered_pair(x,y) in M & ordered_pair(y,z) in R)) &
+      (for x, z being object holds (ordered_pair(x,z) in R iff
+        ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in N)) &
+      (for U, V being set st U c= A & V c= B holds
+        ex I, J being set st
+          (for p being object holds (p in I iff
+            (ex x being object st x in U & p = ordered_pair(x,x)))) &
+          (for p being object holds (p in J iff
+            (ex x being object st x in V & p = ordered_pair(x,x)))) &
+          (for x, z being object holds (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,B)) iff
+            ex y being object st ordered_pair(x,y) in I & ordered_pair(y,z) in R)) &
+          (for x, z being object holds (ordered_pair(x,z) in set_intersection(R,cartesian_product(A,V)) iff
+            ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J)) &
+          (for x, z being object holds (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+            ex y being object st ordered_pair(x,y) in set_intersection(R,cartesian_product(U,B)) & ordered_pair(y,z) in J)) &
+          (for x, z being object holds (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+            ex y being object st ordered_pair(x,y) in I & ordered_pair(y,z) in set_intersection(R,cartesian_product(A,V)))) &
+          ((for x, z being object holds (ordered_pair(x,z) in R iff
+            ex y being object st ordered_pair(x,y) in I & ordered_pair(y,z) in R)) iff D c= U) &
+          ((for x, z being object holds (ordered_pair(x,z) in R iff
+            ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J)) iff graph_range(R) c= V) &
+          (D c= U implies M c= I) &
+          (graph_range(R) c= V implies N c= J))
+proof
+  :: The all-object diagonal law excludes any extra nonpairs.
+  Diagonal: (for A being set holds diagonal_law(diagonal_cut(A),A))
+  proof
+    let A be set;
+    Members: (for p being object holds (p in diagonal_cut(A) iff diagonal_entry(p,A)))
+    proof
+      let p be object;
+      Inside: (for x being object st x in A holds
+        (p = ordered_pair(x,x) implies p in cartesian_product(A,A)))
+      proof
+        let x be object;
+        assume Point: x in A;
+        assume Pair: p = ordered_pair(x,x);
+        Coordinates: (ex a, b being object st a in A & b in A & p = ordered_pair(a,b))
+        proof
+          take x, x;
+          thus thesis by Point, Pair;
+        end;
+        thus thesis by Coordinates, CartesianProductDef;
+      end;
+      Bound: (diagonal_entry(p,A) implies p in cartesian_product(A,A))
+      proof
+        thus thesis by Inside, DiagonalEntryDef;
+      end;
+      thus thesis by Bound, DiagonalCutDef;
+    end;
+    thus thesis by Members, DiagonalLawDef;
+  end;
+  Loops: (for A being set holds for x, y being object holds
+    (ordered_pair(x,y) in diagonal_cut(A) iff (x in A & x = y)))
+  proof
+    let A be set;
+    let x, y be object;
+    Law: (diagonal_law(diagonal_cut(A),A))
+    proof
+      thus thesis by Diagonal;
+    end;
+    Members: (for p being object holds (p in diagonal_cut(A) iff diagonal_entry(p,A)))
+    proof
+      thus thesis by Law, DiagonalLawDef;
+    end;
+    Entry: (ordered_pair(x,y) in diagonal_cut(A) iff diagonal_entry(ordered_pair(x,y),A))
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Entry, DiagonalEntryDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Grow: (for D, U being set st D c= U holds diagonal_cut(D) c= diagonal_cut(U))
+  proof
+    let D, U be set;
+    assume Included: D c= U;
+    Points: (for x being object st x in D holds x in U)
+    proof
+      thus thesis by Included, SubsetDef;
+    end;
+    Small: (diagonal_law(diagonal_cut(D),D))
+    proof
+      thus thesis by Diagonal;
+    end;
+    Large: (diagonal_law(diagonal_cut(U),U))
+    proof
+      thus thesis by Diagonal;
+    end;
+    Members: (for p being object st p in diagonal_cut(D) holds p in diagonal_cut(U))
+    proof
+      let p be object;
+      assume Loop: p in diagonal_cut(D);
+      SmallTest: (p in diagonal_cut(D) iff diagonal_entry(p,D))
+      proof
+        thus thesis by Small, DiagonalLawDef;
+      end;
+      LargeTest: (p in diagonal_cut(U) iff diagonal_entry(p,U))
+      proof
+        thus thesis by Large, DiagonalLawDef;
+      end;
+      Entry: (ex x being object st x in D & p = ordered_pair(x,x))
+      proof
+        Raw: (diagonal_entry(p,D))
+        proof
+          thus thesis by Loop, SmallTest;
+        end;
+        thus thesis by Raw, DiagonalEntryDef;
+      end;
+      Each: (for x being object st x in D holds
+        (p = ordered_pair(x,x) implies diagonal_entry(p,U)))
+      proof
+        let x be object;
+        assume Point: x in D;
+        assume Pair: p = ordered_pair(x,x);
+        Allowed: (x in U)
+        proof
+          thus thesis by Point, Points;
+        end;
+        Witness: (ex y being object st y in U & p = ordered_pair(y,y))
+        proof
+          take x;
+          thus thesis by Allowed, Pair;
+        end;
+        thus thesis by Witness, DiagonalEntryDef;
+      end;
+      Other: (diagonal_entry(p,U))
+      proof
+        thus thesis by Entry, Each;
+      end;
+      thus thesis by LargeTest, Other;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: Join from B14. No functionality is used in either path test.
+  Join: (for F, G being set holds for x, y, z being object st ordered_pair(x,y) in F &
+    ordered_pair(y,z) in G holds via(x,z,F,G))
+  proof
+    let F, G be set;
+    let x, y, z be object;
+    assume Given: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+    Path: (ex u being object st ordered_pair(x,u) in F & ordered_pair(u,z) in G)
+    proof
+      take y;
+      thus thesis by Given;
+    end;
+    thus thesis by Path, PathDef;
+  end;
+
+  Start: (for U, R being set holds for x, z being object holds
+    (via(x,z,diagonal_cut(U),R) iff (ordered_pair(x,z) in R & x in U)))
+  proof
+    let U, R be set;
+    let x, z be object;
+    Add: (ordered_pair(x,z) in R & x in U implies via(x,z,diagonal_cut(U),R))
+    proof
+      assume Given: ordered_pair(x,z) in R & x in U;
+      Test: (ordered_pair(x,x) in diagonal_cut(U) iff (x in U & x = x))
+      proof
+        thus thesis by Loops;
+      end;
+      Step: (ordered_pair(x,x) in diagonal_cut(U) & ordered_pair(x,z) in R implies via(x,z,diagonal_cut(U),R))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Given, Test, Step;
+    end;
+    Drop: (via(x,z,diagonal_cut(U),R) implies ordered_pair(x,z) in R & x in U)
+    proof
+      assume Path: via(x,z,diagonal_cut(U),R);
+      Hit: (ex y being object st y in {y} & ordered_pair(x,y) in diagonal_cut(U) & ordered_pair(y,z) in R)
+      proof
+        thus thesis by Path, PathDef;
+      end;
+      Each: (for y being object st y in {y} holds
+        (ordered_pair(x,y) in diagonal_cut(U) & ordered_pair(y,z) in R implies ordered_pair(x,z) in R & x in U))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Steps: ordered_pair(x,y) in diagonal_cut(U) & ordered_pair(y,z) in R;
+        Test: (ordered_pair(x,y) in diagonal_cut(U) iff (x in U & x = y))
+        proof
+          thus thesis by Loops;
+        end;
+        Equal: (x = y)
+        proof
+          thus thesis by Steps, Test;
+        end;
+        Allowed: (x in U)
+        proof
+          thus thesis by Steps, Test;
+        end;
+        Edge: (ordered_pair(x,z) in R)
+        proof
+          thus thesis by Steps, Equal;
+        end;
+        thus thesis by Allowed, Equal, Edge;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Add, Drop;
+  end;
+
+  Finish: (for V, R being set holds for x, z being object holds
+    (via(x,z,R,diagonal_cut(V)) iff (ordered_pair(x,z) in R & z in V)))
+  proof
+    let V, R be set;
+    let x, z be object;
+    Add: (ordered_pair(x,z) in R & z in V implies via(x,z,R,diagonal_cut(V)))
+    proof
+      assume Given: ordered_pair(x,z) in R & z in V;
+      Test: (ordered_pair(z,z) in diagonal_cut(V) iff (z in V & z = z))
+      proof
+        thus thesis by Loops;
+      end;
+      Step: (ordered_pair(x,z) in R & ordered_pair(z,z) in diagonal_cut(V) implies via(x,z,R,diagonal_cut(V)))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Given, Test, Step;
+    end;
+    Drop: (via(x,z,R,diagonal_cut(V)) implies ordered_pair(x,z) in R & z in V)
+    proof
+      assume Path: via(x,z,R,diagonal_cut(V));
+      Hit: (ex y being object st y in {y} & ordered_pair(x,y) in R & ordered_pair(y,z) in diagonal_cut(V))
+      proof
+        thus thesis by Path, PathDef;
+      end;
+      Each: (for y being object st y in {y} holds
+        (ordered_pair(x,y) in R & ordered_pair(y,z) in diagonal_cut(V) implies ordered_pair(x,z) in R & z in V))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in diagonal_cut(V);
+        Test: (ordered_pair(y,z) in diagonal_cut(V) iff (y in V & y = z))
+        proof
+          thus thesis by Loops;
+        end;
+        Equal: (y = z)
+        proof
+          thus thesis by Steps, Test;
+        end;
+        Allowed: (y in V)
+        proof
+          thus thesis by Steps, Test;
+        end;
+        Edge: (ordered_pair(x,z) in R)
+        proof
+          thus thesis by Steps, Equal;
+        end;
+        thus thesis by Allowed, Equal, Edge;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Add, Drop;
+  end;
+
+  Ends: (for A, B, R being set holds for x, z being object st
+    R c= cartesian_product(A,B) & ordered_pair(x,z) in R holds x in A & z in B)
+  proof
+    let A, B, R be set;
+    let x, z be object;
+    assume Given: R c= cartesian_product(A,B) & ordered_pair(x,z) in R;
+    Rows: (for t being object st t in R holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,z) in R implies ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: On a bounded R the unused coordinate is already in the ambient set.
+  Grid: (for R, U, V being set holds for x, z being object holds
+    (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+      (ordered_pair(x,z) in R & x in U & z in V)))
+  proof
+    let R, U, V be set;
+    let x, z be object;
+    thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Rectangles: (for A, B, R, U, V being set st R c= cartesian_product(A,B)
+    holds restricts(A,B,R,U,V,diagonal_cut(U),diagonal_cut(V)))
+  proof
+    let A, B, R, U, V be set;
+    assume Bound: R c= cartesian_product(A,B);
+    Ambient: (for x, z being object st ordered_pair(x,z) in R holds x in A & z in B)
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in R;
+      Rule: (R c= cartesian_product(A,B) & ordered_pair(x,z) in R implies x in A & z in B)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Bound, Edge, Rule;
+    end;
+    Rows: (composes(diagonal_cut(U),R,
+      set_intersection(R,cartesian_product(U,B))))
+    proof
+      Tests: (for x, z being object holds
+        (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,B)) iff
+          via(x,z,diagonal_cut(U),R)))
+      proof
+        let x, z be object;
+        Bounds: (ordered_pair(x,z) in R implies x in A & z in B)
+        proof
+          thus thesis by Ambient;
+        end;
+        Path: (via(x,z,diagonal_cut(U),R) iff
+          (ordered_pair(x,z) in R & x in U))
+        proof
+          thus thesis by Start;
+        end;
+        Output: (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,B)) iff
+          (ordered_pair(x,z) in R & x in U & z in B))
+        proof
+          thus thesis by Grid;
+        end;
+        thus thesis by Bounds, Path, Output;
+      end;
+      thus thesis by Tests, ProductDef;
+    end;
+    Columns: (composes(R,diagonal_cut(V),
+      set_intersection(R,cartesian_product(A,V))))
+    proof
+      Tests: (for x, z being object holds
+        (ordered_pair(x,z) in set_intersection(R,cartesian_product(A,V)) iff
+          via(x,z,R,diagonal_cut(V))))
+      proof
+        let x, z be object;
+        Bounds: (ordered_pair(x,z) in R implies x in A & z in B)
+        proof
+          thus thesis by Ambient;
+        end;
+        Path: (via(x,z,R,diagonal_cut(V)) iff
+          (ordered_pair(x,z) in R & z in V))
+        proof
+          thus thesis by Finish;
+        end;
+        Output: (ordered_pair(x,z) in set_intersection(R,cartesian_product(A,V)) iff
+          (ordered_pair(x,z) in R & x in A & z in V))
+        proof
+          thus thesis by Grid;
+        end;
+        thus thesis by Bounds, Path, Output;
+      end;
+      thus thesis by Tests, ProductDef;
+    end;
+    RowsThenColumns: (composes(set_intersection(R,cartesian_product(U,B)),diagonal_cut(V),
+      set_intersection(R,cartesian_product(U,V))))
+    proof
+      Tests: (for x, z being object holds
+        (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+          via(x,z,set_intersection(R,cartesian_product(U,B)),diagonal_cut(V))))
+      proof
+        let x, z be object;
+        Bounds: (ordered_pair(x,z) in R implies x in A & z in B)
+        proof
+          thus thesis by Ambient;
+        end;
+        Path: (via(x,z,set_intersection(R,cartesian_product(U,B)),diagonal_cut(V)) iff
+          (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,B)) & z in V))
+        proof
+          thus thesis by Finish;
+        end;
+        Input: (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,B)) iff
+          (ordered_pair(x,z) in R & x in U & z in B))
+        proof
+          thus thesis by Grid;
+        end;
+        Output: (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+          (ordered_pair(x,z) in R & x in U & z in V))
+        proof
+          thus thesis by Grid;
+        end;
+        Selected: (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,B)) iff
+          (ordered_pair(x,z) in R & x in U))
+        proof
+          thus thesis by Bounds, Input;
+        end;
+        thus thesis by Selected, Path, Output;
+      end;
+      thus thesis by Tests, ProductDef;
+    end;
+    ColumnsThenRows: (composes(diagonal_cut(U),set_intersection(R,cartesian_product(A,V)),
+      set_intersection(R,cartesian_product(U,V))))
+    proof
+      Tests: (for x, z being object holds
+        (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+          via(x,z,diagonal_cut(U),set_intersection(R,cartesian_product(A,V)))))
+      proof
+        let x, z be object;
+        Bounds: (ordered_pair(x,z) in R implies x in A & z in B)
+        proof
+          thus thesis by Ambient;
+        end;
+        Path: (via(x,z,diagonal_cut(U),set_intersection(R,cartesian_product(A,V))) iff
+          (ordered_pair(x,z) in set_intersection(R,cartesian_product(A,V)) & x in U))
+        proof
+          thus thesis by Start;
+        end;
+        Input: (ordered_pair(x,z) in set_intersection(R,cartesian_product(A,V)) iff
+          (ordered_pair(x,z) in R & x in A & z in V))
+        proof
+          thus thesis by Grid;
+        end;
+        Output: (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+          (ordered_pair(x,z) in R & x in U & z in V))
+        proof
+          thus thesis by Grid;
+        end;
+        Selected: (ordered_pair(x,z) in set_intersection(R,cartesian_product(A,V)) iff
+          (ordered_pair(x,z) in R & z in V))
+        proof
+          thus thesis by Bounds, Input;
+        end;
+        thus thesis by Selected, Path, Output;
+      end;
+      thus thesis by Tests, ProductDef;
+    end;
+    thus thesis by Rows, Columns, RowsThenColumns, ColumnsThenRows, CutsDef;
+  end;
+
+  LeftTest: (for R, D, U being set st exact_rows(R,D) holds
+    (composes(diagonal_cut(U),R,R) iff D c= U))
+  proof
+    let R, D, U be set;
+    assume Domain: exact_rows(R,D);
+    Entries: (for x being object holds (x in D iff occupied(x,R)))
+    proof
+      thus thesis by Domain, ExactRowsDef;
+    end;
+    Necessary: (composes(diagonal_cut(U),R,R) implies D c= U)
+    proof
+      assume Unit: composes(diagonal_cut(U),R,R);
+      Tests: (for x, z being object holds (ordered_pair(x,z) in R iff via(x,z,diagonal_cut(U),R)))
+      proof
+        thus thesis by Unit, ProductDef;
+      end;
+      Points: (for x being object st x in D holds x in U)
+      proof
+        let x be object;
+        assume Point: x in D;
+        Entry: (x in D iff occupied(x,R))
+        proof
+          thus thesis by Entries;
+        end;
+        ExistsEdge: (occupied(x,R))
+        proof
+          thus thesis by Point, Entry;
+        end;
+        Hit: (ex z being object st z in {z} & ordered_pair(x,z) in R)
+        proof
+          thus thesis by ExistsEdge, OccupiedDef;
+        end;
+        Each: (for z being object st z in {z} holds
+          (ordered_pair(x,z) in R implies x in U))
+        proof
+          let z be object;
+          assume Guard: z in {z};
+          assume Edge: ordered_pair(x,z) in R;
+          Test: (ordered_pair(x,z) in R iff via(x,z,diagonal_cut(U),R))
+          proof
+            thus thesis by Tests;
+          end;
+          Path: (via(x,z,diagonal_cut(U),R) iff (ordered_pair(x,z) in R & x in U))
+          proof
+            thus thesis by Start;
+          end;
+          thus thesis by Edge, Test, Path;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Points, SubsetDef;
+    end;
+    Sufficient: (D c= U implies composes(diagonal_cut(U),R,R))
+    proof
+      assume Cover: D c= U;
+      Points: (for x being object st x in D holds x in U)
+      proof
+        thus thesis by Cover, SubsetDef;
+      end;
+      Tests: (for x, z being object holds (ordered_pair(x,z) in R iff via(x,z,diagonal_cut(U),R)))
+      proof
+        let x, z be object;
+        Allowed: (ordered_pair(x,z) in R implies x in U)
+        proof
+          assume Edge: ordered_pair(x,z) in R;
+          Witness: (ex t being object st ordered_pair(x,t) in R)
+          proof
+            take z;
+            thus thesis by Edge;
+          end;
+          Entry: (x in D iff occupied(x,R))
+          proof
+            thus thesis by Entries;
+          end;
+          ExistsEdge: (occupied(x,R))
+          proof
+            thus thesis by Witness, OccupiedDef;
+          end;
+          Point: (x in D)
+          proof
+            thus thesis by Entry, ExistsEdge;
+          end;
+          thus thesis by Points, Point;
+        end;
+        Path: (via(x,z,diagonal_cut(U),R) iff (ordered_pair(x,z) in R & x in U))
+        proof
+          thus thesis by Start;
+        end;
+        thus thesis by Allowed, Path;
+      end;
+      thus thesis by Tests, ProductDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  RightTest: (for R, V being set holds
+    (composes(R,diagonal_cut(V),R) iff graph_range(R) c= V))
+  proof
+    let R, V be set;
+    Necessary: (composes(R,diagonal_cut(V),R) implies graph_range(R) c= V)
+    proof
+      assume Unit: composes(R,diagonal_cut(V),R);
+      Tests: (for x, z being object holds (ordered_pair(x,z) in R iff via(x,z,R,diagonal_cut(V))))
+      proof
+        thus thesis by Unit, ProductDef;
+      end;
+      Points: (for z being object st z in graph_range(R) holds z in V)
+      proof
+        let z be object;
+        assume Point: z in graph_range(R);
+        Hit: (ex x being object st x in {x} & ordered_pair(x,z) in R)
+        proof
+          thus thesis by Point, GraphRangeDef;
+        end;
+        Each: (for x being object st x in {x} holds
+          (ordered_pair(x,z) in R implies z in V))
+        proof
+          let x be object;
+          assume Guard: x in {x};
+          assume Edge: ordered_pair(x,z) in R;
+          Test: (ordered_pair(x,z) in R iff via(x,z,R,diagonal_cut(V)))
+          proof
+            thus thesis by Tests;
+          end;
+          Path: (via(x,z,R,diagonal_cut(V)) iff (ordered_pair(x,z) in R & z in V))
+          proof
+            thus thesis by Finish;
+          end;
+          thus thesis by Edge, Test, Path;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Points, SubsetDef;
+    end;
+    Sufficient: (graph_range(R) c= V implies composes(R,diagonal_cut(V),R))
+    proof
+      assume Cover: graph_range(R) c= V;
+      Points: (for z being object st z in graph_range(R) holds z in V)
+      proof
+        thus thesis by Cover, SubsetDef;
+      end;
+      Tests: (for x, z being object holds (ordered_pair(x,z) in R iff via(x,z,R,diagonal_cut(V))))
+      proof
+        let x, z be object;
+        Allowed: (ordered_pair(x,z) in R implies z in V)
+        proof
+          assume Edge: ordered_pair(x,z) in R;
+          Witness: (ex t being object st ordered_pair(t,z) in R)
+          proof
+            take x;
+            thus thesis by Edge;
+          end;
+          Point: (z in graph_range(R))
+          proof
+            thus thesis by Witness, GraphRangeDef;
+          end;
+          thus thesis by Points, Point;
+        end;
+        Path: (via(x,z,R,diagonal_cut(V)) iff (ordered_pair(x,z) in R & z in V))
+        proof
+          thus thesis by Finish;
+        end;
+        thus thesis by Allowed, Path;
+      end;
+      thus thesis by Tests, ProductDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  :: Domain construction from BoundedDomainRestriction.
+  Rows: (for R, A being set st row_bound(R,A) holds
+    row_cut(R,A) c= A & exact_rows(R,row_cut(R,A)))
+  proof
+    let R, A be set;
+    assume Bound: row_bound(R,A);
+    Keys: (for x, y being object st ordered_pair(x,y) in R holds x in A)
+    proof
+      thus thesis by Bound, RowBoundDef;
+    end;
+    Within: (row_cut(R,A) c= A)
+    proof
+      thus thesis by RowCutDef, SubsetDef;
+    end;
+    Domain: (for x being object holds (x in row_cut(R,A) iff occupied(x,R)))
+    proof
+      let x be object;
+      Covered: (occupied(x,R) implies x in A)
+      proof
+        assume Hit: occupied(x,R);
+        :: Every possible witness belongs to its own singleton.
+        Witness: (ex y being object st y in unordered_pair(y,y) & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, OccupiedDef, UnorderedPairDef;
+        end;
+        Locate: (for y being object st y in unordered_pair(y,y) holds
+          (ordered_pair(x,y) in R implies x in A))
+        proof
+          let y be object;
+          assume Guard: y in unordered_pair(y,y);
+          thus thesis by Keys;
+        end;
+        thus thesis by Witness, Locate;
+      end;
+      thus thesis by Covered, RowCutDef;
+    end;
+    thus thesis by Within, Domain, ExactRowsDef;
+  end;
+
+  Result: (for A, B, R being set st R c= cartesian_product(A,B) holds
+    ex D, M, N being set st D c= A & exact_rows(R,D) & graph_range(R) c= B &
+      diagonal_law(M,D) & diagonal_law(N,graph_range(R)) &
+      composes(M,R,R) & composes(R,N,R) &
+      (for U, V being set st U c= A & V c= B holds
+        ex I, J being set st diagonal_law(I,U) & diagonal_law(J,V) &
+          composes(I,R,set_intersection(R,cartesian_product(U,B))) &
+          composes(R,J,set_intersection(R,cartesian_product(A,V))) &
+          composes(set_intersection(R,cartesian_product(U,B)),J,set_intersection(R,cartesian_product(U,V))) &
+          composes(I,set_intersection(R,cartesian_product(A,V)),set_intersection(R,cartesian_product(U,V))) &
+          (composes(I,R,R) iff D c= U) &
+          (composes(R,J,R) iff graph_range(R) c= V) &
+          (D c= U implies M c= I) & (graph_range(R) c= V implies N c= J)))
+  proof
+    let A, B, R be set;
+    assume Bound: R c= cartesian_product(A,B);
+    SourceBound: (row_bound(R,A))
+    proof
+      Keys: (for x, y being object st ordered_pair(x,y) in R holds x in A)
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Rule: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies x in A & y in B)
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Bound, Edge, Rule;
+      end;
+      thus thesis by Keys, RowBoundDef;
+    end;
+    Domain: (row_cut(R,A) c= A & exact_rows(R,row_cut(R,A)))
+    proof
+      Rule: (row_bound(R,A) implies row_cut(R,A) c= A & exact_rows(R,row_cut(R,A)))
+      proof
+        thus thesis by Rows;
+      end;
+      thus thesis by SourceBound, Rule;
+    end;
+    Range: (graph_range(R) c= B)
+    proof
+      Values: (for z being object st z in graph_range(R) holds z in B)
+      proof
+        let z be object;
+        assume Value: z in graph_range(R);
+        Hit: (ex x being object st x in {x} & ordered_pair(x,z) in R)
+        proof
+          thus thesis by Value, GraphRangeDef;
+        end;
+        Each: (for x being object st x in {x} holds (ordered_pair(x,z) in R implies z in B))
+        proof
+          let x be object;
+          assume Guard: x in {x};
+          assume Edge: ordered_pair(x,z) in R;
+          Rule: (R c= cartesian_product(A,B) & ordered_pair(x,z) in R implies x in A & z in B)
+          proof
+            thus thesis by Ends;
+          end;
+          thus thesis by Bound, Edge, Rule;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Values, SubsetDef;
+    end;
+    take row_cut(R,A), diagonal_cut(row_cut(R,A)), diagonal_cut(graph_range(R));
+    :: Fix both supports before choosing the two competing cuts.
+    Supports: (support_units(R,row_cut(R,A),diagonal_cut(row_cut(R,A)),diagonal_cut(graph_range(R))))
+    proof
+      Source: (diagonal_law(diagonal_cut(row_cut(R,A)),row_cut(R,A)))
+      proof
+        thus thesis by Diagonal;
+      end;
+      Target: (diagonal_law(diagonal_cut(graph_range(R)),graph_range(R)))
+      proof
+        thus thesis by Diagonal;
+      end;
+      Left: (composes(diagonal_cut(row_cut(R,A)),R,R))
+      proof
+        Rule: (exact_rows(R,row_cut(R,A)) implies (composes(diagonal_cut(row_cut(R,A)),R,R) iff row_cut(R,A) c= row_cut(R,A)))
+        proof
+          thus thesis by LeftTest;
+        end;
+        Self: (row_cut(R,A) c= row_cut(R,A))
+        proof
+          thus thesis by SubsetDef;
+        end;
+        thus thesis by Rule, Self, Domain;
+      end;
+      Right: (composes(R,diagonal_cut(graph_range(R)),R))
+      proof
+        Rule: (composes(R,diagonal_cut(graph_range(R)),R) iff graph_range(R) c= graph_range(R))
+        proof
+          thus thesis by RightTest;
+        end;
+        Self: (graph_range(R) c= graph_range(R))
+        proof
+          thus thesis by SubsetDef;
+        end;
+        thus thesis by Rule, Self;
+      end;
+      thus thesis by Source, Target, Left, Right, SupportsDef;
+    end;
+    Cuts: (for U, V being set st U c= A & V c= B holds
+        ex I, J being set st diagonal_law(I,U) & diagonal_law(J,V) &
+          composes(I,R,set_intersection(R,cartesian_product(U,B))) &
+          composes(R,J,set_intersection(R,cartesian_product(A,V))) &
+          composes(set_intersection(R,cartesian_product(U,B)),J,set_intersection(R,cartesian_product(U,V))) &
+          composes(I,set_intersection(R,cartesian_product(A,V)),set_intersection(R,cartesian_product(U,V))) &
+          (composes(I,R,R) iff row_cut(R,A) c= U) &
+          (composes(R,J,R) iff graph_range(R) c= V) &
+          (row_cut(R,A) c= U implies diagonal_cut(row_cut(R,A)) c= I) &
+          (graph_range(R) c= V implies diagonal_cut(graph_range(R)) c= J))
+    proof
+      let U, V be set;
+      assume Carriers: U c= A & V c= B;
+      take diagonal_cut(U), diagonal_cut(V);
+      Source: (diagonal_law(diagonal_cut(U),U))
+      proof
+        thus thesis by Diagonal;
+      end;
+      Target: (diagonal_law(diagonal_cut(V),V))
+      proof
+        thus thesis by Diagonal;
+      end;
+      Products: (restricts(A,B,R,U,V,diagonal_cut(U),diagonal_cut(V)))
+      proof
+        Rule: (R c= cartesian_product(A,B) implies
+          restricts(A,B,R,U,V,diagonal_cut(U),diagonal_cut(V)))
+        proof
+          thus thesis by Rectangles;
+        end;
+        thus thesis by Bound, Rule;
+      end;
+      Least: (least_units(R,row_cut(R,A),diagonal_cut(row_cut(R,A)),diagonal_cut(graph_range(R)),
+        U,V,diagonal_cut(U),diagonal_cut(V)))
+      proof
+        Left: (composes(diagonal_cut(U),R,R) iff row_cut(R,A) c= U)
+        proof
+          Rule: (exact_rows(R,row_cut(R,A)) implies (composes(diagonal_cut(U),R,R) iff row_cut(R,A) c= U))
+          proof
+            thus thesis by LeftTest;
+          end;
+          thus thesis by Domain, Rule;
+        end;
+        Right: (composes(R,diagonal_cut(V),R) iff graph_range(R) c= V)
+        proof
+          thus thesis by RightTest;
+        end;
+        First: (row_cut(R,A) c= U implies diagonal_cut(row_cut(R,A)) c= diagonal_cut(U))
+        proof
+          thus thesis by Grow;
+        end;
+        Last: (graph_range(R) c= V implies diagonal_cut(graph_range(R)) c= diagonal_cut(V))
+        proof
+          thus thesis by Grow;
+        end;
+        thus thesis by Left, Right, First, Last, LeastDef;
+      end;
+      thus thesis by Source, Target, Products, Least, CutsDef, LeastDef;
+    end;
+    thus thesis by Domain, Range, Supports, Cuts, SupportsDef;
+  end;
+  thus thesis by Result, ExactRowsDef, OccupiedDef, DiagonalLawDef, DiagonalEntryDef,
+    ProductDef, PathDef;
+end;
