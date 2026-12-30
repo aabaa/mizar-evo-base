@@ -745,3 +745,579 @@ proof
   thus thesis by Expanded, MapDef, UniqueDef, CutsDef, ReachedDef,
     SquareDef, IdentityDef, CanonicalDef, FactorDef, ThroughDef, DiagonalDef, PathDef;
 end;
+
+:: Original Base result. R orders D and C is a total self-map of D.
+:: For such a graph, idempotence says precisely that every output
+:: carries a loop. The induced order tests the same R on fixed points.
+definition
+  let D, R be set;
+  private pred PosetDef: poset_on(D,R) means
+    R c= cartesian_product(D,D) &
+    (for x being object st x in D holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+definition
+  let D, R, C be set;
+  private pred ClosureDef: closure_on(D,R,C) means
+    self_map(D,C) & stable_outputs(C) &
+    (for x, u being object st ordered_pair(x,u) in C holds ordered_pair(x,u) in R) &
+    (for x, y, u, v being object st ordered_pair(x,u) in C &
+      ordered_pair(y,v) in C & ordered_pair(x,y) in R holds ordered_pair(u,v) in R);
+end;
+
+definition
+  let x be object;
+  let A, R be set;
+  private pred UpperBoundDef: bounds_above(x,A,R) means
+    for a being object st a in A holds ordered_pair(a,x) in R;
+  private pred LowerBoundDef: bounds_below(x,A,R) means
+    for a being object st a in A holds ordered_pair(x,a) in R;
+end;
+
+definition
+  let s be object;
+  let A, D, R be set;
+  private pred SupremumDef: supremum_in(s,A,D,R) means
+    s in D & bounds_above(s,A,R) &
+    (for y being object st y in D & bounds_above(y,A,R) holds ordered_pair(s,y) in R);
+  private pred InfimumDef: infimum_in(s,A,D,R) means
+    s in D & bounds_below(s,A,R) &
+    (for y being object st y in D & bounds_below(y,A,R) holds ordered_pair(y,s) in R);
+end;
+
+theorem ClosureFixedBounds:
+  for D, R, C being set st
+    (R c= cartesian_product(D,D) &
+    (for x being object st x in D holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y)) &
+    (((for t being object st t in C holds
+      ex x, y being object st x in D & y in D & t = ordered_pair(x,y)) &
+    (for x being object st x in D holds ex y being object st ordered_pair(x,y) in C) &
+    (for x, y, z being object st ordered_pair(x,y) in C & ordered_pair(x,z) in C
+      holds y = z)) &
+    (for x, y being object st ordered_pair(x,y) in C holds ordered_pair(y,y) in C) &
+    (for x, u being object st ordered_pair(x,u) in C holds ordered_pair(x,u) in R) &
+    (for x, y, u, v being object st ordered_pair(x,u) in C &
+      ordered_pair(y,v) in C & ordered_pair(x,y) in R holds ordered_pair(u,v) in R))
+  holds ex F being set st F c= D &
+    (for y being object holds (y in F iff y in D & ordered_pair(y,y) in C)) &
+    (for x, u being object st ordered_pair(x,u) in C holds
+      u in F & ordered_pair(x,u) in R &
+      (for y being object st y in F & ordered_pair(x,y) in R holds ordered_pair(u,y) in R)) &
+    (for A being set st A c= D holds ex I being set st I c= F &
+      (for u being object holds (u in I iff ex x being object st x in A & ordered_pair(x,u) in C)) &
+      (for s, v being object st ordered_pair(s,v) in C &
+        (s in D & (for a being object st a in A holds ordered_pair(a,s) in R) &
+        (for y being object st y in D & (for a being object st a in A holds ordered_pair(a,y) in R)
+          holds ordered_pair(s,y) in R))
+       holds v in F & (for a being object st a in I holds ordered_pair(a,v) in R) &
+        (for y being object st y in F & (for a being object st a in I holds ordered_pair(a,y) in R)
+          holds ordered_pair(v,y) in R))) &
+    (for B being set st B c= F holds for m being object st
+      m in D & (for a being object st a in B holds ordered_pair(m,a) in R) &
+      (for y being object st y in D & (for a being object st a in B holds ordered_pair(y,a) in R)
+        holds ordered_pair(y,m) in R)
+      holds m in F)
+proof
+  Construct: (for D, R, C being set st poset_on(D,R) & closure_on(D,R,C)
+    holds ex F being set st F c= D &
+      (for y being object holds (y in F iff y in D & ordered_pair(y,y) in C)) &
+      (for x, u being object st ordered_pair(x,u) in C holds
+        u in F & ordered_pair(x,u) in R &
+        (for y being object st y in F & ordered_pair(x,y) in R holds ordered_pair(u,y) in R)) &
+      (for A being set st A c= D holds ex I being set st I c= F &
+        (for u being object holds (u in I iff reached(u,A,C))) &
+        (for s, v being object st ordered_pair(s,v) in C & supremum_in(s,A,D,R)
+          holds supremum_in(v,I,F,R))) &
+      (for B being set st B c= F holds for m being object st infimum_in(m,B,D,R) holds m in F))
+  proof
+    let D, R, C be set;
+    assume Data: poset_on(D,R) & closure_on(D,R,C);
+    Map: (self_map(D,C))
+    proof
+      thus thesis by Data, ClosureDef;
+    end;
+    Rows: (for t being object st t in C holds
+      ex x, y being object st x in D & y in D & t = ordered_pair(x,y))
+    proof
+      thus thesis by Map, MapDef;
+    end;
+    Target: (for x, u being object st ordered_pair(x,u) in C holds u in D)
+    proof
+      let x, u be object;
+      assume Edge: ordered_pair(x,u) in C;
+      Test: (ordered_pair(x,u) in C implies
+        (ex a, b being object st a in D & b in D & ordered_pair(x,u) = ordered_pair(a,b)))
+      proof
+        thus thesis by Rows;
+      end;
+      thus thesis by Edge, Test, OrderedPairDef, UnorderedPairDef;
+    end;
+    Total: (for x being object st x in D holds ex u being object st ordered_pair(x,u) in C)
+    proof
+      thus thesis by Map, MapDef;
+    end;
+    Stable: (for x, u being object st ordered_pair(x,u) in C holds ordered_pair(u,u) in C)
+    proof
+      thus thesis by Data, ClosureDef, StableDef;
+    end;
+    Extensive: (for x, u being object st ordered_pair(x,u) in C holds ordered_pair(x,u) in R)
+    proof
+      thus thesis by Data, ClosureDef;
+    end;
+    Monotone: (for x, y, u, v being object st ordered_pair(x,u) in C &
+      ordered_pair(y,v) in C & ordered_pair(x,y) in R holds ordered_pair(u,v) in R)
+    proof
+      thus thesis by Data, ClosureDef;
+    end;
+    Transitive: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R)
+    proof
+      thus thesis by Data, PosetDef;
+    end;
+    Antisymmetric: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y)
+    proof
+      thus thesis by Data, PosetDef;
+    end;
+
+    Inside: (fixed_cut(D,C) c= D)
+    proof
+      thus thesis by FixedDef, SubsetDef;
+    end;
+    Fixed: (for y being object holds (y in fixed_cut(D,C) iff y in D & ordered_pair(y,y) in C))
+    proof
+      thus thesis by FixedDef;
+    end;
+    Output: (for x, u being object st ordered_pair(x,u) in C holds u in fixed_cut(D,C))
+    proof
+      let x, u be object;
+      assume Edge: ordered_pair(x,u) in C;
+      Codomain: (ordered_pair(x,u) in C implies u in D)
+      proof
+        thus thesis by Target;
+      end;
+      Loop: (ordered_pair(x,u) in C implies ordered_pair(u,u) in C)
+      proof
+        thus thesis by Stable;
+      end;
+      thus thesis by Edge, Codomain, Loop, FixedDef;
+    end;
+    :: A fixed point above x supplies its own second edge for monotonicity.
+    Compare: (for x, u, y being object st ordered_pair(x,u) in C &
+      y in fixed_cut(D,C) & ordered_pair(x,y) in R holds ordered_pair(u,y) in R)
+    proof
+      let x, u, y be object;
+      assume Given: ordered_pair(x,u) in C & y in fixed_cut(D,C) & ordered_pair(x,y) in R;
+      Loop: (ordered_pair(y,y) in C)
+      proof
+        thus thesis by Given, FixedDef;
+      end;
+      Rule: (ordered_pair(x,u) in C & ordered_pair(y,y) in C & ordered_pair(x,y) in R
+        implies ordered_pair(u,y) in R)
+      proof
+        thus thesis by Monotone;
+      end;
+      thus thesis by Given, Loop, Rule;
+    end;
+    Least: (for x, u being object st ordered_pair(x,u) in C holds
+      u in fixed_cut(D,C) & ordered_pair(x,u) in R &
+      (for y being object st y in fixed_cut(D,C) & ordered_pair(x,y) in R
+        holds ordered_pair(u,y) in R))
+    proof
+      let x, u be object;
+      assume Edge: ordered_pair(x,u) in C;
+      Value: (ordered_pair(x,u) in C implies u in fixed_cut(D,C))
+      proof
+        thus thesis by Output;
+      end;
+      Above: (ordered_pair(x,u) in C implies ordered_pair(x,u) in R)
+      proof
+        thus thesis by Extensive;
+      end;
+      Minimal: (for y being object st y in fixed_cut(D,C) & ordered_pair(x,y) in R
+        holds ordered_pair(u,y) in R)
+      proof
+        let y be object;
+        assume Bound: y in fixed_cut(D,C) & ordered_pair(x,y) in R;
+        Rule: (ordered_pair(x,u) in C & y in fixed_cut(D,C) & ordered_pair(x,y) in R
+          implies ordered_pair(u,y) in R)
+        proof
+          thus thesis by Compare;
+        end;
+        thus thesis by Edge, Bound, Rule;
+      end;
+      thus thesis by Edge, Value, Above, Minimal;
+    end;
+
+    :: Restrict only the inputs. An output need not belong to A.
+    Images: (for A being set st A c= D holds ex I being set st I c= fixed_cut(D,C) &
+      (for u being object holds (u in I iff reached(u,A,C))) &
+      (for s, v being object st ordered_pair(s,v) in C & supremum_in(s,A,D,R)
+        holds supremum_in(v,I,fixed_cut(D,C),R)))
+    proof
+      let A be set;
+      assume Part: A c= D;
+      Restrict: (for x, u being object holds
+        (ordered_pair(x,u) in set_intersection(C,cartesian_product(A,D)) iff
+          ordered_pair(x,u) in C & x in A & u in D))
+      proof
+        thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Exact: (for u being object holds
+        (u in graph_range(set_intersection(C,cartesian_product(A,D))) iff reached(u,A,C)))
+      proof
+        let u be object;
+        Read: (u in graph_range(set_intersection(C,cartesian_product(A,D))) implies reached(u,A,C))
+        proof
+          assume Member: u in graph_range(set_intersection(C,cartesian_product(A,D)));
+          Hit: (ex x being object st x in {x} &
+            ordered_pair(x,u) in set_intersection(C,cartesian_product(A,D)))
+          proof
+            thus thesis by Member, GraphRangeDef;
+          end;
+          Each: (for x being object st x in {x} holds
+            (ordered_pair(x,u) in set_intersection(C,cartesian_product(A,D)) implies reached(u,A,C)))
+          proof
+            let x be object;
+            assume Point: x in {x};
+            assume Edge: ordered_pair(x,u) in set_intersection(C,cartesian_product(A,D));
+            Test: (ordered_pair(x,u) in set_intersection(C,cartesian_product(A,D)) iff
+              ordered_pair(x,u) in C & x in A & u in D)
+            proof
+              thus thesis by Restrict;
+            end;
+            Source: (ex a being object st a in A & ordered_pair(a,u) in C)
+            proof
+              take x;
+              thus thesis by Edge, Test;
+            end;
+            thus thesis by Source, ReachedDef;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        Send: (reached(u,A,C) implies u in graph_range(set_intersection(C,cartesian_product(A,D))))
+        proof
+          assume Hit: reached(u,A,C);
+          Each: (for x being object st x in A holds (ordered_pair(x,u) in C implies
+            u in graph_range(set_intersection(C,cartesian_product(A,D)))))
+          proof
+            let x be object;
+            assume Key: x in A;
+            assume Edge: ordered_pair(x,u) in C;
+            Codomain: (ordered_pair(x,u) in C implies u in D)
+            proof
+              thus thesis by Target;
+            end;
+            Test: (ordered_pair(x,u) in set_intersection(C,cartesian_product(A,D)) iff
+              ordered_pair(x,u) in C & x in A & u in D)
+            proof
+              thus thesis by Restrict;
+            end;
+            Row: (ex a being object st ordered_pair(a,u) in set_intersection(C,cartesian_product(A,D)))
+            proof
+              take x;
+              thus thesis by Key, Edge, Codomain, Test;
+            end;
+            thus thesis by Row, GraphRangeDef;
+          end;
+          thus thesis by Hit, Each, ReachedDef;
+        end;
+        thus thesis by Read, Send;
+      end;
+
+      Included: (graph_range(set_intersection(C,cartesian_product(A,D))) c= fixed_cut(D,C))
+      proof
+        Sub: (for u being object st u in graph_range(set_intersection(C,cartesian_product(A,D)))
+          holds u in fixed_cut(D,C))
+        proof
+          let u be object;
+          assume Member: u in graph_range(set_intersection(C,cartesian_product(A,D)));
+          Test: (u in graph_range(set_intersection(C,cartesian_product(A,D))) iff reached(u,A,C))
+          proof
+            thus thesis by Exact;
+          end;
+          Hit: (reached(u,A,C))
+          proof
+            thus thesis by Member, Test;
+          end;
+          Each: (for x being object st x in A holds
+            (ordered_pair(x,u) in C implies u in fixed_cut(D,C)))
+          proof
+            let x be object;
+            assume Key: x in A;
+            thus thesis by Output;
+          end;
+          thus thesis by Hit, Each, ReachedDef;
+        end;
+        thus thesis by Sub, SubsetDef;
+      end;
+
+      :: Every upper bound of the image bounds A by extensivity.
+      Pull: (for y being object st
+        bounds_above(y,graph_range(set_intersection(C,cartesian_product(A,D))),R)
+        holds bounds_above(y,A,R))
+      proof
+        let y be object;
+        assume Upper: bounds_above(y,graph_range(set_intersection(C,cartesian_product(A,D))),R);
+        All: (for x being object st x in A holds ordered_pair(x,y) in R)
+        proof
+          let x be object;
+          assume Key: x in A;
+          Domain: (x in D)
+          proof
+            thus thesis by Key, Part, SubsetDef;
+          end;
+          Row: (ex u being object st ordered_pair(x,u) in C)
+          proof
+            thus thesis by Domain, Total;
+          end;
+          Hit: (ex u being object st u in {u} & ordered_pair(x,u) in C)
+          proof
+            thus thesis by Row;
+          end;
+          Each: (for u being object st u in {u} holds
+            (ordered_pair(x,u) in C implies ordered_pair(x,y) in R))
+          proof
+            let u be object;
+            assume Point: u in {u};
+            assume Edge: ordered_pair(x,u) in C;
+            Source: (ex a being object st a in A & ordered_pair(a,u) in C)
+            proof
+              take x;
+              thus thesis by Key, Edge;
+            end;
+            Test: (u in graph_range(set_intersection(C,cartesian_product(A,D))) iff reached(u,A,C))
+            proof
+              thus thesis by Exact;
+            end;
+            Reached: (reached(u,A,C))
+            proof
+              thus thesis by Source, ReachedDef;
+            end;
+            Member: (u in graph_range(set_intersection(C,cartesian_product(A,D))))
+            proof
+              thus thesis by Reached, Test;
+            end;
+            Bound: (for a being object st a in graph_range(set_intersection(C,cartesian_product(A,D)))
+              holds ordered_pair(a,y) in R)
+            proof
+              thus thesis by Upper, UpperBoundDef;
+            end;
+            Last: (ordered_pair(u,y) in R)
+            proof
+              thus thesis by Member, Bound;
+            end;
+            First: (ordered_pair(x,u) in C implies ordered_pair(x,u) in R)
+            proof
+              thus thesis by Extensive;
+            end;
+            Chain: (ordered_pair(x,u) in R & ordered_pair(u,y) in R implies ordered_pair(x,y) in R)
+            proof
+              thus thesis by Transitive;
+            end;
+            thus thesis by Edge, First, Last, Chain;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by All, UpperBoundDef;
+      end;
+
+      Preserve: (for s, v being object st ordered_pair(s,v) in C & supremum_in(s,A,D,R)
+        holds supremum_in(v,graph_range(set_intersection(C,cartesian_product(A,D))),fixed_cut(D,C),R))
+      proof
+        let s, v be object;
+        assume Given: ordered_pair(s,v) in C & supremum_in(s,A,D,R);
+        Value: (ordered_pair(s,v) in C implies v in fixed_cut(D,C))
+        proof
+          thus thesis by Output;
+        end;
+        Closed: (v in fixed_cut(D,C))
+        proof
+          thus thesis by Given, Value;
+        end;
+        Upper: (bounds_above(s,A,R))
+        proof
+          thus thesis by Given, SupremumDef;
+        end;
+        Best: (for y being object st y in D & bounds_above(y,A,R) holds ordered_pair(s,y) in R)
+        proof
+          thus thesis by Given, SupremumDef;
+        end;
+        Push: (bounds_above(v,graph_range(set_intersection(C,cartesian_product(A,D))),R))
+        proof
+          All: (for u being object st u in graph_range(set_intersection(C,cartesian_product(A,D)))
+            holds ordered_pair(u,v) in R)
+          proof
+            let u be object;
+            assume Member: u in graph_range(set_intersection(C,cartesian_product(A,D)));
+            Test: (u in graph_range(set_intersection(C,cartesian_product(A,D))) iff reached(u,A,C))
+            proof
+              thus thesis by Exact;
+            end;
+            Hit: (reached(u,A,C))
+            proof
+              thus thesis by Member, Test;
+            end;
+            Each: (for x being object st x in A holds
+              (ordered_pair(x,u) in C implies ordered_pair(u,v) in R))
+            proof
+              let x be object;
+              assume Key: x in A;
+              assume Edge: ordered_pair(x,u) in C;
+              Below: (ordered_pair(x,s) in R)
+              proof
+                thus thesis by Key, Upper, UpperBoundDef;
+              end;
+              Rule: (ordered_pair(x,u) in C & ordered_pair(s,v) in C & ordered_pair(x,s) in R
+                implies ordered_pair(u,v) in R)
+              proof
+                thus thesis by Monotone;
+              end;
+              thus thesis by Edge, Given, Below, Rule;
+            end;
+            thus thesis by Hit, Each, ReachedDef;
+          end;
+          thus thesis by All, UpperBoundDef;
+        end;
+        :: Only fixed competitors must dominate v.
+        Minimal: (for y being object st y in fixed_cut(D,C) &
+          bounds_above(y,graph_range(set_intersection(C,cartesian_product(A,D))),R)
+          holds ordered_pair(v,y) in R)
+        proof
+          let y be object;
+          assume Bound: y in fixed_cut(D,C) &
+            bounds_above(y,graph_range(set_intersection(C,cartesian_product(A,D))),R);
+          Domain: (y in D)
+          proof
+            thus thesis by Bound, FixedDef;
+          end;
+          Lift: (bounds_above(y,graph_range(set_intersection(C,cartesian_product(A,D))),R)
+            implies bounds_above(y,A,R))
+          proof
+            thus thesis by Pull;
+          end;
+          Test: (y in D & bounds_above(y,A,R) implies ordered_pair(s,y) in R)
+          proof
+            thus thesis by Best;
+          end;
+          Below: (ordered_pair(s,y) in R)
+          proof
+            thus thesis by Domain, Bound, Lift, Test;
+          end;
+          Rule: (ordered_pair(s,v) in C & y in fixed_cut(D,C) & ordered_pair(s,y) in R
+            implies ordered_pair(v,y) in R)
+          proof
+            thus thesis by Compare;
+          end;
+          thus thesis by Given, Bound, Below, Rule;
+        end;
+        thus thesis by Closed, Push, Minimal, SupremumDef;
+      end;
+      take graph_range(set_intersection(C,cartesian_product(A,D)));
+      thus thesis by Included, Exact, Preserve;
+    end;
+
+    :: A lower bound of fixed points stays a lower bound under C.
+    :: At the greatest lower bound this forces equality.
+    Meets: (for B being set st B c= fixed_cut(D,C) holds
+      for m being object st infimum_in(m,B,D,R) holds m in fixed_cut(D,C))
+    proof
+      let B be set;
+      assume Part: B c= fixed_cut(D,C);
+      let m be object;
+      assume Given: infimum_in(m,B,D,R);
+      Domain: (m in D)
+      proof
+        thus thesis by Given, InfimumDef;
+      end;
+      Lower: (bounds_below(m,B,R))
+      proof
+        thus thesis by Given, InfimumDef;
+      end;
+      Best: (for y being object st y in D & bounds_below(y,B,R) holds ordered_pair(y,m) in R)
+      proof
+        thus thesis by Given, InfimumDef;
+      end;
+      Row: (ex u being object st ordered_pair(m,u) in C)
+      proof
+        thus thesis by Domain, Total;
+      end;
+      Hit: (ex u being object st u in {u} & ordered_pair(m,u) in C)
+      proof
+        thus thesis by Row;
+      end;
+      Each: (for u being object st u in {u} holds
+        (ordered_pair(m,u) in C implies m in fixed_cut(D,C)))
+      proof
+        let u be object;
+        assume Point: u in {u};
+        assume Edge: ordered_pair(m,u) in C;
+        Codomain: (ordered_pair(m,u) in C implies u in D)
+        proof
+          thus thesis by Target;
+        end;
+        StillLower: (bounds_below(u,B,R))
+        proof
+          All: (for y being object st y in B holds ordered_pair(u,y) in R)
+          proof
+            let y be object;
+            assume Member: y in B;
+            Closed: (y in fixed_cut(D,C))
+            proof
+              thus thesis by Member, Part, SubsetDef;
+            end;
+            Below: (ordered_pair(m,y) in R)
+            proof
+              thus thesis by Member, Lower, LowerBoundDef;
+            end;
+            Rule: (ordered_pair(m,u) in C & y in fixed_cut(D,C) & ordered_pair(m,y) in R
+              implies ordered_pair(u,y) in R)
+            proof
+              thus thesis by Compare;
+            end;
+            thus thesis by Edge, Closed, Below, Rule;
+          end;
+          thus thesis by All, LowerBoundDef;
+        end;
+        Test: (u in D & bounds_below(u,B,R) implies ordered_pair(u,m) in R)
+        proof
+          thus thesis by Best;
+        end;
+        Back: (ordered_pair(u,m) in R)
+        proof
+          thus thesis by Edge, Codomain, StillLower, Test;
+        end;
+        Out: (ordered_pair(m,u) in C implies ordered_pair(m,u) in R)
+        proof
+          thus thesis by Extensive;
+        end;
+        Equal: (ordered_pair(m,u) in R & ordered_pair(u,m) in R implies m = u)
+        proof
+          thus thesis by Antisymmetric;
+        end;
+        Same: (m = u)
+        proof
+          thus thesis by Edge, Out, Back, Equal;
+        end;
+        Loop: (ordered_pair(m,m) in C)
+        proof
+          thus thesis by Edge, Same;
+        end;
+        thus thesis by Domain, Loop, FixedDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    take fixed_cut(D,C);
+    thus thesis by Inside, Fixed, Least, Images, Meets;
+  end;
+  thus thesis by Construct, PosetDef, ClosureDef, MapDef, UniqueDef, StableDef,
+    ReachedDef, SupremumDef, InfimumDef, UpperBoundDef, LowerBoundDef;
+end;
