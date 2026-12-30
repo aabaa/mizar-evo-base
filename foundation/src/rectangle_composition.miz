@@ -1,0 +1,676 @@
+:: Original Base B34. Follow R first, then S. The full composite is
+:: fixed before the endpoints, and the endpoint cut before the middle.
+import .relations;
+import .subset;
+
+:: Path and product tests from SplittingFactorization (e3ccee1).
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let F, G, H be set;
+  private pred ProductDef: composes(F,G,H) means
+    for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G));
+end;
+
+:: Separate the paths inside the rectangle of the two endpoints.
+definition
+  let A, B, F, G be set;
+  private func ComparisonDef: comparison(A,B,F,G) -> set means
+    for t being object holds t in it iff t in cartesian_product(A,B) &
+      (ex x, z being object st via(x,z,F,G) & t = ordered_pair(x,z));
+end;
+
+:: A single surviving route suffices, independently for each pair.
+definition
+  let x, z be object;
+  let R, S, W be set;
+  private pred MiddleDef: through(x,z,R,S,W) means
+    ex y being object st y in W & ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+end;
+
+definition
+  let T, R, S, W be set;
+  private func SurvivingDef: surviving(T,R,S,W) -> set means
+    for p being object holds p in it iff p in T &
+      (ex x, z being object st through(x,z,R,S,W) & p = ordered_pair(x,z));
+end;
+
+definition
+  let T, R, S, W be set;
+  private pred CoverDef: covers(T,R,S,W) means
+    for x, z being object st ordered_pair(x,z) in T holds through(x,z,R,S,W);
+end;
+
+theorem RectangleComposition:
+  for A, B, C, R, S being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C)
+  holds ex H being set st H c= cartesian_product(A,C) &
+    (for x, z being object holds (ordered_pair(x,z) in H iff
+      (ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in S))) &
+    (for U, V being set st U c= A & V c= C holds
+      ex T being set st T = set_intersection(H,cartesian_product(U,V)) &
+        (for x, z being object holds (ordered_pair(x,z) in T iff
+          (ex y being object st
+            ordered_pair(x,y) in set_intersection(R,cartesian_product(U,B)) &
+            ordered_pair(y,z) in set_intersection(S,cartesian_product(B,V))))) &
+        (for W being set st W c= B holds
+          ex D being set st D c= T &
+            (for x, z being object holds (ordered_pair(x,z) in D iff
+              (ex y being object st
+                ordered_pair(x,y) in set_intersection(R,cartesian_product(U,W)) &
+                ordered_pair(y,z) in set_intersection(S,cartesian_product(W,V))))) &
+            (D = T iff (for x, z being object st ordered_pair(x,z) in T holds
+              (ex y being object st y in W & ordered_pair(x,y) in R & ordered_pair(y,z) in S)))))
+proof
+  :: Local pair and path tests from B21 (6875233).
+  Join: (for F, G being set holds for x, y, z being object st ordered_pair(x,y) in F &
+    ordered_pair(y,z) in G holds via(x,z,F,G))
+  proof
+    let F, G be set;
+    let x, y, z be object;
+    assume Given: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+    Path: (ex u being object st ordered_pair(x,u) in F & ordered_pair(u,z) in G)
+    proof
+      take y;
+      thus thesis by Given;
+    end;
+    thus thesis by Path, PathDef;
+  end;
+
+  Ends: (for A, B, R being set holds for x, z being object st
+    R c= cartesian_product(A,B) & ordered_pair(x,z) in R holds x in A & z in B)
+  proof
+    let A, B, R be set;
+    let x, z be object;
+    assume Given: R c= cartesian_product(A,B) & ordered_pair(x,z) in R;
+    Rows: (for t being object st t in R holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,z) in R implies ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Grid: (for R, U, V being set holds for x, z being object holds
+    (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+      (ordered_pair(x,z) in R & x in U & z in V)))
+  proof
+    let R, U, V be set;
+    let x, z be object;
+    thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: The bounded part of B14 (e3ccee1) needs only the two rectangles.
+  Compose: (for A, B, C, F, G being set st F c= cartesian_product(A,B) &
+    G c= cartesian_product(B,C) holds comparison(A,C,F,G) c= cartesian_product(A,C) &
+    composes(F,G,comparison(A,C,F,G)))
+  proof
+    let A, B, C, F, G be set;
+    assume Given: F c= cartesian_product(A,B) & G c= cartesian_product(B,C);
+    First: (for x, y being object st ordered_pair(x,y) in F holds x in A & y in B)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in F;
+      Rule: (F c= cartesian_product(A,B) & ordered_pair(x,y) in F implies x in A & y in B)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Last: (for x, y being object st ordered_pair(x,y) in G holds x in B & y in C)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in G;
+      Rule: (G c= cartesian_product(B,C) & ordered_pair(x,y) in G implies x in B & y in C)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Shape: (comparison(A,C,F,G) c= cartesian_product(A,C))
+    proof
+      thus thesis by ComparisonDef, SubsetDef;
+    end;
+    Rows: (for x, z being object holds (ordered_pair(x,z) in comparison(A,C,F,G) iff via(x,z,F,G)))
+    proof
+      let x, z be object;
+      Fits: (via(x,z,F,G) implies ordered_pair(x,z) in cartesian_product(A,C))
+      proof
+        assume Path: via(x,z,F,G);
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in G
+          implies ordered_pair(x,z) in cartesian_product(A,C)))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Steps: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Start: (ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by First;
+          end;
+          Finish: (ordered_pair(y,z) in G implies y in B & z in C)
+          proof
+            thus thesis by Last;
+          end;
+          Bounds: (x in A & z in C)
+          proof
+            thus thesis by Steps, Start, Finish;
+          end;
+          thus thesis by Bounds, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Fits, ComparisonDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Product: (composes(F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Rows, ProductDef;
+    end;
+    thus thesis by Shape, Product;
+  end;
+
+  Forget: (for R, S, W being set holds for x, z being object st
+    through(x,z,R,S,W) holds via(x,z,R,S))
+  proof
+    let R, S, W be set;
+    let x, z be object;
+    assume Path: through(x,z,R,S,W);
+    Hit: (ex y being object st y in W & ordered_pair(x,y) in R & ordered_pair(y,z) in S)
+    proof
+      thus thesis by Path, MiddleDef;
+    end;
+    Each: (for y being object st y in W holds
+      (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies via(x,z,R,S)))
+    proof
+      let y be object;
+      assume Point: y in W;
+      thus thesis by Join;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  :: Only the first rectangle is needed to locate the middle point.
+  Ambient: (for A, B, R, S being set holds for x, z being object st
+    R c= cartesian_product(A,B) holds (via(x,z,R,S) iff through(x,z,R,S,B)))
+  proof
+    let A, B, R, S be set;
+    let x, z be object;
+    assume Bound: R c= cartesian_product(A,B);
+    Locate: (via(x,z,R,S) implies through(x,z,R,S,B))
+    proof
+      assume Path: via(x,z,R,S);
+      Hit: (ex y being object st y in {y} & ordered_pair(x,y) in R & ordered_pair(y,z) in S)
+      proof
+        thus thesis by Path, PathDef;
+      end;
+      Each: (for y being object st y in {y} holds
+        (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies through(x,z,R,S,B)))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+        Rule: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies x in A & y in B)
+        proof
+          thus thesis by Ends;
+        end;
+        Middle: (y in B)
+        proof
+          thus thesis by Bound, Steps, Rule;
+        end;
+        Witness: (ex u being object st u in B & ordered_pair(x,u) in R & ordered_pair(u,z) in S)
+        proof
+          take y;
+          thus thesis by Middle, Steps;
+        end;
+        thus thesis by Witness, MiddleDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Drop: (through(x,z,R,S,B) implies via(x,z,R,S))
+    proof
+      thus thesis by Forget;
+    end;
+    thus thesis by Locate, Drop;
+  end;
+
+  :: Test both restricted factors with the very same middle object.
+  Route: (for R, S, U, V, W being set holds for x, z being object holds
+    (via(x,z,set_intersection(R,cartesian_product(U,W)),
+      set_intersection(S,cartesian_product(W,V))) iff (through(x,z,R,S,W) & x in U & z in V)))
+  proof
+    let R, S, U, V, W be set;
+    let x, z be object;
+    Read: (via(x,z,set_intersection(R,cartesian_product(U,W)),
+      set_intersection(S,cartesian_product(W,V))) implies through(x,z,R,S,W) & x in U & z in V)
+    proof
+      assume Path: via(x,z,set_intersection(R,cartesian_product(U,W)),
+        set_intersection(S,cartesian_product(W,V)));
+      Hit: (ex y being object st y in {y} &
+        ordered_pair(x,y) in set_intersection(R,cartesian_product(U,W)) &
+        ordered_pair(y,z) in set_intersection(S,cartesian_product(W,V)))
+      proof
+        thus thesis by Path, PathDef;
+      end;
+      Each: (for y being object st y in {y} holds
+        (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,W)) &
+         ordered_pair(y,z) in set_intersection(S,cartesian_product(W,V)) implies
+          through(x,z,R,S,W) & x in U & z in V))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Steps: ordered_pair(x,y) in set_intersection(R,cartesian_product(U,W)) &
+          ordered_pair(y,z) in set_intersection(S,cartesian_product(W,V));
+        Left: (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,W)) iff
+          (ordered_pair(x,y) in R & x in U & y in W))
+        proof
+          thus thesis by Grid;
+        end;
+        Right: (ordered_pair(y,z) in set_intersection(S,cartesian_product(W,V)) iff
+          (ordered_pair(y,z) in S & y in W & z in V))
+        proof
+          thus thesis by Grid;
+        end;
+        First: (ordered_pair(x,y) in R & x in U & y in W)
+        proof
+          thus thesis by Steps, Left;
+        end;
+        Last: (ordered_pair(y,z) in S & z in V)
+        proof
+          thus thesis by Steps, Right;
+        end;
+        Witness: (ex u being object st u in W & ordered_pair(x,u) in R & ordered_pair(u,z) in S)
+        proof
+          take y;
+          thus thesis by First, Last;
+        end;
+        Survives: (through(x,z,R,S,W))
+        proof
+          thus thesis by Witness, MiddleDef;
+        end;
+        thus thesis by First, Last, Survives;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Write: (through(x,z,R,S,W) & x in U & z in V implies
+      via(x,z,set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V))))
+    proof
+      assume Given: through(x,z,R,S,W) & x in U & z in V;
+      Path: (through(x,z,R,S,W))
+      proof
+        thus thesis by Given;
+      end;
+      Hit: (ex y being object st y in W & ordered_pair(x,y) in R & ordered_pair(y,z) in S)
+      proof
+        thus thesis by Path, MiddleDef;
+      end;
+      Each: (for y being object st y in W holds
+        (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies
+          via(x,z,set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V)))))
+      proof
+        let y be object;
+        assume Point: y in W;
+        assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+        Left: (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,W)) iff
+          (ordered_pair(x,y) in R & x in U & y in W))
+        proof
+          thus thesis by Grid;
+        end;
+        Right: (ordered_pair(y,z) in set_intersection(S,cartesian_product(W,V)) iff
+          (ordered_pair(y,z) in S & y in W & z in V))
+        proof
+          thus thesis by Grid;
+        end;
+        Start: (x in U)
+        proof
+          thus thesis by Given;
+        end;
+        Finish: (z in V)
+        proof
+          thus thesis by Given;
+        end;
+        First: (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,W)))
+        proof
+          thus thesis by Start, Point, Steps, Left;
+        end;
+        Last: (ordered_pair(y,z) in set_intersection(S,cartesian_product(W,V)))
+        proof
+          thus thesis by Finish, Point, Steps, Right;
+        end;
+        Rule: (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,W)) &
+          ordered_pair(y,z) in set_intersection(S,cartesian_product(W,V)) implies
+          via(x,z,set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V))))
+        proof
+          thus thesis by Join;
+        end;
+        thus thesis by First, Last, Rule;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Read, Write;
+  end;
+
+  :: First take all of B. The endpoint intersection itself realizes
+  :: the composite of the two restricted relations.
+  Outer: (for A, B, R, S, H, U, V being set st R c= cartesian_product(A,B) &
+    composes(R,S,H) holds composes(set_intersection(R,cartesian_product(U,B)),
+      set_intersection(S,cartesian_product(B,V)),set_intersection(H,cartesian_product(U,V))))
+  proof
+    let A, B, R, S, H, U, V be set;
+    assume Given: R c= cartesian_product(A,B) & composes(R,S,H);
+    Full: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,R,S)))
+    proof
+      thus thesis by Given, ProductDef;
+    end;
+    Rows: (for x, z being object holds
+      (ordered_pair(x,z) in set_intersection(H,cartesian_product(U,V)) iff
+        via(x,z,set_intersection(R,cartesian_product(U,B)),set_intersection(S,cartesian_product(B,V)))))
+    proof
+      let x, z be object;
+      Pair: (ordered_pair(x,z) in H iff via(x,z,R,S))
+      proof
+        thus thesis by Full;
+      end;
+      Middle: (via(x,z,R,S) iff through(x,z,R,S,B))
+      proof
+        Rule: (R c= cartesian_product(A,B) implies (via(x,z,R,S) iff through(x,z,R,S,B)))
+        proof
+          thus thesis by Ambient;
+        end;
+        thus thesis by Given, Rule;
+      end;
+      Located: (ordered_pair(x,z) in H iff through(x,z,R,S,B))
+      proof
+        thus thesis by Pair, Middle;
+      end;
+      Test: (ordered_pair(x,z) in set_intersection(H,cartesian_product(U,V)) iff
+        (ordered_pair(x,z) in H & x in U & z in V))
+      proof
+        thus thesis by Grid;
+      end;
+      Restricted: (via(x,z,set_intersection(R,cartesian_product(U,B)),
+        set_intersection(S,cartesian_product(B,V))) iff (through(x,z,R,S,B) & x in U & z in V))
+      proof
+        thus thesis by Route;
+      end;
+      thus thesis by Located, Test, Restricted;
+    end;
+    thus thesis by Rows, ProductDef;
+  end;
+
+  :: The middle cut is a separation inside the endpoint result.
+  Filter: (for T, R, S, W being set holds for x, z being object holds
+    (ordered_pair(x,z) in surviving(T,R,S,W) iff
+      (ordered_pair(x,z) in T & through(x,z,R,S,W))))
+  proof
+    let T, R, S, W be set;
+    let x, z be object;
+    thus thesis by SurvivingDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Inner: (for R, S, H, U, V, W being set st composes(R,S,H) holds
+    composes(set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V)),
+      surviving(set_intersection(H,cartesian_product(U,V)),R,S,W)))
+  proof
+    let R, S, H, U, V, W be set;
+    assume Given: composes(R,S,H);
+    Full: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,R,S)))
+    proof
+      thus thesis by Given, ProductDef;
+    end;
+    Rows: (for x, z being object holds
+      (ordered_pair(x,z) in surviving(set_intersection(H,cartesian_product(U,V)),R,S,W) iff
+        via(x,z,set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V)))))
+    proof
+      let x, z be object;
+      Pair: (ordered_pair(x,z) in H iff via(x,z,R,S))
+      proof
+        thus thesis by Full;
+      end;
+      Drop: (through(x,z,R,S,W) implies via(x,z,R,S))
+      proof
+        thus thesis by Forget;
+      end;
+      Original: (through(x,z,R,S,W) implies ordered_pair(x,z) in H)
+      proof
+        thus thesis by Drop, Pair;
+      end;
+      Test: (ordered_pair(x,z) in set_intersection(H,cartesian_product(U,V)) iff
+        (ordered_pair(x,z) in H & x in U & z in V))
+      proof
+        thus thesis by Grid;
+      end;
+      Keep: (ordered_pair(x,z) in surviving(set_intersection(H,cartesian_product(U,V)),R,S,W) iff
+        (ordered_pair(x,z) in set_intersection(H,cartesian_product(U,V)) & through(x,z,R,S,W)))
+      proof
+        thus thesis by Filter;
+      end;
+      Restricted: (via(x,z,set_intersection(R,cartesian_product(U,W)),
+        set_intersection(S,cartesian_product(W,V))) iff (through(x,z,R,S,W) & x in U & z in V))
+      proof
+        thus thesis by Route;
+      end;
+      Selected: (ordered_pair(x,z) in surviving(set_intersection(H,cartesian_product(U,V)),R,S,W) iff
+        (through(x,z,R,S,W) & x in U & z in V))
+      proof
+        thus thesis by Original, Test, Keep;
+      end;
+      thus thesis by Selected, Restricted;
+    end;
+    thus thesis by Rows, ProductDef;
+  end;
+
+  :: Equality is tested on endpoint pairs. The bound on T ensures that
+  :: the test covers every member, including when a carrier is empty.
+  Exact: (for T, R, S, W, U, V being set st T c= cartesian_product(U,V) holds
+    (surviving(T,R,S,W) = T iff covers(T,R,S,W)))
+  proof
+    let T, R, S, W, U, V be set;
+    assume Bound: T c= cartesian_product(U,V);
+    Necessary: (surviving(T,R,S,W) = T implies covers(T,R,S,W))
+    proof
+      assume Equal: surviving(T,R,S,W) = T;
+      Points: (for x, z being object st ordered_pair(x,z) in T holds through(x,z,R,S,W))
+      proof
+        let x, z be object;
+        assume Edge: ordered_pair(x,z) in T;
+        Other: (ordered_pair(x,z) in surviving(T,R,S,W))
+        proof
+          thus thesis by Edge, Equal;
+        end;
+        Test: (ordered_pair(x,z) in surviving(T,R,S,W) iff
+          (ordered_pair(x,z) in T & through(x,z,R,S,W)))
+        proof
+          thus thesis by Filter;
+        end;
+        thus thesis by Other, Test;
+      end;
+      thus thesis by Points, CoverDef;
+    end;
+    Sufficient: (covers(T,R,S,W) implies surviving(T,R,S,W) = T)
+    proof
+      assume Cover: covers(T,R,S,W);
+      Points: (for x, z being object st ordered_pair(x,z) in T holds through(x,z,R,S,W))
+      proof
+        thus thesis by Cover, CoverDef;
+      end;
+      Inside: (for p being object st p in T holds p in cartesian_product(U,V))
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Included: (surviving(T,R,S,W) c= T)
+      proof
+        thus thesis by SurvivingDef, SubsetDef;
+      end;
+      Forward: (for p being object st p in surviving(T,R,S,W) holds p in T)
+      proof
+        thus thesis by Included, SubsetDef;
+      end;
+      :: Decompose a member as in ImageFiberComparison (3b4ebc4).
+      Back: (for p being object st p in T holds p in surviving(T,R,S,W))
+      proof
+        let p be object;
+        assume Member: p in T;
+        Product: (p in cartesian_product(U,V))
+        proof
+          thus thesis by Member, Inside;
+        end;
+        Pair: (ex a, b being object st a in U & b in V & p = ordered_pair(a,b))
+        proof
+          thus thesis by Product, CartesianProductDef;
+        end;
+        Each: (for a being object st a in U holds for b being object st b in V holds
+          (p = ordered_pair(a,b) implies p in surviving(T,R,S,W)))
+        proof
+          let a be object;
+          assume First: a in U;
+          let b be object;
+          assume Second: b in V;
+          assume Code: p = ordered_pair(a,b);
+          Rule: (ordered_pair(a,b) in T implies through(a,b,R,S,W))
+          proof
+            thus thesis by Points;
+          end;
+          Source: (ordered_pair(a,b) in T)
+          proof
+            thus thesis by Member, Code;
+          end;
+          Test: (ordered_pair(a,b) in surviving(T,R,S,W) iff
+            (ordered_pair(a,b) in T & through(a,b,R,S,W)))
+          proof
+            thus thesis by Filter;
+          end;
+          Target: (ordered_pair(a,b) in surviving(T,R,S,W))
+          proof
+            thus thesis by Source, Rule, Test;
+          end;
+          thus thesis by Target, Code;
+        end;
+        thus thesis by Pair, Each;
+      end;
+      Members: (for x being object holds (x in surviving(T,R,S,W) iff x in T))
+      proof
+        let x be object;
+        First: (x in surviving(T,R,S,W) implies x in T)
+        proof
+          thus thesis by Forward;
+        end;
+        Second: (x in T implies x in surviving(T,R,S,W))
+        proof
+          thus thesis by Back;
+        end;
+        thus thesis by First, Second;
+      end;
+      Realized: (ex L being set st L = T &
+        (for x being object holds (x in surviving(T,R,S,W) iff x in L)))
+      proof
+        take T;
+        thus thesis by Members;
+      end;
+      thus thesis by Realized;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+  Result: (for A, B, C, R, S being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C)
+    holds ex H being set st H c= cartesian_product(A,C) & composes(R,S,H) &
+      (for U, V being set st U c= A & V c= C holds
+        ex T being set st T = set_intersection(H,cartesian_product(U,V)) &
+          composes(set_intersection(R,cartesian_product(U,B)),set_intersection(S,cartesian_product(B,V)),T) &
+          (for W being set st W c= B holds ex D being set st D c= T &
+            composes(set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V)),D) &
+            (D = T iff covers(T,R,S,W)))))
+  proof
+    let A, B, C, R, S be set;
+    assume Given: R c= cartesian_product(A,B) & S c= cartesian_product(B,C);
+    Build: (R c= cartesian_product(A,B) & S c= cartesian_product(B,C) implies
+      comparison(A,C,R,S) c= cartesian_product(A,C) & composes(R,S,comparison(A,C,R,S)))
+    proof
+      thus thesis by Compose;
+    end;
+    Full: (comparison(A,C,R,S) c= cartesian_product(A,C) & composes(R,S,comparison(A,C,R,S)))
+    proof
+      thus thesis by Given, Build;
+    end;
+    take comparison(A,C,R,S);
+    Cuts: (for U, V being set st U c= A & V c= C holds
+        ex T being set st T = set_intersection(comparison(A,C,R,S),cartesian_product(U,V)) &
+          composes(set_intersection(R,cartesian_product(U,B)),set_intersection(S,cartesian_product(B,V)),T) &
+          (for W being set st W c= B holds ex D being set st D c= T &
+            composes(set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V)),D) &
+            (D = T iff covers(T,R,S,W))))
+    proof
+      let U, V be set;
+      assume Endpoints: U c= A & V c= C;
+      take set_intersection(comparison(A,C,R,S),cartesian_product(U,V));
+      Product: (composes(set_intersection(R,cartesian_product(U,B)),
+        set_intersection(S,cartesian_product(B,V)),set_intersection(comparison(A,C,R,S),cartesian_product(U,V))))
+      proof
+        Rule: (R c= cartesian_product(A,B) & composes(R,S,comparison(A,C,R,S)) implies
+          composes(set_intersection(R,cartesian_product(U,B)),set_intersection(S,cartesian_product(B,V)),
+            set_intersection(comparison(A,C,R,S),cartesian_product(U,V))))
+        proof
+          thus thesis by Outer;
+        end;
+        thus thesis by Given, Full, Rule;
+      end;
+      Bound: (set_intersection(comparison(A,C,R,S),cartesian_product(U,V)) c= cartesian_product(U,V))
+      proof
+        thus thesis by SetIntersectionDef, SubsetDef;
+      end;
+      Middles: (for W being set st W c= B holds ex D being set st
+        D c= set_intersection(comparison(A,C,R,S),cartesian_product(U,V)) &
+        composes(set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V)),D) &
+        (D = set_intersection(comparison(A,C,R,S),cartesian_product(U,V)) iff
+          covers(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W)))
+      proof
+        let W be set;
+        assume Allowed: W c= B;
+        take surviving(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W);
+        Included: (surviving(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W) c=
+          set_intersection(comparison(A,C,R,S),cartesian_product(U,V)))
+        proof
+          thus thesis by SurvivingDef, SubsetDef;
+        end;
+        Path: (composes(set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V)),
+          surviving(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W)))
+        proof
+          Rule: (composes(R,S,comparison(A,C,R,S)) implies
+            composes(set_intersection(R,cartesian_product(U,W)),set_intersection(S,cartesian_product(W,V)),
+              surviving(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W)))
+          proof
+            thus thesis by Inner;
+          end;
+          thus thesis by Full, Rule;
+        end;
+        Criterion: (surviving(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W) =
+          set_intersection(comparison(A,C,R,S),cartesian_product(U,V)) iff
+            covers(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W))
+        proof
+          Rule: (set_intersection(comparison(A,C,R,S),cartesian_product(U,V)) c= cartesian_product(U,V) implies
+            (surviving(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W) =
+              set_intersection(comparison(A,C,R,S),cartesian_product(U,V)) iff
+                covers(set_intersection(comparison(A,C,R,S),cartesian_product(U,V)),R,S,W)))
+          proof
+            thus thesis by Exact;
+          end;
+          thus thesis by Bound, Rule;
+        end;
+        thus thesis by Included, Path, Criterion;
+      end;
+      thus thesis by Product, Middles;
+    end;
+    thus thesis by Full, Cuts;
+  end;
+  thus thesis by Result, ProductDef, PathDef, CoverDef, MiddleDef;
+end;
