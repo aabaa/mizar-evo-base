@@ -1,0 +1,567 @@
+:: Original Base comparison. Forward invariance lets a square cut keep
+:: the entire row of each retained key, including the empty carrier case.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let P be set;
+  private pred ValueDef: has_value(x,P) means
+    ex y being object st ordered_pair(x,y) in P;
+end;
+
+definition
+  let D, P be set;
+  private pred MapDef: self_map(D,P) means
+    P c= cartesian_product(D,D) &
+    (for x being object st x in D holds has_value(x,P)) &
+    (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z);
+  private func FixedDef: fixed_cut(D,P) -> set means
+    for y being object holds y in it iff y in D & ordered_pair(y,y) in P;
+end;
+
+definition
+  let x, z be object;
+  let P be set;
+  private pred PathDef: two_steps(x,z,P) means
+    ex y being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P;
+end;
+
+definition
+  let P be set;
+  private pred SquareDef: idempotent_graph(P) means
+    for x, z being object holds (ordered_pair(x,z) in P iff two_steps(x,z,P));
+end;
+
+definition
+  let D, P, A be set;
+  private pred StableDef: invariant_part(D,P,A) means
+    A c= D & (for x, y being object st x in A & ordered_pair(x,y) in P holds y in A);
+end;
+
+definition
+  let A, P, H be set;
+  private pred RowsDef: retained_rows(A,P,H) means
+    for x, y being object holds (ordered_pair(x,y) in H iff x in A & ordered_pair(x,y) in P);
+end;
+
+definition
+  let A, P, F, H be set;
+  private pred LawsDef: restriction_laws(A,P,F,H) means
+    H = set_intersection(P,cartesian_product(A,A)) &
+    self_map(A,H) & retained_rows(A,P,H) & idempotent_graph(H) &
+    graph_range(H) = set_intersection(A,F);
+end;
+
+theorem StableSubsetRestriction:
+  for D, P, U being set st
+    (P c= cartesian_product(D,D) &
+     (for x being object st x in D holds ex y being object st ordered_pair(x,y) in P) &
+     (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+       holds y = z)) &
+    (for x, z being object holds (ordered_pair(x,z) in P iff
+      ex y being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P)) &
+    (U c= D & (for x, y being object st x in U & ordered_pair(x,y) in P holds y in U))
+  holds ex F, R being set st
+    (for y being object holds (y in F iff y in D & ordered_pair(y,y) in P)) &
+    (R = set_intersection(P,cartesian_product(U,U)) &
+     (R c= cartesian_product(U,U) &
+      (for x being object st x in U holds ex y being object st ordered_pair(x,y) in R) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+        holds y = z)) &
+     (for x, y being object holds (ordered_pair(x,y) in R iff x in U & ordered_pair(x,y) in P)) &
+     (for x, z being object holds (ordered_pair(x,z) in R iff
+       ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R)) &
+     graph_range(R) = set_intersection(U,F)) &
+    (for V being set st V c= U holds
+      set_intersection(R,cartesian_product(V,V)) = set_intersection(P,cartesian_product(V,V))) &
+    (for V being set st
+      (V c= D & (for x, y being object st x in V & ordered_pair(x,y) in P holds y in V))
+     holds
+      (set_intersection(U,V) c= D &
+       (for x, y being object st x in set_intersection(U,V) & ordered_pair(x,y) in P
+         holds y in set_intersection(U,V))) &
+      (ex S being set st
+        S = set_intersection(P,cartesian_product(set_intersection(U,V),set_intersection(U,V))) &
+        (S c= cartesian_product(set_intersection(U,V),set_intersection(U,V)) &
+         (for x being object st x in set_intersection(U,V) holds
+           ex y being object st ordered_pair(x,y) in S) &
+         (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S
+           holds y = z)) &
+        (for x, y being object holds (ordered_pair(x,y) in S iff
+          x in set_intersection(U,V) & ordered_pair(x,y) in P)) &
+        (for x, z being object holds (ordered_pair(x,z) in S iff
+          ex y being object st ordered_pair(x,y) in S & ordered_pair(y,z) in S)) &
+        graph_range(S) = set_intersection(set_intersection(U,V),F)))
+proof
+  Build: (for D, P, A being set st self_map(D,P) & idempotent_graph(P) &
+    invariant_part(D,P,A) holds
+    restriction_laws(A,P,fixed_cut(D,P),set_intersection(P,cartesian_product(A,A))))
+  proof
+    let D, P, A be set;
+    assume Data: self_map(D,P) & idempotent_graph(P) & invariant_part(D,P,A);
+    Inside: (A c= D)
+    proof
+      thus thesis by Data, StableDef;
+    end;
+    Forward: (for x, y being object st x in A & ordered_pair(x,y) in P holds y in A)
+    proof
+      thus thesis by Data, StableDef;
+    end;
+    Domain: (for x being object st x in D holds has_value(x,P))
+    proof
+      thus thesis by Data, MapDef;
+    end;
+    Unique: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z)
+    proof
+      thus thesis by Data, MapDef;
+    end;
+    Square: (for x, z being object holds (ordered_pair(x,z) in P iff two_steps(x,z,P)))
+    proof
+      thus thesis by Data, SquareDef;
+    end;
+
+    :: Bound all objects in the graph before reading individual pairs.
+    Bound: (set_intersection(P,cartesian_product(A,A)) c= cartesian_product(A,A))
+    proof
+      thus thesis by SubsetDef, SetIntersectionDef;
+    end;
+    Exact: (for x, y being object holds
+      (ordered_pair(x,y) in set_intersection(P,cartesian_product(A,A)) iff
+        x in A & ordered_pair(x,y) in P))
+    proof
+      let x, y be object;
+      Pair: (ordered_pair(x,y) in set_intersection(P,cartesian_product(A,A)) iff
+        ordered_pair(x,y) in P & x in A & y in A)
+      proof
+        thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Stays: (x in A & ordered_pair(x,y) in P implies y in A)
+      proof
+        thus thesis by Forward;
+      end;
+      thus thesis by Pair, Stays;
+    end;
+    Rows: (retained_rows(A,P,set_intersection(P,cartesian_product(A,A))))
+    proof
+      thus thesis by Exact, RowsDef;
+    end;
+
+    Laws: (for H being set st H c= cartesian_product(A,A) & retained_rows(A,P,H)
+      holds self_map(A,H) & idempotent_graph(H) & graph_range(H) = set_intersection(A,fixed_cut(D,P)))
+    proof
+      let H be set;
+      assume Cut: H c= cartesian_product(A,A) & retained_rows(A,P,H);
+      Read: (for x, y being object holds
+        (ordered_pair(x,y) in H iff x in A & ordered_pair(x,y) in P))
+      proof
+        thus thesis by Cut, RowsDef;
+      end;
+      Total: (for x being object st x in A holds has_value(x,H))
+      proof
+        let x be object;
+        assume Key: x in A;
+        Ambient: (x in D)
+        proof
+          thus thesis by Inside, Key, SubsetDef;
+        end;
+        Value: (has_value(x,P))
+        proof
+          thus thesis by Ambient, Domain;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in P)
+        proof
+          thus thesis by Value, ValueDef;
+        end;
+        Keep: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in P implies has_value(x,H)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in P;
+          Row: (ordered_pair(x,y) in H iff x in A & ordered_pair(x,y) in P)
+          proof
+            thus thesis by Read;
+          end;
+          Witness: (ex z being object st ordered_pair(x,z) in H)
+          proof
+            take y;
+            thus thesis by Key, Edge, Row;
+          end;
+          thus thesis by Witness, ValueDef;
+        end;
+        thus thesis by Hit, Keep;
+      end;
+      Single: (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H
+        holds y = z)
+      proof
+        let x, y, z be object;
+        assume Edges: ordered_pair(x,y) in H & ordered_pair(x,z) in H;
+        Left: (ordered_pair(x,y) in H iff x in A & ordered_pair(x,y) in P)
+        proof
+          thus thesis by Read;
+        end;
+        Right: (ordered_pair(x,z) in H iff x in A & ordered_pair(x,z) in P)
+        proof
+          thus thesis by Read;
+        end;
+        Both: (ordered_pair(x,y) in P & ordered_pair(x,z) in P)
+        proof
+          thus thesis by Edges, Left, Right;
+        end;
+        Compare: (ordered_pair(x,y) in P & ordered_pair(x,z) in P implies y = z)
+        proof
+          thus thesis by Unique;
+        end;
+        thus thesis by Both, Compare;
+      end;
+      Map: (self_map(A,H))
+      proof
+        thus thesis by Cut, Total, Single, MapDef;
+      end;
+
+      :: Factoring a retained edge in P forces its middle point to
+      :: be the output. Invariance keeps the resulting loop in H.
+      Loops: (for x, z being object st ordered_pair(x,z) in H holds ordered_pair(z,z) in H)
+      proof
+        let x, z be object;
+        assume Edge: ordered_pair(x,z) in H;
+        Row: (ordered_pair(x,z) in H iff x in A & ordered_pair(x,z) in P)
+        proof
+          thus thesis by Read;
+        end;
+        Original: (x in A & ordered_pair(x,z) in P)
+        proof
+          thus thesis by Row, Edge;
+        end;
+        Stays: (x in A & ordered_pair(x,z) in P implies z in A)
+        proof
+          thus thesis by Forward;
+        end;
+        Rule: (ordered_pair(x,z) in P iff two_steps(x,z,P))
+        proof
+          thus thesis by Square;
+        end;
+        Path: (two_steps(x,z,P))
+        proof
+          thus thesis by Original, Rule;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in P & ordered_pair(y,z) in P)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Identify: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in P & ordered_pair(y,z) in P implies ordered_pair(z,z) in P))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Steps: ordered_pair(x,y) in P & ordered_pair(y,z) in P;
+          Compare: (ordered_pair(x,z) in P & ordered_pair(x,y) in P implies z = y)
+          proof
+            thus thesis by Unique;
+          end;
+          Same: (z = y)
+          proof
+            thus thesis by Original, Steps, Compare;
+          end;
+          thus thesis by Steps, Same;
+        end;
+        Loop: (ordered_pair(z,z) in P)
+        proof
+          thus thesis by Hit, Identify;
+        end;
+        Diagonal: (ordered_pair(z,z) in H iff z in A & ordered_pair(z,z) in P)
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Original, Stays, Loop, Diagonal;
+      end;
+
+      Paths: (for x, z being object holds (ordered_pair(x,z) in H iff two_steps(x,z,H)))
+      proof
+        let x, z be object;
+        Extend: (ordered_pair(x,z) in H implies two_steps(x,z,H))
+        proof
+          assume Edge: ordered_pair(x,z) in H;
+          Loop: (ordered_pair(x,z) in H implies ordered_pair(z,z) in H)
+          proof
+            thus thesis by Loops;
+          end;
+          Witness: (ex y being object st ordered_pair(x,y) in H & ordered_pair(y,z) in H)
+          proof
+            take z;
+            thus thesis by Edge, Loop;
+          end;
+          thus thesis by Witness, PathDef;
+        end;
+        Shorten: (two_steps(x,z,H) implies ordered_pair(x,z) in H)
+        proof
+          assume Path: two_steps(x,z,H);
+          Hit: (ex y being object st y in {y} & ordered_pair(x,y) in H & ordered_pair(y,z) in H)
+          proof
+            thus thesis by Path, PathDef;
+          end;
+          Reduce: (for y being object st y in {y} holds
+            (ordered_pair(x,y) in H & ordered_pair(y,z) in H implies ordered_pair(x,z) in H))
+          proof
+            let y be object;
+            assume Point: y in {y};
+            assume Steps: ordered_pair(x,y) in H & ordered_pair(y,z) in H;
+            Loop: (ordered_pair(x,y) in H implies ordered_pair(y,y) in H)
+            proof
+              thus thesis by Loops;
+            end;
+            Compare: (ordered_pair(y,z) in H & ordered_pair(y,y) in H implies z = y)
+            proof
+              thus thesis by Single;
+            end;
+            Same: (z = y)
+            proof
+              thus thesis by Steps, Loop, Compare;
+            end;
+            thus thesis by Same, Steps;
+          end;
+          thus thesis by Hit, Reduce;
+        end;
+        thus thesis by Extend, Shorten;
+      end;
+      Idempotent: (idempotent_graph(H))
+      proof
+        thus thesis by Paths, SquareDef;
+      end;
+
+      :: The fixed set refers to D and P throughout, even on a second cut.
+      Agreement: (for z being object holds
+        (z in graph_range(H) iff z in set_intersection(A,fixed_cut(D,P))))
+      proof
+        let z be object;
+        Diagonal: (ordered_pair(z,z) in H iff z in A & ordered_pair(z,z) in P)
+        proof
+          thus thesis by Read;
+        end;
+        Original: (z in set_intersection(A,fixed_cut(D,P)) iff
+          z in A & z in D & ordered_pair(z,z) in P)
+        proof
+          thus thesis by SetIntersectionDef, FixedDef;
+        end;
+        Carrier: (z in A implies z in D)
+        proof
+          thus thesis by Inside, SubsetDef;
+        end;
+        Fixed: (ordered_pair(z,z) in H iff z in set_intersection(A,fixed_cut(D,P)))
+        proof
+          thus thesis by Diagonal, Original, Carrier;
+        end;
+        FromRange: (z in graph_range(H) implies ordered_pair(z,z) in H)
+        proof
+          assume Output: z in graph_range(H);
+          Hit: (ex x being object st x in {x} & ordered_pair(x,z) in H)
+          proof
+            thus thesis by Output, GraphRangeDef;
+          end;
+          Each: (for x being object st x in {x} holds
+            (ordered_pair(x,z) in H implies ordered_pair(z,z) in H))
+          proof
+            let x be object;
+            assume Point: x in {x};
+            thus thesis by Loops;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        ToRange: (ordered_pair(z,z) in H implies z in graph_range(H))
+        proof
+          assume Loop: ordered_pair(z,z) in H;
+          Witness: (ex x being object st ordered_pair(x,z) in H)
+          proof
+            take z;
+            thus thesis by Loop;
+          end;
+          thus thesis by Witness, GraphRangeDef;
+        end;
+        thus thesis by FromRange, ToRange, Fixed;
+      end;
+      Image: (graph_range(H) = set_intersection(A,fixed_cut(D,P)))
+      proof
+        thus thesis by Agreement;
+      end;
+      thus thesis by Map, Idempotent, Image;
+    end;
+    Apply: (set_intersection(P,cartesian_product(A,A)) c= cartesian_product(A,A) &
+      retained_rows(A,P,set_intersection(P,cartesian_product(A,A))) implies
+      self_map(A,set_intersection(P,cartesian_product(A,A))) &
+      idempotent_graph(set_intersection(P,cartesian_product(A,A))) &
+      graph_range(set_intersection(P,cartesian_product(A,A))) = set_intersection(A,fixed_cut(D,P)))
+    proof
+      thus thesis by Laws;
+    end;
+    thus thesis by Apply, Bound, Rows, LawsDef;
+  end;
+
+  :: Compare arbitrary members of the two graphs. For this equality
+  :: alone V need not be forward invariant.
+  Nested: (for P, U, V being set st V c= U holds
+    set_intersection(set_intersection(P,cartesian_product(U,U)),cartesian_product(V,V)) =
+      set_intersection(P,cartesian_product(V,V)))
+  proof
+    let P, U, V be set;
+    assume Smaller: V c= U;
+    Same: (for t being object holds
+      (t in set_intersection(set_intersection(P,cartesian_product(U,U)),cartesian_product(V,V))
+        iff t in set_intersection(P,cartesian_product(V,V))))
+    proof
+      let t be object;
+      Lift: (t in cartesian_product(V,V) implies t in cartesian_product(U,U))
+      proof
+        assume Member: t in cartesian_product(V,V);
+        Hit: (ex x, y being object st x in V & y in V & t = ordered_pair(x,y))
+        proof
+          thus thesis by Member, CartesianProductDef;
+        end;
+        Each: (for x being object st x in V holds for y being object st y in V holds
+          (t = ordered_pair(x,y) implies t in cartesian_product(U,U)))
+        proof
+          let x be object;
+          assume Left: x in V;
+          let y be object;
+          assume Right: y in V;
+          assume Code: t = ordered_pair(x,y);
+          First: (x in U)
+          proof
+            thus thesis by Left, Smaller, SubsetDef;
+          end;
+          Second: (y in U)
+          proof
+            thus thesis by Right, Smaller, SubsetDef;
+          end;
+          Pair: (ex a, b being object st a in U & b in U & t = ordered_pair(a,b))
+          proof
+            take x, y;
+            thus thesis by First, Second, Code;
+          end;
+          thus thesis by Pair, CartesianProductDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Lift, SetIntersectionDef;
+    end;
+    thus thesis by Same;
+  end;
+
+  Construct: (for D, P, U being set st
+    self_map(D,P) & idempotent_graph(P) & invariant_part(D,P,U)
+    holds ex F, R being set st
+      (for y being object holds (y in F iff y in D & ordered_pair(y,y) in P)) &
+      restriction_laws(U,P,F,R) &
+      (for V being set st V c= U holds
+        set_intersection(R,cartesian_product(V,V)) = set_intersection(P,cartesian_product(V,V))) &
+      (for V being set st invariant_part(D,P,V) holds
+        invariant_part(D,P,set_intersection(U,V)) &
+        (ex S being set st restriction_laws(set_intersection(U,V),P,F,S))))
+  proof
+    let D, P, U be set;
+    assume Input: self_map(D,P) & idempotent_graph(P) & invariant_part(D,P,U);
+    Fixed: (for y being object holds
+      (y in fixed_cut(D,P) iff y in D & ordered_pair(y,y) in P))
+    proof
+      thus thesis by FixedDef;
+    end;
+    First: (self_map(D,P) & idempotent_graph(P) & invariant_part(D,P,U) implies
+      restriction_laws(U,P,fixed_cut(D,P),set_intersection(P,cartesian_product(U,U))))
+    proof
+      thus thesis by Build;
+    end;
+    Restricted: (restriction_laws(U,P,fixed_cut(D,P),set_intersection(P,cartesian_product(U,U))))
+    proof
+      thus thesis by Input, First;
+    end;
+    Twice: (for V being set st V c= U holds
+      set_intersection(set_intersection(P,cartesian_product(U,U)),cartesian_product(V,V)) =
+        set_intersection(P,cartesian_product(V,V)))
+    proof
+      let V be set;
+      assume Smaller: V c= U;
+      Rule: (V c= U implies
+        set_intersection(set_intersection(P,cartesian_product(U,U)),cartesian_product(V,V)) =
+          set_intersection(P,cartesian_product(V,V)))
+      proof
+        thus thesis by Nested;
+      end;
+      thus thesis by Smaller, Rule;
+    end;
+
+    :: Use the construction again on the common carrier, keeping P
+    :: and its original fixed set unchanged.
+    Common: (for V being set st invariant_part(D,P,V) holds
+      invariant_part(D,P,set_intersection(U,V)) &
+      (ex S being set st restriction_laws(set_intersection(U,V),P,fixed_cut(D,P),S)))
+    proof
+      let V be set;
+      assume Other: invariant_part(D,P,V);
+      Sub: (U c= D)
+      proof
+        thus thesis by Input, StableDef;
+      end;
+      Bound: (set_intersection(U,V) c= D)
+      proof
+        thus thesis by Sub, SubsetDef, SetIntersectionDef;
+      end;
+      Left: (for x, y being object st x in U & ordered_pair(x,y) in P holds y in U)
+      proof
+        thus thesis by Input, StableDef;
+      end;
+      Right: (for x, y being object st x in V & ordered_pair(x,y) in P holds y in V)
+      proof
+        thus thesis by Other, StableDef;
+      end;
+      Stays: (for x, y being object st x in set_intersection(U,V) & ordered_pair(x,y) in P
+        holds y in set_intersection(U,V))
+      proof
+        let x, y be object;
+        assume Edge: x in set_intersection(U,V) & ordered_pair(x,y) in P;
+        Both: (x in U & x in V)
+        proof
+          thus thesis by Edge, SetIntersectionDef;
+        end;
+        One: (x in U & ordered_pair(x,y) in P implies y in U)
+        proof
+          thus thesis by Left;
+        end;
+        Two: (x in V & ordered_pair(x,y) in P implies y in V)
+        proof
+          thus thesis by Right;
+        end;
+        Values: (y in U & y in V)
+        proof
+          thus thesis by Edge, Both, One, Two;
+        end;
+        thus thesis by Values, SetIntersectionDef;
+      end;
+      Stable: (invariant_part(D,P,set_intersection(U,V)))
+      proof
+        thus thesis by Bound, Stays, StableDef;
+      end;
+      Apply: (self_map(D,P) & idempotent_graph(P) & invariant_part(D,P,set_intersection(U,V))
+        implies restriction_laws(set_intersection(U,V),P,fixed_cut(D,P),
+          set_intersection(P,cartesian_product(set_intersection(U,V),set_intersection(U,V)))))
+      proof
+        thus thesis by Build;
+      end;
+      Result: (restriction_laws(set_intersection(U,V),P,fixed_cut(D,P),
+        set_intersection(P,cartesian_product(set_intersection(U,V),set_intersection(U,V)))))
+      proof
+        thus thesis by Input, Stable, Apply;
+      end;
+      Witness: (ex S being set st restriction_laws(set_intersection(U,V),P,fixed_cut(D,P),S))
+      proof
+        take set_intersection(P,cartesian_product(set_intersection(U,V),set_intersection(U,V)));
+        thus thesis by Result;
+      end;
+      thus thesis by Stable, Witness;
+    end;
+    take fixed_cut(D,P), set_intersection(P,cartesian_product(U,U));
+    thus thesis by Fixed, Restricted, Twice, Common;
+  end;
+  thus thesis by Construct, LawsDef, RowsDef, StableDef, MapDef, ValueDef, SquareDef, PathDef;
+end;
