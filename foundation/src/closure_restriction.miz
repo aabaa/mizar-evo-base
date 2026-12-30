@@ -1,0 +1,321 @@
+:: Original Base B28. Restrict a closure on subsets of A to any S c= A.
+import .relations;
+import .subset;
+
+:: The graph convention of ClosureFixedBounds, with sets as points.
+:: Totality is indexed by inclusion, without naming a powerset.
+definition
+  let A, C be set;
+  private pred ClosureGraphDef: closure_graph(A,C) means
+    (for p being object st p in C holds
+       ex X, U being set st X c= A & U c= A & p = ordered_pair(X,U)) &
+    (for X being set st X c= A holds ex U being set st U c= A & ordered_pair(X,U) in C) &
+    (for X, U, V being set st ordered_pair(X,U) in C & ordered_pair(X,V) in C holds U = V) &
+    (for X, U being set st ordered_pair(X,U) in C holds X c= U & ordered_pair(U,U) in C) &
+    (for X, Z, U, V being set st ordered_pair(X,U) in C & ordered_pair(Z,V) in C & X c= Z
+      holds U c= V);
+end;
+
+definition
+  let A, C, X be set;
+  private pred ValueDef: has_value(A,C,X) means
+    ex U being set st U c= A & ordered_pair(X,U) in C;
+end;
+
+:: A fixed F witnesses its own membership in the existing range.
+definition
+  let A, S, C, X be set;
+  private pred TraceDef: closed_trace(A,S,C,X) means
+    ex F being set st F in graph_range(C) & F c= A &
+      ordered_pair(F,F) in C & X = set_intersection(S,F);
+end;
+
+theorem ClosureRestriction:
+  for A, S, C being set st S c= A &
+    ((for p being object st p in C holds
+       ex X, U being set st X c= A & U c= A & p = ordered_pair(X,U)) &
+     (for X being set st X c= A holds ex U being set st U c= A & ordered_pair(X,U) in C) &
+     (for X, U, V being set st ordered_pair(X,U) in C & ordered_pair(X,V) in C holds U = V) &
+     (for X, U being set st ordered_pair(X,U) in C holds X c= U & ordered_pair(U,U) in C) &
+     (for X, Z, U, V being set st ordered_pair(X,U) in C & ordered_pair(Z,V) in C & X c= Z
+       holds U c= V))
+  holds
+    (for X being set st X c= S holds ex U being set st U c= A & ordered_pair(X,U) in C) &
+    (for X, U, V being set st X c= S & ordered_pair(X,U) in C & ordered_pair(X,V) in C
+      holds set_intersection(S,U) = set_intersection(S,V)) &
+    (for X, Z, U, V being set st X c= S & Z c= S & X c= Z &
+      ordered_pair(X,U) in C & ordered_pair(Z,V) in C
+      holds set_intersection(S,U) c= set_intersection(S,V)) &
+    (for X, U being set st X c= S & U c= A & ordered_pair(X,U) in C
+      holds ex Y being set st Y = set_intersection(S,U) & X c= Y & Y c= S &
+        (for V being set st ordered_pair(Y,V) in C holds set_intersection(S,V) = Y) &
+        (X = Y iff (ex F being set st F in graph_range(C) & F c= A &
+          ordered_pair(F,F) in C & X = set_intersection(S,F))) &
+        (for T being set st T c= S & X c= T holds
+          set_intersection(T,Y) = set_intersection(T,U)))
+proof
+  Result: (for A, S, C being set st S c= A & closure_graph(A,C) holds
+    (for X being set st X c= S holds has_value(A,C,X)) &
+    (for X, U, V being set st X c= S & ordered_pair(X,U) in C & ordered_pair(X,V) in C
+      holds set_intersection(S,U) = set_intersection(S,V)) &
+    (for X, Z, U, V being set st X c= S & Z c= S & X c= Z &
+      ordered_pair(X,U) in C & ordered_pair(Z,V) in C
+      holds set_intersection(S,U) c= set_intersection(S,V)) &
+    (for X, U being set st X c= S & U c= A & ordered_pair(X,U) in C
+      holds ex Y being set st Y = set_intersection(S,U) & X c= Y & Y c= S &
+        (for V being set st ordered_pair(Y,V) in C holds set_intersection(S,V) = Y) &
+        (X = Y iff closed_trace(A,S,C,X)) &
+        (for T being set st T c= S & X c= T holds
+          set_intersection(T,Y) = set_intersection(T,U))))
+  proof
+    let A, S, C be set;
+    assume Given: S c= A & closure_graph(A,C);
+    Total: (for X being set st X c= A holds has_value(A,C,X))
+    proof
+      thus thesis by Given, ClosureGraphDef, ValueDef;
+    end;
+    Single: (for X, U, V being set st ordered_pair(X,U) in C & ordered_pair(X,V) in C
+      holds U = V)
+    proof
+      thus thesis by Given, ClosureGraphDef;
+    end;
+    Output: (for X, U being set st ordered_pair(X,U) in C holds
+      X c= U & ordered_pair(U,U) in C)
+    proof
+      thus thesis by Given, ClosureGraphDef;
+    end;
+    Mono: (for X, Z, U, V being set st ordered_pair(X,U) in C & ordered_pair(Z,V) in C &
+      X c= Z holds U c= V)
+    proof
+      thus thesis by Given, ClosureGraphDef;
+    end;
+
+    Available: (for X being set st X c= S holds has_value(A,C,X))
+    proof
+      let X be set;
+      assume Small: X c= S;
+      Bound: (X c= A)
+      proof
+        thus thesis by Small, Given, SubsetDef;
+      end;
+      Rule: (X c= A implies has_value(A,C,X))
+      proof
+        thus thesis by Total;
+      end;
+      thus thesis by Bound, Rule;
+    end;
+
+    Unique: (for X, U, V being set st X c= S & ordered_pair(X,U) in C & ordered_pair(X,V) in C
+      holds set_intersection(S,U) = set_intersection(S,V))
+    proof
+      let X, U, V be set;
+      assume Rows: X c= S & ordered_pair(X,U) in C & ordered_pair(X,V) in C;
+      Rule: (ordered_pair(X,U) in C & ordered_pair(X,V) in C implies U = V)
+      proof
+        thus thesis by Single;
+      end;
+      Same: (U = V)
+      proof
+        thus thesis by Rows, Rule;
+      end;
+      thus thesis by Same;
+    end;
+
+    Increasing: (for X, Z, U, V being set st X c= S & Z c= S & X c= Z &
+      ordered_pair(X,U) in C & ordered_pair(Z,V) in C
+      holds set_intersection(S,U) c= set_intersection(S,V))
+    proof
+      let X, Z, U, V be set;
+      assume Rows: X c= S & Z c= S & X c= Z & ordered_pair(X,U) in C & ordered_pair(Z,V) in C;
+      Rule: (ordered_pair(X,U) in C & ordered_pair(Z,V) in C & X c= Z implies U c= V)
+      proof
+        thus thesis by Mono;
+      end;
+      Included: (U c= V)
+      proof
+        thus thesis by Rows, Rule;
+      end;
+      thus thesis by Included, SubsetDef, SetIntersectionDef;
+    end;
+
+    :: For a closed F, the ambient value V at S intersect F lies
+    :: between S intersect F and F. This also handles F = c(X).
+    FixedCut: (for F, V being set st ordered_pair(F,F) in C &
+      ordered_pair(set_intersection(S,F),V) in C
+      holds set_intersection(S,V) = set_intersection(S,F))
+    proof
+      let F, V be set;
+      assume Rows: ordered_pair(F,F) in C & ordered_pair(set_intersection(S,F),V) in C;
+      Lower: (set_intersection(S,F) c= V)
+      proof
+        Rule: (ordered_pair(set_intersection(S,F),V) in C implies
+          set_intersection(S,F) c= V & ordered_pair(V,V) in C)
+        proof
+          thus thesis by Output;
+        end;
+        thus thesis by Rows, Rule;
+      end;
+      Upper: (V c= F)
+      proof
+        Bound: (set_intersection(S,F) c= F)
+        proof
+          thus thesis by SubsetDef, SetIntersectionDef;
+        end;
+        Rule: (ordered_pair(set_intersection(S,F),V) in C & ordered_pair(F,F) in C &
+          set_intersection(S,F) c= F implies V c= F)
+        proof
+          thus thesis by Mono;
+        end;
+        thus thesis by Bound, Rows, Rule;
+      end;
+      Members: (for x being object holds
+        (x in set_intersection(S,V) iff x in set_intersection(S,F)))
+      proof
+        let x be object;
+        Up: (x in set_intersection(S,F) implies x in V)
+        proof
+          Law: (for t being object st t in set_intersection(S,F) holds t in V)
+          proof
+            thus thesis by Lower, SubsetDef;
+          end;
+          thus thesis by Law;
+        end;
+        Down: (x in V implies x in F)
+        proof
+          Law: (for t being object st t in V holds t in F)
+          proof
+            thus thesis by Upper, SubsetDef;
+          end;
+          thus thesis by Law;
+        end;
+        thus thesis by Up, Down, SetIntersectionDef;
+      end;
+      thus thesis by Members;
+    end;
+
+    Construct: (for X, U being set st X c= S & U c= A & ordered_pair(X,U) in C
+      holds ex Y being set st Y = set_intersection(S,U) & X c= Y & Y c= S &
+        (for V being set st ordered_pair(Y,V) in C holds set_intersection(S,V) = Y) &
+        (X = Y iff closed_trace(A,S,C,X)) &
+        (for T being set st T c= S & X c= T holds
+          set_intersection(T,Y) = set_intersection(T,U)))
+    proof
+      let X, U be set;
+      assume Input: X c= S & U c= A & ordered_pair(X,U) in C;
+      take set_intersection(S,U);
+      Properties: (X c= U & ordered_pair(U,U) in C)
+      proof
+        Rule: (ordered_pair(X,U) in C implies X c= U & ordered_pair(U,U) in C)
+        proof
+          thus thesis by Output;
+        end;
+        thus thesis by Input, Rule;
+      end;
+      Bounds: (X c= set_intersection(S,U) & set_intersection(S,U) c= S)
+      proof
+        Small: (X c= S & X c= U)
+        proof
+          thus thesis by Input, Properties;
+        end;
+        thus thesis by Small, SubsetDef, SetIntersectionDef;
+      end;
+
+      Repeat: (for V being set st ordered_pair(set_intersection(S,U),V) in C
+        holds set_intersection(S,V) = set_intersection(S,U))
+      proof
+        let V be set;
+        assume Next: ordered_pair(set_intersection(S,U),V) in C;
+        Rule: (ordered_pair(U,U) in C & ordered_pair(set_intersection(S,U),V) in C
+          implies set_intersection(S,V) = set_intersection(S,U))
+        proof
+          thus thesis by FixedCut;
+        end;
+        thus thesis by Properties, Next, Rule;
+      end;
+
+      :: If the restricted value is X, the original output U suffices.
+      Characterize: (X = set_intersection(S,U) iff closed_trace(A,S,C,X))
+      proof
+        Forward: (X = set_intersection(S,U) implies closed_trace(A,S,C,X))
+        proof
+          assume Fixed: X = set_intersection(S,U);
+          Range: (U in graph_range(C))
+          proof
+            Self: (ex x being object st ordered_pair(x,U) in C)
+            proof
+              take U;
+              thus thesis by Properties;
+            end;
+            thus thesis by Self, GraphRangeDef;
+          end;
+          Witness: (ex F being set st F in graph_range(C) & F c= A &
+            ordered_pair(F,F) in C & X = set_intersection(S,F))
+          proof
+            take U;
+            thus thesis by Range, Input, Properties, Fixed;
+          end;
+          thus thesis by Witness, TraceDef;
+        end;
+        Backward: (closed_trace(A,S,C,X) implies X = set_intersection(S,U))
+        proof
+          assume Trace: closed_trace(A,S,C,X);
+          Found: (ex F being set st F in graph_range(C) & F c= A &
+            ordered_pair(F,F) in C & X = set_intersection(S,F))
+          proof
+            thus thesis by Trace, TraceDef;
+          end;
+          Each: (for F being set st F in graph_range(C) holds
+            (F c= A & ordered_pair(F,F) in C & X = set_intersection(S,F)
+              implies X = set_intersection(S,U)))
+          proof
+            let F be set;
+            assume InRange: F in graph_range(C);
+            assume Data: F c= A & ordered_pair(F,F) in C & X = set_intersection(S,F);
+            Edge: (ordered_pair(set_intersection(S,F),U) in C)
+            proof
+              thus thesis by Input, Data;
+            end;
+            Rule: (ordered_pair(F,F) in C & ordered_pair(set_intersection(S,F),U) in C
+              implies set_intersection(S,U) = set_intersection(S,F))
+            proof
+              thus thesis by FixedCut;
+            end;
+            Same: (set_intersection(S,U) = set_intersection(S,F))
+            proof
+              thus thesis by Data, Edge, Rule;
+            end;
+            thus thesis by Same, Data;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by Forward, Backward;
+      end;
+
+      :: Both stages start at X. The second cut discards the S test.
+      Stages: (for T being set st T c= S & X c= T holds
+        set_intersection(T,set_intersection(S,U)) = set_intersection(T,U))
+      proof
+        let T be set;
+        assume Nested: T c= S & X c= T;
+        Members: (for x being object holds
+          (x in set_intersection(T,set_intersection(S,U)) iff x in set_intersection(T,U)))
+        proof
+          let x be object;
+          Inside: (x in T implies x in S)
+          proof
+            Law: (for t being object st t in T holds t in S)
+            proof
+              thus thesis by Nested, SubsetDef;
+            end;
+            thus thesis by Law;
+          end;
+          thus thesis by Inside, SetIntersectionDef;
+        end;
+        thus thesis by Members;
+      end;
+      thus thesis by Bounds, Repeat, Characterize, Stages;
+    end;
+    thus thesis by Available, Unique, Increasing, Construct;
+  end;
+  thus thesis by Result, ClosureGraphDef, ValueDef, TraceDef;
+end;
