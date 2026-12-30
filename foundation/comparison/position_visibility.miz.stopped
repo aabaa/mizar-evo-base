@@ -1,0 +1,477 @@
+:: Original Base comparison. Consume the public origin, lookup and support
+:: clauses of InjectiveKeyReindexing separately. No table must be functional.
+import .relations;
+import .subset;
+
+definition
+  let R, I be set;
+  func PositionCutDef: position_cut(R,I) -> set means
+    for t being object holds t in it iff t in R &
+      (ex x, i being object st i in I & t = ordered_pair(x,i));
+end;
+
+theorem PositionCutRead:
+  for R, I being set holds for x, i being object holds
+    (ordered_pair(x,i) in position_cut(R,I) iff ordered_pair(x,i) in R & i in I)
+  by PositionCutDef, OrderedPairDef, UnorderedPairDef;
+
+:: Use this on both A x J and B x J. The bound also excludes nonpairs.
+theorem PositionCutBound:
+  for A, J, I, R being set st I c= J & R c= cartesian_product(A,J)
+  holds position_cut(R,I) c= cartesian_product(A,I)
+proof
+  let A, J, I, R be set;
+  assume Data: I c= J & R c= cartesian_product(A,J);
+  Rows: (for t being object st t in R holds t in cartesian_product(A,J))
+  proof
+    thus thesis by Data, SubsetDef;
+  end;
+  Bound: (for t being object st t in position_cut(R,I) holds t in cartesian_product(A,I))
+  proof
+    let t be object;
+    assume Row: t in position_cut(R,I);
+    Old: (t in R)
+    proof
+      thus thesis by Row, PositionCutDef;
+    end;
+    Lift: (t in R implies t in cartesian_product(A,J))
+    proof
+      thus thesis by Rows;
+    end;
+    Pair: (ex x, i being object st x in A & i in J & t = ordered_pair(x,i))
+    proof
+      thus thesis by Old, Lift, CartesianProductDef;
+    end;
+    Each: (for x being object st x in A holds for i being object st i in J holds
+      (t = ordered_pair(x,i) implies t in cartesian_product(A,I)))
+    proof
+      let x be object;
+      assume Key: x in A;
+      let i be object;
+      assume Index: i in J;
+      assume Entry: t = ordered_pair(x,i);
+      Read: (ordered_pair(x,i) in position_cut(R,I) iff ordered_pair(x,i) in R & i in I)
+      proof
+        thus thesis by PositionCutRead;
+      end;
+      Kept: (i in I)
+      proof
+        thus thesis by Row, Entry, Read;
+      end;
+      Fits: (ordered_pair(x,i) in cartesian_product(A,I))
+      proof
+        thus thesis by Key, Kept, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Entry, Fits;
+    end;
+    thus thesis by Pair, Each;
+  end;
+  thus thesis by Bound, SubsetDef;
+end;
+
+definition
+  let b, i be object;
+  let K, R be set;
+  pred PositionOriginDef: position_origin(b,i,K,R) means
+    ex a being object st ordered_pair(a,b) in K & ordered_pair(a,i) in R;
+end;
+
+definition
+  let K, R, S be set;
+  pred PositionImageTestDef: exact_position_image(K,R,S) means
+    for b, i being object holds (ordered_pair(b,i) in S iff position_origin(b,i,K,R));
+end;
+
+:: Move the position test through the origin witness. This compares the
+:: two paths at every b, even if b is outside the key image.
+theorem PositionCutTransfer:
+  for K, R, S, I being set st exact_position_image(K,R,S)
+  holds exact_position_image(K,position_cut(R,I),position_cut(S,I))
+proof
+  let K, R, S, I be set;
+  assume Image: exact_position_image(K,R,S);
+  Test: (for b, i being object holds (ordered_pair(b,i) in S iff position_origin(b,i,K,R)))
+  proof
+    thus thesis by Image, PositionImageTestDef;
+  end;
+  Result: (for b, i being object holds
+    (ordered_pair(b,i) in position_cut(S,I) iff position_origin(b,i,K,position_cut(R,I))))
+  proof
+    let b, i be object;
+    Exact: (ordered_pair(b,i) in S iff position_origin(b,i,K,R))
+    proof
+      thus thesis by Test;
+    end;
+    Target: (ordered_pair(b,i) in position_cut(S,I) iff ordered_pair(b,i) in S & i in I)
+    proof
+      thus thesis by PositionCutRead;
+    end;
+    Forward: (ordered_pair(b,i) in position_cut(S,I) implies position_origin(b,i,K,position_cut(R,I)))
+    proof
+      assume Row: ordered_pair(b,i) in position_cut(S,I);
+      Kept: (i in I)
+      proof
+        thus thesis by Row, Target;
+      end;
+      Origin: (position_origin(b,i,K,R))
+      proof
+        thus thesis by Row, Target, Exact;
+      end;
+      Hit: (ex a being object st a in {a} & ordered_pair(a,b) in K & ordered_pair(a,i) in R)
+      proof
+        thus thesis by Origin, PositionOriginDef;
+      end;
+      Each: (for a being object st a in {a} holds
+        (ordered_pair(a,b) in K & ordered_pair(a,i) in R implies position_origin(b,i,K,position_cut(R,I))))
+      proof
+        let a be object;
+        assume Point: a in {a};
+        assume Pair: ordered_pair(a,b) in K & ordered_pair(a,i) in R;
+        Read: (ordered_pair(a,i) in position_cut(R,I) iff ordered_pair(a,i) in R & i in I)
+        proof
+          thus thesis by PositionCutRead;
+        end;
+        Witness: (ex x being object st ordered_pair(x,b) in K & ordered_pair(x,i) in position_cut(R,I))
+        proof
+          take a;
+          thus thesis by Pair, Kept, Read;
+        end;
+        thus thesis by Witness, PositionOriginDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Back: (position_origin(b,i,K,position_cut(R,I)) implies ordered_pair(b,i) in position_cut(S,I))
+    proof
+      assume Origin: position_origin(b,i,K,position_cut(R,I));
+      Hit: (ex a being object st a in {a} & ordered_pair(a,b) in K & ordered_pair(a,i) in position_cut(R,I))
+      proof
+        thus thesis by Origin, PositionOriginDef;
+      end;
+      Each: (for a being object st a in {a} holds
+        (ordered_pair(a,b) in K & ordered_pair(a,i) in position_cut(R,I) implies
+          ordered_pair(b,i) in position_cut(S,I)))
+      proof
+        let a be object;
+        assume Point: a in {a};
+        assume Pair: ordered_pair(a,b) in K & ordered_pair(a,i) in position_cut(R,I);
+        Read: (ordered_pair(a,i) in position_cut(R,I) iff ordered_pair(a,i) in R & i in I)
+        proof
+          thus thesis by PositionCutRead;
+        end;
+        Kept: (i in I)
+        proof
+          thus thesis by Pair, Read;
+        end;
+        Witness: (ex x being object st ordered_pair(x,b) in K & ordered_pair(x,i) in R)
+        proof
+          take a;
+          thus thesis by Pair, Read;
+        end;
+        Source: (position_origin(b,i,K,R))
+        proof
+          thus thesis by Witness, PositionOriginDef;
+        end;
+        thus thesis by Source, Exact, Kept, Target;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  thus thesis by Result, PositionImageTestDef;
+end;
+
+:: At a key edge the lookup clause of #94 is precisely this agreement.
+definition
+  let a, b be object;
+  let R, S be set;
+  pred PositionMatchDef: matching_positions(a,b,R,S) means
+    for i being object holds (ordered_pair(b,i) in S iff ordered_pair(a,i) in R);
+end;
+
+definition
+  let a be object;
+  let R be set;
+  pred PositionExistsDef: has_position(a,R) means
+    ex i being object st ordered_pair(a,i) in R;
+end;
+
+theorem PositionCutWitnesses:
+  for R, S, I being set holds for a, b being object st matching_positions(a,b,R,S)
+  holds matching_positions(a,b,position_cut(R,I),position_cut(S,I)) &
+    (has_position(a,position_cut(R,I)) iff has_position(b,position_cut(S,I))) &
+    (not has_position(a,position_cut(R,I)) iff not has_position(b,position_cut(S,I)))
+proof
+  let R, S, I be set;
+  let a, b be object;
+  assume Match: matching_positions(a,b,R,S);
+  Lookup: (for i being object holds (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+  proof
+    thus thesis by Match, PositionMatchDef;
+  end;
+  Same: (for i being object holds
+    (ordered_pair(b,i) in position_cut(S,I) iff ordered_pair(a,i) in position_cut(R,I)))
+  proof
+    let i be object;
+    AtIndex: (ordered_pair(b,i) in S iff ordered_pair(a,i) in R)
+    proof
+      thus thesis by Lookup;
+    end;
+    Left: (ordered_pair(a,i) in position_cut(R,I) iff ordered_pair(a,i) in R & i in I)
+    proof
+      thus thesis by PositionCutRead;
+    end;
+    Right: (ordered_pair(b,i) in position_cut(S,I) iff ordered_pair(b,i) in S & i in I)
+    proof
+      thus thesis by PositionCutRead;
+    end;
+    thus thesis by AtIndex, Left, Right;
+  end;
+  Reads: (matching_positions(a,b,position_cut(R,I),position_cut(S,I)))
+  proof
+    thus thesis by Same, PositionMatchDef;
+  end;
+  Forward: (has_position(a,position_cut(R,I)) implies has_position(b,position_cut(S,I)))
+  proof
+    assume Present: has_position(a,position_cut(R,I));
+    Hit: (ex i being object st i in {i} & ordered_pair(a,i) in position_cut(R,I))
+    proof
+      thus thesis by Present, PositionExistsDef;
+    end;
+    Each: (for i being object st i in {i} holds
+      (ordered_pair(a,i) in position_cut(R,I) implies has_position(b,position_cut(S,I))))
+    proof
+      let i be object;
+      assume Point: i in {i};
+      assume Row: ordered_pair(a,i) in position_cut(R,I);
+      Test: (ordered_pair(b,i) in position_cut(S,I) iff ordered_pair(a,i) in position_cut(R,I))
+      proof
+        thus thesis by Same;
+      end;
+      Witness: (ex j being object st ordered_pair(b,j) in position_cut(S,I))
+      proof
+        take i;
+        thus thesis by Row, Test;
+      end;
+      thus thesis by Witness, PositionExistsDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+  Back: (has_position(b,position_cut(S,I)) implies has_position(a,position_cut(R,I)))
+  proof
+    assume Present: has_position(b,position_cut(S,I));
+    Hit: (ex i being object st i in {i} & ordered_pair(b,i) in position_cut(S,I))
+    proof
+      thus thesis by Present, PositionExistsDef;
+    end;
+    Each: (for i being object st i in {i} holds
+      (ordered_pair(b,i) in position_cut(S,I) implies has_position(a,position_cut(R,I))))
+    proof
+      let i be object;
+      assume Point: i in {i};
+      assume Row: ordered_pair(b,i) in position_cut(S,I);
+      Test: (ordered_pair(b,i) in position_cut(S,I) iff ordered_pair(a,i) in position_cut(R,I))
+      proof
+        thus thesis by Same;
+      end;
+      Witness: (ex j being object st ordered_pair(a,j) in position_cut(R,I))
+      proof
+        take i;
+        thus thesis by Row, Test;
+      end;
+      thus thesis by Witness, PositionExistsDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+  thus thesis by Reads, Forward, Back;
+end;
+
+:: V combines the common permissions. M bypasses only the local row test.
+definition
+  let x be object;
+  let M, T be set;
+  pred AccessDef: imported_or_local(x,M,T) means
+    x in M or has_position(x,T);
+end;
+
+definition
+  let V, M, T be set;
+  func AvailableKeysDef: available_keys(V,M,T) -> set means
+    for x being object holds x in it iff x in V & imported_or_local(x,M,T);
+end;
+
+definition
+  let a, b be object;
+  let V, W be set;
+  pred MatchingFlagsDef: matching_flags(a,b,V,W) means
+    (a in V iff b in W);
+end;
+
+:: W and N can contain extra keys. In particular, raw imports N need
+:: only agree with M at key edges. Intersect them with the image of K.
+theorem PositionAvailability:
+  for K, R, S, I, V, W, M, N being set holds for a, b being object st
+    ordered_pair(a,b) in K & matching_positions(a,b,R,S) &
+    matching_flags(a,b,V,W) & matching_flags(a,b,M,N)
+  holds (a in available_keys(V,M,position_cut(R,I)) iff
+    b in available_keys(W,set_intersection(N,graph_range(K)),position_cut(S,I)))
+proof
+  let K, R, S, I, V, W, M, N be set;
+  let a, b be object;
+  assume Data: ordered_pair(a,b) in K & matching_positions(a,b,R,S) &
+    matching_flags(a,b,V,W) & matching_flags(a,b,M,N);
+  Edge: (ordered_pair(a,b) in K)
+  proof
+    thus thesis by Data;
+  end;
+  Witness: (ex x being object st ordered_pair(x,b) in K)
+  proof
+    take a;
+    thus thesis by Edge;
+  end;
+  Reached: (b in graph_range(K))
+  proof
+    thus thesis by Witness, GraphRangeDef;
+  end;
+  Allowed: (a in V iff b in W)
+  proof
+    Flags: (matching_flags(a,b,V,W))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Flags, MatchingFlagsDef;
+  end;
+  Imported: (a in M iff b in set_intersection(N,graph_range(K)))
+  proof
+    Flags: (matching_flags(a,b,M,N))
+    proof
+      thus thesis by Data;
+    end;
+    Raw: (a in M iff b in N)
+    proof
+      thus thesis by Flags, MatchingFlagsDef;
+    end;
+    thus thesis by Raw, Reached, SetIntersectionDef;
+  end;
+  Match: (matching_positions(a,b,R,S))
+  proof
+    thus thesis by Data;
+  end;
+  Apply: (matching_positions(a,b,R,S) implies
+    matching_positions(a,b,position_cut(R,I),position_cut(S,I)) &
+    (has_position(a,position_cut(R,I)) iff has_position(b,position_cut(S,I))) &
+    (not has_position(a,position_cut(R,I)) iff not has_position(b,position_cut(S,I))))
+  proof
+    thus thesis by PositionCutWitnesses;
+  end;
+  Local: (has_position(a,position_cut(R,I)) iff has_position(b,position_cut(S,I)))
+  proof
+    thus thesis by Match, Apply;
+  end;
+  Alternative: (imported_or_local(a,M,position_cut(R,I)) iff
+    imported_or_local(b,set_intersection(N,graph_range(K)),position_cut(S,I)))
+  proof
+    thus thesis by Imported, Local, AccessDef;
+  end;
+  thus thesis by Allowed, Alternative, AvailableKeysDef;
+end;
+
+definition
+  let K, S be set;
+  pred PositionSupportDef: supported_positions(K,S) means
+    for b, i being object st ordered_pair(b,i) in S holds b in graph_range(K);
+end;
+
+:: A permission alone cannot put a key outside the image into the result.
+theorem AvailableKeySupport:
+  for K, S, I, W, N being set st supported_positions(K,S)
+  holds available_keys(W,set_intersection(N,graph_range(K)),position_cut(S,I)) c= graph_range(K)
+proof
+  let K, S, I, W, N be set;
+  assume Support: supported_positions(K,S);
+  Images: (for b, i being object st ordered_pair(b,i) in S holds b in graph_range(K))
+  proof
+    thus thesis by Support, PositionSupportDef;
+  end;
+  Bound: (for b being object st
+    b in available_keys(W,set_intersection(N,graph_range(K)),position_cut(S,I))
+    holds b in graph_range(K))
+  proof
+    let b be object;
+    assume Available: b in available_keys(W,set_intersection(N,graph_range(K)),position_cut(S,I));
+    Either: (b in set_intersection(N,graph_range(K)) or has_position(b,position_cut(S,I)))
+    proof
+      thus thesis by Available, AvailableKeysDef, AccessDef;
+    end;
+    Imported: (b in set_intersection(N,graph_range(K)) implies b in graph_range(K))
+    proof
+      thus thesis by SetIntersectionDef;
+    end;
+    Local: (has_position(b,position_cut(S,I)) implies b in graph_range(K))
+    proof
+      assume Present: has_position(b,position_cut(S,I));
+      Hit: (ex i being object st i in {i} & ordered_pair(b,i) in position_cut(S,I))
+      proof
+        thus thesis by Present, PositionExistsDef;
+      end;
+      Each: (for i being object st i in {i} holds
+        (ordered_pair(b,i) in position_cut(S,I) implies b in graph_range(K)))
+      proof
+        let i be object;
+        assume Point: i in {i};
+        assume Row: ordered_pair(b,i) in position_cut(S,I);
+        Read: (ordered_pair(b,i) in position_cut(S,I) iff ordered_pair(b,i) in S & i in I)
+        proof
+          thus thesis by PositionCutRead;
+        end;
+        Range: (ordered_pair(b,i) in S implies b in graph_range(K))
+        proof
+          thus thesis by Images;
+        end;
+        thus thesis by Row, Read, Range;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Either, Imported, Local;
+  end;
+  thus thesis by Bound, SubsetDef;
+end;
+
+:: Separate the strict predecessors of s. The inequality also removes
+:: the diagonal when L is the non-strict order.
+definition
+  let s be object;
+  let J, L be set;
+  func EarlierPositionsDef: earlier_positions(s,J,L) -> set means
+    for i being object holds i in it iff i in J & ordered_pair(i,s) in L & i <> s;
+end;
+
+theorem StrictSitePositions:
+  for J, L, R being set st L c= cartesian_product(J,J)
+  holds for s being object st s in J holds
+    earlier_positions(s,J,L) c= J &
+    (for x, i being object holds
+      (ordered_pair(x,i) in position_cut(R,earlier_positions(s,J,L)) iff
+        ordered_pair(x,i) in R & i in J & ordered_pair(i,s) in L & i <> s))
+proof
+  let J, L, R be set;
+  assume Order: L c= cartesian_product(J,J);
+  let s be object;
+  assume Site: s in J;
+  Bound: (earlier_positions(s,J,L) c= J)
+  proof
+    thus thesis by EarlierPositionsDef, SubsetDef;
+  end;
+  Reads: (for x, i being object holds
+    (ordered_pair(x,i) in position_cut(R,earlier_positions(s,J,L)) iff
+      ordered_pair(x,i) in R & i in J & ordered_pair(i,s) in L & i <> s))
+  proof
+    let x, i be object;
+    Test: (ordered_pair(x,i) in position_cut(R,earlier_positions(s,J,L)) iff
+      ordered_pair(x,i) in R & i in earlier_positions(s,J,L))
+    proof
+      thus thesis by PositionCutRead;
+    end;
+    thus thesis by Test, EarlierPositionsDef;
+  end;
+  thus thesis by Bound, Reads;
+end;
