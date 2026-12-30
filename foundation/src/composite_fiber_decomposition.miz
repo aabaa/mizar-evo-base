@@ -1,0 +1,820 @@
+:: B41. Original Base construction of the pieces of a composite point fiber.
+:: Local graph definitions and bounded composition from #112 (3b4ebc4).
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred ValueDef: has_value(x,F) means
+    ex y being object st ordered_pair(x,y) in F;
+end;
+
+definition
+  let A, B, F be set;
+  private pred TypedDef: total_graph(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds has_value(x,F)) &
+    functional_graph(F);
+end;
+
+definition
+  let F, G, H be set;
+  private pred ProductDef: composes(F,G,H) means
+    for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G));
+end;
+
+definition
+  let A, B, F, G be set;
+  private func ComparisonDef: comparison(A,B,F,G) -> set means
+    for t being object holds t in it iff t in cartesian_product(A,B) &
+      (ex x, z being object st via(x,z,F,G) & t = ordered_pair(x,z));
+end;
+
+:: Separate one inverse image at a time, including possibly empty ones.
+definition
+  let y be object;
+  let A, F be set;
+  private func CutDef: point_cut(y,A,F) -> set means
+    for x being object holds x in it iff x in A & ordered_pair(x,y) in F;
+end;
+
+definition
+  let y be object;
+  let A, F, D be set;
+  private pred PointDef: point_fiber(y,A,F,D) means
+    D c= A & (for x being object holds (x in D iff ordered_pair(x,y) in F));
+end;
+
+definition
+  let D be set;
+  private pred InhabitedDef: inhabited(D) means
+    ex x being object st x in D;
+end;
+
+:: The existential preimage test uses the very same edge as PointDef.
+definition
+  let x be object;
+  let F, M be set;
+  private pred HitDef: hits(x,F,M) means
+    ex b being object st b in M & ordered_pair(x,b) in F;
+end;
+
+definition
+  let F, M, P be set;
+  private pred UnionDef: covered_by(F,M,P) means
+    for x being object holds (x in P iff hits(x,F,M));
+end;
+
+definition
+  let A, F, M, P be set;
+  private pred PiecesDef: pieces(A,F,M,P) means
+    for b being object st b in M holds ex D being set st
+      point_fiber(b,A,F,D) & D c= P &
+      (inhabited(D) iff b in graph_range(F)) &
+      (inhabited(D) iff b in set_intersection(M,graph_range(F))) &
+      (for d being object st d in M & not b = d holds ex E being set st
+        point_fiber(d,A,F,E) & (for x being object st x in D holds not x in E));
+end;
+
+definition
+  let A, B, C, F, G, H be set;
+  private pred SplitDef: decomposes(A,B,C,F,G,H) means
+    for c being object st c in C holds ex M, P being set st
+      point_fiber(c,B,G,M) & point_fiber(c,A,H,P) &
+      covered_by(F,M,P) & pieces(A,F,M,P);
+end;
+
+theorem CompositeFiberDecomposition:
+  for A, B, C, F, G being set st
+    (F c= cartesian_product(A,B) & (for x being object st x in A holds
+      (ex y being object st ordered_pair(x,y) in F)) &
+      (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F holds y = z)) &
+    (G c= cartesian_product(B,C) & (for x being object st x in B holds
+      (ex y being object st ordered_pair(x,y) in G)) &
+      (for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G holds y = z))
+  holds ex H being set st
+    (H c= cartesian_product(A,C) & (for x being object st x in A holds
+      (ex y being object st ordered_pair(x,y) in H)) &
+      (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H holds y = z)) &
+    (for x, z being object holds (ordered_pair(x,z) in H iff
+      (ex y being object st ordered_pair(x,y) in F & ordered_pair(y,z) in G))) &
+    (for c being object st c in C holds ex M, P being set st
+      (M c= B & (for x being object holds (x in M iff ordered_pair(x,c) in G))) &
+      (P c= A & (for x being object holds (x in P iff ordered_pair(x,c) in H))) &
+      (for x being object holds (x in P iff
+        (ex b being object st b in M & ordered_pair(x,b) in F))) &
+      (for b being object st b in M holds ex D being set st
+        (D c= A & (for x being object holds (x in D iff ordered_pair(x,b) in F))) &
+        D c= P &
+        ((ex x being object st x in D) iff b in graph_range(F)) &
+        ((ex x being object st x in D) iff b in set_intersection(M,graph_range(F))) &
+        (for d being object st d in M & not b = d holds ex E being set st
+          (E c= A & (for x being object holds (x in E iff ordered_pair(x,d) in F))) &
+          (for x being object st x in D holds not x in E))))
+proof
+  :: The local path argument through Compose is from #112.
+  Ends: (for A, B, F being set holds for x, y being object st total_graph(A,B,F) &
+    ordered_pair(x,y) in F holds x in A & y in B)
+  proof
+    let A, B, F be set;
+    let x, y be object;
+    assume Given: total_graph(A,B,F) & ordered_pair(x,y) in F;
+    Rows: (for t being object st t in F holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, TypedDef, SubsetDef;
+    end;
+    Test: (ordered_pair(x,y) in F implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Join: (for F, G being set holds for x, y, z being object st ordered_pair(x,y) in F &
+    ordered_pair(y,z) in G holds via(x,z,F,G))
+  proof
+    let F, G be set;
+    let x, y, z be object;
+    assume Given: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+    Path: (ex u being object st ordered_pair(x,u) in F & ordered_pair(u,z) in G)
+    proof
+      take y;
+      thus thesis by Given;
+    end;
+    thus thesis by Path, PathDef;
+  end;
+  Peel: (for F, G being set holds for x, y, z being object st functional_graph(F) &
+    ordered_pair(x,y) in F & via(x,z,F,G) holds ordered_pair(y,z) in G)
+  proof
+    let F, G be set;
+    let x, y, z be object;
+    assume Given: functional_graph(F) & ordered_pair(x,y) in F & via(x,z,F,G);
+    Rule: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F holds y = z)
+    proof
+      thus thesis by Given, UniqueDef;
+    end;
+    Path: (via(x,z,F,G))
+    proof
+      thus thesis by Given;
+    end;
+    Hit: (ex u being object st u in {u} & ordered_pair(x,u) in F & ordered_pair(u,z) in G)
+    proof
+      thus thesis by Path, PathDef;
+    end;
+    Each: (for u being object st u in {u} holds (ordered_pair(x,u) in F & ordered_pair(u,z) in G
+      implies ordered_pair(y,z) in G))
+    proof
+      let u be object;
+      assume Pointu: u in {u};
+      assume Steps: ordered_pair(x,u) in F & ordered_pair(u,z) in G;
+      Compare: (ordered_pair(x,y) in F & ordered_pair(x,u) in F implies y = u)
+      proof
+        thus thesis by Rule;
+      end;
+      Equal: (y = u)
+      proof
+        thus thesis by Given, Steps, Compare;
+      end;
+      thus thesis by Steps, Equal;
+    end;
+    thus thesis by Hit, Each;
+  end;
+  Follow: (for F, G, H being set holds for x, y, z being object st composes(F,G,H) &
+    ordered_pair(x,y) in F & ordered_pair(y,z) in G holds ordered_pair(x,z) in H)
+  proof
+    let F, G, H be set;
+    let x, y, z be object;
+    assume Given: composes(F,G,H) & ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+    Rule: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G)))
+    proof
+      thus thesis by Given, ProductDef;
+    end;
+    Test: (ordered_pair(x,z) in H iff via(x,z,F,G))
+    proof
+      thus thesis by Rule;
+    end;
+    Step: (ordered_pair(x,y) in F & ordered_pair(y,z) in G implies via(x,z,F,G))
+    proof
+      thus thesis by Join;
+    end;
+    thus thesis by Given, Test, Step;
+  end;
+  :: Build the bounded composite, first testing its rows, then its map laws.
+  Compose: (for A, B, C, F, G being set st total_graph(A,B,F) & total_graph(B,C,G)
+    holds total_graph(A,C,comparison(A,C,F,G)) & composes(F,G,comparison(A,C,F,G)))
+  proof
+    let A, B, C, F, G be set;
+    assume Given: total_graph(A,B,F) & total_graph(B,C,G);
+    First: (for x, y being object st ordered_pair(x,y) in F holds x in A & y in B)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in F;
+      Rule: (total_graph(A,B,F) & ordered_pair(x,y) in F implies x in A & y in B)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Last: (for x, y being object st ordered_pair(x,y) in G holds x in B & y in C)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in G;
+      Rule: (total_graph(B,C,G) & ordered_pair(x,y) in G implies x in B & y in C)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Grid: (comparison(A,C,F,G) c= cartesian_product(A,C))
+    proof
+      thus thesis by ComparisonDef, SubsetDef;
+    end;
+    Rows: (for x, z being object holds (ordered_pair(x,z) in comparison(A,C,F,G) iff via(x,z,F,G)))
+    proof
+      let x, z be object;
+      Fits: (via(x,z,F,G) implies ordered_pair(x,z) in cartesian_product(A,C))
+      proof
+        assume Path: via(x,z,F,G);
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in
+          G
+          implies ordered_pair(x,z) in cartesian_product(A,C)))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Steps: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Start: (ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by First;
+          end;
+          Finish: (ordered_pair(y,z) in G implies y in B & z in C)
+          proof
+            thus thesis by Last;
+          end;
+          Bounds: (x in A & z in C)
+          proof
+            thus thesis by Steps, Start, Finish;
+          end;
+          thus thesis by Bounds, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Fits, ComparisonDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Product: (composes(F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Rows, ProductDef;
+    end;
+    Map: (for H being set st H c= cartesian_product(A,C) & composes(F,G,H) holds
+      total_graph(A,C,H))
+    proof
+      let H be set;
+      assume Description: H c= cartesian_product(A,C) & composes(F,G,H);
+      Reads: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G)))
+      proof
+        thus thesis by Description, ProductDef;
+      end;
+      FirstTotal: (for x being object st x in A holds has_value(x,F))
+      proof
+        thus thesis by Given, TypedDef;
+      end;
+      LastTotal: (for x being object st x in B holds has_value(x,G))
+      proof
+        thus thesis by Given, TypedDef;
+      end;
+      Total: (for x being object st x in A holds has_value(x,H))
+      proof
+        let x be object;
+        assume Key: x in A;
+        Source: (has_value(x,F))
+        proof
+          thus thesis by Key, FirstTotal;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Source, ValueDef;
+        end;
+        Next: (for y being object st y in {y} holds (ordered_pair(x,y) in F implies
+          has_value(x,H)))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Edge: ordered_pair(x,y) in F;
+          Bounds: (ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by First;
+          end;
+          Middle: (y in B)
+          proof
+            thus thesis by Bounds, Edge;
+          end;
+          Target: (has_value(y,G))
+          proof
+            thus thesis by Middle, LastTotal;
+          end;
+          Second: (ex z being object st z in {z} & ordered_pair(y,z) in G)
+          proof
+            thus thesis by Target, ValueDef;
+          end;
+          Finish: (for z being object st z in {z} holds (ordered_pair(y,z) in G
+            implies has_value(x,H)))
+          proof
+            let z be object;
+            assume Pointz: z in {z};
+            assume Other: ordered_pair(y,z) in G;
+            Link: (ordered_pair(x,y) in F & ordered_pair(y,z) in G implies via(x,z,F,G))
+            proof
+              thus thesis by Join;
+            end;
+            Test: (ordered_pair(x,z) in H iff via(x,z,F,G))
+            proof
+              thus thesis by Reads;
+            end;
+            Witness: (ex y being object st ordered_pair(x,y) in H)
+            proof
+              take z;
+              thus thesis by Edge, Other, Link, Test;
+            end;
+            thus thesis by Witness, ValueDef;
+          end;
+          thus thesis by Second, Finish;
+        end;
+        thus thesis by Hit, Next;
+      end;
+      Function: (functional_graph(F))
+      proof
+        thus thesis by Given, TypedDef;
+      end;
+      Rule: (for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G
+        holds y = z)
+      proof
+        thus thesis by Given, TypedDef, UniqueDef;
+      end;
+      Single: (for x, z, w being object st ordered_pair(x,z) in H & ordered_pair(x,w) in H
+        holds z = w)
+      proof
+        let x, z, w be object;
+        assume Both: ordered_pair(x,z) in H & ordered_pair(x,w) in H;
+        Left: (ordered_pair(x,z) in H iff via(x,z,F,G))
+        proof
+          thus thesis by Reads;
+        end;
+        Right: (ordered_pair(x,w) in H iff via(x,w,F,G))
+        proof
+          thus thesis by Reads;
+        end;
+        Path: (via(x,z,F,G))
+        proof
+          thus thesis by Both, Left;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in
+          G
+          implies z = w))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Steps: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Step: (functional_graph(F) & ordered_pair(x,y) in F & via(x,w,F,G)
+            implies ordered_pair(y,w) in G)
+          proof
+            thus thesis by Peel;
+          end;
+          Other: (via(x,w,F,G))
+          proof
+            thus thesis by Both, Right;
+          end;
+          LastEdge: (ordered_pair(y,w) in G)
+          proof
+            thus thesis by Steps, Function, Other, Step;
+          end;
+          Compare: (ordered_pair(y,z) in G & ordered_pair(y,w) in G implies z = w)
+          proof
+            thus thesis by Rule;
+          end;
+          thus thesis by Steps, LastEdge, Compare;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Unique: (functional_graph(H))
+      proof
+        thus thesis by Single, UniqueDef;
+      end;
+      thus thesis by Description, Total, Unique, TypedDef;
+    end;
+    Apply: (comparison(A,C,F,G) c= cartesian_product(A,C) & composes(F,G,comparison(A,C,F,G))
+      implies total_graph(A,C,comparison(A,C,F,G)))
+    proof
+      thus thesis by Map;
+    end;
+    thus thesis by Grid, Product, Apply;
+  end;
+
+  :: The product bound removes the source guard on every object.
+  Cut: (for A, B, F being set holds for y being object st total_graph(A,B,F)
+    holds point_fiber(y,A,F,point_cut(y,A,F)))
+  proof
+    let A, B, F be set;
+    let y be object;
+    assume Map: total_graph(A,B,F);
+    Bound: (point_cut(y,A,F) c= A)
+    proof
+      thus thesis by CutDef, SubsetDef;
+    end;
+    Law: (for x being object holds (x in point_cut(y,A,F) iff ordered_pair(x,y) in F))
+    proof
+      let x be object;
+      Rule: (total_graph(A,B,F) & ordered_pair(x,y) in F implies x in A & y in B)
+      proof
+        thus thesis by Ends;
+      end;
+      Source: (ordered_pair(x,y) in F implies x in A)
+      proof
+        thus thesis by Map, Rule;
+      end;
+      thus thesis by Source, CutDef;
+    end;
+    thus thesis by Bound, Law, PointDef;
+  end;
+
+  :: Translate each path to a middle index and back using the same b.
+  UnionLaw: (for A, B, F, G, H, M, P being set holds for c being object st
+    composes(F,G,H) & point_fiber(c,B,G,M) & point_fiber(c,A,H,P)
+    holds covered_by(F,M,P))
+  proof
+    let A, B, F, G, H, M, P be set;
+    let c be object;
+    assume Data: composes(F,G,H) & point_fiber(c,B,G,M) & point_fiber(c,A,H,P);
+    Paths: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G)))
+    proof
+      thus thesis by Data, ProductDef;
+    end;
+    Middle: (for b being object holds (b in M iff ordered_pair(b,c) in G))
+    proof
+      thus thesis by Data, PointDef;
+    end;
+    Final: (for x being object holds (x in P iff ordered_pair(x,c) in H))
+    proof
+      thus thesis by Data, PointDef;
+    end;
+    Members: (for x being object holds (x in P iff hits(x,F,M)))
+    proof
+      let x be object;
+      Edge: (x in P iff ordered_pair(x,c) in H)
+      proof
+        thus thesis by Final;
+      end;
+      Path: (ordered_pair(x,c) in H iff via(x,c,F,G))
+      proof
+        thus thesis by Paths;
+      end;
+      Forward: (via(x,c,F,G) implies hits(x,F,M))
+      proof
+        assume Route: via(x,c,F,G);
+        Found: (ex b being object st b in {b} & ordered_pair(x,b) in F & ordered_pair(b,c) in G)
+        proof
+          thus thesis by Route, PathDef;
+        end;
+        Each: (for b being object st b in {b} holds
+          (ordered_pair(x,b) in F & ordered_pair(b,c) in G implies hits(x,F,M)))
+        proof
+          let b be object;
+          assume Point: b in {b};
+          assume Steps: ordered_pair(x,b) in F & ordered_pair(b,c) in G;
+          Index: (b in M iff ordered_pair(b,c) in G)
+          proof
+            thus thesis by Middle;
+          end;
+          Witness: (ex t being object st t in M & ordered_pair(x,t) in F)
+          proof
+            take b;
+            thus thesis by Steps, Index;
+          end;
+          thus thesis by Witness, HitDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Reverse: (hits(x,F,M) implies via(x,c,F,G))
+      proof
+        assume Hit: hits(x,F,M);
+        Found: (ex b being object st b in M & ordered_pair(x,b) in F)
+        proof
+          thus thesis by Hit, HitDef;
+        end;
+        Each: (for b being object st b in M holds
+          (ordered_pair(x,b) in F implies via(x,c,F,G)))
+        proof
+          let b be object;
+          assume Index: b in M;
+          assume First: ordered_pair(x,b) in F;
+          Last: (b in M iff ordered_pair(b,c) in G)
+          proof
+            thus thesis by Middle;
+          end;
+          Link: (ordered_pair(x,b) in F & ordered_pair(b,c) in G implies via(x,c,F,G))
+          proof
+            thus thesis by Join;
+          end;
+          thus thesis by Index, First, Last, Link;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Edge, Path, Forward, Reverse;
+    end;
+    thus thesis by Members, UnionDef;
+  end;
+
+  :: The witness for nonemptiness is precisely an input over b.
+  Active: (for A, F, D being set holds for b being object st point_fiber(b,A,F,D)
+    holds (inhabited(D) iff b in graph_range(F)))
+  proof
+    let A, F, D be set;
+    let b be object;
+    assume Fiber: point_fiber(b,A,F,D);
+    Law: (for x being object holds (x in D iff ordered_pair(x,b) in F))
+    proof
+      thus thesis by Fiber, PointDef;
+    end;
+    Forward: (inhabited(D) implies b in graph_range(F))
+    proof
+      assume Live: inhabited(D);
+      Found: (ex x being object st x in D)
+      proof
+        thus thesis by Live, InhabitedDef;
+      end;
+      Each: (for x being object st x in D holds b in graph_range(F))
+      proof
+        let x be object;
+        assume Member: x in D;
+        Test: (x in D iff ordered_pair(x,b) in F)
+        proof
+          thus thesis by Law;
+        end;
+        Witness: (ex t being object st ordered_pair(t,b) in F)
+        proof
+          take x;
+          thus thesis by Member, Test;
+        end;
+        thus thesis by Witness, GraphRangeDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Reverse: (b in graph_range(F) implies inhabited(D))
+    proof
+      assume Value: b in graph_range(F);
+      Found: (ex x being object st x in {x} & ordered_pair(x,b) in F)
+      proof
+        thus thesis by Value, GraphRangeDef;
+      end;
+      Each: (for x being object st x in {x} holds
+        (ordered_pair(x,b) in F implies inhabited(D)))
+      proof
+        let x be object;
+        assume Point: x in {x};
+        assume Edge: ordered_pair(x,b) in F;
+        Test: (x in D iff ordered_pair(x,b) in F)
+        proof
+          thus thesis by Law;
+        end;
+        Witness: (ex t being object st t in D)
+        proof
+          take x;
+          thus thesis by Edge, Test;
+        end;
+        thus thesis by Witness, InhabitedDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+
+  :: Work at one index, then introduce a second cut only when needed.
+  Parts: (for A, B, F, M, P being set st total_graph(A,B,F) & covered_by(F,M,P)
+    holds pieces(A,F,M,P))
+  proof
+    let A, B, F, M, P be set;
+    assume Given: total_graph(A,B,F) & covered_by(F,M,P);
+    Unique: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z)
+    proof
+      thus thesis by Given, TypedDef, UniqueDef;
+    end;
+    Cover: (for x being object holds (x in P iff hits(x,F,M)))
+    proof
+      thus thesis by Given, UnionDef;
+    end;
+    FamilyLaw: (for b being object st b in M holds ex D being set st
+      point_fiber(b,A,F,D) & D c= P &
+      (inhabited(D) iff b in graph_range(F)) &
+      (inhabited(D) iff b in set_intersection(M,graph_range(F))) &
+      (for d being object st d in M & not b = d holds ex E being set st
+        point_fiber(d,A,F,E) & (for x being object st x in D holds not x in E)))
+    proof
+      let b be object;
+      assume Index: b in M;
+      Build: (total_graph(A,B,F) implies point_fiber(b,A,F,point_cut(b,A,F)))
+      proof
+        thus thesis by Cut;
+      end;
+      Piece: (point_fiber(b,A,F,point_cut(b,A,F)))
+      proof
+        thus thesis by Given, Build;
+      end;
+      Law: (for x being object holds (x in point_cut(b,A,F) iff ordered_pair(x,b) in F))
+      proof
+        thus thesis by Piece, PointDef;
+      end;
+      Inside: (point_cut(b,A,F) c= P)
+      proof
+        Include: (for x being object st x in point_cut(b,A,F) holds x in P)
+        proof
+          let x be object;
+          assume Member: x in point_cut(b,A,F);
+          Test: (x in point_cut(b,A,F) iff ordered_pair(x,b) in F)
+          proof
+            thus thesis by Law;
+          end;
+          Witness: (ex t being object st t in M & ordered_pair(x,t) in F)
+          proof
+            take b;
+            thus thesis by Index, Member, Test;
+          end;
+          Hit: (hits(x,F,M))
+          proof
+            thus thesis by Witness, HitDef;
+          end;
+          Use: (x in P iff hits(x,F,M))
+          proof
+            thus thesis by Cover;
+          end;
+          thus thesis by Hit, Use;
+        end;
+        thus thesis by Include, SubsetDef;
+      end;
+      Criterion: (point_fiber(b,A,F,point_cut(b,A,F)) implies
+        (inhabited(point_cut(b,A,F)) iff b in graph_range(F)))
+      proof
+        thus thesis by Active;
+      end;
+      Image: (inhabited(point_cut(b,A,F)) iff b in graph_range(F))
+      proof
+        thus thesis by Piece, Criterion;
+      end;
+      Support: (inhabited(point_cut(b,A,F)) iff b in set_intersection(M,graph_range(F)))
+      proof
+        thus thesis by Image, Index, SetIntersectionDef;
+      end;
+      Separate: (for d being object st d in M & not b = d holds ex E being set st
+        point_fiber(d,A,F,E) & (for x being object st x in point_cut(b,A,F) holds not x in E))
+      proof
+        let d be object;
+        assume Different: d in M & not b = d;
+        Construct: (total_graph(A,B,F) implies point_fiber(d,A,F,point_cut(d,A,F)))
+        proof
+          thus thesis by Cut;
+        end;
+        Other: (point_fiber(d,A,F,point_cut(d,A,F)))
+        proof
+          thus thesis by Given, Construct;
+        end;
+        Read: (for x being object holds (x in point_cut(d,A,F) iff ordered_pair(x,d) in F))
+        proof
+          thus thesis by Other, PointDef;
+        end;
+        Disjoint: (for x being object st x in point_cut(b,A,F) holds not x in point_cut(d,A,F))
+        proof
+          let x be object;
+          assume Member: x in point_cut(b,A,F);
+          Left: (x in point_cut(b,A,F) iff ordered_pair(x,b) in F)
+          proof
+            thus thesis by Law;
+          end;
+          First: (ordered_pair(x,b) in F)
+          proof
+            thus thesis by Member, Left;
+          end;
+          Right: (x in point_cut(d,A,F) iff ordered_pair(x,d) in F)
+          proof
+            thus thesis by Read;
+          end;
+          Equal: (ordered_pair(x,b) in F & ordered_pair(x,d) in F implies b = d)
+          proof
+            thus thesis by Unique;
+          end;
+          thus thesis by Different, First, Right, Equal;
+        end;
+        take point_cut(d,A,F);
+        thus thesis by Other, Disjoint;
+      end;
+      take point_cut(b,A,F);
+      thus thesis by Piece, Inside, Image, Support, Separate;
+    end;
+    thus thesis by FamilyLaw, PiecesDef;
+  end;
+
+  :: Fix the two fibers over c before choosing any of the pieces.
+  Split: (for A, B, C, F, G, H being set st total_graph(A,B,F) & total_graph(B,C,G) &
+    total_graph(A,C,H) & composes(F,G,H) holds decomposes(A,B,C,F,G,H))
+  proof
+    let A, B, C, F, G, H be set;
+    assume Data: total_graph(A,B,F) & total_graph(B,C,G) & total_graph(A,C,H) & composes(F,G,H);
+    AllPoints: (for c being object st c in C holds ex M, P being set st
+      point_fiber(c,B,G,M) & point_fiber(c,A,H,P) &
+      covered_by(F,M,P) & pieces(A,F,M,P))
+    proof
+      let c be object;
+      assume Target: c in C;
+      BuildM: (total_graph(B,C,G) implies point_fiber(c,B,G,point_cut(c,B,G)))
+      proof
+        thus thesis by Cut;
+      end;
+      Middle: (point_fiber(c,B,G,point_cut(c,B,G)))
+      proof
+        thus thesis by Data, BuildM;
+      end;
+      BuildP: (total_graph(A,C,H) implies point_fiber(c,A,H,point_cut(c,A,H)))
+      proof
+        thus thesis by Cut;
+      end;
+      Final: (point_fiber(c,A,H,point_cut(c,A,H)))
+      proof
+        thus thesis by Data, BuildP;
+      end;
+      Path: (composes(F,G,H))
+      proof
+        thus thesis by Data;
+      end;
+      Test: (composes(F,G,H) & point_fiber(c,B,G,point_cut(c,B,G)) &
+        point_fiber(c,A,H,point_cut(c,A,H)) implies covered_by(F,point_cut(c,B,G),point_cut(c,A,H)))
+      proof
+        thus thesis by UnionLaw;
+      end;
+      Cover: (covered_by(F,point_cut(c,B,G),point_cut(c,A,H)))
+      proof
+        thus thesis by Path, Middle, Final, Test;
+      end;
+      Apply: (total_graph(A,B,F) & covered_by(F,point_cut(c,B,G),point_cut(c,A,H))
+        implies pieces(A,F,point_cut(c,B,G),point_cut(c,A,H)))
+      proof
+        thus thesis by Parts;
+      end;
+      Blocks: (pieces(A,F,point_cut(c,B,G),point_cut(c,A,H)))
+      proof
+        thus thesis by Data, Cover, Apply;
+      end;
+      take point_cut(c,B,G), point_cut(c,A,H);
+      thus thesis by Middle, Final, Cover, Blocks;
+    end;
+    thus thesis by AllPoints, SplitDef;
+  end;
+
+  Result: (for A, B, C, F, G being set st total_graph(A,B,F) & total_graph(B,C,G)
+    holds ex H being set st total_graph(A,C,H) & composes(F,G,H) & decomposes(A,B,C,F,G,H))
+  proof
+    let A, B, C, F, G be set;
+    assume Maps: total_graph(A,B,F) & total_graph(B,C,G);
+    Build: (total_graph(A,B,F) & total_graph(B,C,G) implies
+      total_graph(A,C,comparison(A,C,F,G)) & composes(F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Compose;
+    end;
+    Composite: (total_graph(A,C,comparison(A,C,F,G)) & composes(F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Maps, Build;
+    end;
+    Apply: (total_graph(A,B,F) & total_graph(B,C,G) &
+      total_graph(A,C,comparison(A,C,F,G)) & composes(F,G,comparison(A,C,F,G))
+      implies decomposes(A,B,C,F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Split;
+    end;
+    Decomposition: (decomposes(A,B,C,F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Maps, Composite, Apply;
+    end;
+    take comparison(A,C,F,G);
+    thus thesis by Composite, Decomposition;
+  end;
+  thus thesis by Result, TypedDef, ValueDef, UniqueDef, ProductDef, PathDef,
+    SplitDef, PointDef, UnionDef, HitDef, PiecesDef, InhabitedDef;
+end;

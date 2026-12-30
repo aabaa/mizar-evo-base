@@ -1,0 +1,511 @@
+:: Original Base B43. A row can be empty. Only an occupied row is read.
+import .relations;
+import .subset;
+
+:: Local bounded cuts from BoundedPreimageOperations (767b876),
+:: RelativeComplement (1273f57) and SymmetricDifferencePartition (193821e).
+definition
+  let x be object;
+  let R, V be set;
+  private pred HitDef: hits(x,R,V) means
+    ex y being object st y in V & ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R, V be set;
+  private func CutDef: back(A,R,V) -> set means
+    for x being object holds x in it iff x in A & hits(x,R,V);
+end;
+
+definition
+  let A, R, V, P be set;
+  private pred PreimageDef: preimage(A,R,V,P) means
+    P c= A & (for x being object holds (x in P iff hits(x,R,V)));
+end;
+
+definition
+  let A, B be set;
+  private func DifferenceCutDef: difference_cut(A,B) -> set means
+    for x being object holds x in it iff x in A & not x in B;
+end;
+
+definition
+  let A, B, U be set;
+  private pred DifferenceLawDef: difference_law(A,B,U) means
+    for x being object holds (x in U iff (x in A & not x in B));
+end;
+
+definition
+  let x be object;
+  let A, B be set;
+  private pred DiffersDef: differs(x,A,B) means
+    (x in A & not x in B) or (x in B & not x in A);
+end;
+
+definition
+  let C, A, B be set;
+  private func DisagreementDef: disagreement(C,A,B) -> set means
+    for x being object holds x in it iff x in C & differs(x,A,B);
+end;
+
+definition
+  let A, B, U be set;
+  private pred SymmetricDef: symmetric_law(A,B,U) means
+    for x being object holds (x in U iff differs(x,A,B));
+end;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+:: W can be either of the two target operations on U and V.
+definition
+  let x be object;
+  let A, R, U, V, W be set;
+  private pred RowDef: row_laws(x,A,R,U,V,W) means
+    (difference_law(U,V,W) implies
+      (x in back(A,R,W) iff (x in back(A,R,U) & not x in back(A,R,V)))) &
+    (symmetric_law(U,V,W) implies
+      (x in back(A,R,W) iff differs(x,back(A,R,U),back(A,R,V))));
+end;
+
+definition
+  let A, B, R be set;
+  private pred TotalDef: total_on(A,B,R) means
+    for x being object st x in A holds hits(x,R,B);
+end;
+
+definition
+  let A, B, R, P, L be set;
+  private pred FullDef: full_test(A,B,R,P,L) means
+    difference_law(A,P,L) iff total_on(A,B,R);
+end;
+
+theorem FunctionalRelationComplement:
+  for A, B, R being set st R c= cartesian_product(A,B) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+      holds y = z)
+  holds ex D being set st
+    (D c= A & (for x being object holds (x in D iff
+      (ex y being object st y in B & ordered_pair(x,y) in R)))) &
+    (for S, T being set st S c= B & T c= B holds
+      ex P, Q, C, E, J, L, M, N being set st
+        (P c= A & (for x being object holds (x in P iff
+          (ex y being object st y in S & ordered_pair(x,y) in R)))) &
+        (Q c= A & (for x being object holds (x in Q iff
+          (ex y being object st y in T & ordered_pair(x,y) in R)))) &
+        (for x being object holds (x in C iff (x in B & not x in S))) &
+        (for x being object holds (x in E iff (x in S & not x in T))) &
+        (for x being object holds (x in J iff
+          ((x in S & not x in T) or (x in T & not x in S)))) &
+        (L c= A & (for x being object holds (x in L iff
+          (ex y being object st y in C & ordered_pair(x,y) in R)))) &
+        (M c= A & (for x being object holds (x in M iff
+          (ex y being object st y in E & ordered_pair(x,y) in R)))) &
+        (N c= A & (for x being object holds (x in N iff
+          (ex y being object st y in J & ordered_pair(x,y) in R)))) &
+        (for x being object holds (x in L iff (x in D & not x in P))) &
+        (for x being object holds (x in M iff (x in P & not x in Q))) &
+        (for x being object holds (x in N iff
+          ((x in P & not x in Q) or (x in Q & not x in P)))) &
+        ((for x being object holds (x in L iff (x in A & not x in P))) iff
+         (for x being object st x in A holds
+           (ex y being object st y in B & ordered_pair(x,y) in R))))
+proof
+  Result: (for A, B, R being set st R c= cartesian_product(A,B) & functional_graph(R)
+    holds ex D being set st preimage(A,R,B,D) &
+      (for S, T being set st S c= B & T c= B holds
+        ex P, Q, C, E, J, L, M, N being set st
+          preimage(A,R,S,P) & preimage(A,R,T,Q) &
+          difference_law(B,S,C) & difference_law(S,T,E) & symmetric_law(S,T,J) &
+          preimage(A,R,C,L) & preimage(A,R,E,M) & preimage(A,R,J,N) &
+          difference_law(D,P,L) & difference_law(P,Q,M) & symmetric_law(P,Q,N) &
+          full_test(A,B,R,P,L)))
+  proof
+    let A, B, R be set;
+    assume Data: R c= cartesian_product(A,B) & functional_graph(R);
+    Single: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+      holds y = z)
+    proof
+      thus thesis by Data, UniqueDef;
+    end;
+    Grid: (for p being object st p in R holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Ends: (for x, y being object st ordered_pair(x,y) in R holds x in A & y in B)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Typed: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+      proof
+        thus thesis by Grid;
+      end;
+      thus thesis by Edge, Typed, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    :: A hit carries its own source bound and witnesses occupancy in B.
+    Support: (for V being set holds for x being object st hits(x,R,V) holds
+      x in A & hits(x,R,B))
+    proof
+      let V be set;
+      let x be object;
+      assume Hit: hits(x,R,V);
+      Found: (ex y being object st y in V & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Hit, HitDef;
+      end;
+      Keep: (for y being object st y in V holds
+        (ordered_pair(x,y) in R implies (x in A & hits(x,R,B))))
+      proof
+        let y be object;
+        assume Value: y in V;
+        assume Edge: ordered_pair(x,y) in R;
+        Test: (ordered_pair(x,y) in R implies (x in A & y in B))
+        proof
+          thus thesis by Ends;
+        end;
+        Bounds: (x in A & y in B)
+        proof
+          thus thesis by Edge, Test;
+        end;
+        Witness: (ex z being object st z in B & ordered_pair(x,z) in R)
+        proof
+          take y;
+          thus thesis by Bounds, Edge;
+        end;
+        thus thesis by Bounds, Witness, HitDef;
+      end;
+      thus thesis by Found, Keep;
+    end;
+    Exact: (for V being set holds preimage(A,R,V,back(A,R,V)))
+    proof
+      let V be set;
+      Bound: (back(A,R,V) c= A)
+      proof
+        thus thesis by CutDef, SubsetDef;
+      end;
+      Read: (for x being object holds (x in back(A,R,V) iff hits(x,R,V)))
+      proof
+        let x be object;
+        Test: (hits(x,R,V) implies (x in A & hits(x,R,B)))
+        proof
+          thus thesis by Support;
+        end;
+        thus thesis by Test, CutDef;
+      end;
+      thus thesis by Bound, Read, PreimageDef;
+    end;
+    Inside: (for V being set holds for x being object holds
+      (x in back(A,R,V) implies x in back(A,R,B)))
+    proof
+      let V be set;
+      let x be object;
+      Test: (hits(x,R,V) implies (x in A & hits(x,R,B)))
+      proof
+        thus thesis by Support;
+      end;
+      thus thesis by Test, CutDef;
+    end;
+
+    :: On an occupied row, all three tests use the same output.
+    Point: (for U, V, W being set holds for x being object holds row_laws(x,A,R,U,V,W))
+    proof
+      let U, V, W be set;
+      let x be object;
+      Occupied: (x in back(A,R,B) implies row_laws(x,A,R,U,V,W))
+      proof
+        assume Present: x in back(A,R,B);
+        Source: (x in A)
+        proof
+          thus thesis by Present, CutDef;
+        end;
+        Found: (ex y being object st y in B & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Present, CutDef, HitDef;
+        end;
+        Along: (for y being object st y in B holds
+          (ordered_pair(x,y) in R implies row_laws(x,A,R,U,V,W)))
+        proof
+          let y be object;
+          assume Value: y in B;
+          assume Edge: ordered_pair(x,y) in R;
+          Read: (for H being set holds (x in back(A,R,H) iff y in H))
+          proof
+            let H be set;
+            Forward: (x in back(A,R,H) implies y in H)
+            proof
+              assume Selected: x in back(A,R,H);
+              Other: (ex z being object st z in H & ordered_pair(x,z) in R)
+              proof
+                thus thesis by Selected, CutDef, HitDef;
+              end;
+              :: Two distinct outputs would invalidate precisely this step.
+              Only: (for z being object st z in H holds (ordered_pair(x,z) in R implies y in H))
+              proof
+                let z be object;
+                assume Member: z in H;
+                assume Second: ordered_pair(x,z) in R;
+                Compare: (ordered_pair(x,y) in R & ordered_pair(x,z) in R implies y = z)
+                proof
+                  thus thesis by Single;
+                end;
+                Same: (y = z)
+                proof
+                  thus thesis by Edge, Second, Compare;
+                end;
+                thus thesis by Member, Same;
+              end;
+              thus thesis by Other, Only;
+            end;
+            Reverse: (y in H implies x in back(A,R,H))
+            proof
+              assume Member: y in H;
+              Witness: (ex z being object st z in H & ordered_pair(x,z) in R)
+              proof
+                take y;
+                thus thesis by Member, Edge;
+              end;
+              Hit: (hits(x,R,H))
+              proof
+                thus thesis by Witness, HitDef;
+              end;
+              thus thesis by Source, Hit, CutDef;
+            end;
+            thus thesis by Forward, Reverse;
+          end;
+          Left: (x in back(A,R,U) iff y in U)
+          proof
+            thus thesis by Read;
+          end;
+          Right: (x in back(A,R,V) iff y in V)
+          proof
+            thus thesis by Read;
+          end;
+          Output: (x in back(A,R,W) iff y in W)
+          proof
+            thus thesis by Read;
+          end;
+          Minus: (difference_law(U,V,W) implies
+            (x in back(A,R,W) iff (x in back(A,R,U) & not x in back(A,R,V))))
+          proof
+            assume Law: difference_law(U,V,W);
+            Test: (y in W iff (y in U & not y in V))
+            proof
+              thus thesis by Law, DifferenceLawDef;
+            end;
+            thus thesis by Test, Left, Right, Output;
+          end;
+          Symmetric: (symmetric_law(U,V,W) implies
+            (x in back(A,R,W) iff differs(x,back(A,R,U),back(A,R,V))))
+          proof
+            assume Law: symmetric_law(U,V,W);
+            Test: (y in W iff differs(y,U,V))
+            proof
+              thus thesis by Law, SymmetricDef;
+            end;
+            thus thesis by Test, Left, Right, Output, DiffersDef;
+          end;
+          thus thesis by Minus, Symmetric, RowDef;
+        end;
+        thus thesis by Found, Along;
+      end;
+      :: No output needs to be chosen on the remaining rows.
+      Vacant: (not x in back(A,R,B) implies row_laws(x,A,R,U,V,W))
+      proof
+        assume Absent: not x in back(A,R,B);
+        Left: (x in back(A,R,U) implies x in back(A,R,B))
+        proof
+          thus thesis by Inside;
+        end;
+        Right: (x in back(A,R,V) implies x in back(A,R,B))
+        proof
+          thus thesis by Inside;
+        end;
+        Output: (x in back(A,R,W) implies x in back(A,R,B))
+        proof
+          thus thesis by Inside;
+        end;
+        None: (not x in back(A,R,U) & not x in back(A,R,V) & not x in back(A,R,W))
+        proof
+          thus thesis by Absent, Left, Right, Output;
+        end;
+        thus thesis by None, RowDef, DiffersDef;
+      end;
+      thus thesis by Occupied, Vacant;
+    end;
+
+    :: Apply the row argument to either target membership description.
+    Minus: (for U, V being set holds
+      difference_law(back(A,R,U),back(A,R,V),back(A,R,difference_cut(U,V))))
+    proof
+      let U, V be set;
+      Law: (difference_law(U,V,difference_cut(U,V)))
+      proof
+        thus thesis by DifferenceLawDef, DifferenceCutDef;
+      end;
+      Members: (for x being object holds (x in back(A,R,difference_cut(U,V)) iff
+        (x in back(A,R,U) & not x in back(A,R,V))))
+      proof
+        let x be object;
+        Test: (row_laws(x,A,R,U,V,difference_cut(U,V)))
+        proof
+          thus thesis by Point;
+        end;
+        thus thesis by Test, Law, RowDef;
+      end;
+      thus thesis by Members, DifferenceLawDef;
+    end;
+
+    :: For each target, the full complement would cover even an empty row.
+    Criterion: (for S being set holds
+      full_test(A,B,R,back(A,R,S),back(A,R,difference_cut(B,S))))
+    proof
+      let S be set;
+      Relative: (difference_law(back(A,R,B),back(A,R,S),back(A,R,difference_cut(B,S))))
+      proof
+        thus thesis by Minus;
+      end;
+      Necessary: (difference_law(A,back(A,R,S),back(A,R,difference_cut(B,S))) implies
+        total_on(A,B,R))
+      proof
+        assume Full: difference_law(A,back(A,R,S),back(A,R,difference_cut(B,S)));
+        AllRows: (for x being object st x in A holds hits(x,R,B))
+        proof
+          let x be object;
+          assume Source: x in A;
+          Test: (x in back(A,R,difference_cut(B,S)) iff (x in A & not x in back(A,R,S)))
+          proof
+            thus thesis by Full, DifferenceLawDef;
+          end;
+          First: (x in back(A,R,S) implies x in back(A,R,B))
+          proof
+            thus thesis by Inside;
+          end;
+          Second: (x in back(A,R,difference_cut(B,S)) implies x in back(A,R,B))
+          proof
+            thus thesis by Inside;
+          end;
+          Covered: (x in back(A,R,B))
+          proof
+            thus thesis by Source, Test, First, Second;
+          end;
+          thus thesis by Covered, CutDef;
+        end;
+        thus thesis by AllRows, TotalDef;
+      end;
+      Sufficient: (total_on(A,B,R) implies
+        difference_law(A,back(A,R,S),back(A,R,difference_cut(B,S))))
+      proof
+        assume Total: total_on(A,B,R);
+        Members: (for x being object holds (x in back(A,R,difference_cut(B,S)) iff
+          (x in A & not x in back(A,R,S))))
+        proof
+          let x be object;
+          Present: (x in A implies hits(x,R,B))
+          proof
+            thus thesis by Total, TotalDef;
+          end;
+          Domain: (x in back(A,R,B) iff x in A)
+          proof
+            thus thesis by Present, CutDef;
+          end;
+          Test: (x in back(A,R,difference_cut(B,S)) iff
+            (x in back(A,R,B) & not x in back(A,R,S)))
+          proof
+            thus thesis by Relative, DifferenceLawDef;
+          end;
+          thus thesis by Domain, Test;
+        end;
+        thus thesis by Members, DifferenceLawDef;
+      end;
+      thus thesis by Necessary, Sufficient, FullDef;
+    end;
+
+    Domain: (preimage(A,R,B,back(A,R,B)))
+    proof
+      thus thesis by Exact;
+    end;
+    Operations: (for S, T being set st S c= B & T c= B holds
+      ex P, Q, C, E, J, L, M, N being set st
+        preimage(A,R,S,P) & preimage(A,R,T,Q) &
+        difference_law(B,S,C) & difference_law(S,T,E) & symmetric_law(S,T,J) &
+        preimage(A,R,C,L) & preimage(A,R,E,M) & preimage(A,R,J,N) &
+        difference_law(back(A,R,B),P,L) & difference_law(P,Q,M) & symmetric_law(P,Q,N) &
+        full_test(A,B,R,P,L))
+    proof
+      let S, T be set;
+      assume Targets: S c= B & T c= B;
+      :: The symmetric difference is separated inside B.
+      Symmetric: (symmetric_law(S,T,disagreement(B,S,T)))
+      proof
+        Members: (for x being object holds (x in disagreement(B,S,T) iff differs(x,S,T)))
+        proof
+          let x be object;
+          Left: (x in S implies x in B)
+          proof
+            thus thesis by Targets, SubsetDef;
+          end;
+          Right: (x in T implies x in B)
+          proof
+            thus thesis by Targets, SubsetDef;
+          end;
+          Bound: (differs(x,S,T) implies x in B)
+          proof
+            thus thesis by Left, Right, DiffersDef;
+          end;
+          thus thesis by Bound, DisagreementDef;
+        end;
+        thus thesis by Members, SymmetricDef;
+      end;
+      Transfer: (symmetric_law(back(A,R,S),back(A,R,T),back(A,R,disagreement(B,S,T))))
+      proof
+        Members: (for x being object holds (x in back(A,R,disagreement(B,S,T)) iff
+          differs(x,back(A,R,S),back(A,R,T))))
+        proof
+          let x be object;
+          Test: (row_laws(x,A,R,S,T,disagreement(B,S,T)))
+          proof
+            thus thesis by Point;
+          end;
+          thus thesis by Test, Symmetric, RowDef;
+        end;
+        thus thesis by Members, SymmetricDef;
+      end;
+      Cuts: (difference_law(B,S,difference_cut(B,S)) & difference_law(S,T,difference_cut(S,T)))
+      proof
+        thus thesis by DifferenceLawDef, DifferenceCutDef;
+      end;
+      Images: (preimage(A,R,S,back(A,R,S)) & preimage(A,R,T,back(A,R,T)) &
+        preimage(A,R,difference_cut(B,S),back(A,R,difference_cut(B,S))) &
+        preimage(A,R,difference_cut(S,T),back(A,R,difference_cut(S,T))) &
+        preimage(A,R,disagreement(B,S,T),back(A,R,disagreement(B,S,T))))
+      proof
+        thus thesis by Exact;
+      end;
+      Complement: (difference_law(back(A,R,B),back(A,R,S),back(A,R,difference_cut(B,S))))
+      proof
+        thus thesis by Minus;
+      end;
+      Difference: (difference_law(back(A,R,S),back(A,R,T),back(A,R,difference_cut(S,T))))
+      proof
+        thus thesis by Minus;
+      end;
+      Full: (full_test(A,B,R,back(A,R,S),back(A,R,difference_cut(B,S))))
+      proof
+        thus thesis by Criterion;
+      end;
+      take back(A,R,S), back(A,R,T), difference_cut(B,S), difference_cut(S,T),
+        disagreement(B,S,T), back(A,R,difference_cut(B,S)), back(A,R,difference_cut(S,T)),
+        back(A,R,disagreement(B,S,T));
+      thus thesis by Images, Cuts, Symmetric, Complement, Difference, Transfer, Full;
+    end;
+    take back(A,R,B);
+    thus thesis by Domain, Operations;
+  end;
+  thus thesis by Result, UniqueDef, PreimageDef, HitDef, DifferenceLawDef,
+    SymmetricDef, DiffersDef, FullDef, TotalDef;
+end;
