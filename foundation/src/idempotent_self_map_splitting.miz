@@ -1257,3 +1257,830 @@ proof
   end;
   thus thesis by Construct, KeyMapDef, RenamingDef, KeyLawsDef, OriginDef, UniqueDef, PathDef;
 end;
+
+:: Position tables. Indices name occurrences, so erasing an index in W
+:: and erasing a representative in A act on different relations.
+definition
+  let R, T be set;
+  func RowUnionDef: row_union(R,T) -> set means
+    for t being object holds t in it iff t in R or t in T;
+end;
+
+definition
+  let a be object;
+  let R be set;
+  func EraseDef: erase_rows(a,R) -> set means
+    for t being object holds t in it iff t in R &
+      (ex x, i being object st x <> a & t = ordered_pair(x,i));
+end;
+
+definition
+  let a, p be object;
+  let R be set;
+  func PutDef: put_row(a,p,R) -> set means
+    for t being object holds t in it iff t in erase_rows(a,R) or t = ordered_pair(a,p);
+end;
+
+:: These are the two lookup clauses of KeyLawsDef. The second clause
+:: rules out new rows even when K misses some keys of the target.
+definition
+  let K, R, S be set;
+  pred TransportDef: table_transport(K,R,S) means
+    (for a, b, i being object st ordered_pair(a,b) in K holds
+      (ordered_pair(b,i) in S iff ordered_pair(a,i) in R)) &
+    (for b, i being object st ordered_pair(b,i) in S holds b in graph_range(K));
+end;
+
+theorem EraseLookup:
+  for R being set holds for a, x, i being object holds
+    (ordered_pair(x,i) in erase_rows(a,R) iff ordered_pair(x,i) in R & x <> a)
+  by EraseDef, OrderedPairDef, UnorderedPairDef;
+
+theorem PutLookup:
+  for R being set holds for a, p, x, i being object holds
+    (ordered_pair(x,i) in put_row(a,p,R) iff
+      ordered_pair(x,i) in erase_rows(a,R) or (x = a & i = p))
+  by PutDef, OrderedPairDef, UnorderedPairDef;
+
+:: H supplies positions by index. Different indices may represent the
+:: same a, and a single index may supply several positions or none.
+definition
+  let W, A, I, F, H be set;
+  private pred SupplyDef: supplied_rows(W,A,I,F,H) means
+    F c= cartesian_product(W,A) &
+    (for w being object st w in W holds ex a being object st ordered_pair(w,a) in F) &
+    functional_graph(F) & H c= cartesian_product(W,I);
+end;
+
+definition
+  let A, B, I, K, R be set;
+  private pred RenamedDef: has_renaming(A,B,I,K,R) means
+    ex S being set st renaming(B,I,K,R,S) & key_laws(A,I,K,R,S);
+end;
+
+theorem IndexedPositionTable:
+  for W, A, B, I, F, H, K being set st
+    (F c= cartesian_product(W,A) &
+    (for w being object st w in W holds ex a being object st ordered_pair(w,a) in F) &
+    (for w, a, c being object st ordered_pair(w,a) in F & ordered_pair(w,c) in F holds a = c) &
+    H c= cartesian_product(W,I)) &
+    (K c= cartesian_product(A,B) &
+    (for a being object st a in A holds ex b being object st ordered_pair(a,b) in K) &
+    (for a, b, c being object st ordered_pair(a,b) in K & ordered_pair(a,c) in K holds b = c) &
+    (for a, c, b being object st ordered_pair(a,b) in K & ordered_pair(c,b) in K holds a = c))
+  holds ex R being set st
+    (R c= cartesian_product(A,I) &
+    (for a, i being object holds (ordered_pair(a,i) in R iff
+      ex w being object st ordered_pair(w,a) in F & ordered_pair(w,i) in H))) &
+    (ex S being set st
+      (S c= cartesian_product(B,I) &
+      (for b, i being object holds (ordered_pair(b,i) in S iff
+        ex a being object st ordered_pair(a,b) in K & ordered_pair(a,i) in R))) &
+      (table_transport(K,R,S) &
+      ((for a, i, j being object st ordered_pair(a,i) in R & ordered_pair(a,j) in R holds i = j)
+       iff (for b, i, j being object st ordered_pair(b,i) in S & ordered_pair(b,j) in S holds i = j)) &
+      (ex T being set st T c= cartesian_product(A,I) &
+        (for a, i being object holds (ordered_pair(a,i) in T iff
+          ex b being object st ordered_pair(a,b) in K & ordered_pair(b,i) in S)) & T = R)))
+proof
+  Reindex: (for A, B, I, K, R being set st key_embedding(A,B,K) &
+    R c= cartesian_product(A,I) holds has_renaming(A,B,I,K,R))
+  proof
+    thus thesis by InjectiveKeyReindexing, KeyMapDef, RenamedDef, RenamingDef,
+      KeyLawsDef, OriginDef, UniqueDef, PathDef;
+  end;
+  Build: (for W, A, B, I, F, H, K being set st
+    supplied_rows(W,A,I,F,H) & key_embedding(A,B,K)
+    holds ex R being set st renaming(A,I,F,H,R) & has_renaming(A,B,I,K,R))
+  proof
+    let W, A, B, I, F, H, K be set;
+    assume Data: supplied_rows(W,A,I,F,H) & key_embedding(A,B,K);
+    Reps: (for t being object st t in F holds t in cartesian_product(W,A))
+    proof
+      thus thesis by Data, SupplyDef, SubsetDef;
+    end;
+    Positions: (for t being object st t in H holds t in cartesian_product(W,I))
+    proof
+      thus thesis by Data, SupplyDef, SubsetDef;
+    end;
+    :: Reuse the forward cut with F in place of K. Its bound follows
+    :: from the two edges at the same w, without cancelling F.
+    Read: (for a, i being object holds
+      (ordered_pair(a,i) in renamed_rows(A,I,F,H) iff has_origin(a,i,F,H)))
+    proof
+      let a, i be object;
+      Fits: (has_origin(a,i,F,H) implies ordered_pair(a,i) in cartesian_product(A,I))
+      proof
+        assume Origin: has_origin(a,i,F,H);
+        Hit: (ex w being object st w in {w} & ordered_pair(w,a) in F & ordered_pair(w,i) in H)
+        proof
+          thus thesis by Origin, OriginDef;
+        end;
+        Each: (for w being object st w in {w} holds
+          (ordered_pair(w,a) in F & ordered_pair(w,i) in H implies
+            ordered_pair(a,i) in cartesian_product(A,I)))
+        proof
+          let w be object;
+          assume Point: w in {w};
+          assume Row: ordered_pair(w,a) in F & ordered_pair(w,i) in H;
+          Left: (ordered_pair(w,a) in F implies ordered_pair(w,a) in cartesian_product(W,A))
+          proof
+            thus thesis by Reps;
+          end;
+          Right: (ordered_pair(w,i) in H implies ordered_pair(w,i) in cartesian_product(W,I))
+          proof
+            thus thesis by Positions;
+          end;
+          Key: (a in A)
+          proof
+            thus thesis by Row, Left, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Position: (i in I)
+          proof
+            thus thesis by Row, Right, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          thus thesis by Key, Position, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Fits, RenameDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Bound: (renamed_rows(A,I,F,H) c= cartesian_product(A,I))
+    proof
+      thus thesis by RenameDef, SubsetDef;
+    end;
+    Built: (renaming(A,I,F,H,renamed_rows(A,I,F,H)))
+    proof
+      thus thesis by Bound, Read, RenamingDef;
+    end;
+    Apply: (key_embedding(A,B,K) & renamed_rows(A,I,F,H) c= cartesian_product(A,I)
+      implies has_renaming(A,B,I,K,renamed_rows(A,I,F,H)))
+    proof
+      thus thesis by Reindex;
+    end;
+    take renamed_rows(A,I,F,H);
+    thus thesis by Built, Apply, Data, Bound;
+  end;
+  thus thesis by Build, SupplyDef, KeyMapDef, RenamingDef, RenamedDef,
+    KeyLawsDef, TransportDef, UniqueDef, OriginDef, PathDef;
+end;
+
+:: Even if w is also an occurrence of a, dropping w leaves the
+:: contribution of v. Erasing a from the table removes that position.
+theorem RepeatedRepresentative:
+  for F, H, R being set holds for w, v, a, i being object st
+    ordered_pair(w,a) in F & ordered_pair(v,a) in F & v <> w & ordered_pair(v,i) in H
+  holds
+    (ex z being object st ordered_pair(z,a) in F & ordered_pair(z,i) in erase_rows(w,H)) &
+    not ordered_pair(a,i) in erase_rows(a,R)
+proof
+  let F, H, R be set;
+  let w, v, a, i be object;
+  assume Data: ordered_pair(w,a) in F & ordered_pair(v,a) in F & v <> w & ordered_pair(v,i) in H;
+  Survives: (ex z being object st ordered_pair(z,a) in F & ordered_pair(z,i) in erase_rows(w,H))
+  proof
+    Read: (ordered_pair(v,i) in erase_rows(w,H) iff ordered_pair(v,i) in H & v <> w)
+    proof
+      thus thesis by EraseLookup;
+    end;
+    take v;
+    thus thesis by Read, Data;
+  end;
+  Gone: (not ordered_pair(a,i) in erase_rows(a,R))
+  proof
+    Read: (ordered_pair(a,i) in erase_rows(a,R) iff ordered_pair(a,i) in R & a <> a)
+    proof
+      thus thesis by EraseLookup;
+    end;
+    thus thesis by Read;
+  end;
+  thus thesis by Survives, Gone;
+end;
+
+:: The same laws apply on the source and target rectangles.
+theorem PositionTableBounds:
+  for A, I, R, T being set st R c= cartesian_product(A,I) & T c= cartesian_product(A,I)
+  holds row_union(R,T) c= cartesian_product(A,I) &
+    (for a being object holds erase_rows(a,R) c= cartesian_product(A,I)) &
+    (for a, p being object st a in A & p in I holds
+      ex U being set st U = put_row(a,p,R) & U c= cartesian_product(A,I) &
+        ordered_pair(a,p) in U)
+proof
+  let A, I, R, T be set;
+  assume Data: R c= cartesian_product(A,I) & T c= cartesian_product(A,I);
+  First: (for t being object st t in R holds t in cartesian_product(A,I))
+  proof
+    thus thesis by Data, SubsetDef;
+  end;
+  Second: (for t being object st t in T holds t in cartesian_product(A,I))
+  proof
+    thus thesis by Data, SubsetDef;
+  end;
+  Joined: (row_union(R,T) c= cartesian_product(A,I))
+  proof
+    Bound: (for t being object st t in row_union(R,T) holds t in cartesian_product(A,I))
+    proof
+      let t be object;
+      assume Row: t in row_union(R,T);
+      Left: (t in R implies t in cartesian_product(A,I))
+      proof
+        thus thesis by First;
+      end;
+      Right: (t in T implies t in cartesian_product(A,I))
+      proof
+        thus thesis by Second;
+      end;
+      thus thesis by Row, Left, Right, RowUnionDef;
+    end;
+    thus thesis by Bound, SubsetDef;
+  end;
+  Deleted: (for a being object holds erase_rows(a,R) c= cartesian_product(A,I))
+  proof
+    let a be object;
+    Bound: (for t being object st t in erase_rows(a,R) holds t in cartesian_product(A,I))
+    proof
+      let t be object;
+      assume Row: t in erase_rows(a,R);
+      Old: (t in R implies t in cartesian_product(A,I))
+      proof
+        thus thesis by First;
+      end;
+      thus thesis by Row, Old, EraseDef;
+    end;
+    thus thesis by Bound, SubsetDef;
+  end;
+  Written: (for a, p being object st a in A & p in I holds
+    ex U being set st U = put_row(a,p,R) & U c= cartesian_product(A,I) &
+      ordered_pair(a,p) in U)
+  proof
+    let a, p be object;
+    assume Ends: a in A & p in I;
+    Fits: (ordered_pair(a,p) in cartesian_product(A,I))
+    proof
+      thus thesis by Ends, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Inside: (erase_rows(a,R) c= cartesian_product(A,I))
+    proof
+      thus thesis by Deleted;
+    end;
+    Bound: (for t being object st t in put_row(a,p,R) holds t in cartesian_product(A,I))
+    proof
+      let t be object;
+      assume Row: t in put_row(a,p,R);
+      Old: (t in erase_rows(a,R) implies t in cartesian_product(A,I))
+      proof
+        thus thesis by Inside, SubsetDef;
+      end;
+      New: (t = ordered_pair(a,p) implies t in cartesian_product(A,I))
+      proof
+        thus thesis by Fits;
+      end;
+      thus thesis by Row, Old, New, PutDef;
+    end;
+    take put_row(a,p,R);
+    thus thesis by Bound, SubsetDef, PutDef;
+  end;
+  thus thesis by Joined, Deleted, Written;
+end;
+
+definition
+  let R, T be set;
+  private pred CompatibleDef: compatible_rows(R,T) means
+    for x, i, j being object st ordered_pair(x,i) in R & ordered_pair(x,j) in T holds i = j;
+end;
+
+:: A union of two functions can conflict. Require agreement only at
+:: shared keys. Erasure and replacement need no such condition.
+theorem PositionTableFunctionality:
+  for R, T being set st
+    (for x, i, j being object st ordered_pair(x,i) in R & ordered_pair(x,j) in R holds i = j)
+  holds
+    (((for x, i, j being object st ordered_pair(x,i) in T & ordered_pair(x,j) in T holds i = j) &
+      (for x, i, j being object st ordered_pair(x,i) in R & ordered_pair(x,j) in T holds i = j))
+      implies (for x, i, j being object st
+        ordered_pair(x,i) in row_union(R,T) & ordered_pair(x,j) in row_union(R,T) holds i = j)) &
+    (for a, p being object holds ex D, U being set st D = erase_rows(a,R) & U = put_row(a,p,R) &
+      (for x, i, j being object st ordered_pair(x,i) in D & ordered_pair(x,j) in D holds i = j) &
+      (for x, i, j being object st ordered_pair(x,i) in U & ordered_pair(x,j) in U holds i = j))
+proof
+  Preserve: (for R, T being set st functional_graph(R) holds
+    ((functional_graph(T) & compatible_rows(R,T)) implies functional_graph(row_union(R,T))) &
+    (for a, p being object holds ex D, U being set st D = erase_rows(a,R) &
+      U = put_row(a,p,R) & functional_graph(D) & functional_graph(U)))
+  proof
+    let R, T be set;
+    assume Function: functional_graph(R);
+    Single: (for x, i, j being object st ordered_pair(x,i) in R &
+      ordered_pair(x,j) in R holds i = j)
+    proof
+      thus thesis by Function, UniqueDef;
+    end;
+    Union: (functional_graph(T) & compatible_rows(R,T) implies functional_graph(row_union(R,T)))
+    proof
+      assume Agree: functional_graph(T) & compatible_rows(R,T);
+      Other: (for x, i, j being object st ordered_pair(x,i) in T & ordered_pair(x,j) in T holds i = j)
+      proof
+        thus thesis by Agree, UniqueDef;
+      end;
+      Cross: (for x, i, j being object st ordered_pair(x,i) in R & ordered_pair(x,j) in T holds i = j)
+      proof
+        thus thesis by Agree, CompatibleDef;
+      end;
+      Check: (for x, i, j being object st
+        ordered_pair(x,i) in row_union(R,T) & ordered_pair(x,j) in row_union(R,T) holds i = j)
+      proof
+        let x, i, j be object;
+        assume Both: ordered_pair(x,i) in row_union(R,T) & ordered_pair(x,j) in row_union(R,T);
+        Left: (ordered_pair(x,i) in R & ordered_pair(x,j) in R implies i = j)
+        proof
+          thus thesis by Single;
+        end;
+        Right: (ordered_pair(x,i) in T & ordered_pair(x,j) in T implies i = j)
+        proof
+          thus thesis by Other;
+        end;
+        Across: (ordered_pair(x,i) in R & ordered_pair(x,j) in T implies i = j)
+        proof
+          thus thesis by Cross;
+        end;
+        Return: (ordered_pair(x,j) in R & ordered_pair(x,i) in T implies j = i)
+        proof
+          thus thesis by Cross;
+        end;
+        thus thesis by Both, Left, Right, Across, Return, RowUnionDef;
+      end;
+      thus thesis by Check, UniqueDef;
+    end;
+    Edits: (for a, p being object holds ex D, U being set st D = erase_rows(a,R) &
+      U = put_row(a,p,R) & functional_graph(D) & functional_graph(U))
+    proof
+      let a, p be object;
+      Delete: (functional_graph(erase_rows(a,R)))
+      proof
+        Check: (for x, i, j being object st
+          ordered_pair(x,i) in erase_rows(a,R) & ordered_pair(x,j) in erase_rows(a,R) holds i = j)
+        proof
+          let x, i, j be object;
+          assume Both: ordered_pair(x,i) in erase_rows(a,R) & ordered_pair(x,j) in erase_rows(a,R);
+          Old: (ordered_pair(x,i) in R & ordered_pair(x,j) in R implies i = j)
+          proof
+            thus thesis by Single;
+          end;
+          thus thesis by Both, Old, EraseDef;
+        end;
+        thus thesis by Check, UniqueDef;
+      end;
+      Write: (functional_graph(put_row(a,p,R)))
+      proof
+        Check: (for x, i, j being object st
+          ordered_pair(x,i) in put_row(a,p,R) & ordered_pair(x,j) in put_row(a,p,R) holds i = j)
+        proof
+          let x, i, j be object;
+          assume Both: ordered_pair(x,i) in put_row(a,p,R) & ordered_pair(x,j) in put_row(a,p,R);
+          Read: (for k being object st ordered_pair(x,k) in put_row(a,p,R) holds
+            ((x = a & k = p) or (x <> a & ordered_pair(x,k) in R)))
+          proof
+            let k be object;
+            assume Row: ordered_pair(x,k) in put_row(a,p,R);
+            Put: (ordered_pair(x,k) in put_row(a,p,R) iff
+              ordered_pair(x,k) in erase_rows(a,R) or (x = a & k = p))
+            proof
+              thus thesis by PutLookup;
+            end;
+            Erase: (ordered_pair(x,k) in erase_rows(a,R) iff ordered_pair(x,k) in R & x <> a)
+            proof
+              thus thesis by EraseLookup;
+            end;
+            thus thesis by Row, Put, Erase;
+          end;
+          One: (ordered_pair(x,i) in put_row(a,p,R) implies
+            ((x = a & i = p) or (x <> a & ordered_pair(x,i) in R)))
+          proof
+            thus thesis by Read;
+          end;
+          Two: (ordered_pair(x,j) in put_row(a,p,R) implies
+            ((x = a & j = p) or (x <> a & ordered_pair(x,j) in R)))
+          proof
+            thus thesis by Read;
+          end;
+          Here: (x = a implies i = j)
+          proof
+            assume Same: x = a;
+            First: (i = p)
+            proof
+              thus thesis by Same, Both, One;
+            end;
+            Second: (j = p)
+            proof
+              thus thesis by Same, Both, Two;
+            end;
+            thus thesis by First, Second;
+          end;
+          Away: (x <> a implies i = j)
+          proof
+            assume Different: x <> a;
+            Original: (ordered_pair(x,i) in R & ordered_pair(x,j) in R)
+            proof
+              First: (ordered_pair(x,i) in R)
+              proof
+                thus thesis by Different, Both, One;
+              end;
+              Second: (ordered_pair(x,j) in R)
+              proof
+                thus thesis by Different, Both, Two;
+              end;
+              thus thesis by First, Second;
+            end;
+            Old: (ordered_pair(x,i) in R & ordered_pair(x,j) in R implies i = j)
+            proof
+              thus thesis by Single;
+            end;
+            thus thesis by Original, Old;
+          end;
+          thus thesis by Here, Away;
+        end;
+        thus thesis by Check, UniqueDef;
+      end;
+      take erase_rows(a,R), put_row(a,p,R);
+      thus thesis by Delete, Write;
+    end;
+    thus thesis by Union, Edits;
+  end;
+  thus thesis by Preserve, UniqueDef, CompatibleDef;
+end;
+
+theorem OtherKeyLookup:
+  for R being set holds for a, p, x, i being object st x <> a holds
+    (ordered_pair(x,i) in erase_rows(a,R) iff ordered_pair(x,i) in R) &
+    (ordered_pair(x,i) in put_row(a,p,R) iff ordered_pair(x,i) in R)
+  by PutDef, EraseDef, OrderedPairDef, UnorderedPairDef;
+
+:: For every target row we prove both lookup on the image and support
+:: in the image. In particular an overwrite cannot add an unmapped key.
+theorem PositionTableCommutation:
+  for A, B, K, R, S being set st
+    (K c= cartesian_product(A,B) &
+    (for a being object st a in A holds ex b being object st ordered_pair(a,b) in K) &
+    (for a, b, c being object st ordered_pair(a,b) in K & ordered_pair(a,c) in K holds b = c) &
+    (for a, c, b being object st ordered_pair(a,b) in K & ordered_pair(c,b) in K holds a = c)) &
+    table_transport(K,R,S)
+  holds
+    (for T, V being set st table_transport(K,T,V) holds
+      table_transport(K,row_union(R,T),row_union(S,V))) &
+    (for a, b, p being object st ordered_pair(a,b) in K holds
+      table_transport(K,erase_rows(a,R),erase_rows(b,S)) &
+      table_transport(K,put_row(a,p,R),put_row(b,p,S)))
+proof
+  Commute: (for A, B, K, R, S being set st key_embedding(A,B,K) & table_transport(K,R,S)
+    holds
+      (for T, V being set st table_transport(K,T,V) holds
+        table_transport(K,row_union(R,T),row_union(S,V))) &
+      (for a, b, p being object st ordered_pair(a,b) in K holds
+        table_transport(K,erase_rows(a,R),erase_rows(b,S)) &
+        table_transport(K,put_row(a,p,R),put_row(b,p,S))))
+  proof
+    let A, B, K, R, S be set;
+    assume Data: key_embedding(A,B,K) & table_transport(K,R,S);
+    Lookup: (for x, y, i being object st ordered_pair(x,y) in K holds
+      (ordered_pair(y,i) in S iff ordered_pair(x,i) in R))
+    proof
+      thus thesis by Data, TransportDef;
+    end;
+    Support: (for y, i being object st ordered_pair(y,i) in S holds y in graph_range(K))
+    proof
+      thus thesis by Data, TransportDef;
+    end;
+    Union: (for T, V being set st table_transport(K,T,V) holds
+      table_transport(K,row_union(R,T),row_union(S,V)))
+    proof
+      let T, V be set;
+      assume More: table_transport(K,T,V);
+      Extra: (for x, y, i being object st ordered_pair(x,y) in K holds
+        (ordered_pair(y,i) in V iff ordered_pair(x,i) in T))
+      proof
+        thus thesis by More, TransportDef;
+      end;
+      Range: (for y, i being object st ordered_pair(y,i) in V holds y in graph_range(K))
+      proof
+        thus thesis by More, TransportDef;
+      end;
+      Read: (for x, y, i being object st ordered_pair(x,y) in K holds
+        (ordered_pair(y,i) in row_union(S,V) iff ordered_pair(x,i) in row_union(R,T)))
+      proof
+        let x, y, i be object;
+        assume Edge: ordered_pair(x,y) in K;
+        Left: (ordered_pair(x,y) in K implies
+          (ordered_pair(y,i) in S iff ordered_pair(x,i) in R))
+        proof
+          thus thesis by Lookup;
+        end;
+        Right: (ordered_pair(x,y) in K implies
+          (ordered_pair(y,i) in V iff ordered_pair(x,i) in T))
+        proof
+          thus thesis by Extra;
+        end;
+        thus thesis by Edge, Left, Right, RowUnionDef;
+      end;
+      Image: (for y, i being object st ordered_pair(y,i) in row_union(S,V)
+        holds y in graph_range(K))
+      proof
+        let y, i be object;
+        assume Row: ordered_pair(y,i) in row_union(S,V);
+        Left: (ordered_pair(y,i) in S implies y in graph_range(K))
+        proof
+          thus thesis by Support;
+        end;
+        Right: (ordered_pair(y,i) in V implies y in graph_range(K))
+        proof
+          thus thesis by Range;
+        end;
+        thus thesis by Row, Left, Right, RowUnionDef;
+      end;
+      thus thesis by Read, Image, TransportDef;
+    end;
+    Edits: (for a, b, p being object st ordered_pair(a,b) in K holds
+      table_transport(K,erase_rows(a,R),erase_rows(b,S)) &
+      table_transport(K,put_row(a,p,R),put_row(b,p,S)))
+    proof
+      let a, b, p be object;
+      assume Chosen: ordered_pair(a,b) in K;
+      :: A collision at b would delete an unrelated representative.
+      Match: (for x, y being object st ordered_pair(x,y) in K holds (x = a iff y = b))
+      proof
+        let x, y be object;
+        assume Key: ordered_pair(x,y) in K;
+        Send: (x = a implies y = b)
+        proof
+          assume Same: x = a;
+          Single: (for u, v, w being object st ordered_pair(u,v) in K &
+            ordered_pair(u,w) in K holds v = w)
+          proof
+            thus thesis by Data, KeyMapDef, UniqueDef;
+          end;
+          Test: (ordered_pair(a,y) in K & ordered_pair(a,b) in K implies y = b)
+          proof
+            thus thesis by Single;
+          end;
+          thus thesis by Same, Key, Chosen, Test;
+        end;
+        Reflect: (y = b implies x = a)
+        proof
+          assume Same: y = b;
+          Injective: (for u, v, w being object st ordered_pair(u,w) in K &
+            ordered_pair(v,w) in K holds u = v)
+          proof
+            thus thesis by Data, KeyMapDef;
+          end;
+          Test: (ordered_pair(x,b) in K & ordered_pair(a,b) in K implies x = a)
+          proof
+            thus thesis by Injective;
+          end;
+          thus thesis by Same, Key, Chosen, Test;
+        end;
+        thus thesis by Send, Reflect;
+      end;
+      Remove: (for x, y, i being object st ordered_pair(x,y) in K holds
+        (ordered_pair(y,i) in erase_rows(b,S) iff ordered_pair(x,i) in erase_rows(a,R)))
+      proof
+        let x, y, i be object;
+        assume Key: ordered_pair(x,y) in K;
+        Compare: (ordered_pair(x,y) in K implies (x = a iff y = b))
+        proof
+          thus thesis by Match;
+        end;
+        Read: (ordered_pair(x,y) in K implies
+          (ordered_pair(y,i) in S iff ordered_pair(x,i) in R))
+        proof
+          thus thesis by Lookup;
+        end;
+        Same: (x = a iff y = b)
+        proof
+          thus thesis by Key, Compare;
+        end;
+        Old: (ordered_pair(y,i) in S iff ordered_pair(x,i) in R)
+        proof
+          thus thesis by Key, Read;
+        end;
+        Left: (ordered_pair(x,i) in erase_rows(a,R) iff ordered_pair(x,i) in R & x <> a)
+        proof
+          thus thesis by EraseLookup;
+        end;
+        Right: (ordered_pair(y,i) in erase_rows(b,S) iff ordered_pair(y,i) in S & y <> b)
+        proof
+          thus thesis by EraseLookup;
+        end;
+        thus thesis by Same, Old, Left, Right;
+      end;
+      Kept: (for y, i being object st ordered_pair(y,i) in erase_rows(b,S)
+        holds y in graph_range(K))
+      proof
+        let y, i be object;
+        assume Row: ordered_pair(y,i) in erase_rows(b,S);
+        Old: (ordered_pair(y,i) in S implies y in graph_range(K))
+        proof
+          thus thesis by Support;
+        end;
+        thus thesis by Row, Old, EraseDef;
+      end;
+      Delete: (table_transport(K,erase_rows(a,R),erase_rows(b,S)))
+      proof
+        thus thesis by Remove, Kept, TransportDef;
+      end;
+      Write: (for x, y, i being object st ordered_pair(x,y) in K holds
+        (ordered_pair(y,i) in put_row(b,p,S) iff ordered_pair(x,i) in put_row(a,p,R)))
+      proof
+        let x, y, i be object;
+        assume Key: ordered_pair(x,y) in K;
+        Compare: (ordered_pair(x,y) in K implies (x = a iff y = b))
+        proof
+          thus thesis by Match;
+        end;
+        Read: (ordered_pair(x,y) in K implies
+          (ordered_pair(y,i) in erase_rows(b,S) iff ordered_pair(x,i) in erase_rows(a,R)))
+        proof
+          thus thesis by Remove;
+        end;
+        Same: (x = a iff y = b)
+        proof
+          thus thesis by Key, Compare;
+        end;
+        Old: (ordered_pair(y,i) in erase_rows(b,S) iff ordered_pair(x,i) in erase_rows(a,R))
+        proof
+          thus thesis by Key, Read;
+        end;
+        Insert: (ordered_pair(y,i) = ordered_pair(b,p) iff
+          ordered_pair(x,i) = ordered_pair(a,p))
+        proof
+          Left: (ordered_pair(x,i) = ordered_pair(a,p) iff x = a & i = p)
+          proof
+            thus thesis by OrderedPairDef, UnorderedPairDef;
+          end;
+          Right: (ordered_pair(y,i) = ordered_pair(b,p) iff y = b & i = p)
+          proof
+            thus thesis by OrderedPairDef, UnorderedPairDef;
+          end;
+          thus thesis by Same, Left, Right;
+        end;
+        thus thesis by Old, Insert, PutDef;
+      end;
+      Image: (for y, i being object st ordered_pair(y,i) in put_row(b,p,S)
+        holds y in graph_range(K))
+      proof
+        let y, i be object;
+        assume Row: ordered_pair(y,i) in put_row(b,p,S);
+        Old: (ordered_pair(y,i) in erase_rows(b,S) implies y in graph_range(K))
+        proof
+          thus thesis by Kept;
+        end;
+        New: (y = b implies y in graph_range(K))
+        proof
+          assume Same: y = b;
+          Witness: (ex x being object st ordered_pair(x,y) in K)
+          proof
+            take a;
+            thus thesis by Chosen, Same;
+          end;
+          thus thesis by Witness, GraphRangeDef;
+        end;
+        Put: (ordered_pair(y,i) in put_row(b,p,S) iff
+          ordered_pair(y,i) in erase_rows(b,S) or (y = b & i = p))
+        proof
+          thus thesis by PutLookup;
+        end;
+        thus thesis by Row, Old, New, Put;
+      end;
+      Overwrite: (table_transport(K,put_row(a,p,R),put_row(b,p,S)))
+      proof
+        thus thesis by Write, Image, TransportDef;
+      end;
+      thus thesis by Delete, Overwrite;
+    end;
+    thus thesis by Union, Edits;
+  end;
+  thus thesis by Commute, KeyMapDef, UniqueDef;
+end;
+
+:: Lookup and support determine a unique bounded target. Thus two
+:: routes with the transport property give equal sets, even for a
+:: partial table or a key map whose range is strictly smaller than B.
+theorem UniqueTableTransport:
+  for B, I, K, R, S being set st S c= cartesian_product(B,I) & table_transport(K,R,S)
+  holds ex U being set st U = S &
+    (for V being set st V c= cartesian_product(B,I) & table_transport(K,R,V) holds V = U)
+proof
+  let B, I, K, R, S be set;
+  assume Data: S c= cartesian_product(B,I) & table_transport(K,R,S);
+  Include: (for X, Y being set holds for b, i being object st
+    table_transport(K,R,X) & table_transport(K,R,Y) holds
+      (ordered_pair(b,i) in X implies ordered_pair(b,i) in Y))
+  proof
+    let X, Y be set;
+    let b, i be object;
+    assume Maps: table_transport(K,R,X) & table_transport(K,R,Y);
+    From: (for a, b, i being object st ordered_pair(a,b) in K holds
+      (ordered_pair(b,i) in X iff ordered_pair(a,i) in R))
+    proof
+      thus thesis by Maps, TransportDef;
+    end;
+    To: (for a, b, i being object st ordered_pair(a,b) in K holds
+      (ordered_pair(b,i) in Y iff ordered_pair(a,i) in R))
+    proof
+      thus thesis by Maps, TransportDef;
+    end;
+    Support: (for b, i being object st ordered_pair(b,i) in X holds b in graph_range(K))
+    proof
+      thus thesis by Maps, TransportDef;
+    end;
+    assume Row: ordered_pair(b,i) in X;
+    Range: (ordered_pair(b,i) in X implies b in graph_range(K))
+    proof
+      thus thesis by Support;
+    end;
+    Reached: (b in graph_range(K))
+    proof
+      thus thesis by Row, Range;
+    end;
+    Hit: (ex a being object st a in {a} & ordered_pair(a,b) in K)
+    proof
+      thus thesis by Reached, GraphRangeDef;
+    end;
+    Each: (for a being object st a in {a} holds
+      (ordered_pair(a,b) in K implies ordered_pair(b,i) in Y))
+    proof
+      let a be object;
+      assume Point: a in {a};
+      assume Key: ordered_pair(a,b) in K;
+      First: (ordered_pair(a,b) in K implies
+        (ordered_pair(b,i) in X iff ordered_pair(a,i) in R))
+      proof
+        thus thesis by From;
+      end;
+      Second: (ordered_pair(a,b) in K implies
+        (ordered_pair(b,i) in Y iff ordered_pair(a,i) in R))
+      proof
+        thus thesis by To;
+      end;
+      thus thesis by Key, Row, First, Second;
+    end;
+    thus thesis by Hit, Each;
+  end;
+  take S;
+  Unique: (for V being set st V c= cartesian_product(B,I) & table_transport(K,R,V) holds V = S)
+  proof
+    let V be set;
+    assume Other: V c= cartesian_product(B,I) & table_transport(K,R,V);
+    Equal: (for b, i being object holds (ordered_pair(b,i) in V iff ordered_pair(b,i) in S))
+    proof
+      let b, i be object;
+      Forward: (table_transport(K,R,V) & table_transport(K,R,S) implies
+        (ordered_pair(b,i) in V implies ordered_pair(b,i) in S))
+      proof
+        thus thesis by Include;
+      end;
+      Back: (table_transport(K,R,S) & table_transport(K,R,V) implies
+        (ordered_pair(b,i) in S implies ordered_pair(b,i) in V))
+      proof
+        thus thesis by Include;
+      end;
+      thus thesis by Data, Other, Forward, Back;
+    end;
+    Agreement: (for t being object holds (t in V iff t in S))
+    proof
+      let t be object;
+      Left: (t in V implies t in cartesian_product(B,I))
+      proof
+        thus thesis by Other, SubsetDef;
+      end;
+      Right: (t in S implies t in cartesian_product(B,I))
+      proof
+        thus thesis by Data, SubsetDef;
+      end;
+      OnGrid: (t in cartesian_product(B,I) implies (t in V iff t in S))
+      proof
+        assume Member: t in cartesian_product(B,I);
+        Pair: (ex b, i being object st b in B & i in I & t = ordered_pair(b,i))
+        proof
+          thus thesis by Member, CartesianProductDef;
+        end;
+        Each: (for b being object st b in B holds for i being object st i in I holds
+          (t = ordered_pair(b,i) implies (t in V iff t in S)))
+        proof
+          let b be object;
+          assume Key: b in B;
+          let i be object;
+          assume Value: i in I;
+          assume Entry: t = ordered_pair(b,i);
+          Same: (ordered_pair(b,i) in V iff ordered_pair(b,i) in S)
+          proof
+            thus thesis by Equal;
+          end;
+          thus thesis by Entry, Same;
+        end;
+        thus thesis by Pair, Each;
+      end;
+      thus thesis by Left, Right, OnGrid;
+    end;
+    thus thesis by Agreement;
+  end;
+  thus thesis by Unique;
+end;
