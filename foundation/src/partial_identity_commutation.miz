@@ -1,0 +1,408 @@
+:: B40. Original Base comparison for a relation on a single carrier.
+import .relations;
+import .subset;
+
+:: The first two outputs of PartialIdentityRestriction (#110, 6875233)
+:: with B = A and V = U. Both are subsets of R, including on empty cuts.
+definition
+  let A, R, U be set;
+  private pred CommutesDef: commutes(A,R,U) means
+    set_intersection(R,cartesian_product(U,A)) = set_intersection(R,cartesian_product(A,U));
+end;
+
+definition
+  let R, U be set;
+  private pred AgreementDef: agrees(R,U) means
+    for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U);
+end;
+
+:: Keep both rectangle tests on the same object during pair elimination.
+definition
+  let p be object;
+  let A, U be set;
+  private pred SidesDef: same_sides(p,A,U) means
+    p in cartesian_product(U,A) iff p in cartesian_product(A,U);
+end;
+
+:: Bounded difference from SaturatedSubsetClosure (5f368a0).
+definition
+  let S, T be set;
+  private func MinusDef: minus_cut(S,T) -> set means
+    for x being object holds x in it iff x in S & not x in T;
+end;
+
+theorem PartialIdentityCommutation:
+  for A, R being set st R c= cartesian_product(A,A) holds
+    (for U being set st U c= A holds
+      (set_intersection(R,cartesian_product(U,A)) = set_intersection(R,cartesian_product(A,U)) iff
+        (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U)))) &
+    (for U being set st U c= A &
+      set_intersection(R,cartesian_product(U,A)) = set_intersection(R,cartesian_product(A,U))
+      holds ex C being set st C c= A &
+        (for x being object holds (x in C iff (x in A & not x in U))) &
+        set_intersection(R,cartesian_product(C,A)) = set_intersection(R,cartesian_product(A,C))) &
+    (for U, V being set st U c= A & V c= A &
+      set_intersection(R,cartesian_product(U,A)) = set_intersection(R,cartesian_product(A,U)) &
+      set_intersection(R,cartesian_product(V,A)) = set_intersection(R,cartesian_product(A,V))
+      holds ex M, D being set st M = set_intersection(U,V) & M c= A & D c= A &
+        (for x being object holds (x in D iff (x in U & not x in V))) &
+        set_intersection(R,cartesian_product(M,A)) = set_intersection(R,cartesian_product(A,M)) &
+        set_intersection(R,cartesian_product(D,A)) = set_intersection(R,cartesian_product(A,D)))
+proof
+  :: Pair tests from #110.
+  Ends: (for A, B, R being set holds for x, z being object st
+    R c= cartesian_product(A,B) & ordered_pair(x,z) in R holds x in A & z in B)
+  proof
+    let A, B, R be set;
+    let x, z be object;
+    assume Given: R c= cartesian_product(A,B) & ordered_pair(x,z) in R;
+    Rows: (for t being object st t in R holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,z) in R implies ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: On a bounded R the unused coordinate is already in the ambient set.
+  Grid: (for R, U, V being set holds for x, z being object holds
+    (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+      (ordered_pair(x,z) in R & x in U & z in V)))
+  proof
+    let R, U, V be set;
+    let x, z be object;
+    thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Combine two tests at the same edge. Neither test needs a total row.
+  Combine: (for R, S, T being set st agrees(R,S) & agrees(R,T) holds
+    agrees(R,set_intersection(S,T)) & agrees(R,minus_cut(S,T)))
+  proof
+    let R, S, T be set;
+    assume Given: agrees(R,S) & agrees(R,T);
+    First: (for x, y being object st ordered_pair(x,y) in R holds (x in S iff y in S))
+    proof
+      thus thesis by Given, AgreementDef;
+    end;
+    Second: (for x, y being object st ordered_pair(x,y) in R holds (x in T iff y in T))
+    proof
+      thus thesis by Given, AgreementDef;
+    end;
+    Along: (for x, y being object st ordered_pair(x,y) in R holds
+      (x in S iff y in S) & (x in T iff y in T))
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Left: (ordered_pair(x,y) in R implies (x in S iff y in S))
+      proof
+        thus thesis by First;
+      end;
+      Right: (ordered_pair(x,y) in R implies (x in T iff y in T))
+      proof
+        thus thesis by Second;
+      end;
+      thus thesis by Edge, Left, Right;
+    end;
+    Meet: (for x, y being object st ordered_pair(x,y) in R holds
+      (x in set_intersection(S,T) iff y in set_intersection(S,T)))
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Rule: (ordered_pair(x,y) in R implies (x in S iff y in S) & (x in T iff y in T))
+      proof
+        thus thesis by Along;
+      end;
+      thus thesis by Edge, Rule, SetIntersectionDef;
+    end;
+    Minus: (for x, y being object st ordered_pair(x,y) in R holds
+      (x in minus_cut(S,T) iff y in minus_cut(S,T)))
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Rule: (ordered_pair(x,y) in R implies (x in S iff y in S) & (x in T iff y in T))
+      proof
+        thus thesis by Along;
+      end;
+      thus thesis by Edge, Rule, MinusDef;
+    end;
+    thus thesis by Meet, Minus, AgreementDef;
+  end;
+
+  Result: (for A, R being set st R c= cartesian_product(A,A) holds
+    (for U being set st U c= A holds (commutes(A,R,U) iff agrees(R,U))) &
+    (for U being set st U c= A & commutes(A,R,U)
+      holds ex C being set st C c= A &
+        (for x being object holds (x in C iff (x in A & not x in U))) &
+        commutes(A,R,C)) &
+    (for U, V being set st U c= A & V c= A & commutes(A,R,U) & commutes(A,R,V)
+      holds ex M, D being set st M = set_intersection(U,V) & M c= A & D c= A &
+        (for x being object holds (x in D iff (x in U & not x in V))) &
+        commutes(A,R,M) & commutes(A,R,D)))
+  proof
+    let A, R be set;
+    assume Bound: R c= cartesian_product(A,A);
+    Ambient: (for x, y being object st ordered_pair(x,y) in R holds x in A & y in A)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Rule: (R c= cartesian_product(A,A) & ordered_pair(x,y) in R implies x in A & y in A)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Bound, Edge, Rule;
+    end;
+
+    Criterion: (for U being set st U c= A holds (commutes(A,R,U) iff agrees(R,U)))
+    proof
+      let U be set;
+      assume Cut: U c= A;
+      :: On an edge each restriction tests just one endpoint.
+      Necessary: (commutes(A,R,U) implies agrees(R,U))
+      proof
+        assume Same: commutes(A,R,U);
+        Equal: (set_intersection(R,cartesian_product(U,A)) = set_intersection(R,cartesian_product(A,U)))
+        proof
+          thus thesis by Same, CommutesDef;
+        end;
+        Points: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U))
+        proof
+          let x, y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          Bounds: (ordered_pair(x,y) in R implies x in A & y in A)
+          proof
+            thus thesis by Ambient;
+          end;
+          Row: (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,A)) iff x in U)
+          proof
+            Test: (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,A)) iff
+              (ordered_pair(x,y) in R & x in U & y in A))
+            proof
+              thus thesis by Grid;
+            end;
+            thus thesis by Edge, Bounds, Test;
+          end;
+          Column: (ordered_pair(x,y) in set_intersection(R,cartesian_product(A,U)) iff y in U)
+          proof
+            Test: (ordered_pair(x,y) in set_intersection(R,cartesian_product(A,U)) iff
+              (ordered_pair(x,y) in R & x in A & y in U))
+            proof
+              thus thesis by Grid;
+            end;
+            thus thesis by Edge, Bounds, Test;
+          end;
+          Transfer: (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,A)) iff
+            ordered_pair(x,y) in set_intersection(R,cartesian_product(A,U)))
+          proof
+            thus thesis by Equal;
+          end;
+          thus thesis by Row, Transfer, Column;
+        end;
+        thus thesis by Points, AgreementDef;
+      end;
+
+      :: Check arbitrary members of R before using extensionality.
+      Sufficient: (agrees(R,U) implies commutes(A,R,U))
+      proof
+        assume Stable: agrees(R,U);
+        Points: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U))
+        proof
+          thus thesis by Stable, AgreementDef;
+        end;
+        Inside: (for p being object st p in R holds p in cartesian_product(A,A))
+        proof
+          thus thesis by Bound, SubsetDef;
+        end;
+        Rectangles: (for p being object st p in R holds same_sides(p,A,U))
+        proof
+          let p be object;
+          assume Member: p in R;
+          Product: (p in cartesian_product(A,A))
+          proof
+            thus thesis by Member, Inside;
+          end;
+          Pair: (ex a, b being object st a in A & b in A & p = ordered_pair(a,b))
+          proof
+            thus thesis by Product, CartesianProductDef;
+          end;
+          Each: (for a being object st a in A holds for b being object st b in A holds
+            (p = ordered_pair(a,b) implies same_sides(p,A,U)))
+          proof
+            let a be object;
+            assume First: a in A;
+            let b be object;
+            assume Second: b in A;
+            assume Code: p = ordered_pair(a,b);
+            Edge: (ordered_pair(a,b) in R)
+            proof
+              thus thesis by Member, Code;
+            end;
+            Rule: (ordered_pair(a,b) in R implies (a in U iff b in U))
+            proof
+              thus thesis by Points;
+            end;
+            Same: (a in U iff b in U)
+            proof
+              thus thesis by Edge, Rule;
+            end;
+            Tests: (ordered_pair(a,b) in cartesian_product(U,A) iff
+              ordered_pair(a,b) in cartesian_product(A,U))
+            proof
+              thus thesis by First, Second, Same, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+            end;
+            thus thesis by Code, Tests, SidesDef;
+          end;
+          thus thesis by Pair, Each;
+        end;
+        Members: (for p being object holds
+          (p in set_intersection(R,cartesian_product(U,A)) iff
+           p in set_intersection(R,cartesian_product(A,U))))
+        proof
+          let p be object;
+          Rule: (p in R implies same_sides(p,A,U))
+          proof
+            thus thesis by Rectangles;
+          end;
+          thus thesis by Rule, SidesDef, SetIntersectionDef;
+        end;
+        thus thesis by Members, CommutesDef;
+      end;
+      thus thesis by Necessary, Sufficient;
+    end;
+
+    :: The ambient carrier agrees along every edge, even if U is the
+    :: only commuting subset supplied.
+    Complement: (for U being set st U c= A & commutes(A,R,U)
+      holds ex C being set st C c= A &
+        (for x being object holds (x in C iff (x in A & not x in U))) &
+        commutes(A,R,C))
+    proof
+      let U be set;
+      assume Given: U c= A & commutes(A,R,U);
+      take minus_cut(A,U);
+      Whole: (agrees(R,A))
+      proof
+        Points: (for x, y being object st ordered_pair(x,y) in R holds (x in A iff y in A))
+        proof
+          let x, y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          Rule: (ordered_pair(x,y) in R implies x in A & y in A)
+          proof
+            thus thesis by Ambient;
+          end;
+          thus thesis by Edge, Rule;
+        end;
+        thus thesis by Points, AgreementDef;
+      end;
+      Part: (agrees(R,U))
+      proof
+        Rule: (U c= A implies (commutes(A,R,U) iff agrees(R,U)))
+        proof
+          thus thesis by Criterion;
+        end;
+        thus thesis by Given, Rule;
+      end;
+      Small: (minus_cut(A,U) c= A)
+      proof
+        thus thesis by MinusDef, SubsetDef;
+      end;
+      Law: (for x being object holds (x in minus_cut(A,U) iff (x in A & not x in U)))
+      proof
+        thus thesis by MinusDef;
+      end;
+      Stable: (agrees(R,minus_cut(A,U)))
+      proof
+        Rule: (agrees(R,A) & agrees(R,U) implies
+          agrees(R,set_intersection(A,U)) & agrees(R,minus_cut(A,U)))
+        proof
+          thus thesis by Combine;
+        end;
+        thus thesis by Whole, Part, Rule;
+      end;
+      Equal: (commutes(A,R,minus_cut(A,U)))
+      proof
+        Rule: (minus_cut(A,U) c= A implies
+          (commutes(A,R,minus_cut(A,U)) iff agrees(R,minus_cut(A,U))))
+        proof
+          thus thesis by Criterion;
+        end;
+        thus thesis by Small, Stable, Rule;
+      end;
+      thus thesis by Small, Law, Equal;
+    end;
+
+    Binary: (for U, V being set st U c= A & V c= A & commutes(A,R,U) & commutes(A,R,V)
+      holds ex M, D being set st M = set_intersection(U,V) & M c= A & D c= A &
+        (for x being object holds (x in D iff (x in U & not x in V))) &
+        commutes(A,R,M) & commutes(A,R,D))
+    proof
+      let U, V be set;
+      assume Given: U c= A & V c= A & commutes(A,R,U) & commutes(A,R,V);
+      take set_intersection(U,V), minus_cut(U,V);
+      Source: (U c= A)
+      proof
+        thus thesis by Given;
+      end;
+      MeetBound: (set_intersection(U,V) c= A)
+      proof
+        thus thesis by Source, SetIntersectionDef, SubsetDef;
+      end;
+      MinusBound: (minus_cut(U,V) c= A)
+      proof
+        thus thesis by Source, MinusDef, SubsetDef;
+      end;
+      Law: (for x being object holds (x in minus_cut(U,V) iff (x in U & not x in V)))
+      proof
+        thus thesis by MinusDef;
+      end;
+      Left: (agrees(R,U))
+      proof
+        Rule: (U c= A implies (commutes(A,R,U) iff agrees(R,U)))
+        proof
+          thus thesis by Criterion;
+        end;
+        thus thesis by Given, Rule;
+      end;
+      Right: (agrees(R,V))
+      proof
+        Rule: (V c= A implies (commutes(A,R,V) iff agrees(R,V)))
+        proof
+          thus thesis by Criterion;
+        end;
+        thus thesis by Given, Rule;
+      end;
+      Stable: (agrees(R,set_intersection(U,V)) & agrees(R,minus_cut(U,V)))
+      proof
+        Rule: (agrees(R,U) & agrees(R,V) implies
+          agrees(R,set_intersection(U,V)) & agrees(R,minus_cut(U,V)))
+        proof
+          thus thesis by Combine;
+        end;
+        thus thesis by Left, Right, Rule;
+      end;
+      Meet: (commutes(A,R,set_intersection(U,V)))
+      proof
+        Rule: (set_intersection(U,V) c= A implies
+          (commutes(A,R,set_intersection(U,V)) iff agrees(R,set_intersection(U,V))))
+        proof
+          thus thesis by Criterion;
+        end;
+        thus thesis by MeetBound, Stable, Rule;
+      end;
+      Minus: (commutes(A,R,minus_cut(U,V)))
+      proof
+        Rule: (minus_cut(U,V) c= A implies
+          (commutes(A,R,minus_cut(U,V)) iff agrees(R,minus_cut(U,V))))
+        proof
+          thus thesis by Criterion;
+        end;
+        thus thesis by MinusBound, Stable, Rule;
+      end;
+      thus thesis by MeetBound, MinusBound, Law, Meet, Minus;
+    end;
+    thus thesis by Criterion, Complement, Binary;
+  end;
+  thus thesis by Result, CommutesDef, AgreementDef;
+end;
