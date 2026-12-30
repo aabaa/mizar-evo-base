@@ -1,0 +1,781 @@
+:: B37. Original Base comparison for two parallel total maps.
+:: Use the bounded constructions of #106 (94b0405) and #110 (6875233)
+:: locally. The occupied predicate also serves as the totality test.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let R, A be set;
+  private pred RowBoundDef: row_bound(R,A) means
+    for x, y being object st ordered_pair(x,y) in R holds x in A;
+end;
+
+definition
+  let x be object;
+  let R be set;
+  private pred OccupiedDef: occupied(x,R) means
+    ex y being object st ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, A be set;
+  private func RowCutDef: row_cut(R,A) -> set means
+    for x being object holds x in it iff x in A & occupied(x,R);
+end;
+
+definition
+  let R, D be set;
+  private pred ExactRowsDef: exact_rows(R,D) means
+    for x being object holds (x in D iff occupied(x,R));
+end;
+
+definition
+  let A, B, F be set;
+  private pred TypedDef: total_graph(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds occupied(x,F)) &
+    functional_graph(F);
+end;
+
+definition
+  let y be object;
+  let U, V be set;
+  private pred RowDef: same_row(y,U,V) means
+    for z being object holds (ordered_pair(y,z) in U iff ordered_pair(y,z) in V);
+end;
+
+definition
+  let D, U, V be set;
+  private func AgreementDef: agreement_cut(D,U,V) -> set means
+    for y being object holds y in it iff y in D & same_row(y,U,V);
+end;
+
+definition
+  let A, D, U, V be set;
+  private pred CutDef: cuts_agreement(A,D,U,V) means
+    A c= D & (for y being object holds (y in A iff y in D & same_row(y,U,V)));
+end;
+
+definition
+  let A, H, D be set;
+  private pred SupportDef: bounded_domain(A,H,D) means
+    D c= A & exact_rows(H,D);
+end;
+
+definition
+  let A, B, H be set;
+  private pred PartialDef: partial_graph(A,B,H) means
+    H c= cartesian_product(A,B) & functional_graph(H);
+end;
+
+definition
+  let F, G, H be set;
+  private pred MeetDef: greatest_common(F,G,H) means
+    H c= F & H c= G & (for K being set st K c= F & K c= G holds K c= H);
+  private pred SharedDef: shared_edges(F,G,H) means
+    for x, y being object holds (ordered_pair(x,y) in H iff
+      ordered_pair(x,y) in F & ordered_pair(x,y) in G);
+end;
+
+definition
+  let B, F, G, H, D, E be set;
+  private pred LinksDef: restrictions(B,F,G,H,D,E) means
+    D = E & H = set_intersection(F,cartesian_product(D,B)) &
+      H = set_intersection(G,cartesian_product(D,B));
+end;
+
+theorem CommonPartialMap:
+  for A, B, F, G being set st
+    (F c= cartesian_product(A,B) &
+      (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in F)) &
+      (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F holds y = z)) &
+    (G c= cartesian_product(A,B) &
+      (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in G)) &
+      (for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G holds y = z))
+  holds ex H, D, E being set st H = set_intersection(F,G) &
+    (H c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H holds y = z)) &
+    (H c= F & H c= G & (for K being set st K c= F & K c= G holds K c= H)) &
+    (for x being object holds (x in D iff (ex y being object st ordered_pair(x,y) in H))) &
+    (E c= A & (for y being object holds (y in E iff y in A &
+      (for z being object holds (ordered_pair(y,z) in F iff ordered_pair(y,z) in G))))) &
+    (D = E & H = set_intersection(F,cartesian_product(D,B)) &
+      H = set_intersection(G,cartesian_product(D,B)))
+proof
+  :: The two bounded cuts are constructed independently.
+  Agreement: (for D, U, V being set holds cuts_agreement(agreement_cut(D,U,V),D,U,V))
+  proof
+    let D, U, V be set;
+    Bound: (agreement_cut(D,U,V) c= D)
+    proof
+      thus thesis by AgreementDef, SubsetDef;
+    end;
+    Read: (for y being object holds
+      (y in agreement_cut(D,U,V) iff y in D & same_row(y,U,V)))
+    proof
+      thus thesis by AgreementDef;
+    end;
+    thus thesis by Bound, Read, CutDef;
+  end;
+
+  Ends: (for A, B, R being set holds for x, z being object st
+    R c= cartesian_product(A,B) & ordered_pair(x,z) in R holds x in A & z in B)
+  proof
+    let A, B, R be set;
+    let x, z be object;
+    assume Given: R c= cartesian_product(A,B) & ordered_pair(x,z) in R;
+    Rows: (for t being object st t in R holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,z) in R implies ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Grid: (for R, U, V being set holds for x, z being object holds
+    (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+      (ordered_pair(x,z) in R & x in U & z in V)))
+  proof
+    let R, U, V be set;
+    let x, z be object;
+    thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  :: Domain construction from BoundedDomainRestriction.
+  Rows: (for R, A being set st row_bound(R,A) holds
+    row_cut(R,A) c= A & exact_rows(R,row_cut(R,A)))
+  proof
+    let R, A be set;
+    assume Bound: row_bound(R,A);
+    Keys: (for x, y being object st ordered_pair(x,y) in R holds x in A)
+    proof
+      thus thesis by Bound, RowBoundDef;
+    end;
+    Within: (row_cut(R,A) c= A)
+    proof
+      thus thesis by RowCutDef, SubsetDef;
+    end;
+    Domain: (for x being object holds (x in row_cut(R,A) iff occupied(x,R)))
+    proof
+      let x be object;
+      Covered: (occupied(x,R) implies x in A)
+      proof
+        assume Hit: occupied(x,R);
+        :: Every possible witness belongs to its own singleton.
+        Witness: (ex y being object st y in unordered_pair(y,y) & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, OccupiedDef, UnorderedPairDef;
+        end;
+        Locate: (for y being object st y in unordered_pair(y,y) holds
+          (ordered_pair(x,y) in R implies x in A))
+        proof
+          let y be object;
+          assume Guard: y in unordered_pair(y,y);
+          thus thesis by Keys;
+        end;
+        thus thesis by Witness, Locate;
+      end;
+      thus thesis by Covered, RowCutDef;
+    end;
+    thus thesis by Within, Domain, ExactRowsDef;
+  end;
+
+  Support: (for A, B, R being set st R c= cartesian_product(A,B) holds
+    row_cut(R,A) c= A & exact_rows(R,row_cut(R,A)))
+  proof
+    let A, B, R be set;
+    assume Bound: R c= cartesian_product(A,B);
+    SourceBound: (row_bound(R,A))
+    proof
+      Keys: (for x, y being object st ordered_pair(x,y) in R holds x in A)
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Rule: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies x in A & y in B)
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Bound, Edge, Rule;
+      end;
+      thus thesis by Keys, RowBoundDef;
+    end;
+    Rule: (row_bound(R,A) implies row_cut(R,A) c= A & exact_rows(R,row_cut(R,A)))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by SourceBound, Rule;
+  end;
+
+  :: The set order argument of 2bca74b applies even to untyped competitors.
+  Meet: (for F, G being set holds greatest_common(F,G,set_intersection(F,G)))
+  proof
+    let F, G be set;
+    Lower: (set_intersection(F,G) c= F & set_intersection(F,G) c= G)
+    proof
+      thus thesis by SetIntersectionDef, SubsetDef;
+    end;
+    Greatest: (for K being set st K c= F & K c= G holds K c= set_intersection(F,G))
+    proof
+      let K be set;
+      assume Both: K c= F & K c= G;
+      Entries: (for t being object st t in K holds t in set_intersection(F,G))
+      proof
+        let t be object;
+        assume Entry: t in K;
+        First: (t in F)
+        proof
+          thus thesis by Entry, Both, SubsetDef;
+        end;
+        Second: (t in G)
+        proof
+          thus thesis by Entry, Both, SubsetDef;
+        end;
+        thus thesis by First, Second, SetIntersectionDef;
+      end;
+      thus thesis by Entries, SubsetDef;
+    end;
+    thus thesis by Lower, Greatest, MeetDef;
+  end;
+
+  Submap: (for A, B, F, H being set st total_graph(A,B,F) & H c= F
+    holds partial_graph(A,B,H))
+  proof
+    let A, B, F, H be set;
+    assume Given: total_graph(A,B,F) & H c= F;
+    Included: (for t being object st t in H holds t in F)
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Bounds: (for t being object st t in F holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, TypedDef, SubsetDef;
+    end;
+    Members: (for t being object st t in H holds t in cartesian_product(A,B))
+    proof
+      let t be object;
+      assume Member: t in H;
+      Original: (t in F)
+      proof
+        thus thesis by Member, Included;
+      end;
+      thus thesis by Original, Bounds;
+    end;
+    Bound: (H c= cartesian_product(A,B))
+    proof
+      thus thesis by Members, SubsetDef;
+    end;
+    Unique: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z)
+    proof
+      thus thesis by Given, TypedDef, UniqueDef;
+    end;
+    Single: (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H
+      holds y = z)
+    proof
+      let x, y, z be object;
+      assume Edges: ordered_pair(x,y) in H & ordered_pair(x,z) in H;
+      Left: (ordered_pair(x,y) in H implies ordered_pair(x,y) in F)
+      proof
+        thus thesis by Included;
+      end;
+      Right: (ordered_pair(x,z) in H implies ordered_pair(x,z) in F)
+      proof
+        thus thesis by Included;
+      end;
+      Compare: (ordered_pair(x,y) in F & ordered_pair(x,z) in F implies y = z)
+      proof
+        thus thesis by Unique;
+      end;
+      thus thesis by Edges, Left, Right, Compare;
+    end;
+    Function: (functional_graph(H))
+    proof
+      thus thesis by Single, UniqueDef;
+    end;
+    thus thesis by Bound, Function, PartialDef;
+  end;
+
+  :: A shared value determines both rows, including every other possible output.
+  Coincide: (for F, G being set holds for x, y being object st
+    functional_graph(F) & functional_graph(G) &
+    ordered_pair(x,y) in F & ordered_pair(x,y) in G holds same_row(x,F,G))
+  proof
+    let F, G be set;
+    let x, y be object;
+    assume Given: functional_graph(F) & functional_graph(G) &
+      ordered_pair(x,y) in F & ordered_pair(x,y) in G;
+    First: (functional_graph(F) & ordered_pair(x,y) in F)
+    proof
+      thus thesis by Given;
+    end;
+    Second: (functional_graph(G) & ordered_pair(x,y) in G)
+    proof
+      thus thesis by Given;
+    end;
+    SingleF: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z)
+    proof
+      thus thesis by First, UniqueDef;
+    end;
+    SingleG: (for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G
+      holds y = z)
+    proof
+      thus thesis by Second, UniqueDef;
+    end;
+    Row: (for z being object holds (ordered_pair(x,z) in F iff ordered_pair(x,z) in G))
+    proof
+      let z be object;
+      Forward: (ordered_pair(x,z) in F implies ordered_pair(x,z) in G)
+      proof
+        assume Edge: ordered_pair(x,z) in F;
+        Rule: (ordered_pair(x,y) in F & ordered_pair(x,z) in F implies y = z)
+        proof
+          thus thesis by SingleF;
+        end;
+        Equal: (y = z)
+        proof
+          thus thesis by First, Edge, Rule;
+        end;
+        thus thesis by Second, Equal;
+      end;
+      Backward: (ordered_pair(x,z) in G implies ordered_pair(x,z) in F)
+      proof
+        assume Edge: ordered_pair(x,z) in G;
+        Rule: (ordered_pair(x,y) in G & ordered_pair(x,z) in G implies y = z)
+        proof
+          thus thesis by SingleG;
+        end;
+        Equal: (y = z)
+        proof
+          thus thesis by Second, Edge, Rule;
+        end;
+        thus thesis by First, Equal;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Row, RowDef;
+  end;
+
+  :: In the reverse direction row equality needs an actual value.
+  Identify: (for A, B, F, G, H, D, E being set st total_graph(A,B,F) &
+    total_graph(A,B,G) & shared_edges(F,G,H) & bounded_domain(A,H,D) &
+    cuts_agreement(E,A,F,G) holds D = E)
+  proof
+    let A, B, F, G, H, D, E be set;
+    assume Data: total_graph(A,B,F) & total_graph(A,B,G) & shared_edges(F,G,H) &
+      bounded_domain(A,H,D) & cuts_agreement(E,A,F,G);
+    Left: (total_graph(A,B,F))
+    proof
+      thus thesis by Data;
+    end;
+    Right: (total_graph(A,B,G))
+    proof
+      thus thesis by Data;
+    end;
+    Shared: (shared_edges(F,G,H))
+    proof
+      thus thesis by Data;
+    end;
+    Bounded: (bounded_domain(A,H,D))
+    proof
+      thus thesis by Data;
+    end;
+    Domain: (D c= A & exact_rows(H,D))
+    proof
+      thus thesis by Bounded, SupportDef;
+    end;
+    AgreementSet: (cuts_agreement(E,A,F,G))
+    proof
+      thus thesis by Data;
+    end;
+    SingleF: (functional_graph(F))
+    proof
+      thus thesis by Left, TypedDef;
+    end;
+    SingleG: (functional_graph(G))
+    proof
+      thus thesis by Right, TypedDef;
+    end;
+    Total: (for x being object st x in A holds occupied(x,F))
+    proof
+      thus thesis by Left, TypedDef;
+    end;
+    Edges: (for x, y being object holds (ordered_pair(x,y) in H iff
+      ordered_pair(x,y) in F & ordered_pair(x,y) in G))
+    proof
+      thus thesis by Shared, SharedDef;
+    end;
+    RowsH: (for x being object holds (x in D iff occupied(x,H)))
+    proof
+      thus thesis by Domain, ExactRowsDef;
+    end;
+    Cut: (for y being object holds (y in E iff y in A & same_row(y,F,G)))
+    proof
+      thus thesis by AgreementSet, CutDef;
+    end;
+    Points: (for x being object holds (x in D iff x in E))
+    proof
+      let x be object;
+      ReadD: (x in D iff occupied(x,H))
+      proof
+        thus thesis by RowsH;
+      end;
+      ReadE: (x in E iff x in A & same_row(x,F,G))
+      proof
+        thus thesis by Cut;
+      end;
+      Forward: (x in D implies x in E)
+      proof
+        assume Key: x in D;
+        Inside: (x in A)
+        proof
+          thus thesis by Key, Domain, SubsetDef;
+        end;
+        Value: (occupied(x,H))
+        proof
+          thus thesis by Key, ReadD;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in H)
+        proof
+          thus thesis by Value, OccupiedDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in H implies same_row(x,F,G)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in H;
+          Test: (ordered_pair(x,y) in H iff ordered_pair(x,y) in F & ordered_pair(x,y) in G)
+          proof
+            thus thesis by Edges;
+          end;
+          Both: (ordered_pair(x,y) in F & ordered_pair(x,y) in G)
+          proof
+            thus thesis by Edge, Test;
+          end;
+          Rule: (functional_graph(F) & functional_graph(G) &
+            ordered_pair(x,y) in F & ordered_pair(x,y) in G implies same_row(x,F,G))
+          proof
+            thus thesis by Coincide;
+          end;
+          thus thesis by SingleF, SingleG, Both, Rule;
+        end;
+        Same: (same_row(x,F,G))
+        proof
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Inside, Same, ReadE;
+      end;
+      Backward: (x in E implies x in D)
+      proof
+        assume Key: x in E;
+        Inside: (x in A)
+        proof
+          thus thesis by Key, ReadE;
+        end;
+        Same: (same_row(x,F,G))
+        proof
+          thus thesis by Key, ReadE;
+        end;
+        Value: (occupied(x,F))
+        proof
+          thus thesis by Inside, Total;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Value, OccupiedDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in F implies occupied(x,H)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in F;
+          Row: (ordered_pair(x,y) in F iff ordered_pair(x,y) in G)
+          proof
+            thus thesis by Same, RowDef;
+          end;
+          Test: (ordered_pair(x,y) in H iff ordered_pair(x,y) in F & ordered_pair(x,y) in G)
+          proof
+            thus thesis by Edges;
+          end;
+          Witness: (ex z being object st ordered_pair(x,z) in H)
+          proof
+            take y;
+            thus thesis by Edge, Row, Test;
+          end;
+          thus thesis by Witness, OccupiedDef;
+        end;
+        SharedValue: (occupied(x,H))
+        proof
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by SharedValue, ReadD;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Points;
+  end;
+
+  :: Any subgraph of a map keeps the unique value at each of its occupied rows.
+  Recover: (for A, B, R, H, D being set st total_graph(A,B,R) & H c= R & exact_rows(H,D)
+    holds H = set_intersection(R,cartesian_product(D,B)))
+  proof
+    let A, B, R, H, D be set;
+    assume Data: total_graph(A,B,R) & H c= R & exact_rows(H,D);
+    Map: (total_graph(A,B,R))
+    proof
+      thus thesis by Data;
+    end;
+    Bounds: (for p being object st p in R holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Map, TypedDef, SubsetDef;
+    end;
+    Unique: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+      holds y = z)
+    proof
+      thus thesis by Map, TypedDef, UniqueDef;
+    end;
+    Included: (for p being object st p in H holds p in R)
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Domain: (for x being object holds (x in D iff occupied(x,H)))
+    proof
+      thus thesis by Data, ExactRowsDef;
+    end;
+    AtEdge: (for x, z being object st ordered_pair(x,z) in R holds
+      (ordered_pair(x,z) in H iff x in D))
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in R;
+      Read: (x in D iff occupied(x,H))
+      proof
+        thus thesis by Domain;
+      end;
+      Forward: (ordered_pair(x,z) in H implies x in D)
+      proof
+        assume Kept: ordered_pair(x,z) in H;
+        Witness: (ex t being object st ordered_pair(x,t) in H)
+        proof
+          take z;
+          thus thesis by Kept;
+        end;
+        Value: (occupied(x,H))
+        proof
+          thus thesis by Witness, OccupiedDef;
+        end;
+        thus thesis by Value, Read;
+      end;
+      Backward: (x in D implies ordered_pair(x,z) in H)
+      proof
+        assume Key: x in D;
+        Value: (occupied(x,H))
+        proof
+          thus thesis by Key, Read;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in H)
+        proof
+          thus thesis by Value, OccupiedDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in H implies ordered_pair(x,z) in H))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Kept: ordered_pair(x,y) in H;
+          Lift: (ordered_pair(x,y) in H implies ordered_pair(x,y) in R)
+          proof
+            thus thesis by Included;
+          end;
+          Original: (ordered_pair(x,y) in R)
+          proof
+            thus thesis by Kept, Lift;
+          end;
+          Compare: (ordered_pair(x,y) in R & ordered_pair(x,z) in R implies y = z)
+          proof
+            thus thesis by Unique;
+          end;
+          Equal: (y = z)
+          proof
+            thus thesis by Original, Edge, Compare;
+          end;
+          thus thesis by Kept, Equal;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+
+    :: Both sides lie in R. Decompose its members before using the pair test.
+    Members: (for p being object holds (p in H iff p in set_intersection(R,cartesian_product(D,B))))
+    proof
+      let p be object;
+      Left: (p in H implies p in R)
+      proof
+        thus thesis by Included;
+      end;
+      Right: (p in set_intersection(R,cartesian_product(D,B)) iff
+        p in R & p in cartesian_product(D,B))
+      proof
+        thus thesis by SetIntersectionDef;
+      end;
+      Inside: (p in R implies (p in H iff p in set_intersection(R,cartesian_product(D,B))))
+      proof
+        assume Member: p in R;
+        Bound: (p in cartesian_product(A,B))
+        proof
+          thus thesis by Member, Bounds;
+        end;
+        Pair: (ex x, z being object st x in A & z in B & p = ordered_pair(x,z))
+        proof
+          thus thesis by Bound, CartesianProductDef;
+        end;
+        Each: (for x being object st x in A holds for z being object st z in B holds
+          (p = ordered_pair(x,z) implies (p in H iff p in set_intersection(R,cartesian_product(D,B)))))
+        proof
+          let x be object;
+          assume Key: x in A;
+          let z be object;
+          assume Value: z in B;
+          assume Row: p = ordered_pair(x,z);
+          Edge: (ordered_pair(x,z) in R)
+          proof
+            thus thesis by Member, Row;
+          end;
+          Read: (ordered_pair(x,z) in R implies (ordered_pair(x,z) in H iff x in D))
+          proof
+            thus thesis by AtEdge;
+          end;
+          Output: (ordered_pair(x,z) in set_intersection(R,cartesian_product(D,B)) iff
+            (ordered_pair(x,z) in R & x in D & z in B))
+          proof
+            thus thesis by Grid;
+          end;
+          Test: (ordered_pair(x,z) in H iff
+            ordered_pair(x,z) in set_intersection(R,cartesian_product(D,B)))
+          proof
+            thus thesis by Edge, Value, Read, Output;
+          end;
+          thus thesis by Test, Row;
+        end;
+        thus thesis by Pair, Each;
+      end;
+      thus thesis by Left, Right, Inside;
+    end;
+    thus thesis by Members;
+  end;
+
+  Result: (for A, B, F, G being set st total_graph(A,B,F) & total_graph(A,B,G)
+    holds ex H, D, E being set st H = set_intersection(F,G) &
+      partial_graph(A,B,H) & greatest_common(F,G,H) & exact_rows(H,D) &
+      cuts_agreement(E,A,F,G) & restrictions(B,F,G,H,D,E))
+  proof
+    let A, B, F, G be set;
+    assume Parallel: total_graph(A,B,F) & total_graph(A,B,G);
+    Greatest: (greatest_common(F,G,set_intersection(F,G)))
+    proof
+      thus thesis by Meet;
+    end;
+    Lower: (set_intersection(F,G) c= F & set_intersection(F,G) c= G)
+    proof
+      thus thesis by Greatest, MeetDef;
+    end;
+    Inherit: (total_graph(A,B,F) & set_intersection(F,G) c= F implies
+      partial_graph(A,B,set_intersection(F,G)))
+    proof
+      thus thesis by Submap;
+    end;
+    Partial: (partial_graph(A,B,set_intersection(F,G)))
+    proof
+      thus thesis by Parallel, Lower, Inherit;
+    end;
+    Bound: (set_intersection(F,G) c= cartesian_product(A,B))
+    proof
+      thus thesis by Partial, PartialDef;
+    end;
+    Locate: (set_intersection(F,G) c= cartesian_product(A,B) implies
+      row_cut(set_intersection(F,G),A) c= A &
+      exact_rows(set_intersection(F,G),row_cut(set_intersection(F,G),A)))
+    proof
+      thus thesis by Support;
+    end;
+    Domain: (row_cut(set_intersection(F,G),A) c= A &
+      exact_rows(set_intersection(F,G),row_cut(set_intersection(F,G),A)))
+    proof
+      thus thesis by Bound, Locate;
+    end;
+    Bounded: (bounded_domain(A,set_intersection(F,G),row_cut(set_intersection(F,G),A)))
+    proof
+      thus thesis by Domain, SupportDef;
+    end;
+    Cut: (cuts_agreement(agreement_cut(A,F,G),A,F,G))
+    proof
+      thus thesis by Agreement;
+    end;
+    Entries: (for x, y being object holds (ordered_pair(x,y) in set_intersection(F,G) iff
+      ordered_pair(x,y) in F & ordered_pair(x,y) in G))
+    proof
+      thus thesis by SetIntersectionDef;
+    end;
+    Shared: (shared_edges(F,G,set_intersection(F,G)))
+    proof
+      thus thesis by Entries, SharedDef;
+    end;
+    Compare: (total_graph(A,B,F) & total_graph(A,B,G) &
+      shared_edges(F,G,set_intersection(F,G)) &
+      bounded_domain(A,set_intersection(F,G),row_cut(set_intersection(F,G),A)) &
+      cuts_agreement(agreement_cut(A,F,G),A,F,G) implies
+      row_cut(set_intersection(F,G),A) = agreement_cut(A,F,G))
+    proof
+      thus thesis by Identify;
+    end;
+    Equal: (row_cut(set_intersection(F,G),A) = agreement_cut(A,F,G))
+    proof
+      thus thesis by Parallel, Shared, Bounded, Cut, Compare;
+    end;
+    Exact: (exact_rows(set_intersection(F,G),row_cut(set_intersection(F,G),A)))
+    proof
+      thus thesis by Domain;
+    end;
+    LeftRule: (total_graph(A,B,F) & set_intersection(F,G) c= F &
+      exact_rows(set_intersection(F,G),row_cut(set_intersection(F,G),A)) implies
+      set_intersection(F,G) = set_intersection(F,cartesian_product(row_cut(set_intersection(F,G),A),B)))
+    proof
+      thus thesis by Recover;
+    end;
+    Left: (set_intersection(F,G) =
+      set_intersection(F,cartesian_product(row_cut(set_intersection(F,G),A),B)))
+    proof
+      thus thesis by Parallel, Lower, Exact, LeftRule;
+    end;
+    RightRule: (total_graph(A,B,G) & set_intersection(F,G) c= G &
+      exact_rows(set_intersection(F,G),row_cut(set_intersection(F,G),A)) implies
+      set_intersection(F,G) = set_intersection(G,cartesian_product(row_cut(set_intersection(F,G),A),B)))
+    proof
+      thus thesis by Recover;
+    end;
+    Right: (set_intersection(F,G) =
+      set_intersection(G,cartesian_product(row_cut(set_intersection(F,G),A),B)))
+    proof
+      thus thesis by Parallel, Lower, Exact, RightRule;
+    end;
+    Links: (restrictions(B,F,G,set_intersection(F,G),row_cut(set_intersection(F,G),A),agreement_cut(A,F,G)))
+    proof
+      thus thesis by Equal, Left, Right, LinksDef;
+    end;
+    take set_intersection(F,G), row_cut(set_intersection(F,G),A), agreement_cut(A,F,G);
+    thus thesis by Partial, Greatest, Exact, Cut, Links;
+  end;
+  thus thesis by Result, TypedDef, OccupiedDef, UniqueDef, PartialDef, MeetDef,
+    ExactRowsDef, CutDef, RowDef, LinksDef;
+end;

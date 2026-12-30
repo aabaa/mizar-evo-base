@@ -1,0 +1,1295 @@
+:: Original Base Draft B36. Only E is required to be idempotent.
+:: Local composition and retained rows from B30 (1fcc542), fixed cut from B17 (38052bc).
+:: Products list the first edge first. H is U followed by E.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred ValueDef: has_value(x,F) means
+    ex y being object st ordered_pair(x,y) in F;
+end;
+
+definition
+  let A, B, F be set;
+  private pred TypedDef: total_graph(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds has_value(x,F)) &
+    functional_graph(F);
+end;
+
+definition
+  let F, G, H be set;
+  private pred ProductDef: composes(F,G,H) means
+    for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G));
+end;
+
+definition
+  let A, B, F, G be set;
+  private func ComparisonDef: comparison(A,B,F,G) -> set means
+    for t being object holds t in it iff t in cartesian_product(A,B) &
+      (ex x, z being object st via(x,z,F,G) & t = ordered_pair(x,z));
+end;
+
+definition
+  let D, P, A be set;
+  private pred StableDef: invariant_part(D,P,A) means
+    A c= D & (for x, y being object st x in A & ordered_pair(x,y) in P holds y in A);
+end;
+
+definition
+  let A, P, H be set;
+  private pred RowsDef: retained_rows(A,P,H) means
+    for x, y being object holds (ordered_pair(x,y) in H iff x in A & ordered_pair(x,y) in P);
+end;
+
+definition
+  let D, P be set;
+  private func FixedDef: fixed_cut(D,P) -> set means
+    for y being object holds y in it iff y in D & ordered_pair(y,y) in P;
+end;
+
+definition
+  let D, P, I be set;
+  private pred FixedSetDef: fixed_set(D,P,I) means
+    for x being object holds (x in I iff x in D & ordered_pair(x,x) in P);
+end;
+
+:: Read H along any edge of F. G need only be defined on its outputs.
+definition
+  let F, G, H be set;
+  private pred AlongDef: along_edges(F,G,H) means
+    for x, c, z being object st ordered_pair(x,c) in F holds
+      (ordered_pair(x,z) in H iff ordered_pair(c,z) in G);
+end;
+
+definition
+  let E, I be set;
+  private pred LandsDef: lands_in(E,I) means
+    for x, c being object st ordered_pair(x,c) in E holds c in I;
+end;
+
+definition
+  let E, H be set;
+  private pred FibersDef: constant_on_fibers(E,H) means
+    for a, b, c, z being object st ordered_pair(a,c) in E & ordered_pair(b,c) in E
+      holds (ordered_pair(a,z) in H iff ordered_pair(b,z) in H);
+end;
+
+definition
+  let A, E, I be set;
+  private pred ProjectionDef: projection(A,E,I) means
+    total_graph(A,A,E) & fixed_set(A,E,I) & lands_in(E,I);
+end;
+
+definition
+  let A, E, U, H be set;
+  private pred ActionDef: action(A,E,U,H) means
+    total_graph(A,A,U) & total_graph(A,A,H) & composes(U,E,H);
+end;
+
+definition
+  let A, E, U, H, I be set;
+  private pred CriterionDef: criterion(A,E,U,H,I) means
+    composes(E,U,H) iff invariant_part(A,U,I) & constant_on_fibers(E,H);
+end;
+
+definition
+  let A, E, U, H, I, R be set;
+  private pred CutDef: compatible_cut(A,E,U,H,I,R) means
+    R = set_intersection(U,cartesian_product(I,I)) &
+    (invariant_part(A,U,I) implies total_graph(I,I,R) & retained_rows(I,U,R)) &
+    (composes(E,U,H) implies composes(E,R,H));
+end;
+
+definition
+  let I, H, U be set;
+  private pred AgreementDef: agrees_on(I,H,U) means
+    for c, z being object st c in I holds (ordered_pair(c,z) in H iff ordered_pair(c,z) in U);
+end;
+
+theorem IdempotentCommutation:
+  for A, E, U being set st
+    (E c= cartesian_product(A,A) &
+     (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in E)) &
+     (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(x,z) in E holds y = z)) &
+    (U c= cartesian_product(A,A) &
+     (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in U)) &
+     (for x, y, z being object st ordered_pair(x,y) in U & ordered_pair(x,z) in U holds y = z)) &
+    (for x, z being object holds (ordered_pair(x,z) in E iff
+      (ex y being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E)))
+  holds ex I, H, R being set st
+    (for x being object holds (x in I iff x in A & ordered_pair(x,x) in E)) &
+    (H c= cartesian_product(A,A) &
+     (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in H)) &
+     (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H holds y = z)) &
+    (for x, z being object holds (ordered_pair(x,z) in H iff
+      (ex y being object st ordered_pair(x,y) in U & ordered_pair(y,z) in E))) &
+    ((for x, z being object holds (ordered_pair(x,z) in H iff
+       (ex y being object st ordered_pair(x,y) in E & ordered_pair(y,z) in U))) iff
+     (I c= A & (for x, y being object st x in I & ordered_pair(x,y) in U holds y in I)) &
+     (for a, b, c, z being object st ordered_pair(a,c) in E & ordered_pair(b,c) in E
+       holds (ordered_pair(a,z) in H iff ordered_pair(b,z) in H))) &
+    (R = set_intersection(U,cartesian_product(I,I)) &
+     ((I c= A & (for x, y being object st x in I & ordered_pair(x,y) in U holds y in I)) implies
+       (R c= cartesian_product(I,I) &
+        (for x being object st x in I holds (ex y being object st ordered_pair(x,y) in R)) &
+        (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R holds y = z)) &
+       (for x, y being object holds (ordered_pair(x,y) in R iff x in I & ordered_pair(x,y) in U))) &
+     ((for x, z being object holds (ordered_pair(x,z) in H iff
+        (ex y being object st ordered_pair(x,y) in E & ordered_pair(y,z) in U))) implies
+       (for x, z being object holds (ordered_pair(x,z) in H iff
+        (ex y being object st ordered_pair(x,y) in E & ordered_pair(y,z) in R)))))
+proof
+  :: Bounded composition from B15, with the first edge listed first.
+  Ends: (for A, B, F being set holds for x, y being object st total_graph(A,B,F) &
+    ordered_pair(x,y) in F holds x in A & y in B)
+  proof
+    let A, B, F be set;
+    let x, y be object;
+    assume Given: total_graph(A,B,F) & ordered_pair(x,y) in F;
+    Rows: (for t being object st t in F holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, TypedDef, SubsetDef;
+    end;
+    Test: (ordered_pair(x,y) in F implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Join: (for F, G being set holds for x, y, z being object st ordered_pair(x,y) in F &
+    ordered_pair(y,z) in G holds via(x,z,F,G))
+  proof
+    let F, G be set;
+    let x, y, z be object;
+    assume Given: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+    Path: (ex u being object st ordered_pair(x,u) in F & ordered_pair(u,z) in G)
+    proof
+      take y;
+      thus thesis by Given;
+    end;
+    thus thesis by Path, PathDef;
+  end;
+  Peel: (for F, G being set holds for x, y, z being object st functional_graph(F) &
+    ordered_pair(x,y) in F & via(x,z,F,G) holds ordered_pair(y,z) in G)
+  proof
+    let F, G be set;
+    let x, y, z be object;
+    assume Given: functional_graph(F) & ordered_pair(x,y) in F & via(x,z,F,G);
+    Rule: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F holds y = z)
+    proof
+      thus thesis by Given, UniqueDef;
+    end;
+    Path: (via(x,z,F,G))
+    proof
+      thus thesis by Given;
+    end;
+    Hit: (ex u being object st u in {u} & ordered_pair(x,u) in F & ordered_pair(u,z) in G)
+    proof
+      thus thesis by Path, PathDef;
+    end;
+    Each: (for u being object st u in {u} holds (ordered_pair(x,u) in F & ordered_pair(u,z) in G
+      implies ordered_pair(y,z) in G))
+    proof
+      let u be object;
+      assume Pointu: u in {u};
+      assume Steps: ordered_pair(x,u) in F & ordered_pair(u,z) in G;
+      Compare: (ordered_pair(x,y) in F & ordered_pair(x,u) in F implies y = u)
+      proof
+        thus thesis by Rule;
+      end;
+      Equal: (y = u)
+      proof
+        thus thesis by Given, Steps, Compare;
+      end;
+      thus thesis by Steps, Equal;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  Compose: (for A, B, C, F, G being set st total_graph(A,B,F)
+    holds (total_graph(B,C,G) implies
+      total_graph(A,C,comparison(A,C,F,G)) & composes(F,G,comparison(A,C,F,G))))
+  proof
+    let A, B, C, F, G be set;
+    assume LeftMap: total_graph(A,B,F);
+    assume RightMap: total_graph(B,C,G);
+    Given: (total_graph(A,B,F) & total_graph(B,C,G))
+    proof
+      thus thesis by LeftMap, RightMap;
+    end;
+    First: (for x, y being object st ordered_pair(x,y) in F holds x in A & y in B)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in F;
+      Rule: (total_graph(A,B,F) & ordered_pair(x,y) in F implies x in A & y in B)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Last: (for x, y being object st ordered_pair(x,y) in G holds x in B & y in C)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in G;
+      Rule: (total_graph(B,C,G) & ordered_pair(x,y) in G implies x in B & y in C)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Grid: (comparison(A,C,F,G) c= cartesian_product(A,C))
+    proof
+      thus thesis by ComparisonDef, SubsetDef;
+    end;
+    Rows: (for x, z being object holds (ordered_pair(x,z) in comparison(A,C,F,G) iff via(x,z,F,G)))
+    proof
+      let x, z be object;
+      Fits: (via(x,z,F,G) implies ordered_pair(x,z) in cartesian_product(A,C))
+      proof
+        assume Path: via(x,z,F,G);
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in
+          G
+          implies ordered_pair(x,z) in cartesian_product(A,C)))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Steps: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Start: (ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by First;
+          end;
+          Finish: (ordered_pair(y,z) in G implies y in B & z in C)
+          proof
+            thus thesis by Last;
+          end;
+          Bounds: (x in A & z in C)
+          proof
+            thus thesis by Steps, Start, Finish;
+          end;
+          thus thesis by Bounds, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Fits, ComparisonDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Product: (composes(F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Rows, ProductDef;
+    end;
+    Map: (for H being set st H c= cartesian_product(A,C) & composes(F,G,H) holds
+      total_graph(A,C,H))
+    proof
+      let H be set;
+      assume Description: H c= cartesian_product(A,C) & composes(F,G,H);
+      Reads: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G)))
+      proof
+        thus thesis by Description, ProductDef;
+      end;
+      FirstTotal: (for x being object st x in A holds has_value(x,F))
+      proof
+        thus thesis by Given, TypedDef;
+      end;
+      LastTotal: (for x being object st x in B holds has_value(x,G))
+      proof
+        thus thesis by Given, TypedDef;
+      end;
+      Total: (for x being object st x in A holds has_value(x,H))
+      proof
+        let x be object;
+        assume Key: x in A;
+        Source: (has_value(x,F))
+        proof
+          thus thesis by Key, FirstTotal;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Source, ValueDef;
+        end;
+        Next: (for y being object st y in {y} holds (ordered_pair(x,y) in F implies
+          has_value(x,H)))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Edge: ordered_pair(x,y) in F;
+          Bounds: (ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by First;
+          end;
+          Middle: (y in B)
+          proof
+            thus thesis by Bounds, Edge;
+          end;
+          Target: (has_value(y,G))
+          proof
+            thus thesis by Middle, LastTotal;
+          end;
+          Second: (ex z being object st z in {z} & ordered_pair(y,z) in G)
+          proof
+            thus thesis by Target, ValueDef;
+          end;
+          Finish: (for z being object st z in {z} holds (ordered_pair(y,z) in G
+            implies has_value(x,H)))
+          proof
+            let z be object;
+            assume Pointz: z in {z};
+            assume Other: ordered_pair(y,z) in G;
+            Link: (ordered_pair(x,y) in F & ordered_pair(y,z) in G implies via(x,z,F,G))
+            proof
+              thus thesis by Join;
+            end;
+            Test: (ordered_pair(x,z) in H iff via(x,z,F,G))
+            proof
+              thus thesis by Reads;
+            end;
+            Witness: (ex y being object st ordered_pair(x,y) in H)
+            proof
+              take z;
+              thus thesis by Edge, Other, Link, Test;
+            end;
+            thus thesis by Witness, ValueDef;
+          end;
+          thus thesis by Second, Finish;
+        end;
+        thus thesis by Hit, Next;
+      end;
+      Function: (functional_graph(F))
+      proof
+        thus thesis by Given, TypedDef;
+      end;
+      Rule: (for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G
+        holds y = z)
+      proof
+        thus thesis by Given, TypedDef, UniqueDef;
+      end;
+      Single: (for x, z, w being object st ordered_pair(x,z) in H & ordered_pair(x,w) in H
+        holds z = w)
+      proof
+        let x, z, w be object;
+        assume Both: ordered_pair(x,z) in H & ordered_pair(x,w) in H;
+        Left: (ordered_pair(x,z) in H iff via(x,z,F,G))
+        proof
+          thus thesis by Reads;
+        end;
+        Right: (ordered_pair(x,w) in H iff via(x,w,F,G))
+        proof
+          thus thesis by Reads;
+        end;
+        Path: (via(x,z,F,G))
+        proof
+          thus thesis by Both, Left;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in
+          G
+          implies z = w))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Steps: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Step: (functional_graph(F) & ordered_pair(x,y) in F & via(x,w,F,G)
+            implies ordered_pair(y,w) in G)
+          proof
+            thus thesis by Peel;
+          end;
+          Other: (via(x,w,F,G))
+          proof
+            thus thesis by Both, Right;
+          end;
+          LastEdge: (ordered_pair(y,w) in G)
+          proof
+            thus thesis by Steps, Function, Other, Step;
+          end;
+          Compare: (ordered_pair(y,z) in G & ordered_pair(y,w) in G implies z = w)
+          proof
+            thus thesis by Rule;
+          end;
+          thus thesis by Steps, LastEdge, Compare;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Unique: (functional_graph(H))
+      proof
+        thus thesis by Single, UniqueDef;
+      end;
+      thus thesis by Description, Total, Unique, TypedDef;
+    end;
+    Apply: (comparison(A,C,F,G) c= cartesian_product(A,C) & composes(F,G,comparison(A,C,F,G))
+      implies total_graph(A,C,comparison(A,C,F,G)))
+    proof
+      thus thesis by Map;
+    end;
+    thus thesis by Grid, Product, Apply;
+  end;
+
+  :: The row argument of #103 uses invariance alone. No square law for P.
+  KeepRows: (for D, P, A being set st total_graph(D,D,P) & invariant_part(D,P,A)
+    holds total_graph(A,A,set_intersection(P,cartesian_product(A,A))) &
+      retained_rows(A,P,set_intersection(P,cartesian_product(A,A))))
+  proof
+    let D, P, A be set;
+    assume Data: total_graph(D,D,P) & invariant_part(D,P,A);
+    Inside: (A c= D)
+    proof
+      thus thesis by Data, StableDef;
+    end;
+    Forward: (for x, y being object st x in A & ordered_pair(x,y) in P holds y in A)
+    proof
+      thus thesis by Data, StableDef;
+    end;
+    Domain: (for x being object st x in D holds has_value(x,P))
+    proof
+      thus thesis by Data, TypedDef;
+    end;
+    Unique: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z)
+    proof
+      thus thesis by Data, TypedDef, UniqueDef;
+    end;
+
+    :: Bound all objects in the graph before reading individual pairs.
+    Bound: (set_intersection(P,cartesian_product(A,A)) c= cartesian_product(A,A))
+    proof
+      thus thesis by SubsetDef, SetIntersectionDef;
+    end;
+    Exact: (for x, y being object holds
+      (ordered_pair(x,y) in set_intersection(P,cartesian_product(A,A)) iff
+        x in A & ordered_pair(x,y) in P))
+    proof
+      let x, y be object;
+      Pair: (ordered_pair(x,y) in set_intersection(P,cartesian_product(A,A)) iff
+        ordered_pair(x,y) in P & x in A & y in A)
+      proof
+        thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Stays: (x in A & ordered_pair(x,y) in P implies y in A)
+      proof
+        thus thesis by Forward;
+      end;
+      thus thesis by Pair, Stays;
+    end;
+    Rows: (retained_rows(A,P,set_intersection(P,cartesian_product(A,A))))
+    proof
+      thus thesis by Exact, RowsDef;
+    end;
+
+    Laws: (for H being set st H c= cartesian_product(A,A) & retained_rows(A,P,H)
+      holds total_graph(A,A,H))
+    proof
+      let H be set;
+      assume Cut: H c= cartesian_product(A,A) & retained_rows(A,P,H);
+      Read: (for x, y being object holds
+        (ordered_pair(x,y) in H iff x in A & ordered_pair(x,y) in P))
+      proof
+        thus thesis by Cut, RowsDef;
+      end;
+      Total: (for x being object st x in A holds has_value(x,H))
+      proof
+        let x be object;
+        assume Key: x in A;
+        Ambient: (x in D)
+        proof
+          thus thesis by Inside, Key, SubsetDef;
+        end;
+        Value: (has_value(x,P))
+        proof
+          thus thesis by Ambient, Domain;
+        end;
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in P)
+        proof
+          thus thesis by Value, ValueDef;
+        end;
+        Keep: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in P implies has_value(x,H)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in P;
+          Row: (ordered_pair(x,y) in H iff x in A & ordered_pair(x,y) in P)
+          proof
+            thus thesis by Read;
+          end;
+          Witness: (ex z being object st ordered_pair(x,z) in H)
+          proof
+            take y;
+            thus thesis by Key, Edge, Row;
+          end;
+          thus thesis by Witness, ValueDef;
+        end;
+        thus thesis by Hit, Keep;
+      end;
+      Single: (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H
+        holds y = z)
+      proof
+        let x, y, z be object;
+        assume Edges: ordered_pair(x,y) in H & ordered_pair(x,z) in H;
+        Left: (ordered_pair(x,y) in H iff x in A & ordered_pair(x,y) in P)
+        proof
+          thus thesis by Read;
+        end;
+        Right: (ordered_pair(x,z) in H iff x in A & ordered_pair(x,z) in P)
+        proof
+          thus thesis by Read;
+        end;
+        Both: (ordered_pair(x,y) in P & ordered_pair(x,z) in P)
+        proof
+          thus thesis by Edges, Left, Right;
+        end;
+        Compare: (ordered_pair(x,y) in P & ordered_pair(x,z) in P implies y = z)
+        proof
+          thus thesis by Unique;
+        end;
+        thus thesis by Both, Compare;
+      end;
+      Function: (functional_graph(H))
+      proof
+        thus thesis by Single, UniqueDef;
+      end;
+      thus thesis by Cut, Total, Function, TypedDef;
+    end;
+    Apply: (set_intersection(P,cartesian_product(A,A)) c= cartesian_product(A,A) &
+      retained_rows(A,P,set_intersection(P,cartesian_product(A,A))) implies
+      total_graph(A,A,set_intersection(P,cartesian_product(A,A))))
+    proof
+      thus thesis by Laws;
+    end;
+    thus thesis by Bound, Rows, Apply;
+  end;
+
+  :: A composite is determined by its rows at the outputs of the first map.
+  Evaluate: (for F, G, H being set st functional_graph(F) & composes(F,G,H)
+    holds along_edges(F,G,H))
+  proof
+    let F, G, H be set;
+    assume Data: functional_graph(F) & composes(F,G,H);
+    Paths: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G)))
+    proof
+      thus thesis by Data, ProductDef;
+    end;
+    Read: (for x, c, z being object st ordered_pair(x,c) in F holds
+      (ordered_pair(x,z) in H iff ordered_pair(c,z) in G))
+    proof
+      let x, c, z be object;
+      assume Edge: ordered_pair(x,c) in F;
+      Test: (ordered_pair(x,z) in H iff via(x,z,F,G))
+      proof
+        thus thesis by Paths;
+      end;
+      Extend: (ordered_pair(x,c) in F & ordered_pair(c,z) in G implies via(x,z,F,G))
+      proof
+        thus thesis by Join;
+      end;
+      Reduce: (functional_graph(F) & ordered_pair(x,c) in F & via(x,z,F,G)
+        implies ordered_pair(c,z) in G)
+      proof
+        thus thesis by Peel;
+      end;
+      thus thesis by Data, Edge, Test, Extend, Reduce;
+    end;
+    thus thesis by Read, AlongDef;
+  end;
+
+  :: Conversely H has no stray inputs, and F has a value at each of them.
+  Recover: (for A, F, G, H being set st total_graph(A,A,F) & total_graph(A,A,H) &
+    along_edges(F,G,H) holds composes(F,G,H))
+  proof
+    let A, F, G, H be set;
+    assume Data: total_graph(A,A,F) & total_graph(A,A,H) & along_edges(F,G,H);
+    Rows: (for x, c, z being object st ordered_pair(x,c) in F holds
+      (ordered_pair(x,z) in H iff ordered_pair(c,z) in G))
+    proof
+      thus thesis by Data, AlongDef;
+    end;
+    Source: (total_graph(A,A,F))
+    proof
+      thus thesis by Data;
+    end;
+    Domain: (for x being object st x in A holds has_value(x,F))
+    proof
+      thus thesis by Source, TypedDef;
+    end;
+    Map: (total_graph(A,A,H))
+    proof
+      thus thesis by Data;
+    end;
+    Paths: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G)))
+    proof
+      let x, z be object;
+      Expand: (ordered_pair(x,z) in H implies via(x,z,F,G))
+      proof
+        assume Edge: ordered_pair(x,z) in H;
+        Bound: (total_graph(A,A,H) & ordered_pair(x,z) in H implies x in A & z in A)
+        proof
+          thus thesis by Ends;
+        end;
+        Key: (x in A)
+        proof
+          thus thesis by Map, Edge, Bound;
+        end;
+        Start: (has_value(x,F))
+        proof
+          thus thesis by Domain, Key;
+        end;
+        Hit: (ex c being object st c in {c} & ordered_pair(x,c) in F)
+        proof
+          thus thesis by Start, ValueDef;
+        end;
+        Each: (for c being object st c in {c} holds (ordered_pair(x,c) in F implies via(x,z,F,G)))
+        proof
+          let c be object;
+          assume Point: c in {c};
+          assume First: ordered_pair(x,c) in F;
+          Row: (ordered_pair(x,c) in F implies
+            (ordered_pair(x,z) in H iff ordered_pair(c,z) in G))
+          proof
+            thus thesis by Rows;
+          end;
+          Step: (ordered_pair(x,c) in F & ordered_pair(c,z) in G implies via(x,z,F,G))
+          proof
+            thus thesis by Join;
+          end;
+          thus thesis by Edge, First, Row, Step;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Collapse: (via(x,z,F,G) implies ordered_pair(x,z) in H)
+      proof
+        assume Path: via(x,z,F,G);
+        Hit: (ex c being object st c in {c} & ordered_pair(x,c) in F & ordered_pair(c,z) in G)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for c being object st c in {c} holds
+          (ordered_pair(x,c) in F & ordered_pair(c,z) in G implies ordered_pair(x,z) in H))
+        proof
+          let c be object;
+          assume Point: c in {c};
+          assume Steps: ordered_pair(x,c) in F & ordered_pair(c,z) in G;
+          Row: (ordered_pair(x,c) in F implies
+            (ordered_pair(x,z) in H iff ordered_pair(c,z) in G))
+          proof
+            thus thesis by Rows;
+          end;
+          thus thesis by Steps, Row;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Expand, Collapse;
+    end;
+    thus thesis by Paths, ProductDef;
+  end;
+
+  :: Idempotence puts every output in the bounded fixed cut.
+  Project: (for A, E, I being set st total_graph(A,A,E) & composes(E,E,E) & fixed_set(A,E,I)
+    holds projection(A,E,I))
+  proof
+    let A, E, I be set;
+    assume Data: total_graph(A,A,E) & composes(E,E,E) & fixed_set(A,E,I);
+    Map: (total_graph(A,A,E))
+    proof
+      thus thesis by Data;
+    end;
+    Single: (functional_graph(E))
+    proof
+      thus thesis by Map, TypedDef;
+    end;
+    Apply: (functional_graph(E) & composes(E,E,E) implies along_edges(E,E,E))
+    proof
+      thus thesis by Evaluate;
+    end;
+    Square: (along_edges(E,E,E))
+    proof
+      thus thesis by Single, Data, Apply;
+    end;
+    Rows: (for x, c, z being object st ordered_pair(x,c) in E holds
+      (ordered_pair(x,z) in E iff ordered_pair(c,z) in E))
+    proof
+      thus thesis by Square, AlongDef;
+    end;
+    Read: (for x being object holds (x in I iff x in A & ordered_pair(x,x) in E))
+    proof
+      thus thesis by Data, FixedSetDef;
+    end;
+    Outputs: (for x, c being object st ordered_pair(x,c) in E holds c in I)
+    proof
+      let x, c be object;
+      assume Edge: ordered_pair(x,c) in E;
+      Bound: (total_graph(A,A,E) & ordered_pair(x,c) in E implies x in A & c in A)
+      proof
+        thus thesis by Ends;
+      end;
+      Loop: (ordered_pair(x,c) in E implies (ordered_pair(x,c) in E iff ordered_pair(c,c) in E))
+      proof
+        thus thesis by Rows;
+      end;
+      Test: (c in I iff c in A & ordered_pair(c,c) in E)
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Map, Edge, Bound, Loop, Test;
+    end;
+    Lands: (lands_in(E,I))
+    proof
+      thus thesis by Outputs, LandsDef;
+    end;
+    thus thesis by Data, Lands, ProjectionDef;
+  end;
+
+  :: In the commuting case H can be read in either order.
+  Necessary: (for A, E, U, H, I being set st projection(A,E,I) & action(A,E,U,H) &
+    composes(E,U,H) holds invariant_part(A,U,I) & constant_on_fibers(E,H))
+  proof
+    let A, E, U, H, I be set;
+    assume Data: projection(A,E,I) & action(A,E,U,H) & composes(E,U,H);
+    First: (projection(A,E,I))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (action(A,E,U,H))
+    proof
+      thus thesis by Data;
+    end;
+    EMap: (total_graph(A,A,E))
+    proof
+      thus thesis by First, ProjectionDef;
+    end;
+    UMap: (total_graph(A,A,U))
+    proof
+      thus thesis by Second, ActionDef;
+    end;
+    ESingle: (functional_graph(E))
+    proof
+      thus thesis by EMap, TypedDef;
+    end;
+    USingle: (functional_graph(U))
+    proof
+      thus thesis by UMap, TypedDef;
+    end;
+    Product: (composes(U,E,H))
+    proof
+      thus thesis by Second, ActionDef;
+    end;
+    ReadE: (functional_graph(E) & composes(E,U,H) implies along_edges(E,U,H))
+    proof
+      thus thesis by Evaluate;
+    end;
+    ReadU: (functional_graph(U) & composes(U,E,H) implies along_edges(U,E,H))
+    proof
+      thus thesis by Evaluate;
+    end;
+    Left: (along_edges(E,U,H))
+    proof
+      thus thesis by Data, ESingle, ReadE;
+    end;
+    Right: (along_edges(U,E,H))
+    proof
+      thus thesis by Product, USingle, ReadU;
+    end;
+    AfterE: (for x, c, z being object st ordered_pair(x,c) in E holds
+      (ordered_pair(x,z) in H iff ordered_pair(c,z) in U))
+    proof
+      thus thesis by Left, AlongDef;
+    end;
+    AfterU: (for x, c, z being object st ordered_pair(x,c) in U holds
+      (ordered_pair(x,z) in H iff ordered_pair(c,z) in E))
+    proof
+      thus thesis by Right, AlongDef;
+    end;
+    Common: (for a, b, c, z being object st ordered_pair(a,c) in E & ordered_pair(b,c) in E
+      holds (ordered_pair(a,z) in H iff ordered_pair(b,z) in H))
+    proof
+      let a, b, c, z be object;
+      assume Pair: ordered_pair(a,c) in E & ordered_pair(b,c) in E;
+      One: (ordered_pair(a,c) in E implies (ordered_pair(a,z) in H iff ordered_pair(c,z) in U))
+      proof
+        thus thesis by AfterE;
+      end;
+      Two: (ordered_pair(b,c) in E implies (ordered_pair(b,z) in H iff ordered_pair(c,z) in U))
+      proof
+        thus thesis by AfterE;
+      end;
+      thus thesis by Pair, One, Two;
+    end;
+    Fibers: (constant_on_fibers(E,H))
+    proof
+      thus thesis by Common, FibersDef;
+    end;
+    Part: (fixed_set(A,E,I))
+    proof
+      thus thesis by First, ProjectionDef;
+    end;
+    Read: (for x being object holds (x in I iff x in A & ordered_pair(x,x) in E))
+    proof
+      thus thesis by Part, FixedSetDef;
+    end;
+    Members: (for x being object st x in I holds x in A)
+    proof
+      let x be object;
+      assume Key: x in I;
+      Input: (x in I iff x in A & ordered_pair(x,x) in E)
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Key, Input;
+    end;
+    Inside: (I c= A)
+    proof
+      thus thesis by Members, SubsetDef;
+    end;
+    Forward: (for x, y being object st x in I & ordered_pair(x,y) in U holds y in I)
+    proof
+      let x, y be object;
+      assume Edge: x in I & ordered_pair(x,y) in U;
+      Input: (x in I iff x in A & ordered_pair(x,x) in E)
+      proof
+        thus thesis by Read;
+      end;
+      Loop: (ordered_pair(x,x) in E)
+      proof
+        thus thesis by Input, Edge;
+      end;
+      Start: (ordered_pair(x,x) in E implies (ordered_pair(x,y) in H iff ordered_pair(x,y) in U))
+      proof
+        thus thesis by AfterE;
+      end;
+      Finish: (ordered_pair(x,y) in U implies (ordered_pair(x,y) in H iff ordered_pair(y,y) in E))
+      proof
+        thus thesis by AfterU;
+      end;
+      Return: (ordered_pair(y,y) in E)
+      proof
+        thus thesis by Edge, Loop, Start, Finish;
+      end;
+      Bound: (total_graph(A,A,U) & ordered_pair(x,y) in U implies x in A & y in A)
+      proof
+        thus thesis by Ends;
+      end;
+      Target: (y in A)
+      proof
+        thus thesis by UMap, Edge, Bound;
+      end;
+      Output: (y in I iff y in A & ordered_pair(y,y) in E)
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Return, Target, Output;
+    end;
+    Stable: (invariant_part(A,U,I))
+    proof
+      thus thesis by Inside, Forward, StableDef;
+    end;
+    thus thesis by Stable, Fibers;
+  end;
+
+  :: On fixed inputs U already lands at loops. Appending E leaves its row unchanged.
+  OnFixed: (for A, E, U, H, I being set st functional_graph(E) & fixed_set(A,E,I) &
+    composes(U,E,H) & invariant_part(A,U,I) holds agrees_on(I,H,U))
+  proof
+    let A, E, U, H, I be set;
+    assume Data: functional_graph(E) & fixed_set(A,E,I) & composes(U,E,H) & invariant_part(A,U,I);
+    Read: (for x being object holds (x in I iff x in A & ordered_pair(x,x) in E))
+    proof
+      thus thesis by Data, FixedSetDef;
+    end;
+    Forward: (for x, y being object st x in I & ordered_pair(x,y) in U holds y in I)
+    proof
+      thus thesis by Data, StableDef;
+    end;
+    Paths: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,U,E)))
+    proof
+      thus thesis by Data, ProductDef;
+    end;
+    Unique: (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(x,z) in E
+      holds y = z)
+    proof
+      thus thesis by Data, UniqueDef;
+    end;
+    Equality: (for c, z being object st c in I holds (ordered_pair(c,z) in H iff ordered_pair(c,z) in U))
+    proof
+      let c, z be object;
+      assume Key: c in I;
+      Loops: (for y being object st ordered_pair(c,y) in U holds ordered_pair(y,y) in E)
+      proof
+        let y be object;
+        assume Edge: ordered_pair(c,y) in U;
+        Stay: (c in I & ordered_pair(c,y) in U implies y in I)
+        proof
+          thus thesis by Forward;
+        end;
+        Test: (y in I iff y in A & ordered_pair(y,y) in E)
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Key, Edge, Stay, Test;
+      end;
+      Row: (ordered_pair(c,z) in H iff via(c,z,U,E))
+      proof
+        thus thesis by Paths;
+      end;
+      Loop: (ordered_pair(c,z) in U implies ordered_pair(z,z) in E)
+      proof
+        thus thesis by Loops;
+      end;
+      Extend: (ordered_pair(c,z) in U & ordered_pair(z,z) in E implies via(c,z,U,E))
+      proof
+        thus thesis by Join;
+      end;
+      Reduce: (via(c,z,U,E) implies ordered_pair(c,z) in U)
+      proof
+        assume Path: via(c,z,U,E);
+        Hit: (ex y being object st y in {y} & ordered_pair(c,y) in U & ordered_pair(y,z) in E)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(c,y) in U & ordered_pair(y,z) in E implies ordered_pair(c,z) in U))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Steps: ordered_pair(c,y) in U & ordered_pair(y,z) in E;
+          Back: (ordered_pair(c,y) in U implies ordered_pair(y,y) in E)
+          proof
+            thus thesis by Loops;
+          end;
+          Compare: (ordered_pair(y,z) in E & ordered_pair(y,y) in E implies z = y)
+          proof
+            thus thesis by Unique;
+          end;
+          Same: (z = y)
+          proof
+            thus thesis by Steps, Back, Compare;
+          end;
+          thus thesis by Steps, Same;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Row, Loop, Extend, Reduce;
+    end;
+    thus thesis by Equality, AgreementDef;
+  end;
+
+  :: For E(x) = c the points x and c have the same E-value.
+  :: The fiber hypothesis transports the entire H-row to that fixed point.
+  Test: (for A, E, U, H, I being set st projection(A,E,I) & action(A,E,U,H)
+    holds criterion(A,E,U,H,I))
+  proof
+    let A, E, U, H, I be set;
+    assume Data: projection(A,E,I) & action(A,E,U,H);
+    First: (projection(A,E,I))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (action(A,E,U,H))
+    proof
+      thus thesis by Data;
+    end;
+    EMap: (total_graph(A,A,E))
+    proof
+      thus thesis by First, ProjectionDef;
+    end;
+    HMap: (total_graph(A,A,H))
+    proof
+      thus thesis by Second, ActionDef;
+    end;
+    Product: (composes(U,E,H))
+    proof
+      thus thesis by Second, ActionDef;
+    end;
+    Single: (functional_graph(E))
+    proof
+      thus thesis by EMap, TypedDef;
+    end;
+    Part: (fixed_set(A,E,I))
+    proof
+      thus thesis by First, ProjectionDef;
+    end;
+    Read: (for x being object holds (x in I iff x in A & ordered_pair(x,x) in E))
+    proof
+      thus thesis by Part, FixedSetDef;
+    end;
+    Outputs: (for x, c being object st ordered_pair(x,c) in E holds c in I)
+    proof
+      thus thesis by First, ProjectionDef, LandsDef;
+    end;
+    Forward: (projection(A,E,I) & action(A,E,U,H) & composes(E,U,H) implies
+      invariant_part(A,U,I) & constant_on_fibers(E,H))
+    proof
+      thus thesis by Necessary;
+    end;
+    Reverse: (invariant_part(A,U,I) & constant_on_fibers(E,H) implies composes(E,U,H))
+    proof
+      assume Both: invariant_part(A,U,I) & constant_on_fibers(E,H);
+      Apply: (functional_graph(E) & fixed_set(A,E,I) & composes(U,E,H) &
+        invariant_part(A,U,I) implies agrees_on(I,H,U))
+      proof
+        thus thesis by OnFixed;
+      end;
+      Agreement: (agrees_on(I,H,U))
+      proof
+        thus thesis by Single, Part, Product, Both, Apply;
+      end;
+      FixedRows: (for c, z being object st c in I holds (ordered_pair(c,z) in H iff ordered_pair(c,z) in U))
+      proof
+        thus thesis by Agreement, AgreementDef;
+      end;
+      Fibers: (for a, b, c, z being object st ordered_pair(a,c) in E & ordered_pair(b,c) in E
+        holds (ordered_pair(a,z) in H iff ordered_pair(b,z) in H))
+      proof
+        thus thesis by Both, FibersDef;
+      end;
+      Rows: (for x, c, z being object st ordered_pair(x,c) in E holds
+        (ordered_pair(x,z) in H iff ordered_pair(c,z) in U))
+      proof
+        let x, c, z be object;
+        assume Edge: ordered_pair(x,c) in E;
+        Place: (ordered_pair(x,c) in E implies c in I)
+        proof
+          thus thesis by Outputs;
+        end;
+        Key: (c in I)
+        proof
+          thus thesis by Edge, Place;
+        end;
+        Member: (c in I iff c in A & ordered_pair(c,c) in E)
+        proof
+          thus thesis by Read;
+        end;
+        Loop: (ordered_pair(c,c) in E)
+        proof
+          thus thesis by Key, Member;
+        end;
+        Transport: (ordered_pair(x,c) in E & ordered_pair(c,c) in E implies
+          (ordered_pair(x,z) in H iff ordered_pair(c,z) in H))
+        proof
+          thus thesis by Fibers;
+        end;
+        Identify: (c in I implies (ordered_pair(c,z) in H iff ordered_pair(c,z) in U))
+        proof
+          thus thesis by FixedRows;
+        end;
+        thus thesis by Edge, Loop, Key, Transport, Identify;
+      end;
+      Along: (along_edges(E,U,H))
+      proof
+        thus thesis by Rows, AlongDef;
+      end;
+      Build: (total_graph(A,A,E) & total_graph(A,A,H) & along_edges(E,U,H) implies composes(E,U,H))
+      proof
+        thus thesis by Recover;
+      end;
+      thus thesis by EMap, HMap, Along, Build;
+    end;
+    thus thesis by Data, Forward, Reverse, CriterionDef;
+  end;
+
+  :: Every middle point of E followed by U lies in I. The cut loses no such path.
+  Retain: (for E, U, H, I, R being set st lands_in(E,I) & retained_rows(I,U,R) &
+    along_edges(E,U,H) holds along_edges(E,R,H))
+  proof
+    let E, U, H, I, R be set;
+    assume Data: lands_in(E,I) & retained_rows(I,U,R) & along_edges(E,U,H);
+    Outputs: (for x, c being object st ordered_pair(x,c) in E holds c in I)
+    proof
+      thus thesis by Data, LandsDef;
+    end;
+    Rows: (for x, y being object holds (ordered_pair(x,y) in R iff x in I & ordered_pair(x,y) in U))
+    proof
+      thus thesis by Data, RowsDef;
+    end;
+    Original: (for x, c, z being object st ordered_pair(x,c) in E holds
+      (ordered_pair(x,z) in H iff ordered_pair(c,z) in U))
+    proof
+      thus thesis by Data, AlongDef;
+    end;
+    Restricted: (for x, c, z being object st ordered_pair(x,c) in E holds
+      (ordered_pair(x,z) in H iff ordered_pair(c,z) in R))
+    proof
+      let x, c, z be object;
+      assume Edge: ordered_pair(x,c) in E;
+      Place: (ordered_pair(x,c) in E implies c in I)
+      proof
+        thus thesis by Outputs;
+      end;
+      Read: (ordered_pair(x,c) in E implies (ordered_pair(x,z) in H iff ordered_pair(c,z) in U))
+      proof
+        thus thesis by Original;
+      end;
+      Keep: (ordered_pair(c,z) in R iff c in I & ordered_pair(c,z) in U)
+      proof
+        thus thesis by Rows;
+      end;
+      thus thesis by Edge, Place, Read, Keep;
+    end;
+    thus thesis by Restricted, AlongDef;
+  end;
+
+  Restrict: (for A, E, U, H, I being set st projection(A,E,I) & action(A,E,U,H) &
+    criterion(A,E,U,H,I) holds compatible_cut(A,E,U,H,I,set_intersection(U,cartesian_product(I,I))))
+  proof
+    let A, E, U, H, I be set;
+    assume Data: projection(A,E,I) & action(A,E,U,H) & criterion(A,E,U,H,I);
+    First: (projection(A,E,I))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (action(A,E,U,H))
+    proof
+      thus thesis by Data;
+    end;
+    Check: (criterion(A,E,U,H,I))
+    proof
+      thus thesis by Data;
+    end;
+    EMap: (total_graph(A,A,E))
+    proof
+      thus thesis by First, ProjectionDef;
+    end;
+    UMap: (total_graph(A,A,U))
+    proof
+      thus thesis by Second, ActionDef;
+    end;
+    HMap: (total_graph(A,A,H))
+    proof
+      thus thesis by Second, ActionDef;
+    end;
+    Lands: (lands_in(E,I))
+    proof
+      thus thesis by First, ProjectionDef;
+    end;
+    Single: (functional_graph(E))
+    proof
+      thus thesis by EMap, TypedDef;
+    end;
+    Build: (total_graph(A,A,U) & invariant_part(A,U,I) implies
+      total_graph(I,I,set_intersection(U,cartesian_product(I,I))) &
+      retained_rows(I,U,set_intersection(U,cartesian_product(I,I))))
+    proof
+      thus thesis by KeepRows;
+    end;
+    Cut: (invariant_part(A,U,I) implies total_graph(I,I,set_intersection(U,cartesian_product(I,I))) &
+      retained_rows(I,U,set_intersection(U,cartesian_product(I,I))))
+    proof
+      thus thesis by UMap, Build;
+    end;
+    Compatible: (composes(E,U,H) implies composes(E,set_intersection(U,cartesian_product(I,I)),H))
+    proof
+      assume Commutes: composes(E,U,H);
+      Stable: (invariant_part(A,U,I))
+      proof
+        thus thesis by Check, Commutes, CriterionDef;
+      end;
+      Rows: (retained_rows(I,U,set_intersection(U,cartesian_product(I,I))))
+      proof
+        thus thesis by Stable, Cut;
+      end;
+      Read: (functional_graph(E) & composes(E,U,H) implies along_edges(E,U,H))
+      proof
+        thus thesis by Evaluate;
+      end;
+      Original: (along_edges(E,U,H))
+      proof
+        thus thesis by Single, Commutes, Read;
+      end;
+      Transfer: (lands_in(E,I) & retained_rows(I,U,set_intersection(U,cartesian_product(I,I))) &
+        along_edges(E,U,H) implies along_edges(E,set_intersection(U,cartesian_product(I,I)),H))
+      proof
+        thus thesis by Retain;
+      end;
+      Restricted: (along_edges(E,set_intersection(U,cartesian_product(I,I)),H))
+      proof
+        thus thesis by Lands, Rows, Original, Transfer;
+      end;
+      Apply: (total_graph(A,A,E) & total_graph(A,A,H) &
+        along_edges(E,set_intersection(U,cartesian_product(I,I)),H) implies
+        composes(E,set_intersection(U,cartesian_product(I,I)),H))
+      proof
+        thus thesis by Recover;
+      end;
+      thus thesis by EMap, HMap, Restricted, Apply;
+    end;
+    thus thesis by Cut, Compatible, CutDef;
+  end;
+
+  Result: (for A, E, U being set st total_graph(A,A,E) & total_graph(A,A,U) & composes(E,E,E)
+    holds ex I, H, R being set st fixed_set(A,E,I) & total_graph(A,A,H) & composes(U,E,H) &
+      criterion(A,E,U,H,I) & compatible_cut(A,E,U,H,I,R))
+  proof
+    let A, E, U be set;
+    assume Data: total_graph(A,A,E) & total_graph(A,A,U) & composes(E,E,E);
+    Fixed: (fixed_set(A,E,fixed_cut(A,E)))
+    proof
+      thus thesis by FixedSetDef, FixedDef;
+    end;
+    ProjectRule: (total_graph(A,A,E) & composes(E,E,E) & fixed_set(A,E,fixed_cut(A,E)) implies
+      projection(A,E,fixed_cut(A,E)))
+    proof
+      thus thesis by Project;
+    end;
+    First: (projection(A,E,fixed_cut(A,E)))
+    proof
+      thus thesis by Data, Fixed, ProjectRule;
+    end;
+    Build: (total_graph(A,A,U) implies (total_graph(A,A,E) implies
+      total_graph(A,A,comparison(A,A,U,E)) & composes(U,E,comparison(A,A,U,E))))
+    proof
+      thus thesis by Compose;
+    end;
+    Product: (total_graph(A,A,comparison(A,A,U,E)) & composes(U,E,comparison(A,A,U,E)))
+    proof
+      thus thesis by Data, Build;
+    end;
+    Second: (action(A,E,U,comparison(A,A,U,E)))
+    proof
+      thus thesis by Data, Product, ActionDef;
+    end;
+    TestRule: (projection(A,E,fixed_cut(A,E)) & action(A,E,U,comparison(A,A,U,E)) implies
+      criterion(A,E,U,comparison(A,A,U,E),fixed_cut(A,E)))
+    proof
+      thus thesis by Test;
+    end;
+    Equivalence: (criterion(A,E,U,comparison(A,A,U,E),fixed_cut(A,E)))
+    proof
+      thus thesis by First, Second, TestRule;
+    end;
+    CutRule: (projection(A,E,fixed_cut(A,E)) & action(A,E,U,comparison(A,A,U,E)) &
+      criterion(A,E,U,comparison(A,A,U,E),fixed_cut(A,E)) implies
+      compatible_cut(A,E,U,comparison(A,A,U,E),fixed_cut(A,E),
+        set_intersection(U,cartesian_product(fixed_cut(A,E),fixed_cut(A,E)))))
+    proof
+      thus thesis by Restrict;
+    end;
+    Cut: (compatible_cut(A,E,U,comparison(A,A,U,E),fixed_cut(A,E),
+      set_intersection(U,cartesian_product(fixed_cut(A,E),fixed_cut(A,E)))))
+    proof
+      thus thesis by First, Second, Equivalence, CutRule;
+    end;
+    take fixed_cut(A,E), comparison(A,A,U,E),
+      set_intersection(U,cartesian_product(fixed_cut(A,E),fixed_cut(A,E)));
+    thus thesis by Fixed, Product, Equivalence, Cut;
+  end;
+  thus thesis by Result, TypedDef, ValueDef, UniqueDef, ProductDef, PathDef, FixedSetDef,
+    CriterionDef, StableDef, FibersDef, CutDef, RowsDef;
+end;
