@@ -1,0 +1,1211 @@
+:: Original Base comparison. F changes A keys to B keys, then G to C keys.
+import .relations;
+import .subset;
+import .bounded_composition;
+import .idempotent_self_map_splitting;
+
+:: The public tests below keep the complete hypotheses and witnesses of
+:: InjectiveKeyReindexing and BoundedComposition across module boundaries.
+definition
+  let F be set;
+  pred SingleRowDef: single_row(F) means
+    for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z;
+end;
+
+definition
+  let A, B, F be set;
+  pred InjectionDef: key_injection(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for a being object st a in A holds ex b being object st ordered_pair(a,b) in F) &
+    single_row(F) &
+    (for a, d, b being object st ordered_pair(a,b) in F & ordered_pair(d,b) in F
+      holds a = d);
+end;
+
+definition
+  let x, z be object;
+  let F, G be set;
+  pred LinkDef: linked(x,z,F,G) means
+    ex y being object st ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+  pred SourceDef: from_row(x,z,F,G) means
+    ex y being object st ordered_pair(y,x) in F & ordered_pair(y,z) in G;
+end;
+
+definition
+  let F, G, H be set;
+  pred EntriesDef: path_entries(F,G,H) means
+    for t being object holds (t in H iff
+      ex x, z being object st linked(x,z,F,G) & t = ordered_pair(x,z));
+end;
+
+definition
+  let A, F, G, H be set;
+  pred CompositeDef: key_composite(A,F,G,H) means
+    H c= cartesian_product(A,graph_range(G)) & path_entries(F,G,H) &
+    (for a, c being object holds (ordered_pair(a,c) in H iff linked(a,c,F,G))) &
+    (for D being set st path_entries(F,G,D) holds D = H);
+end;
+
+definition
+  let B, I, F, R, S be set;
+  pred PositionImageDef: position_image(B,I,F,R,S) means
+    S c= cartesian_product(B,I) &
+    (for b, i being object holds (ordered_pair(b,i) in S iff from_row(b,i,F,R)));
+end;
+
+definition
+  let A, B, I, F, R, S be set;
+  pred TransferDef: position_transfer(A,B,I,F,R,S) means
+    position_image(B,I,F,R,S) &
+    ((for a, b, i being object st ordered_pair(a,b) in F holds
+      (ordered_pair(b,i) in S iff ordered_pair(a,i) in R)) &
+    (for b, i being object st ordered_pair(b,i) in S holds b in graph_range(F)) &
+    (single_row(R) iff single_row(S)) &
+    (ex T being set st T c= cartesian_product(A,I) &
+      (for a, i being object holds (ordered_pair(a,i) in T iff linked(a,i,F,S))) & T = R));
+end;
+
+definition
+  let A, F, G be set;
+  private pred GraphExistsDef: has_key_composite(A,F,G) means
+    ex H being set st key_composite(A,F,G,H);
+end;
+
+definition
+  let A, B, I, F, R be set;
+  private pred TransferExistsDef: has_transfer(A,B,I,F,R) means
+    ex S being set st position_transfer(A,B,I,F,R,S);
+end;
+
+:: Construct all three inputs to the forward comparison. Any first
+:: transfer may serve as the source for the second.
+theorem KeyTransportWitnesses:
+  for A, B, C, I, F, G, R being set st key_injection(A,B,F) &
+    key_injection(B,C,G) & R c= cartesian_product(A,I)
+  holds
+    (ex H being set st key_composite(A,F,G,H)) &
+    graph_range(G) c= C &
+    (ex S being set st position_transfer(A,B,I,F,R,S)) &
+    (for S being set st position_transfer(A,B,I,F,R,S) holds
+      ex T being set st position_transfer(B,C,I,G,S,T))
+proof
+  Compose: (for A, B, F, G being set st F c= cartesian_product(A,B) holds
+    has_key_composite(A,F,G))
+  proof
+    thus thesis by BoundedComposition, GraphExistsDef, CompositeDef, EntriesDef, LinkDef;
+  end;
+  Change: (for A, B, I, F, R being set st key_injection(A,B,F) &
+    R c= cartesian_product(A,I) holds has_transfer(A,B,I,F,R))
+  proof
+    thus thesis by InjectiveKeyReindexing, TransferExistsDef, InjectionDef, SingleRowDef, TransferDef,
+      PositionImageDef, SourceDef, LinkDef;
+  end;
+  let A, B, C, I, F, G, R be set;
+  assume Data: key_injection(A,B,F) & key_injection(B,C,G) & R c= cartesian_product(A,I);
+  Injection: (key_injection(A,B,F))
+  proof
+    thus thesis by Data;
+  end;
+  Bound: (F c= cartesian_product(A,B))
+  proof
+    thus thesis by Injection, InjectionDef;
+  end;
+  Build: (F c= cartesian_product(A,B) implies has_key_composite(A,F,G))
+  proof
+    thus thesis by Compose;
+  end;
+  Graph: (has_key_composite(A,F,G))
+  proof
+    thus thesis by Bound, Build;
+  end;
+  Rows: (for t being object st t in G holds t in cartesian_product(B,C))
+  proof
+    thus thesis by Data, InjectionDef, SubsetDef;
+  end;
+  Range: (for c being object st c in graph_range(G) holds c in C)
+  proof
+    let c be object;
+    assume Seen: c in graph_range(G);
+    Hit: (ex b being object st b in {b} & ordered_pair(b,c) in G)
+    proof
+      thus thesis by Seen, GraphRangeDef;
+    end;
+    Each: (for b being object st b in {b} holds (ordered_pair(b,c) in G implies c in C))
+    proof
+      let b be object;
+      assume Point: b in {b};
+      assume Edge: ordered_pair(b,c) in G;
+      Lift: (ordered_pair(b,c) in G implies ordered_pair(b,c) in cartesian_product(B,C))
+      proof
+        thus thesis by Rows;
+      end;
+      thus thesis by Edge, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+  Target: (graph_range(G) c= C)
+  proof
+    thus thesis by Range, SubsetDef;
+  end;
+  Start: (key_injection(A,B,F) & R c= cartesian_product(A,I) implies
+    has_transfer(A,B,I,F,R))
+  proof
+    thus thesis by Change;
+  end;
+  First: (has_transfer(A,B,I,F,R))
+  proof
+    thus thesis by Data, Start;
+  end;
+  Second: (for S being set st position_transfer(A,B,I,F,R,S) holds
+    has_transfer(B,C,I,G,S))
+  proof
+    let S be set;
+    assume Table: position_transfer(A,B,I,F,R,S);
+    Grid: (S c= cartesian_product(B,I))
+    proof
+      thus thesis by Table, TransferDef, PositionImageDef, SubsetDef;
+    end;
+    Next: (key_injection(B,C,G) & S c= cartesian_product(B,I) implies
+      has_transfer(B,C,I,G,S))
+    proof
+      thus thesis by Change;
+    end;
+    thus thesis by Data, Grid, Next;
+  end;
+  thus thesis by Graph, Target, First, Second, GraphExistsDef, TransferExistsDef;
+end;
+
+definition
+  let R, P be set;
+  pred PairInclusionDef: includes_rows(R,P) means
+    for a, i being object st ordered_pair(a,i) in R holds ordered_pair(a,i) in P;
+end;
+
+definition
+  let A, I, R, P be set;
+  pred GridAgreementDef: agree_on_grid(A,I,R,P) means
+    for a being object st a in A holds for i being object st i in I holds
+      (ordered_pair(a,i) in R iff ordered_pair(a,i) in P);
+end;
+
+:: A pair test covers every member only with a rectangle bound.
+theorem PositionInclusion:
+  for A, I, R, P being set st R c= cartesian_product(A,I) &
+    includes_rows(R,P)
+  holds R c= P
+proof
+  let A, I, R, P be set;
+  assume Data: R c= cartesian_product(A,I) &
+    includes_rows(R,P);
+  Rows: (for t being object st t in R holds t in cartesian_product(A,I))
+  proof
+    thus thesis by Data, SubsetDef;
+  end;
+  Include: (for a, i being object st ordered_pair(a,i) in R holds ordered_pair(a,i) in P)
+  proof
+    thus thesis by Data, PairInclusionDef;
+  end;
+  Members: (for t being object st t in R holds t in P)
+  proof
+    let t be object;
+    assume Row: t in R;
+    Lift: (t in R implies t in cartesian_product(A,I))
+    proof
+      thus thesis by Rows;
+    end;
+    Pair: (ex a, i being object st a in A & i in I & t = ordered_pair(a,i))
+    proof
+      thus thesis by Row, Lift, CartesianProductDef;
+    end;
+    Each: (for a being object st a in A holds for i being object st i in I holds
+      (t = ordered_pair(a,i) implies t in P))
+    proof
+      let a be object;
+      assume Key: a in A;
+      let i be object;
+      assume Value: i in I;
+      assume Entry: t = ordered_pair(a,i);
+      Test: (ordered_pair(a,i) in R implies ordered_pair(a,i) in P)
+      proof
+        thus thesis by Include;
+      end;
+      thus thesis by Entry, Row, Test;
+    end;
+    thus thesis by Pair, Each;
+  end;
+  thus thesis by Members, SubsetDef;
+end;
+
+theorem PositionAgreement:
+  for A, I, R, P being set st R c= cartesian_product(A,I) &
+    P c= cartesian_product(A,I) &
+    agree_on_grid(A,I,R,P)
+  holds R = P
+proof
+  let A, I, R, P be set;
+  assume Data: R c= cartesian_product(A,I) & P c= cartesian_product(A,I) &
+    agree_on_grid(A,I,R,P);
+  Test: (for a being object st a in A holds for i being object st i in I holds
+    (ordered_pair(a,i) in R iff ordered_pair(a,i) in P))
+  proof
+    thus thesis by Data, GridAgreementDef;
+  end;
+  Members: (for t being object holds (t in R iff t in P))
+  proof
+    let t be object;
+    Left: (t in R implies t in cartesian_product(A,I))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Right: (t in P implies t in cartesian_product(A,I))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    OnGrid: (t in cartesian_product(A,I) implies (t in R iff t in P))
+    proof
+      assume Member: t in cartesian_product(A,I);
+      Pair: (ex a, i being object st a in A & i in I & t = ordered_pair(a,i))
+      proof
+        thus thesis by Member, CartesianProductDef;
+      end;
+      Each: (for a being object st a in A holds for i being object st i in I holds
+        (t = ordered_pair(a,i) implies (t in R iff t in P)))
+      proof
+        let a be object;
+        assume Key: a in A;
+        let i be object;
+        assume Value: i in I;
+        assume Entry: t = ordered_pair(a,i);
+        AtValue: (ordered_pair(a,i) in R iff ordered_pair(a,i) in P)
+        proof
+          thus thesis by Key, Value, Test;
+        end;
+        thus thesis by Entry, AtValue;
+      end;
+      thus thesis by Pair, Each;
+    end;
+    thus thesis by Left, Right, OnGrid;
+  end;
+  thus thesis by Members;
+end;
+
+definition
+  let B, I, F, R, S be set;
+  pred UniqueImageDef: unique_image(B,I,F,R,S) means
+    for D being set st position_image(B,I,F,R,D) holds S = D;
+end;
+
+theorem ImageAgreement:
+  for B, I, F, R, S being set st position_image(B,I,F,R,S) holds
+    unique_image(B,I,F,R,S)
+proof
+  let B, I, F, R, S be set;
+  assume Left: position_image(B,I,F,R,S);
+  Result: (for D being set st position_image(B,I,F,R,D) holds S = D)
+  proof
+    let D be set;
+    assume Right: position_image(B,I,F,R,D);
+    First: (for b, i being object holds (ordered_pair(b,i) in S iff from_row(b,i,F,R)))
+    proof
+      thus thesis by Left, PositionImageDef;
+    end;
+    Second: (for b, i being object holds (ordered_pair(b,i) in D iff from_row(b,i,F,R)))
+    proof
+      thus thesis by Right, PositionImageDef;
+    end;
+    Bounds: (S c= cartesian_product(B,I) & D c= cartesian_product(B,I))
+    proof
+      thus thesis by Left, Right, PositionImageDef;
+    end;
+    Same: (for b being object st b in B holds for i being object st i in I holds
+      (ordered_pair(b,i) in S iff ordered_pair(b,i) in D))
+    proof
+      let b be object;
+      assume Key: b in B;
+      let i be object;
+      assume Value: i in I;
+      One: (ordered_pair(b,i) in S iff from_row(b,i,F,R))
+      proof
+        thus thesis by First;
+      end;
+      Two: (ordered_pair(b,i) in D iff from_row(b,i,F,R))
+      proof
+        thus thesis by Second;
+      end;
+      thus thesis by One, Two;
+    end;
+    Match: (agree_on_grid(B,I,S,D))
+    proof
+      thus thesis by Same, GridAgreementDef;
+    end;
+    Apply: (S c= cartesian_product(B,I) & D c= cartesian_product(B,I) &
+      agree_on_grid(B,I,S,D) implies S = D)
+    proof
+      thus thesis by PositionAgreement;
+    end;
+    thus thesis by Bounds, Match, Apply;
+  end;
+  thus thesis by Result, UniqueImageDef;
+end;
+
+:: T itself witnesses the direct image. Equality holds for every other
+:: direct witness, with no assumption that G covers C.
+theorem StagedKeyTransport:
+  for A, B, C, I, F, G, H, R, S, T being set st
+    key_injection(A,B,F) & key_injection(B,C,G) & key_composite(A,F,G,H) &
+    R c= cartesian_product(A,I) & position_image(B,I,F,R,S) & position_image(C,I,G,S,T)
+  holds position_image(C,I,H,R,T) &
+    (for D being set st position_image(C,I,H,R,D) holds T = D)
+proof
+  let A, B, C, I, F, G, H, R, S, T be set;
+  assume Data: key_injection(A,B,F) & key_injection(B,C,G) & key_composite(A,F,G,H) &
+    R c= cartesian_product(A,I) & position_image(B,I,F,R,S) & position_image(C,I,G,S,T);
+  Paths: (for a, c being object holds (ordered_pair(a,c) in H iff linked(a,c,F,G)))
+  proof
+    thus thesis by Data, CompositeDef;
+  end;
+  First: (for b, i being object holds (ordered_pair(b,i) in S iff from_row(b,i,F,R)))
+  proof
+    thus thesis by Data, PositionImageDef;
+  end;
+  Last: (for c, i being object holds (ordered_pair(c,i) in T iff from_row(c,i,G,S)))
+  proof
+    thus thesis by Data, PositionImageDef;
+  end;
+  Rows: (for c, i being object holds (ordered_pair(c,i) in T iff from_row(c,i,H,R)))
+  proof
+    let c, i be object;
+    Test: (ordered_pair(c,i) in T iff from_row(c,i,G,S))
+    proof
+      thus thesis by Last;
+    end;
+    Join: (from_row(c,i,G,S) implies from_row(c,i,H,R))
+    proof
+      assume Origin: from_row(c,i,G,S);
+      Outer: (ex b being object st b in {b} & ordered_pair(b,c) in G & ordered_pair(b,i) in S)
+      proof
+        thus thesis by Origin, SourceDef;
+      end;
+      Middle: (for b being object st b in {b} holds
+        (ordered_pair(b,c) in G & ordered_pair(b,i) in S implies from_row(c,i,H,R)))
+      proof
+        let b be object;
+        assume Point: b in {b};
+        assume Pair: ordered_pair(b,c) in G & ordered_pair(b,i) in S;
+        Rule: (ordered_pair(b,i) in S iff from_row(b,i,F,R))
+        proof
+          thus thesis by First;
+        end;
+        Inner: (from_row(b,i,F,R))
+        proof
+          thus thesis by Pair, Rule;
+        end;
+        Hit: (ex a being object st a in {a} & ordered_pair(a,b) in F & ordered_pair(a,i) in R)
+        proof
+          thus thesis by Inner, SourceDef;
+        end;
+        Each: (for a being object st a in {a} holds
+          (ordered_pair(a,b) in F & ordered_pair(a,i) in R implies from_row(c,i,H,R)))
+        proof
+          let a be object;
+          assume Start: a in {a};
+          assume Row: ordered_pair(a,b) in F & ordered_pair(a,i) in R;
+          Route: (ex y being object st ordered_pair(a,y) in F & ordered_pair(y,c) in G)
+          proof
+            take b;
+            thus thesis by Pair, Row;
+          end;
+          Link: (linked(a,c,F,G))
+          proof
+            thus thesis by Route, LinkDef;
+          end;
+          Edge: (ordered_pair(a,c) in H iff linked(a,c,F,G))
+          proof
+            thus thesis by Paths;
+          end;
+          Witness: (ex x being object st ordered_pair(x,c) in H & ordered_pair(x,i) in R)
+          proof
+            take a;
+            thus thesis by Row, Link, Edge;
+          end;
+          thus thesis by Witness, SourceDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Outer, Middle;
+    end;
+    Split: (from_row(c,i,H,R) implies from_row(c,i,G,S))
+    proof
+      assume Origin: from_row(c,i,H,R);
+      Outer: (ex a being object st a in {a} & ordered_pair(a,c) in H & ordered_pair(a,i) in R)
+      proof
+        thus thesis by Origin, SourceDef;
+      end;
+      Start: (for a being object st a in {a} holds
+        (ordered_pair(a,c) in H & ordered_pair(a,i) in R implies from_row(c,i,G,S)))
+      proof
+        let a be object;
+        assume Point: a in {a};
+        assume Row: ordered_pair(a,c) in H & ordered_pair(a,i) in R;
+        Edge: (ordered_pair(a,c) in H iff linked(a,c,F,G))
+        proof
+          thus thesis by Paths;
+        end;
+        Link: (linked(a,c,F,G))
+        proof
+          thus thesis by Row, Edge;
+        end;
+        Hit: (ex b being object st b in {b} & ordered_pair(a,b) in F & ordered_pair(b,c) in G)
+        proof
+          thus thesis by Link, LinkDef;
+        end;
+        Each: (for b being object st b in {b} holds
+          (ordered_pair(a,b) in F & ordered_pair(b,c) in G implies from_row(c,i,G,S)))
+        proof
+          let b be object;
+          assume Middle: b in {b};
+          assume Pair: ordered_pair(a,b) in F & ordered_pair(b,c) in G;
+          Source: (ex x being object st ordered_pair(x,b) in F & ordered_pair(x,i) in R)
+          proof
+            take a;
+            thus thesis by Pair, Row;
+          end;
+          Inner: (from_row(b,i,F,R))
+          proof
+            thus thesis by Source, SourceDef;
+          end;
+          Rule: (ordered_pair(b,i) in S iff from_row(b,i,F,R))
+          proof
+            thus thesis by First;
+          end;
+          Witness: (ex y being object st ordered_pair(y,c) in G & ordered_pair(y,i) in S)
+          proof
+            take b;
+            thus thesis by Pair, Inner, Rule;
+          end;
+          thus thesis by Witness, SourceDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Outer, Start;
+    end;
+    thus thesis by Test, Join, Split;
+  end;
+  FinalTable: (position_image(C,I,G,S,T))
+  proof
+    thus thesis by Data;
+  end;
+  Bound: (T c= cartesian_product(C,I))
+  proof
+    thus thesis by FinalTable, PositionImageDef;
+  end;
+  Direct: (position_image(C,I,H,R,T))
+  proof
+    thus thesis by Bound, Rows, PositionImageDef;
+  end;
+  Unique: (position_image(C,I,H,R,T) implies
+    unique_image(C,I,H,R,T))
+  proof
+    thus thesis by ImageAgreement;
+  end;
+  Only: (unique_image(C,I,H,R,T))
+  proof
+    thus thesis by Direct, Unique;
+  end;
+  thus thesis by Direct, Only, UniqueImageDef;
+end;
+
+:: Pull back an arbitrary position table, even one with rows outside
+:: the range of the composite. Read the last key change first.
+definition
+  let A, I, F, V be set;
+  func PullDef: pull_positions(A,I,F,V) -> set means
+    for t being object holds t in it iff t in cartesian_product(A,I) &
+      (ex a, i being object st linked(a,i,F,V) & t = ordered_pair(a,i));
+end;
+
+theorem PullPositionRead:
+  for A, I, F, V being set holds for a, i being object st a in A & i in I holds
+    (ordered_pair(a,i) in pull_positions(A,I,F,V) iff linked(a,i,F,V))
+proof
+  let A, I, F, V be set;
+  let a, i be object;
+  assume Data: a in A & i in I;
+  Grid: (ordered_pair(a,i) in cartesian_product(A,I))
+  proof
+    thus thesis by Data, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  thus thesis by Grid, PullDef, OrderedPairDef, UnorderedPairDef;
+end;
+
+theorem StagedKeyPullback:
+  for A, B, C, I, F, G, H, V being set st key_injection(A,B,F) &
+    key_injection(B,C,G) & key_composite(A,F,G,H) & V c= cartesian_product(C,I)
+  holds pull_positions(A,I,F,pull_positions(B,I,G,V)) = pull_positions(A,I,H,V)
+proof
+  let A, B, C, I, F, G, H, V be set;
+  assume Data: key_injection(A,B,F) & key_injection(B,C,G) &
+    key_composite(A,F,G,H) & V c= cartesian_product(C,I);
+  Paths: (for a, c being object holds (ordered_pair(a,c) in H iff linked(a,c,F,G)))
+  proof
+    thus thesis by Data, CompositeDef;
+  end;
+  Rows: (for t being object st t in F holds t in cartesian_product(A,B))
+  proof
+    thus thesis by Data, InjectionDef, SubsetDef;
+  end;
+  Same: (for a being object st a in A holds for i being object st i in I holds
+    (ordered_pair(a,i) in pull_positions(A,I,F,pull_positions(B,I,G,V)) iff
+     ordered_pair(a,i) in pull_positions(A,I,H,V)))
+  proof
+    let a be object;
+    assume Key: a in A;
+    let i be object;
+    assume Index: i in I;
+    Inner: (for b being object st ordered_pair(a,b) in F holds
+      (ordered_pair(b,i) in pull_positions(B,I,G,V) iff linked(b,i,G,V)))
+    proof
+      let b be object;
+      assume Edge: ordered_pair(a,b) in F;
+      Lift: (ordered_pair(a,b) in F implies ordered_pair(a,b) in cartesian_product(A,B))
+      proof
+        thus thesis by Rows;
+      end;
+      Middle: (b in B)
+      proof
+        thus thesis by Edge, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Read: (b in B & i in I implies
+        (ordered_pair(b,i) in pull_positions(B,I,G,V) iff linked(b,i,G,V)))
+      proof
+        thus thesis by PullPositionRead;
+      end;
+      thus thesis by Read, Middle, Index;
+    end;
+    Join: (linked(a,i,F,pull_positions(B,I,G,V)) implies linked(a,i,H,V))
+    proof
+      assume Link: linked(a,i,F,pull_positions(B,I,G,V));
+      Hit: (ex b being object st b in {b} & ordered_pair(a,b) in F &
+        ordered_pair(b,i) in pull_positions(B,I,G,V))
+      proof
+        thus thesis by Link, LinkDef;
+      end;
+      Each: (for b being object st b in {b} holds
+        (ordered_pair(a,b) in F & ordered_pair(b,i) in pull_positions(B,I,G,V)
+          implies linked(a,i,H,V)))
+      proof
+        let b be object;
+        assume Point: b in {b};
+        assume Pair: ordered_pair(a,b) in F & ordered_pair(b,i) in pull_positions(B,I,G,V);
+        Rule: (ordered_pair(a,b) in F implies
+          (ordered_pair(b,i) in pull_positions(B,I,G,V) iff linked(b,i,G,V)))
+        proof
+          thus thesis by Inner;
+        end;
+        Route: (linked(b,i,G,V))
+        proof
+          thus thesis by Pair, Rule;
+        end;
+        Endpoints: (ex c being object st c in {c} & ordered_pair(b,c) in G & ordered_pair(c,i) in V)
+        proof
+          thus thesis by Route, LinkDef;
+        end;
+        Finish: (for c being object st c in {c} holds
+          (ordered_pair(b,c) in G & ordered_pair(c,i) in V implies linked(a,i,H,V)))
+        proof
+          let c be object;
+          assume Last: c in {c};
+          assume Row: ordered_pair(b,c) in G & ordered_pair(c,i) in V;
+          Steps: (ex y being object st ordered_pair(a,y) in F & ordered_pair(y,c) in G)
+          proof
+            take b;
+            thus thesis by Pair, Row;
+          end;
+          Path: (linked(a,c,F,G))
+          proof
+            thus thesis by Steps, LinkDef;
+          end;
+          Edge: (ordered_pair(a,c) in H iff linked(a,c,F,G))
+          proof
+            thus thesis by Paths;
+          end;
+          Witness: (ex z being object st ordered_pair(a,z) in H & ordered_pair(z,i) in V)
+          proof
+            take c;
+            thus thesis by Row, Path, Edge;
+          end;
+          thus thesis by Witness, LinkDef;
+        end;
+        thus thesis by Endpoints, Finish;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Split: (linked(a,i,H,V) implies linked(a,i,F,pull_positions(B,I,G,V)))
+    proof
+      assume Link: linked(a,i,H,V);
+      Hit: (ex c being object st c in {c} & ordered_pair(a,c) in H & ordered_pair(c,i) in V)
+      proof
+        thus thesis by Link, LinkDef;
+      end;
+      Each: (for c being object st c in {c} holds
+        (ordered_pair(a,c) in H & ordered_pair(c,i) in V implies
+          linked(a,i,F,pull_positions(B,I,G,V))))
+      proof
+        let c be object;
+        assume Point: c in {c};
+        assume Row: ordered_pair(a,c) in H & ordered_pair(c,i) in V;
+        Edge: (ordered_pair(a,c) in H iff linked(a,c,F,G))
+        proof
+          thus thesis by Paths;
+        end;
+        Route: (linked(a,c,F,G))
+        proof
+          thus thesis by Row, Edge;
+        end;
+        Steps: (ex b being object st b in {b} & ordered_pair(a,b) in F & ordered_pair(b,c) in G)
+        proof
+          thus thesis by Route, LinkDef;
+        end;
+        Middle: (for b being object st b in {b} holds
+          (ordered_pair(a,b) in F & ordered_pair(b,c) in G implies
+            linked(a,i,F,pull_positions(B,I,G,V))))
+        proof
+          let b be object;
+          assume AtKey: b in {b};
+          assume Pair: ordered_pair(a,b) in F & ordered_pair(b,c) in G;
+          Last: (ex z being object st ordered_pair(b,z) in G & ordered_pair(z,i) in V)
+          proof
+            take c;
+            thus thesis by Pair, Row;
+          end;
+          Tail: (linked(b,i,G,V))
+          proof
+            thus thesis by Last, LinkDef;
+          end;
+          Rule: (ordered_pair(a,b) in F implies
+            (ordered_pair(b,i) in pull_positions(B,I,G,V) iff linked(b,i,G,V)))
+          proof
+            thus thesis by Inner;
+          end;
+          Witness: (ex y being object st ordered_pair(a,y) in F &
+            ordered_pair(y,i) in pull_positions(B,I,G,V))
+          proof
+            take b;
+            thus thesis by Pair, Tail, Rule;
+          end;
+          thus thesis by Witness, LinkDef;
+        end;
+        thus thesis by Steps, Middle;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Staged: (a in A & i in I implies
+      (ordered_pair(a,i) in pull_positions(A,I,F,pull_positions(B,I,G,V)) iff
+        linked(a,i,F,pull_positions(B,I,G,V))))
+    proof
+      thus thesis by PullPositionRead;
+    end;
+    Direct: (a in A & i in I implies
+      (ordered_pair(a,i) in pull_positions(A,I,H,V) iff linked(a,i,H,V)))
+    proof
+      thus thesis by PullPositionRead;
+    end;
+    thus thesis by Key, Index, Staged, Direct, Join, Split;
+  end;
+  Bounds: (pull_positions(A,I,F,pull_positions(B,I,G,V)) c= cartesian_product(A,I) &
+    pull_positions(A,I,H,V) c= cartesian_product(A,I))
+  proof
+    thus thesis by PullDef, SubsetDef;
+  end;
+  Match: (agree_on_grid(A,I,pull_positions(A,I,F,pull_positions(B,I,G,V)),pull_positions(A,I,H,V)))
+  proof
+    thus thesis by Same, GridAgreementDef;
+  end;
+  Apply: (pull_positions(A,I,F,pull_positions(B,I,G,V)) c= cartesian_product(A,I) &
+    pull_positions(A,I,H,V) c= cartesian_product(A,I) &
+    agree_on_grid(A,I,pull_positions(A,I,F,pull_positions(B,I,G,V)),pull_positions(A,I,H,V)) implies
+    pull_positions(A,I,F,pull_positions(B,I,G,V)) = pull_positions(A,I,H,V))
+  proof
+    thus thesis by PositionAgreement;
+  end;
+  thus thesis by Bounds, Match, Apply;
+end;
+
+definition
+  let A, J be set;
+  private pred LoopTestDef: loop_test(A,J) means
+    for a, b being object holds (ordered_pair(a,b) in J iff (a in A & a = b));
+end;
+
+:: Use the pair test of DiagonalRelation on the source rectangle.
+theorem IdentityKeyTransport:
+  for A, I, J, R being set st key_injection(A,A,J) &
+    (for a, b being object holds (ordered_pair(a,b) in J iff (a in A & a = b))) &
+    R c= cartesian_product(A,I)
+  holds position_image(A,I,J,R,R) &
+    (for D being set st position_image(A,I,J,R,D) holds R = D) &
+    pull_positions(A,I,J,R) = R
+proof
+  Identity: (for A, I, J, R being set st key_injection(A,A,J) &
+    loop_test(A,J) &
+    R c= cartesian_product(A,I)
+  holds position_image(A,I,J,R,R) &
+    (for D being set st position_image(A,I,J,R,D) holds R = D) &
+    pull_positions(A,I,J,R) = R)
+  proof
+    let A, I, J, R be set;
+    assume Data: key_injection(A,A,J) &
+      loop_test(A,J) &
+      R c= cartesian_product(A,I);
+    Id: (for a, b being object holds (ordered_pair(a,b) in J iff (a in A & a = b)))
+    proof
+      thus thesis by Data, LoopTestDef;
+    end;
+    Grid: (R c= cartesian_product(A,I))
+    proof
+      thus thesis by Data;
+    end;
+    Rows: (for a, i being object holds (ordered_pair(a,i) in R iff from_row(a,i,J,R)))
+    proof
+      let a, i be object;
+      Forward: (ordered_pair(a,i) in R implies from_row(a,i,J,R))
+      proof
+        assume Row: ordered_pair(a,i) in R;
+        Inside: (for t being object st t in R holds t in cartesian_product(A,I))
+        proof
+          thus thesis by Grid, SubsetDef;
+        end;
+        Lift: (ordered_pair(a,i) in R implies ordered_pair(a,i) in cartesian_product(A,I))
+        proof
+          thus thesis by Inside;
+        end;
+        Key: (a in A)
+        proof
+          thus thesis by Row, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Loop: (ordered_pair(a,a) in J iff (a in A & a = a))
+        proof
+          thus thesis by Id;
+        end;
+        Witness: (ex b being object st ordered_pair(b,a) in J & ordered_pair(b,i) in R)
+        proof
+          take a;
+          thus thesis by Key, Loop, Row;
+        end;
+        thus thesis by Witness, SourceDef;
+      end;
+      Reverse: (from_row(a,i,J,R) implies ordered_pair(a,i) in R)
+      proof
+        assume Origin: from_row(a,i,J,R);
+        Hit: (ex b being object st b in {b} & ordered_pair(b,a) in J & ordered_pair(b,i) in R)
+        proof
+          thus thesis by Origin, SourceDef;
+        end;
+        Each: (for b being object st b in {b} holds
+          (ordered_pair(b,a) in J & ordered_pair(b,i) in R implies ordered_pair(a,i) in R))
+        proof
+          let b be object;
+          assume Point: b in {b};
+          assume Pair: ordered_pair(b,a) in J & ordered_pair(b,i) in R;
+          Edge: (ordered_pair(b,a) in J iff (b in A & b = a))
+          proof
+            thus thesis by Id;
+          end;
+          Equal: (b = a)
+          proof
+            thus thesis by Pair, Edge;
+          end;
+          thus thesis by Pair, Equal;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    Image: (position_image(A,I,J,R,R))
+    proof
+      thus thesis by Grid, Rows, PositionImageDef;
+    end;
+    Unique: (position_image(A,I,J,R,R) implies
+      unique_image(A,I,J,R,R))
+    proof
+      thus thesis by ImageAgreement;
+    end;
+    Same: (for a being object st a in A holds for i being object st i in I holds
+      (ordered_pair(a,i) in pull_positions(A,I,J,R) iff ordered_pair(a,i) in R))
+    proof
+      let a be object;
+      assume Key: a in A;
+      let i be object;
+      assume Index: i in I;
+      Read: (a in A & i in I implies
+        (ordered_pair(a,i) in pull_positions(A,I,J,R) iff linked(a,i,J,R)))
+      proof
+        thus thesis by PullPositionRead;
+      end;
+      Forward: (ordered_pair(a,i) in R implies linked(a,i,J,R))
+      proof
+        assume Row: ordered_pair(a,i) in R;
+        Loop: (ordered_pair(a,a) in J iff (a in A & a = a))
+        proof
+          thus thesis by Id;
+        end;
+        Witness: (ex b being object st ordered_pair(a,b) in J & ordered_pair(b,i) in R)
+        proof
+          take a;
+          thus thesis by Key, Loop, Row;
+        end;
+        thus thesis by Witness, LinkDef;
+      end;
+      Reverse: (linked(a,i,J,R) implies ordered_pair(a,i) in R)
+      proof
+        assume Path: linked(a,i,J,R);
+        Hit: (ex b being object st b in {b} & ordered_pair(a,b) in J & ordered_pair(b,i) in R)
+        proof
+          thus thesis by Path, LinkDef;
+        end;
+        Each: (for b being object st b in {b} holds
+          (ordered_pair(a,b) in J & ordered_pair(b,i) in R implies ordered_pair(a,i) in R))
+        proof
+          let b be object;
+          assume Point: b in {b};
+          assume Pair: ordered_pair(a,b) in J & ordered_pair(b,i) in R;
+          Edge: (ordered_pair(a,b) in J iff (a in A & a = b))
+          proof
+            thus thesis by Id;
+          end;
+          Equal: (a = b)
+          proof
+            thus thesis by Pair, Edge;
+          end;
+          thus thesis by Pair, Equal;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Key, Index, Read, Forward, Reverse;
+    end;
+    Bound: (pull_positions(A,I,J,R) c= cartesian_product(A,I))
+    proof
+      thus thesis by PullDef, SubsetDef;
+    end;
+    Match: (agree_on_grid(A,I,pull_positions(A,I,J,R),R))
+    proof
+      thus thesis by Same, GridAgreementDef;
+    end;
+    Apply: (pull_positions(A,I,J,R) c= cartesian_product(A,I) &
+      R c= cartesian_product(A,I) &
+      agree_on_grid(A,I,pull_positions(A,I,J,R),R) implies
+      pull_positions(A,I,J,R) = R)
+    proof
+      thus thesis by PositionAgreement;
+    end;
+    Back: (pull_positions(A,I,J,R) = R)
+    proof
+      thus thesis by Bound, Grid, Match, Apply;
+    end;
+    Only: (unique_image(A,I,J,R,R))
+    proof
+      thus thesis by Image, Unique;
+    end;
+    thus thesis by Image, Only, Back, UniqueImageDef;
+  end;
+  thus thesis by Identity, LoopTestDef;
+end;
+
+:: The two tables use the SAME injection. Each position may occur at
+:: many keys, and each key may have any number of positions.
+definition
+  let A, B, I, F, R, P, S, T be set;
+  pred TablesDef: paired_tables(A,B,I,F,R,P,S,T) means
+    key_injection(A,B,F) & R c= cartesian_product(A,I) & P c= cartesian_product(A,I) &
+    position_transfer(A,B,I,F,R,S) & position_transfer(A,B,I,F,P,T);
+end;
+
+theorem PositionTableOrder:
+  for A, B, I, F, R, P, S, T being set st paired_tables(A,B,I,F,R,P,S,T)
+  holds (R c= P iff S c= T)
+proof
+  let A, B, I, F, R, P, S, T be set;
+  assume Data: paired_tables(A,B,I,F,R,P,S,T);
+  Maps: (position_transfer(A,B,I,F,R,S) & position_transfer(A,B,I,F,P,T))
+  proof
+    thus thesis by Data, TablesDef;
+  end;
+  Left: (for a, b, i being object st ordered_pair(a,b) in F holds
+    (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+  proof
+    thus thesis by Maps, TransferDef;
+  end;
+  Right: (for a, b, i being object st ordered_pair(a,b) in F holds
+    (ordered_pair(b,i) in T iff ordered_pair(a,i) in P))
+  proof
+    thus thesis by Maps, TransferDef;
+  end;
+  Forward: (R c= P implies S c= T)
+  proof
+    assume Order: R c= P;
+    Members: (for t being object st t in R holds t in P)
+    proof
+      thus thesis by Order, SubsetDef;
+    end;
+    Support: (for b, i being object st ordered_pair(b,i) in S holds b in graph_range(F))
+    proof
+      thus thesis by Maps, TransferDef;
+    end;
+    Table: (position_transfer(A,B,I,F,R,S))
+    proof
+      thus thesis by Maps;
+    end;
+    Grid: (S c= cartesian_product(B,I))
+    proof
+      thus thesis by Table, TransferDef, PositionImageDef, SubsetDef;
+    end;
+    Include: (for b, i being object st ordered_pair(b,i) in S holds ordered_pair(b,i) in T)
+    proof
+      let b, i be object;
+      assume Row: ordered_pair(b,i) in S;
+      Range: (ordered_pair(b,i) in S implies b in graph_range(F))
+      proof
+        thus thesis by Support;
+      end;
+      Seen: (b in graph_range(F))
+      proof
+        thus thesis by Row, Range;
+      end;
+      Hit: (ex a being object st a in {a} & ordered_pair(a,b) in F)
+      proof
+        thus thesis by Seen, GraphRangeDef;
+      end;
+      Each: (for a being object st a in {a} holds
+        (ordered_pair(a,b) in F implies ordered_pair(b,i) in T))
+      proof
+        let a be object;
+        assume Point: a in {a};
+        assume Key: ordered_pair(a,b) in F;
+        First: (ordered_pair(a,b) in F implies
+          (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+        proof
+          thus thesis by Left;
+        end;
+        Second: (ordered_pair(a,b) in F implies
+          (ordered_pair(b,i) in T iff ordered_pair(a,i) in P))
+        proof
+          thus thesis by Right;
+        end;
+        Transfer: (ordered_pair(a,i) in R implies ordered_pair(a,i) in P)
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Row, Key, First, Second, Transfer;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Pairs: (includes_rows(S,T))
+    proof
+      thus thesis by Include, PairInclusionDef;
+    end;
+    Apply: (S c= cartesian_product(B,I) & includes_rows(S,T) implies S c= T)
+    proof
+      thus thesis by PositionInclusion;
+    end;
+    thus thesis by Grid, Pairs, Apply;
+  end;
+  Reverse: (S c= T implies R c= P)
+  proof
+    assume Order: S c= T;
+    Members: (for t being object st t in S holds t in T)
+    proof
+      thus thesis by Order, SubsetDef;
+    end;
+    Total: (for a being object st a in A holds ex b being object st ordered_pair(a,b) in F)
+    proof
+      thus thesis by Data, TablesDef, InjectionDef;
+    end;
+    Grid: (R c= cartesian_product(A,I))
+    proof
+      thus thesis by Data, TablesDef;
+    end;
+    Include: (for a, i being object st ordered_pair(a,i) in R holds ordered_pair(a,i) in P)
+    proof
+      let a, i be object;
+      assume Row: ordered_pair(a,i) in R;
+      Inside: (for t being object st t in R holds t in cartesian_product(A,I))
+      proof
+        thus thesis by Grid, SubsetDef;
+      end;
+      Lift: (ordered_pair(a,i) in R implies ordered_pair(a,i) in cartesian_product(A,I))
+      proof
+        thus thesis by Inside;
+      end;
+      Start: (a in A)
+      proof
+        thus thesis by Row, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Hit: (ex b being object st b in {b} & ordered_pair(a,b) in F)
+      proof
+        thus thesis by Start, Total;
+      end;
+      Each: (for b being object st b in {b} holds
+        (ordered_pair(a,b) in F implies ordered_pair(a,i) in P))
+      proof
+        let b be object;
+        assume Point: b in {b};
+        assume Key: ordered_pair(a,b) in F;
+        First: (ordered_pair(a,b) in F implies
+          (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+        proof
+          thus thesis by Left;
+        end;
+        Second: (ordered_pair(a,b) in F implies
+          (ordered_pair(b,i) in T iff ordered_pair(a,i) in P))
+        proof
+          thus thesis by Right;
+        end;
+        Transfer: (ordered_pair(b,i) in S implies ordered_pair(b,i) in T)
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Row, Key, First, Second, Transfer;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Pairs: (includes_rows(R,P))
+    proof
+      thus thesis by Include, PairInclusionDef;
+    end;
+    Apply: (R c= cartesian_product(A,I) & includes_rows(R,P) implies R c= P)
+    proof
+      thus thesis by PositionInclusion;
+    end;
+    thus thesis by Grid, Pairs, Apply;
+  end;
+  thus thesis by Forward, Reverse;
+end;
+
+theorem PositionTableEquality:
+  for A, B, I, F, R, P, S, T being set st paired_tables(A,B,I,F,R,P,S,T)
+  holds (R = P iff S = T)
+proof
+  Equal: (for X, Y being set holds (X = Y iff X c= Y & Y c= X))
+  proof
+    let X, Y be set;
+    Forward: (X = Y implies X c= Y & Y c= X)
+    proof
+      assume Same: X = Y;
+      thus thesis by Same, SubsetDef;
+    end;
+    Reverse: (X c= Y & Y c= X implies X = Y)
+    proof
+      assume Bounds: X c= Y & Y c= X;
+      Both: (for t being object holds (t in X iff t in Y))
+      proof
+        let t be object;
+        Left: (t in X implies t in Y)
+        proof
+          thus thesis by Bounds, SubsetDef;
+        end;
+        Right: (t in Y implies t in X)
+        proof
+          thus thesis by Bounds, SubsetDef;
+        end;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Both;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  let A, B, I, F, R, P, S, T be set;
+  assume Data: paired_tables(A,B,I,F,R,P,S,T);
+  Swap: (paired_tables(A,B,I,F,P,R,T,S))
+  proof
+    thus thesis by Data, TablesDef;
+  end;
+  First: (paired_tables(A,B,I,F,R,P,S,T) implies (R c= P iff S c= T))
+  proof
+    thus thesis by PositionTableOrder;
+  end;
+  Second: (paired_tables(A,B,I,F,P,R,T,S) implies (P c= R iff T c= S))
+  proof
+    thus thesis by PositionTableOrder;
+  end;
+  Orders: ((R c= P iff S c= T) & (P c= R iff T c= S))
+  proof
+    thus thesis by Data, Swap, First, Second;
+  end;
+  Source: (R = P iff R c= P & P c= R)
+  proof
+    thus thesis by Equal;
+  end;
+  Target: (S = T iff S c= T & T c= S)
+  proof
+    thus thesis by Equal;
+  end;
+  thus thesis by Orders, Source, Target;
+end;
+
+:: Compare the same position in two tables, and also distinct
+:: positions at the same key. Neither table must be single-valued.
+theorem PositionTableDifferences:
+  for A, B, I, F, R, P, S, T being set st paired_tables(A,B,I,F,R,P,S,T)
+  holds
+    (for a, b, i being object st ordered_pair(a,b) in F holds
+      (not (ordered_pair(a,i) in R iff ordered_pair(a,i) in P) iff
+       not (ordered_pair(b,i) in S iff ordered_pair(b,i) in T))) &
+    (for a, b, i, j being object st ordered_pair(a,b) in F & i <> j holds
+      (ordered_pair(a,i) in R & ordered_pair(a,j) in P iff
+       ordered_pair(b,i) in S & ordered_pair(b,j) in T))
+proof
+  let A, B, I, F, R, P, S, T be set;
+  assume Data: paired_tables(A,B,I,F,R,P,S,T);
+  Maps: (position_transfer(A,B,I,F,R,S) & position_transfer(A,B,I,F,P,T))
+  proof
+    thus thesis by Data, TablesDef;
+  end;
+  Left: (for a, b, i being object st ordered_pair(a,b) in F holds
+    (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+  proof
+    thus thesis by Maps, TransferDef;
+  end;
+  Right: (for a, b, i being object st ordered_pair(a,b) in F holds
+    (ordered_pair(b,i) in T iff ordered_pair(a,i) in P))
+  proof
+    thus thesis by Maps, TransferDef;
+  end;
+  Mismatch: (for a, b, i being object st ordered_pair(a,b) in F holds
+    (not (ordered_pair(a,i) in R iff ordered_pair(a,i) in P) iff
+     not (ordered_pair(b,i) in S iff ordered_pair(b,i) in T)))
+  proof
+    let a, b, i be object;
+    assume Key: ordered_pair(a,b) in F;
+    First: (ordered_pair(a,b) in F implies
+      (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+    proof
+      thus thesis by Left;
+    end;
+    Second: (ordered_pair(a,b) in F implies
+      (ordered_pair(b,i) in T iff ordered_pair(a,i) in P))
+    proof
+      thus thesis by Right;
+    end;
+    thus thesis by Key, First, Second;
+  end;
+  Distinct: (for a, b, i, j being object st ordered_pair(a,b) in F & i <> j holds
+    (ordered_pair(a,i) in R & ordered_pair(a,j) in P iff
+     ordered_pair(b,i) in S & ordered_pair(b,j) in T))
+  proof
+    let a, b, i, j be object;
+    assume Keys: ordered_pair(a,b) in F & i <> j;
+    First: (ordered_pair(a,b) in F implies
+      (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+    proof
+      thus thesis by Left;
+    end;
+    Second: (ordered_pair(a,b) in F implies
+      (ordered_pair(b,j) in T iff ordered_pair(a,j) in P))
+    proof
+      thus thesis by Right;
+    end;
+    thus thesis by Keys, First, Second;
+  end;
+  thus thesis by Mismatch, Distinct;
+end;
