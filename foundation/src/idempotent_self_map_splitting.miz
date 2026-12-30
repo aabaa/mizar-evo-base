@@ -745,3 +745,515 @@ proof
   thus thesis by Expanded, MapDef, UniqueDef, CutsDef, ReachedDef,
     SquareDef, IdentityDef, CanonicalDef, FactorDef, ThroughDef, DiagonalDef, PathDef;
 end;
+
+:: Original Base result. Rename the first coordinate only. K is total
+:: on A, but a key of A may index any number of rows of R, including zero.
+definition
+  let A, B, K be set;
+  private pred KeyMapDef: key_embedding(A,B,K) means
+    K c= cartesian_product(A,B) &
+    (for a being object st a in A holds ex b being object st ordered_pair(a,b) in K) &
+    functional_graph(K) &
+    (for a, c, b being object st ordered_pair(a,b) in K & ordered_pair(c,b) in K
+      holds a = c);
+end;
+
+definition
+  let b, i be object;
+  let K, R be set;
+  private pred OriginDef: has_origin(b,i,K,R) means
+    ex a being object st ordered_pair(a,b) in K & ordered_pair(a,i) in R;
+end;
+
+:: Both separations use the supplied rectangles. In the reverse direction
+:: follow K first, so only rows whose key is in the image can be read.
+definition
+  let B, I, K, R be set;
+  private func RenameDef: renamed_rows(B,I,K,R) -> set means
+    for t being object holds t in it iff t in cartesian_product(B,I) &
+      (ex b, i being object st has_origin(b,i,K,R) & t = ordered_pair(b,i));
+end;
+
+definition
+  let A, I, K, S be set;
+  private func PullbackDef: key_pullback(A,I,K,S) -> set means
+    for t being object holds t in it iff t in cartesian_product(A,I) &
+      (ex a, i being object st via(a,i,K,S) & t = ordered_pair(a,i));
+end;
+
+definition
+  let B, I, K, R, S be set;
+  private pred RenamingDef: renaming(B,I,K,R,S) means
+    S c= cartesian_product(B,I) &
+    (for b, i being object holds (ordered_pair(b,i) in S iff has_origin(b,i,K,R)));
+end;
+
+definition
+  let A, I, K, R, S be set;
+  private pred KeyLawsDef: key_laws(A,I,K,R,S) means
+    (for a, b, i being object st ordered_pair(a,b) in K holds
+      (ordered_pair(b,i) in S iff ordered_pair(a,i) in R)) &
+    (for b, i being object st ordered_pair(b,i) in S holds b in graph_range(K)) &
+    (functional_graph(R) iff functional_graph(S)) &
+    (ex T being set st T c= cartesian_product(A,I) &
+      (for a, i being object holds (ordered_pair(a,i) in T iff via(a,i,K,S))) & T = R);
+end;
+
+theorem InjectiveKeyReindexing:
+  for A, B, I, K, R being set st
+    (K c= cartesian_product(A,B) &
+    (for a being object st a in A holds ex b being object st ordered_pair(a,b) in K) &
+    (for a, b, c being object st ordered_pair(a,b) in K & ordered_pair(a,c) in K
+      holds b = c) &
+    (for a, c, b being object st ordered_pair(a,b) in K & ordered_pair(c,b) in K
+      holds a = c)) &
+    R c= cartesian_product(A,I)
+  holds ex S being set st
+    (S c= cartesian_product(B,I) &
+    (for b, i being object holds (ordered_pair(b,i) in S iff
+      ex a being object st ordered_pair(a,b) in K & ordered_pair(a,i) in R))) &
+    ((for a, b, i being object st ordered_pair(a,b) in K holds
+      (ordered_pair(b,i) in S iff ordered_pair(a,i) in R)) &
+    (for b, i being object st ordered_pair(b,i) in S holds b in graph_range(K)) &
+    ((for a, i, j being object st ordered_pair(a,i) in R & ordered_pair(a,j) in R
+      holds i = j) iff
+     (for b, i, j being object st ordered_pair(b,i) in S & ordered_pair(b,j) in S
+      holds i = j)) &
+    (ex T being set st T c= cartesian_product(A,I) &
+      (for a, i being object holds (ordered_pair(a,i) in T iff
+        ex b being object st ordered_pair(a,b) in K & ordered_pair(b,i) in S)) & T = R))
+proof
+  Construct: (for A, B, I, K, R being set st key_embedding(A,B,K) &
+    R c= cartesian_product(A,I)
+    holds ex S being set st renaming(B,I,K,R,S) & key_laws(A,I,K,R,S))
+  proof
+    let A, B, I, K, R be set;
+    assume Input: key_embedding(A,B,K) & R c= cartesian_product(A,I);
+    KeyRows: (for t being object st t in K holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Input, KeyMapDef, SubsetDef;
+    end;
+    Rows: (for t being object st t in R holds t in cartesian_product(A,I))
+    proof
+      thus thesis by Input, SubsetDef;
+    end;
+    Ends: (for a, i being object st ordered_pair(a,i) in R holds a in A & i in I)
+    proof
+      let a, i be object;
+      assume Row: ordered_pair(a,i) in R;
+      Lift: (ordered_pair(a,i) in R implies ordered_pair(a,i) in cartesian_product(A,I))
+      proof
+        thus thesis by Rows;
+      end;
+      thus thesis by Row, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Total: (for a being object st a in A holds ex b being object st ordered_pair(a,b) in K)
+    proof
+      thus thesis by Input, KeyMapDef;
+    end;
+    Injective: (for a, c, b being object st ordered_pair(a,b) in K &
+      ordered_pair(c,b) in K holds a = c)
+    proof
+      thus thesis by Input, KeyMapDef;
+    end;
+
+    :: A shared source gives both endpoint bounds for the forward cut.
+    Read: (for b, i being object holds
+      (ordered_pair(b,i) in renamed_rows(B,I,K,R) iff has_origin(b,i,K,R)))
+    proof
+      let b, i be object;
+      Fits: (has_origin(b,i,K,R) implies ordered_pair(b,i) in cartesian_product(B,I))
+      proof
+        assume Origin: has_origin(b,i,K,R);
+        Hit: (ex a being object st a in {a} & ordered_pair(a,b) in K & ordered_pair(a,i) in R)
+        proof
+          thus thesis by Origin, OriginDef;
+        end;
+        Each: (for a being object st a in {a} holds
+          (ordered_pair(a,b) in K & ordered_pair(a,i) in R implies
+            ordered_pair(b,i) in cartesian_product(B,I)))
+        proof
+          let a be object;
+          assume Point: a in {a};
+          assume Pair: ordered_pair(a,b) in K & ordered_pair(a,i) in R;
+          Lift: (ordered_pair(a,b) in K implies ordered_pair(a,b) in cartesian_product(A,B))
+          proof
+            thus thesis by KeyRows;
+          end;
+          Key: (b in B)
+          proof
+            thus thesis by Pair, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Bound: (ordered_pair(a,i) in R implies a in A & i in I)
+          proof
+            thus thesis by Ends;
+          end;
+          Value: (i in I)
+          proof
+            thus thesis by Pair, Bound;
+          end;
+          thus thesis by Key, Value, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Fits, RenameDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Built: (renaming(B,I,K,R,renamed_rows(B,I,K,R)))
+    proof
+      Bound: (renamed_rows(B,I,K,R) c= cartesian_product(B,I))
+      proof
+        thus thesis by RenameDef, SubsetDef;
+      end;
+      thus thesis by Bound, Read, RenamingDef;
+    end;
+
+    Laws: (for S being set st renaming(B,I,K,R,S) holds key_laws(A,I,K,R,S))
+    proof
+      let S be set;
+      assume Exact: renaming(B,I,K,R,S);
+      Test: (for b, i being object holds (ordered_pair(b,i) in S iff has_origin(b,i,K,R)))
+      proof
+        thus thesis by Exact, RenamingDef;
+      end;
+      Image: (for b, i being object st ordered_pair(b,i) in S holds b in graph_range(K))
+      proof
+        let b, i be object;
+        assume Row: ordered_pair(b,i) in S;
+        Hit: (ex a being object st a in {a} & ordered_pair(a,b) in K & ordered_pair(a,i) in R)
+        proof
+          RuleAtKey: (ordered_pair(b,i) in S iff has_origin(b,i,K,R))
+          proof
+            thus thesis by Test;
+          end;
+          Origin: (has_origin(b,i,K,R))
+          proof
+            thus thesis by Row, RuleAtKey;
+          end;
+          thus thesis by Origin, OriginDef;
+        end;
+        Each: (for a being object st a in {a} holds
+          (ordered_pair(a,b) in K & ordered_pair(a,i) in R implies b in graph_range(K)))
+        proof
+          let a be object;
+          assume Point: a in {a};
+          assume Pair: ordered_pair(a,b) in K & ordered_pair(a,i) in R;
+          Witness: (ex x being object st ordered_pair(x,b) in K)
+          proof
+            take a;
+            thus thesis by Pair;
+          end;
+          thus thesis by Witness, GraphRangeDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+
+      :: Injectivity identifies the original key without changing i.
+      Lookup: (for a, b, i being object st ordered_pair(a,b) in K holds
+        (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+      proof
+        let a, b, i be object;
+        assume Key: ordered_pair(a,b) in K;
+        Forward: (ordered_pair(a,i) in R implies ordered_pair(b,i) in S)
+        proof
+          assume Row: ordered_pair(a,i) in R;
+          Witness: (ex c being object st ordered_pair(c,b) in K & ordered_pair(c,i) in R)
+          proof
+            take a;
+            thus thesis by Key, Row;
+          end;
+          Rule: (ordered_pair(b,i) in S iff has_origin(b,i,K,R))
+          proof
+            thus thesis by Test;
+          end;
+          Origin: (has_origin(b,i,K,R))
+          proof
+            thus thesis by Witness, OriginDef;
+          end;
+          thus thesis by Origin, Rule;
+        end;
+        Back: (ordered_pair(b,i) in S implies ordered_pair(a,i) in R)
+        proof
+          assume Row: ordered_pair(b,i) in S;
+          Hit: (ex c being object st c in {c} & ordered_pair(c,b) in K & ordered_pair(c,i) in R)
+          proof
+            RuleAtKey: (ordered_pair(b,i) in S iff has_origin(b,i,K,R))
+            proof
+              thus thesis by Test;
+            end;
+            Origin: (has_origin(b,i,K,R))
+            proof
+              thus thesis by Row, RuleAtKey;
+            end;
+            thus thesis by Origin, OriginDef;
+          end;
+          Each: (for c being object st c in {c} holds
+            (ordered_pair(c,b) in K & ordered_pair(c,i) in R implies ordered_pair(a,i) in R))
+          proof
+            let c be object;
+            assume Point: c in {c};
+            assume Pair: ordered_pair(c,b) in K & ordered_pair(c,i) in R;
+            Compare: (ordered_pair(a,b) in K & ordered_pair(c,b) in K implies a = c)
+            proof
+              thus thesis by Injective;
+            end;
+            Same: (a = c)
+            proof
+              thus thesis by Key, Pair, Compare;
+            end;
+            thus thesis by Same, Pair;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Forward, Back;
+      end;
+
+      :: Totality supplies a path for every existing row. No value of R
+      :: is requested at a key where R has no row.
+      Paths: (for a, i being object holds (via(a,i,K,S) iff ordered_pair(a,i) in R))
+      proof
+        let a, i be object;
+        Recover: (via(a,i,K,S) implies ordered_pair(a,i) in R)
+        proof
+          assume Path: via(a,i,K,S);
+          Hit: (ex b being object st b in {b} & ordered_pair(a,b) in K & ordered_pair(b,i) in S)
+          proof
+            thus thesis by Path, PathDef;
+          end;
+          Each: (for b being object st b in {b} holds
+            (ordered_pair(a,b) in K & ordered_pair(b,i) in S implies ordered_pair(a,i) in R))
+          proof
+            let b be object;
+            assume Point: b in {b};
+            Rule: (ordered_pair(a,b) in K implies
+              (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+            proof
+              thus thesis by Lookup;
+            end;
+            thus thesis by Rule;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        Lift: (ordered_pair(a,i) in R implies via(a,i,K,S))
+        proof
+          assume Row: ordered_pair(a,i) in R;
+          Bound: (ordered_pair(a,i) in R implies a in A & i in I)
+          proof
+            thus thesis by Ends;
+          end;
+          Key: (a in A)
+          proof
+            thus thesis by Row, Bound;
+          end;
+          Hit: (ex b being object st b in {b} & ordered_pair(a,b) in K)
+          proof
+            thus thesis by Key, Total;
+          end;
+          Each: (for b being object st b in {b} holds
+            (ordered_pair(a,b) in K implies via(a,i,K,S)))
+          proof
+            let b be object;
+            assume Point: b in {b};
+            assume Edge: ordered_pair(a,b) in K;
+            Rule: (ordered_pair(a,b) in K implies
+              (ordered_pair(b,i) in S iff ordered_pair(a,i) in R))
+            proof
+              thus thesis by Lookup;
+            end;
+            Witness: (ex c being object st ordered_pair(a,c) in K & ordered_pair(c,i) in S)
+            proof
+              take b;
+              thus thesis by Edge, Row, Rule;
+            end;
+            thus thesis by Witness, PathDef;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Recover, Lift;
+      end;
+
+      Inverse: (ex T being set st T c= cartesian_product(A,I) &
+        (for a, i being object holds (ordered_pair(a,i) in T iff via(a,i,K,S))) & T = R)
+      proof
+        take key_pullback(A,I,K,S);
+        Inside: (key_pullback(A,I,K,S) c= cartesian_product(A,I))
+        proof
+          thus thesis by PullbackDef, SubsetDef;
+        end;
+        Edges: (for a, i being object holds
+          (ordered_pair(a,i) in key_pullback(A,I,K,S) iff via(a,i,K,S)))
+        proof
+          let a, i be object;
+          Rule: (via(a,i,K,S) iff ordered_pair(a,i) in R)
+          proof
+            thus thesis by Paths;
+          end;
+          Bound: (ordered_pair(a,i) in R implies ordered_pair(a,i) in cartesian_product(A,I))
+          proof
+            thus thesis by Rows;
+          end;
+          Fits: (via(a,i,K,S) implies ordered_pair(a,i) in cartesian_product(A,I))
+          proof
+            thus thesis by Rule, Bound;
+          end;
+          thus thesis by Fits, PullbackDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        :: The common product bound upgrades pair tests to set equality.
+        Agreement: (for t being object holds (t in key_pullback(A,I,K,S) iff t in R))
+        proof
+          let t be object;
+          Left: (t in key_pullback(A,I,K,S) implies t in cartesian_product(A,I))
+          proof
+            thus thesis by Inside, SubsetDef;
+          end;
+          Right: (t in R implies t in cartesian_product(A,I))
+          proof
+            thus thesis by Rows;
+          end;
+          OnGrid: (t in cartesian_product(A,I) implies (t in key_pullback(A,I,K,S) iff t in R))
+          proof
+            assume Member: t in cartesian_product(A,I);
+            Pair: (ex a, i being object st a in A & i in I & t = ordered_pair(a,i))
+            proof
+              thus thesis by Member, CartesianProductDef;
+            end;
+            Each: (for a being object st a in A holds for i being object st i in I holds
+              (t = ordered_pair(a,i) implies (t in key_pullback(A,I,K,S) iff t in R)))
+            proof
+              let a be object;
+              assume Key: a in A;
+              let i be object;
+              assume Value: i in I;
+              assume Entry: t = ordered_pair(a,i);
+              Original: (via(a,i,K,S) iff ordered_pair(a,i) in R)
+              proof
+                thus thesis by Paths;
+              end;
+              Restored: (ordered_pair(a,i) in key_pullback(A,I,K,S) iff via(a,i,K,S))
+              proof
+                thus thesis by Edges;
+              end;
+              Same: (ordered_pair(a,i) in key_pullback(A,I,K,S) iff ordered_pair(a,i) in R)
+              proof
+                thus thesis by Original, Restored;
+              end;
+              thus thesis by Entry, Same;
+            end;
+            thus thesis by Pair, Each;
+          end;
+          thus thesis by Left, Right, OnGrid;
+        end;
+        Equal: (key_pullback(A,I,K,S) = R)
+        proof
+          thus thesis by Agreement;
+        end;
+        thus thesis by Inside, Edges, Equal;
+      end;
+
+      Preserve: (functional_graph(R) implies functional_graph(S))
+      proof
+        assume Function: functional_graph(R);
+        Rule: (for a, i, j being object st ordered_pair(a,i) in R & ordered_pair(a,j) in R
+          holds i = j)
+        proof
+          thus thesis by Function, UniqueDef;
+        end;
+        Single: (for b, i, j being object st ordered_pair(b,i) in S & ordered_pair(b,j) in S
+          holds i = j)
+        proof
+          let b, i, j be object;
+          assume Both: ordered_pair(b,i) in S & ordered_pair(b,j) in S;
+          Hit: (ex a being object st a in {a} & ordered_pair(a,b) in K & ordered_pair(a,i) in R)
+          proof
+            RuleAtKey: (ordered_pair(b,i) in S iff has_origin(b,i,K,R))
+            proof
+              thus thesis by Test;
+            end;
+            Origin: (has_origin(b,i,K,R))
+            proof
+              thus thesis by Both, RuleAtKey;
+            end;
+            thus thesis by Origin, OriginDef;
+          end;
+          Each: (for a being object st a in {a} holds
+            (ordered_pair(a,b) in K & ordered_pair(a,i) in R implies i = j))
+          proof
+            let a be object;
+            assume Point: a in {a};
+            assume Pair: ordered_pair(a,b) in K & ordered_pair(a,i) in R;
+            Other: (ordered_pair(a,b) in K implies
+              (ordered_pair(b,j) in S iff ordered_pair(a,j) in R))
+            proof
+              thus thesis by Lookup;
+            end;
+            Compare: (ordered_pair(a,i) in R & ordered_pair(a,j) in R implies i = j)
+            proof
+              thus thesis by Rule;
+            end;
+            thus thesis by Both, Pair, Other, Compare;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Single, UniqueDef;
+      end;
+      Reflect: (functional_graph(S) implies functional_graph(R))
+      proof
+        assume Function: functional_graph(S);
+        Rule: (for b, i, j being object st ordered_pair(b,i) in S & ordered_pair(b,j) in S
+          holds i = j)
+        proof
+          thus thesis by Function, UniqueDef;
+        end;
+        Single: (for a, i, j being object st ordered_pair(a,i) in R & ordered_pair(a,j) in R
+          holds i = j)
+        proof
+          let a, i, j be object;
+          assume Both: ordered_pair(a,i) in R & ordered_pair(a,j) in R;
+          First: (via(a,i,K,S) iff ordered_pair(a,i) in R)
+          proof
+            thus thesis by Paths;
+          end;
+          Path: (via(a,i,K,S))
+          proof
+            thus thesis by Both, First;
+          end;
+          Hit: (ex b being object st b in {b} & ordered_pair(a,b) in K & ordered_pair(b,i) in S)
+          proof
+            thus thesis by Path, PathDef;
+          end;
+          Each: (for b being object st b in {b} holds
+            (ordered_pair(a,b) in K & ordered_pair(b,i) in S implies i = j))
+          proof
+            let b be object;
+            assume Point: b in {b};
+            assume Pair: ordered_pair(a,b) in K & ordered_pair(b,i) in S;
+            Other: (ordered_pair(a,b) in K implies
+              (ordered_pair(b,j) in S iff ordered_pair(a,j) in R))
+            proof
+              thus thesis by Lookup;
+            end;
+            Compare: (ordered_pair(b,i) in S & ordered_pair(b,j) in S implies i = j)
+            proof
+              thus thesis by Rule;
+            end;
+            thus thesis by Both, Pair, Other, Compare;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Single, UniqueDef;
+      end;
+      SingleValued: (functional_graph(R) iff functional_graph(S))
+      proof
+        thus thesis by Preserve, Reflect;
+      end;
+      thus thesis by Lookup, Image, SingleValued, Inverse, KeyLawsDef;
+    end;
+    Apply: (renaming(B,I,K,R,renamed_rows(B,I,K,R)) implies
+      key_laws(A,I,K,R,renamed_rows(B,I,K,R)))
+    proof
+      thus thesis by Laws;
+    end;
+    take renamed_rows(B,I,K,R);
+    thus thesis by Built, Apply;
+  end;
+  thus thesis by Construct, KeyMapDef, RenamingDef, KeyLawsDef, OriginDef, UniqueDef, PathDef;
+end;
