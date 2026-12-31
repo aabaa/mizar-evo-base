@@ -1,0 +1,239 @@
+:: Original Base results for a map with graph H from A to B.
+import .relations;
+import .subset;
+
+definition
+  let A, B, H be set;
+  pred MapGraphDef: map_graph(A,B,H) means
+    H c= cartesian_product(A,B) &
+    (for x being object st x in A holds
+      ex u being object st u in B & ordered_pair(x,u) in H) &
+    (for x, u, v being object st ordered_pair(x,u) in H & ordered_pair(x,v) in H
+      holds u = v);
+end;
+
+definition
+  let A, R, U be set;
+  pred ForwardClosedDef: forward_closed(A,R,U) means
+    U c= A &
+    (for x, z being object st x in U & z in A & ordered_pair(x,z) in R
+      holds z in U);
+end;
+
+definition
+  let A, H, V be set;
+  func InverseImageDef: inverse_image(A,H,V) -> set means
+    for x being object holds x in it iff x in A &
+      (ex u being object st u in V & ordered_pair(x,u) in H);
+end;
+
+definition
+  let B, H, U be set;
+  func ImageDef: image_in(B,H,U) -> set means
+    for u being object holds u in it iff u in B &
+      (ex x being object st x in U & ordered_pair(x,u) in H);
+end;
+
+definition
+  let R, S, H be set;
+  pred PreservesEdgesDef: preserves_edges(R,S,H) means
+    for x, z, u, y being object st ordered_pair(x,z) in R &
+      ordered_pair(x,u) in H & ordered_pair(z,y) in H
+      holds ordered_pair(u,y) in S;
+end;
+
+:: The lift starts at the specified x. The same z must satisfy both edges.
+definition
+  let x, y be object;
+  let A, R, H be set;
+  pred LiftDef: has_lift(x,y,A,R,H) means
+    ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(z,y) in H;
+end;
+
+definition
+  let A, B, R, S, H be set;
+  pred LiftsEdgesDef: lifts_edges(A,B,R,S,H) means
+    for x, u, y being object st x in A & ordered_pair(x,u) in H &
+      y in B & ordered_pair(u,y) in S holds has_lift(x,y,A,R,H);
+end;
+
+theorem ClosedInverseImage:
+  for A, B, R, S, H, V being set st
+    R c= cartesian_product(A,A) & S c= cartesian_product(B,B) &
+    map_graph(A,B,H) & preserves_edges(R,S,H) & forward_closed(B,S,V)
+  holds forward_closed(A,R,inverse_image(A,H,V))
+proof
+  let A, B, R, S, H, V be set;
+  assume Data: R c= cartesian_product(A,A) & S c= cartesian_product(B,B) &
+    map_graph(A,B,H) & preserves_edges(R,S,H) & forward_closed(B,S,V);
+  Total: (for x being object st x in A holds
+    ex u being object st u in B & ordered_pair(x,u) in H)
+  proof
+    Graph: (map_graph(A,B,H))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Graph, MapGraphDef;
+  end;
+  Preserve: (for x, z, u, y being object st ordered_pair(x,z) in R &
+    ordered_pair(x,u) in H & ordered_pair(z,y) in H holds ordered_pair(u,y) in S)
+  proof
+    thus thesis by Data, PreservesEdgesDef;
+  end;
+  Closed: (for u, y being object st u in V & y in B & ordered_pair(u,y) in S
+    holds y in V)
+  proof
+    thus thesis by Data, ForwardClosedDef;
+  end;
+  Bound: (inverse_image(A,H,V) c= A)
+  proof
+    thus thesis by InverseImageDef, SubsetDef;
+  end;
+  Stable: (for x, z being object st x in inverse_image(A,H,V) & z in A &
+    ordered_pair(x,z) in R holds z in inverse_image(A,H,V))
+  proof
+    let x, z be object;
+    assume Step: x in inverse_image(A,H,V) & z in A & ordered_pair(x,z) in R;
+    Point: (z in A)
+    proof
+      thus thesis by Step;
+    end;
+    Start: (ex u being object st u in V & ordered_pair(x,u) in H)
+    proof
+      thus thesis by Step, InverseImageDef;
+    end;
+    Output: (ex y being object st y in B & ordered_pair(z,y) in H)
+    proof
+      thus thesis by Point, Total;
+    end;
+    :: An output y of z follows the selected output u of x along S.
+    Each: (for y being object st y in B holds
+      (ordered_pair(z,y) in H implies z in inverse_image(A,H,V)))
+    proof
+      let y be object;
+      assume Value: y in B;
+      assume AtZ: ordered_pair(z,y) in H;
+      Follow: (for u being object st u in V holds
+        (ordered_pair(x,u) in H implies y in V))
+      proof
+        let u be object;
+        assume Member: u in V;
+        assume AtX: ordered_pair(x,u) in H;
+        Edge: (ordered_pair(u,y) in S)
+        proof
+          Rule: (ordered_pair(x,z) in R & ordered_pair(x,u) in H &
+            ordered_pair(z,y) in H implies ordered_pair(u,y) in S)
+          proof
+            thus thesis by Preserve;
+          end;
+          thus thesis by Step, AtX, AtZ, Rule;
+        end;
+        Stay: (u in V & y in B & ordered_pair(u,y) in S implies y in V)
+        proof
+          thus thesis by Closed;
+        end;
+        thus thesis by Member, Value, Edge, Stay;
+      end;
+      Hit: (ex v being object st v in V & ordered_pair(z,v) in H)
+      proof
+        take y;
+        Inside: (y in V)
+        proof
+          thus thesis by Start, Follow;
+        end;
+        thus thesis by Inside, AtZ;
+      end;
+      thus thesis by Point, Hit, InverseImageDef;
+    end;
+    thus thesis by Output, Each;
+  end;
+  thus thesis by Bound, Stable, ForwardClosedDef;
+end;
+
+theorem ClosedImageByLifting:
+  for A, B, R, S, H, U being set st
+    R c= cartesian_product(A,A) & S c= cartesian_product(B,B) &
+    map_graph(A,B,H) & lifts_edges(A,B,R,S,H) & forward_closed(A,R,U)
+  holds forward_closed(B,S,image_in(B,H,U))
+proof
+  let A, B, R, S, H, U be set;
+  assume Data: R c= cartesian_product(A,A) & S c= cartesian_product(B,B) &
+    map_graph(A,B,H) & lifts_edges(A,B,R,S,H) & forward_closed(A,R,U);
+  Lift: (for x, u, y being object st x in A & ordered_pair(x,u) in H &
+    y in B & ordered_pair(u,y) in S holds has_lift(x,y,A,R,H))
+  proof
+    thus thesis by Data, LiftsEdgesDef;
+  end;
+  Domain: (U c= A)
+  proof
+    thus thesis by Data, ForwardClosedDef;
+  end;
+  Closed: (for x, z being object st x in U & z in A & ordered_pair(x,z) in R
+    holds z in U)
+  proof
+    thus thesis by Data, ForwardClosedDef;
+  end;
+  Bound: (image_in(B,H,U) c= B)
+  proof
+    thus thesis by ImageDef, SubsetDef;
+  end;
+  Stable: (for u, y being object st u in image_in(B,H,U) & y in B &
+    ordered_pair(u,y) in S holds y in image_in(B,H,U))
+  proof
+    let u, y be object;
+    assume Step: u in image_in(B,H,U) & y in B & ordered_pair(u,y) in S;
+    Value: (y in B)
+    proof
+      thus thesis by Step;
+    end;
+    Origin: (ex x being object st x in U & ordered_pair(x,u) in H)
+    proof
+      thus thesis by Step, ImageDef;
+    end;
+    Each: (for x being object st x in U holds
+      (ordered_pair(x,u) in H implies y in image_in(B,H,U)))
+    proof
+      let x be object;
+      assume Member: x in U;
+      assume AtX: ordered_pair(x,u) in H;
+      Reach: (has_lift(x,y,A,R,H))
+      proof
+        Point: (x in A)
+        proof
+          thus thesis by Member, Domain, SubsetDef;
+        end;
+        Rule: (x in A & ordered_pair(x,u) in H & y in B &
+          ordered_pair(u,y) in S implies has_lift(x,y,A,R,H))
+        proof
+          thus thesis by Lift;
+        end;
+        thus thesis by Point, AtX, Step, Rule;
+      end;
+      :: Closure keeps the lifted endpoint z in U, so z witnesses y in H[U].
+      Follow: (for z being object st z in A holds
+        (ordered_pair(x,z) in R & ordered_pair(z,y) in H implies y in image_in(B,H,U)))
+      proof
+        let z be object;
+        assume Target: z in A;
+        assume Path: ordered_pair(x,z) in R & ordered_pair(z,y) in H;
+        Inside: (z in U)
+        proof
+          Stay: (x in U & z in A & ordered_pair(x,z) in R implies z in U)
+          proof
+            thus thesis by Closed;
+          end;
+          thus thesis by Member, Target, Path, Stay;
+        end;
+        Hit: (ex t being object st t in U & ordered_pair(t,y) in H)
+        proof
+          take z;
+          thus thesis by Inside, Path;
+        end;
+        thus thesis by Value, Hit, ImageDef;
+      end;
+      thus thesis by Reach, LiftDef, Follow;
+    end;
+    thus thesis by Origin, Each;
+  end;
+  thus thesis by Bound, Stable, ForwardClosedDef;
+end;

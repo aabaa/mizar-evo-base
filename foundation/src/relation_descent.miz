@@ -1,0 +1,1486 @@
+:: Original Base results B133-B136. A map is supplied by its graph.
+import .relations;
+import .subset;
+
+definition
+  let A, q be set;
+  let u be object;
+  func FiberDef: source_fiber(A,q,u) -> set means
+    for x being object holds x in it iff x in A & ordered_pair(x,u) in q;
+end;
+
+definition
+  let B, q be set;
+  let x be object;
+  func ValuesDef: target_values(B,q,x) -> set means
+    for u being object holds u in it iff u in B & ordered_pair(x,u) in q;
+end;
+
+definition
+  let A, B, q be set;
+  pred MapDef: graph_map(A,B,q) means
+    q c= cartesian_product(A,B) &
+    (for x being object st x in A holds ex u being object st u in target_values(B,q,x)) &
+    (for x, u, v being object st ordered_pair(x,u) in q & ordered_pair(x,v) in q
+      holds u = v);
+end;
+
+definition
+  let A, B, q be set;
+  pred OntoDef: covers_target(A,B,q) means
+    for u being object st u in B holds ex x being object st x in source_fiber(A,q,u);
+end;
+
+definition
+  let q, R be set;
+  pred InvarianceDef: invariant_edges(q,R) means
+    for x, y, a, b, u, v being object st
+      ordered_pair(x,u) in q & ordered_pair(y,v) in q &
+      ordered_pair(a,u) in q & ordered_pair(b,v) in q
+      holds (ordered_pair(x,y) in R iff ordered_pair(a,b) in R);
+end;
+
+definition
+  let B, q, R, S be set;
+  pred DescentDef: descends_to(B,q,R,S) means
+    S c= cartesian_product(B,B) &
+    (for x, y, u, v being object st ordered_pair(x,u) in q & ordered_pair(y,v) in q
+      holds (ordered_pair(x,y) in R iff ordered_pair(u,v) in S));
+end;
+
+:: The singleton guard on S is true of every set and opens a local witness.
+definition
+  let B, q, R be set;
+  pred UniqueDef: unique_descent(B,q,R) means
+    ex S being set st S in {S} & descends_to(B,q,R,S) &
+      (for T being set st descends_to(B,q,R,T) holds T = S);
+end;
+
+:: Separate on the target square, using two independently bounded fibers.
+definition
+  let u, v be object;
+  let A, q, R be set;
+  pred LiftDef: edge_over(u,v,A,q,R) means
+    ex a, b being object st a in source_fiber(A,q,u) & b in source_fiber(A,q,v) &
+      ordered_pair(a,b) in R;
+end;
+
+definition
+  let A, B, q, R be set;
+  func ImageDef: edge_image(A,B,q,R) -> set means
+    for p being object holds p in it iff p in cartesian_product(B,B) &
+      (ex u, v being object st p = ordered_pair(u,v) & edge_over(u,v,A,q,R));
+end;
+
+theorem SurjectiveRelationDescent:
+  for A, B, q, R being set st graph_map(A,B,q) & covers_target(A,B,q) &
+    R c= cartesian_product(A,A)
+  holds (invariant_edges(q,R) iff unique_descent(B,q,R)) &
+    (invariant_edges(q,R) implies descends_to(B,q,R,edge_image(A,B,q,R)))
+proof
+  let A, B, q, R be set;
+  assume Data: graph_map(A,B,q) & covers_target(A,B,q) & R c= cartesian_product(A,A);
+  Onto: (for u being object st u in B holds ex x being object st x in source_fiber(A,q,u))
+  proof
+    thus thesis by Data, OntoDef;
+  end;
+  Typed: (for x, u being object st ordered_pair(x,u) in q holds x in A & u in B)
+  proof
+    let x, u be object;
+    assume Edge: ordered_pair(x,u) in q;
+    Members: (for p being object st p in q holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Data, MapDef, SubsetDef;
+    end;
+    Rule: (ordered_pair(x,u) in q implies ordered_pair(x,u) in cartesian_product(A,B))
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Edge, Rule, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Bound: (edge_image(A,B,q,R) c= cartesian_product(B,B))
+  proof
+    thus thesis by ImageDef, SubsetDef;
+  end;
+  Rows: (for u, v being object holds (ordered_pair(u,v) in edge_image(A,B,q,R) iff
+    u in B & v in B & edge_over(u,v,A,q,R)))
+  proof
+    let u, v be object;
+    Decode: (ordered_pair(u,v) in edge_image(A,B,q,R) iff
+      ordered_pair(u,v) in cartesian_product(B,B) & edge_over(u,v,A,q,R))
+    proof
+      thus thesis by ImageDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Grid: (ordered_pair(u,v) in cartesian_product(B,B) iff u in B & v in B)
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Decode, Grid;
+  end;
+
+  Built: (invariant_edges(q,R) implies descends_to(B,q,R,edge_image(A,B,q,R)))
+  proof
+    assume Stable: invariant_edges(q,R);
+    Change: (for x, y, a, b, u, v being object st
+      ordered_pair(x,u) in q & ordered_pair(y,v) in q &
+      ordered_pair(a,u) in q & ordered_pair(b,v) in q
+      holds (ordered_pair(x,y) in R iff ordered_pair(a,b) in R))
+    proof
+      thus thesis by Stable, InvarianceDef;
+    end;
+    Read: (for x, y, u, v being object st ordered_pair(x,u) in q & ordered_pair(y,v) in q
+      holds (ordered_pair(x,y) in R iff ordered_pair(u,v) in edge_image(A,B,q,R)))
+    proof
+      let x, y, u, v be object;
+      assume Images: ordered_pair(x,u) in q & ordered_pair(y,v) in q;
+      Row: (ordered_pair(u,v) in edge_image(A,B,q,R) iff u in B & v in B & edge_over(u,v,A,q,R))
+      proof
+        thus thesis by Rows;
+      end;
+      Preserve: (ordered_pair(x,y) in R implies ordered_pair(u,v) in edge_image(A,B,q,R))
+      proof
+        assume Edge: ordered_pair(x,y) in R;
+        Left: (ordered_pair(x,u) in q implies x in A & u in B)
+        proof
+          thus thesis by Typed;
+        end;
+        Right: (ordered_pair(y,v) in q implies y in A & v in B)
+        proof
+          thus thesis by Typed;
+        end;
+        Points: (x in A & u in B & y in A & v in B)
+        proof
+          thus thesis by Images, Left, Right;
+        end;
+        Pair: (ex a, b being object st a in source_fiber(A,q,u) & b in source_fiber(A,q,v) &
+          ordered_pair(a,b) in R)
+        proof
+          take x, y;
+          Reps: (x in source_fiber(A,q,u) & y in source_fiber(A,q,v))
+          proof
+            thus thesis by Points, Images, FiberDef;
+          end;
+          thus thesis by Reps, Edge;
+        end;
+        Lift: (edge_over(u,v,A,q,R))
+        proof
+          thus thesis by Pair, LiftDef;
+        end;
+        Ends: (u in B & v in B)
+        proof
+          thus thesis by Points;
+        end;
+        thus thesis by Ends, Lift, Row;
+      end;
+      Reflect: (ordered_pair(u,v) in edge_image(A,B,q,R) implies ordered_pair(x,y) in R)
+      proof
+        assume Edge: ordered_pair(u,v) in edge_image(A,B,q,R);
+        Lift: (edge_over(u,v,A,q,R))
+        proof
+          thus thesis by Edge, Row;
+        end;
+        Pair: (ex a, b being object st a in source_fiber(A,q,u) & b in source_fiber(A,q,v) &
+          ordered_pair(a,b) in R)
+        proof
+          thus thesis by Lift, LiftDef;
+        end;
+        Each: (for a being object st a in source_fiber(A,q,u) holds
+          for b being object st b in source_fiber(A,q,v) holds
+            (ordered_pair(a,b) in R implies ordered_pair(x,y) in R))
+        proof
+          let a be object;
+          assume Left: a in source_fiber(A,q,u);
+          let b be object;
+          assume Right: b in source_fiber(A,q,v);
+          Other: (ordered_pair(a,u) in q & ordered_pair(b,v) in q)
+          proof
+            thus thesis by Left, Right, FiberDef;
+          end;
+          Rule: (ordered_pair(x,u) in q & ordered_pair(y,v) in q &
+            ordered_pair(a,u) in q & ordered_pair(b,v) in q implies
+            (ordered_pair(x,y) in R iff ordered_pair(a,b) in R))
+          proof
+            thus thesis by Change;
+          end;
+          thus thesis by Images, Other, Rule;
+        end;
+        thus thesis by Pair, Each;
+      end;
+      thus thesis by Preserve, Reflect;
+    end;
+    thus thesis by Bound, Read, DescentDef;
+  end;
+
+  :: Only here do we need representatives for arbitrary target coordinates.
+  Sufficient: (invariant_edges(q,R) implies unique_descent(B,q,R))
+  proof
+    assume Stable: invariant_edges(q,R);
+    Solution: (descends_to(B,q,R,edge_image(A,B,q,R)))
+    proof
+      thus thesis by Stable, Built;
+    end;
+    Read: (for x, y, u, v being object st ordered_pair(x,u) in q & ordered_pair(y,v) in q
+      holds (ordered_pair(x,y) in R iff ordered_pair(u,v) in edge_image(A,B,q,R)))
+    proof
+      thus thesis by Solution, DescentDef;
+    end;
+    Only: (for T being set st descends_to(B,q,R,T) holds T = edge_image(A,B,q,R))
+    proof
+      let T be set;
+      assume Other: descends_to(B,q,R,T);
+      Test: (for x, y, u, v being object st ordered_pair(x,u) in q & ordered_pair(y,v) in q
+        holds (ordered_pair(x,y) in R iff ordered_pair(u,v) in T))
+      proof
+        thus thesis by Other, DescentDef;
+      end;
+      Limit: (for p being object st p in T holds p in cartesian_product(B,B))
+      proof
+        thus thesis by Other, DescentDef, SubsetDef;
+      end;
+      :: Prove agreement even outside the square before decoding arbitrary members.
+      Agree: (for u, v being object holds
+        (ordered_pair(u,v) in T iff ordered_pair(u,v) in edge_image(A,B,q,R)))
+      proof
+        let u, v be object;
+        LeftBound: (ordered_pair(u,v) in T implies ordered_pair(u,v) in cartesian_product(B,B))
+        proof
+          thus thesis by Limit;
+        end;
+        RightBound: (ordered_pair(u,v) in edge_image(A,B,q,R) implies
+          ordered_pair(u,v) in cartesian_product(B,B))
+        proof
+          thus thesis by ImageDef;
+        end;
+        InsideSquare: (ordered_pair(u,v) in cartesian_product(B,B) implies
+          (ordered_pair(u,v) in T iff ordered_pair(u,v) in edge_image(A,B,q,R)))
+        proof
+          assume Grid: ordered_pair(u,v) in cartesian_product(B,B);
+          Points: (u in B & v in B)
+          proof
+            thus thesis by Grid, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Start: (ex x being object st x in source_fiber(A,q,u))
+          proof
+            thus thesis by Points, Onto;
+          end;
+          Finish: (ex y being object st y in source_fiber(A,q,v))
+          proof
+            thus thesis by Points, Onto;
+          end;
+          Each: (for x being object st x in source_fiber(A,q,u) holds
+            for y being object st y in source_fiber(A,q,v) holds
+              (ordered_pair(u,v) in T iff ordered_pair(u,v) in edge_image(A,B,q,R)))
+          proof
+            let x be object;
+            assume First: x in source_fiber(A,q,u);
+            let y be object;
+            assume Last: y in source_fiber(A,q,v);
+            Images: (ordered_pair(x,u) in q & ordered_pair(y,v) in q)
+            proof
+              thus thesis by First, Last, FiberDef;
+            end;
+            One: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+              (ordered_pair(x,y) in R iff ordered_pair(u,v) in T))
+            proof
+              thus thesis by Test;
+            end;
+            Two: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+              (ordered_pair(x,y) in R iff ordered_pair(u,v) in edge_image(A,B,q,R)))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, One, Two;
+          end;
+          thus thesis by Start, Finish, Each;
+        end;
+        thus thesis by LeftBound, RightBound, InsideSquare;
+      end;
+      Members: (for p being object holds (p in T iff p in edge_image(A,B,q,R)))
+      proof
+        let p be object;
+        Left: (p in T implies p in cartesian_product(B,B))
+        proof
+          thus thesis by Limit;
+        end;
+        Right: (p in edge_image(A,B,q,R) implies p in cartesian_product(B,B))
+        proof
+          thus thesis by Bound, SubsetDef;
+        end;
+        Inside: (p in cartesian_product(B,B) implies (p in T iff p in edge_image(A,B,q,R)))
+        proof
+          assume Point: p in cartesian_product(B,B);
+          Coordinates: (ex u, v being object st u in B & v in B & p = ordered_pair(u,v))
+          proof
+            thus thesis by Point, CartesianProductDef;
+          end;
+          thus thesis by Coordinates, Agree;
+        end;
+        thus thesis by Left, Right, Inside;
+      end;
+      thus thesis by Members;
+    end;
+    Witness: (ex S being set st S in {S} & descends_to(B,q,R,S) &
+      (for T being set st descends_to(B,q,R,T) holds T = S))
+    proof
+      take edge_image(A,B,q,R);
+      thus thesis by Solution, Only;
+    end;
+    thus thesis by Witness, UniqueDef;
+  end;
+
+  :: Even a single solution forces invariance, without using uniqueness.
+  Necessary: (unique_descent(B,q,R) implies invariant_edges(q,R))
+  proof
+    assume ExistsUnique: unique_descent(B,q,R);
+    Each: (for S being set st S in {S} holds (descends_to(B,q,R,S) implies invariant_edges(q,R)))
+    proof
+      let S be set;
+      assume Point: S in {S};
+      assume Fits: descends_to(B,q,R,S);
+      Read: (for x, y, u, v being object st ordered_pair(x,u) in q & ordered_pair(y,v) in q
+        holds (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+      proof
+        thus thesis by Fits, DescentDef;
+      end;
+      Change: (for x, y, a, b, u, v being object st
+        ordered_pair(x,u) in q & ordered_pair(y,v) in q &
+        ordered_pair(a,u) in q & ordered_pair(b,v) in q
+        holds (ordered_pair(x,y) in R iff ordered_pair(a,b) in R))
+      proof
+        let x, y, a, b, u, v be object;
+        assume Images: ordered_pair(x,u) in q & ordered_pair(y,v) in q &
+          ordered_pair(a,u) in q & ordered_pair(b,v) in q;
+        First: (ordered_pair(x,y) in R iff ordered_pair(u,v) in S)
+        proof
+          Rule: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+            (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Images, Rule;
+        end;
+        Last: (ordered_pair(a,b) in R iff ordered_pair(u,v) in S)
+        proof
+          Rule: (ordered_pair(a,u) in q & ordered_pair(b,v) in q implies
+            (ordered_pair(a,b) in R iff ordered_pair(u,v) in S))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Images, Rule;
+        end;
+        thus thesis by First, Last;
+      end;
+      thus thesis by Change, InvarianceDef;
+    end;
+    thus thesis by ExistsUnique, UniqueDef, Each;
+  end;
+  thus thesis by Sufficient, Necessary, Built;
+end;
+
+:: B134. State the laws on the indicated carriers.
+definition
+  let A, R be set;
+  pred LoopsDef: reflexive_on(A,R) means
+    for x being object st x in A holds
+      (ordered_pair(x,x) in R);
+end;
+
+definition
+  let A, R be set;
+  pred SymmetryDef: symmetric_on(A,R) means
+    for x, y being object st x in A & y in A holds
+      (ordered_pair(x,y) in R implies ordered_pair(y,x) in R);
+end;
+
+definition
+  let A, R be set;
+  pred TransitivityDef: transitive_on(A,R) means
+    for x, y, z being object st x in A & y in A & z in A holds
+      (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R);
+end;
+
+definition
+  let B, S be set;
+  pred AntisymmetryDef: antisymmetric_on(B,S) means
+    for u, v being object st u in B & v in B holds
+      (ordered_pair(u,v) in S & ordered_pair(v,u) in S implies u = v);
+end;
+
+definition
+  let B, q, R be set;
+  pred MutualDef: mutual_edges_identified(B,q,R) means
+    for x, y, u, v being object st u in target_values(B,q,x) & v in target_values(B,q,y)
+      holds (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies u = v);
+end;
+
+theorem DescentLaws:
+  for A, B, q, R, S being set st graph_map(A,B,q) & covers_target(A,B,q) &
+    R c= cartesian_product(A,A) & descends_to(B,q,R,S)
+  holds (reflexive_on(A,R) iff reflexive_on(B,S)) &
+    (symmetric_on(A,R) iff symmetric_on(B,S)) &
+    (transitive_on(A,R) iff transitive_on(B,S)) &
+    (mutual_edges_identified(B,q,R) iff antisymmetric_on(B,S))
+proof
+  let A, B, q, R, S be set;
+  assume Data: graph_map(A,B,q) & covers_target(A,B,q) &
+    R c= cartesian_product(A,A) & descends_to(B,q,R,S);
+  Onto: (for u being object st u in B holds ex x being object st x in source_fiber(A,q,u))
+  proof
+    thus thesis by Data, OntoDef;
+  end;
+  Total: (for x being object st x in A holds ex u being object st u in target_values(B,q,x))
+  proof
+    thus thesis by Data, MapDef;
+  end;
+  Read: (for x, y, u, v being object st ordered_pair(x,u) in q & ordered_pair(y,v) in q
+    holds (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+  proof
+    thus thesis by Data, DescentDef;
+  end;
+
+  Loops: (reflexive_on(A,R) iff reflexive_on(B,S))
+  proof
+    Down: (reflexive_on(A,R) implies reflexive_on(B,S))
+    proof
+      assume Given: reflexive_on(A,R);
+      Law: (for x being object st x in A holds
+        (ordered_pair(x,x) in R))
+      proof
+        thus thesis by Given, LoopsDef;
+      end;
+      Result: (for u being object st u in B holds
+        (ordered_pair(u,u) in S))
+      proof
+        let u be object;
+        assume Points: u in B;
+        Start: (ex x being object st x in source_fiber(A,q,u))
+        proof
+          thus thesis by Points, Onto;
+        end;
+        Each: (for x being object st x in source_fiber(A,q,u) holds
+            (ordered_pair(u,u) in S))
+        proof
+          let x be object;
+          assume Left: x in source_fiber(A,q,u);
+          Images: (ordered_pair(x,u) in q)
+          proof
+            thus thesis by Left, FiberDef;
+          end;
+          Carriers: (x in A)
+          proof
+            thus thesis by Left, FiberDef;
+          end;
+          Local: (ordered_pair(x,x) in R)
+          proof
+            Apply: (x in A implies
+              (ordered_pair(x,x) in R))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Carriers, Apply;
+          end;
+          First: (ordered_pair(x,x) in R iff ordered_pair(u,u) in S)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(x,u) in q implies
+              (ordered_pair(x,x) in R iff ordered_pair(u,u) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          thus thesis by Local, First;
+        end;
+        thus thesis by Start, Each;
+      end;
+      thus thesis by Result, LoopsDef;
+    end;
+    Up: (reflexive_on(B,S) implies reflexive_on(A,R))
+    proof
+      assume Given: reflexive_on(B,S);
+      Law: (for u being object st u in B holds
+        (ordered_pair(u,u) in S))
+      proof
+        thus thesis by Given, LoopsDef;
+      end;
+      Result: (for x being object st x in A holds
+        (ordered_pair(x,x) in R))
+      proof
+        let x be object;
+        assume Points: x in A;
+        Start: (ex u being object st u in target_values(B,q,x))
+        proof
+          thus thesis by Points, Total;
+        end;
+        Each: (for u being object st u in target_values(B,q,x) holds
+            (ordered_pair(x,x) in R))
+        proof
+          let u be object;
+          assume Left: u in target_values(B,q,x);
+          Images: (ordered_pair(x,u) in q)
+          proof
+            thus thesis by Left, ValuesDef;
+          end;
+          Carriers: (u in B)
+          proof
+            thus thesis by Left, ValuesDef;
+          end;
+          Local: (ordered_pair(u,u) in S)
+          proof
+            Apply: (u in B implies
+              (ordered_pair(u,u) in S))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Carriers, Apply;
+          end;
+          First: (ordered_pair(x,x) in R iff ordered_pair(u,u) in S)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(x,u) in q implies
+              (ordered_pair(x,x) in R iff ordered_pair(u,u) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          thus thesis by Local, First;
+        end;
+        thus thesis by Start, Each;
+      end;
+      thus thesis by Result, LoopsDef;
+    end;
+    thus thesis by Down, Up;
+  end;
+
+  Symmetry: (symmetric_on(A,R) iff symmetric_on(B,S))
+  proof
+    Down: (symmetric_on(A,R) implies symmetric_on(B,S))
+    proof
+      assume Given: symmetric_on(A,R);
+      Law: (for x, y being object st x in A & y in A holds
+        (ordered_pair(x,y) in R implies ordered_pair(y,x) in R))
+      proof
+        thus thesis by Given, SymmetryDef;
+      end;
+      Result: (for u, v being object st u in B & v in B holds
+        (ordered_pair(u,v) in S implies ordered_pair(v,u) in S))
+      proof
+        let u, v be object;
+        assume Points: u in B & v in B;
+        Start: (ex x being object st x in source_fiber(A,q,u))
+        proof
+          thus thesis by Points, Onto;
+        end;
+        NextPoint: (ex y being object st y in source_fiber(A,q,v))
+        proof
+          thus thesis by Points, Onto;
+        end;
+        Each: (for x being object st x in source_fiber(A,q,u) holds
+          for y being object st y in source_fiber(A,q,v) holds
+            (ordered_pair(u,v) in S implies ordered_pair(v,u) in S))
+        proof
+          let x be object;
+          assume Left: x in source_fiber(A,q,u);
+          let y be object;
+          assume Center: y in source_fiber(A,q,v);
+          Images: (ordered_pair(x,u) in q & ordered_pair(y,v) in q)
+          proof
+            thus thesis by Left, Center, FiberDef;
+          end;
+          Carriers: (x in A & y in A)
+          proof
+            thus thesis by Left, Center, FiberDef;
+          end;
+          Local: (ordered_pair(x,y) in R implies ordered_pair(y,x) in R)
+          proof
+            Apply: (x in A & y in A implies
+              (ordered_pair(x,y) in R implies ordered_pair(y,x) in R))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Carriers, Apply;
+          end;
+          First: (ordered_pair(x,y) in R iff ordered_pair(u,v) in S)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+              (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          Second: (ordered_pair(y,x) in R iff ordered_pair(v,u) in S)
+          proof
+            Rule: (ordered_pair(y,v) in q & ordered_pair(x,u) in q implies
+              (ordered_pair(y,x) in R iff ordered_pair(v,u) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          thus thesis by Local, First, Second;
+        end;
+        thus thesis by Start, NextPoint, Each;
+      end;
+      thus thesis by Result, SymmetryDef;
+    end;
+    Up: (symmetric_on(B,S) implies symmetric_on(A,R))
+    proof
+      assume Given: symmetric_on(B,S);
+      Law: (for u, v being object st u in B & v in B holds
+        (ordered_pair(u,v) in S implies ordered_pair(v,u) in S))
+      proof
+        thus thesis by Given, SymmetryDef;
+      end;
+      Result: (for x, y being object st x in A & y in A holds
+        (ordered_pair(x,y) in R implies ordered_pair(y,x) in R))
+      proof
+        let x, y be object;
+        assume Points: x in A & y in A;
+        Start: (ex u being object st u in target_values(B,q,x))
+        proof
+          thus thesis by Points, Total;
+        end;
+        NextPoint: (ex v being object st v in target_values(B,q,y))
+        proof
+          thus thesis by Points, Total;
+        end;
+        Each: (for u being object st u in target_values(B,q,x) holds
+          for v being object st v in target_values(B,q,y) holds
+            (ordered_pair(x,y) in R implies ordered_pair(y,x) in R))
+        proof
+          let u be object;
+          assume Left: u in target_values(B,q,x);
+          let v be object;
+          assume Center: v in target_values(B,q,y);
+          Images: (ordered_pair(x,u) in q & ordered_pair(y,v) in q)
+          proof
+            thus thesis by Left, Center, ValuesDef;
+          end;
+          Carriers: (u in B & v in B)
+          proof
+            thus thesis by Left, Center, ValuesDef;
+          end;
+          Local: (ordered_pair(u,v) in S implies ordered_pair(v,u) in S)
+          proof
+            Apply: (u in B & v in B implies
+              (ordered_pair(u,v) in S implies ordered_pair(v,u) in S))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Carriers, Apply;
+          end;
+          First: (ordered_pair(x,y) in R iff ordered_pair(u,v) in S)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+              (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          Second: (ordered_pair(y,x) in R iff ordered_pair(v,u) in S)
+          proof
+            Rule: (ordered_pair(y,v) in q & ordered_pair(x,u) in q implies
+              (ordered_pair(y,x) in R iff ordered_pair(v,u) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          thus thesis by Local, First, Second;
+        end;
+        thus thesis by Start, NextPoint, Each;
+      end;
+      thus thesis by Result, SymmetryDef;
+    end;
+    thus thesis by Down, Up;
+  end;
+
+  Transitivity: (transitive_on(A,R) iff transitive_on(B,S))
+  proof
+    Down: (transitive_on(A,R) implies transitive_on(B,S))
+    proof
+      assume Given: transitive_on(A,R);
+      Law: (for x, y, z being object st x in A & y in A & z in A holds
+        (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R))
+      proof
+        thus thesis by Given, TransitivityDef;
+      end;
+      Result: (for u, v, w being object st u in B & v in B & w in B holds
+        (ordered_pair(u,v) in S & ordered_pair(v,w) in S implies ordered_pair(u,w) in S))
+      proof
+        let u, v, w be object;
+        assume Points: u in B & v in B & w in B;
+        Start: (ex x being object st x in source_fiber(A,q,u))
+        proof
+          thus thesis by Points, Onto;
+        end;
+        NextPoint: (ex y being object st y in source_fiber(A,q,v))
+        proof
+          thus thesis by Points, Onto;
+        end;
+        Finish: (ex z being object st z in source_fiber(A,q,w))
+        proof
+          thus thesis by Points, Onto;
+        end;
+        Each: (for x being object st x in source_fiber(A,q,u) holds
+          for y being object st y in source_fiber(A,q,v) holds
+          for z being object st z in source_fiber(A,q,w) holds
+            (ordered_pair(u,v) in S & ordered_pair(v,w) in S implies ordered_pair(u,w) in S))
+        proof
+          let x be object;
+          assume Left: x in source_fiber(A,q,u);
+          let y be object;
+          assume Center: y in source_fiber(A,q,v);
+          let z be object;
+          assume Right: z in source_fiber(A,q,w);
+          Images: (ordered_pair(x,u) in q & ordered_pair(y,v) in q & ordered_pair(z,w) in q)
+          proof
+            thus thesis by Left, Center, Right, FiberDef;
+          end;
+          Carriers: (x in A & y in A & z in A)
+          proof
+            thus thesis by Left, Center, Right, FiberDef;
+          end;
+          Local: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R)
+          proof
+            Apply: (x in A & y in A & z in A implies
+              (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Carriers, Apply;
+          end;
+          First: (ordered_pair(x,y) in R iff ordered_pair(u,v) in S)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+              (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          Second: (ordered_pair(y,z) in R iff ordered_pair(v,w) in S)
+          proof
+            Rule: (ordered_pair(y,v) in q & ordered_pair(z,w) in q implies
+              (ordered_pair(y,z) in R iff ordered_pair(v,w) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          Direct: (ordered_pair(x,z) in R iff ordered_pair(u,w) in S)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(z,w) in q implies
+              (ordered_pair(x,z) in R iff ordered_pair(u,w) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          thus thesis by Local, First, Second, Direct;
+        end;
+        thus thesis by Start, NextPoint, Finish, Each;
+      end;
+      thus thesis by Result, TransitivityDef;
+    end;
+    Up: (transitive_on(B,S) implies transitive_on(A,R))
+    proof
+      assume Given: transitive_on(B,S);
+      Law: (for u, v, w being object st u in B & v in B & w in B holds
+        (ordered_pair(u,v) in S & ordered_pair(v,w) in S implies ordered_pair(u,w) in S))
+      proof
+        thus thesis by Given, TransitivityDef;
+      end;
+      Result: (for x, y, z being object st x in A & y in A & z in A holds
+        (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R))
+      proof
+        let x, y, z be object;
+        assume Points: x in A & y in A & z in A;
+        Start: (ex u being object st u in target_values(B,q,x))
+        proof
+          thus thesis by Points, Total;
+        end;
+        NextPoint: (ex v being object st v in target_values(B,q,y))
+        proof
+          thus thesis by Points, Total;
+        end;
+        Finish: (ex w being object st w in target_values(B,q,z))
+        proof
+          thus thesis by Points, Total;
+        end;
+        Each: (for u being object st u in target_values(B,q,x) holds
+          for v being object st v in target_values(B,q,y) holds
+          for w being object st w in target_values(B,q,z) holds
+            (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R))
+        proof
+          let u be object;
+          assume Left: u in target_values(B,q,x);
+          let v be object;
+          assume Center: v in target_values(B,q,y);
+          let w be object;
+          assume Right: w in target_values(B,q,z);
+          Images: (ordered_pair(x,u) in q & ordered_pair(y,v) in q & ordered_pair(z,w) in q)
+          proof
+            thus thesis by Left, Center, Right, ValuesDef;
+          end;
+          Carriers: (u in B & v in B & w in B)
+          proof
+            thus thesis by Left, Center, Right, ValuesDef;
+          end;
+          Local: (ordered_pair(u,v) in S & ordered_pair(v,w) in S implies ordered_pair(u,w) in S)
+          proof
+            Apply: (u in B & v in B & w in B implies
+              (ordered_pair(u,v) in S & ordered_pair(v,w) in S implies ordered_pair(u,w) in S))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Carriers, Apply;
+          end;
+          First: (ordered_pair(x,y) in R iff ordered_pair(u,v) in S)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+              (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          Second: (ordered_pair(y,z) in R iff ordered_pair(v,w) in S)
+          proof
+            Rule: (ordered_pair(y,v) in q & ordered_pair(z,w) in q implies
+              (ordered_pair(y,z) in R iff ordered_pair(v,w) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          Direct: (ordered_pair(x,z) in R iff ordered_pair(u,w) in S)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(z,w) in q implies
+              (ordered_pair(x,z) in R iff ordered_pair(u,w) in S))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Images, Rule;
+          end;
+          thus thesis by Local, First, Second, Direct;
+        end;
+        thus thesis by Start, NextPoint, Finish, Each;
+      end;
+      thus thesis by Result, TransitivityDef;
+    end;
+    thus thesis by Down, Up;
+  end;
+
+  :: Mutual edges need only identify the two values.
+  Antisymmetry: (mutual_edges_identified(B,q,R) iff antisymmetric_on(B,S))
+  proof
+    Both: (for x, y, u, v being object st ordered_pair(x,u) in q & ordered_pair(y,v) in q
+      holds (ordered_pair(x,y) in R & ordered_pair(y,x) in R iff
+        ordered_pair(u,v) in S & ordered_pair(v,u) in S))
+    proof
+      let x, y, u, v be object;
+      assume Images: ordered_pair(x,u) in q & ordered_pair(y,v) in q;
+      Forward: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+        (ordered_pair(x,y) in R iff ordered_pair(u,v) in S))
+      proof
+        thus thesis by Read;
+      end;
+      Reverse: (ordered_pair(y,v) in q & ordered_pair(x,u) in q implies
+        (ordered_pair(y,x) in R iff ordered_pair(v,u) in S))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Images, Forward, Reverse;
+    end;
+    Down: (mutual_edges_identified(B,q,R) implies antisymmetric_on(B,S))
+    proof
+      assume Given: mutual_edges_identified(B,q,R);
+      Law: (for x, y, u, v being object st u in target_values(B,q,x) & v in target_values(B,q,y)
+        holds (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies u = v))
+      proof
+        thus thesis by Given, MutualDef;
+      end;
+      Result: (for u, v being object st u in B & v in B holds
+        (ordered_pair(u,v) in S & ordered_pair(v,u) in S implies u = v))
+      proof
+        let u, v be object;
+        assume Points: u in B & v in B;
+        assume Edges: ordered_pair(u,v) in S & ordered_pair(v,u) in S;
+        Start: (ex x being object st x in source_fiber(A,q,u))
+        proof
+          thus thesis by Points, Onto;
+        end;
+        Finish: (ex y being object st y in source_fiber(A,q,v))
+        proof
+          thus thesis by Points, Onto;
+        end;
+        Representatives: (ex a, b being object st
+          a in source_fiber(A,q,u) & b in source_fiber(A,q,v))
+        proof
+          Together: (for x being object st x in source_fiber(A,q,u) holds
+            for y being object st y in source_fiber(A,q,v) holds
+              ex a, b being object st a in source_fiber(A,q,u) & b in source_fiber(A,q,v))
+          proof
+            let x be object;
+            assume First: x in source_fiber(A,q,u);
+            let y be object;
+            assume Last: y in source_fiber(A,q,v);
+            take x, y;
+            thus thesis by First, Last;
+          end;
+          thus thesis by Start, Finish, Together;
+        end;
+        Each: (for x being object st x in source_fiber(A,q,u) holds
+          for y being object st y in source_fiber(A,q,v) holds u = v)
+        proof
+          let x be object;
+          assume Left: x in source_fiber(A,q,u);
+          let y be object;
+          assume Right: y in source_fiber(A,q,v);
+          Images: (ordered_pair(x,u) in q & ordered_pair(y,v) in q)
+          proof
+            thus thesis by Left, Right, FiberDef;
+          end;
+          Values: (u in target_values(B,q,x) & v in target_values(B,q,y))
+          proof
+            thus thesis by Images, Points, ValuesDef;
+          end;
+          Mutual: (ordered_pair(x,y) in R & ordered_pair(y,x) in R)
+          proof
+            Rule: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+              (ordered_pair(x,y) in R & ordered_pair(y,x) in R iff
+                ordered_pair(u,v) in S & ordered_pair(v,u) in S))
+            proof
+              thus thesis by Both;
+            end;
+            thus thesis by Images, Edges, Rule;
+          end;
+          Identify: (u in target_values(B,q,x) & v in target_values(B,q,y) implies
+            (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies u = v))
+          proof
+            thus thesis by Law;
+          end;
+          thus thesis by Values, Mutual, Identify;
+        end;
+        thus thesis by Representatives, Each;
+      end;
+      thus thesis by Result, AntisymmetryDef;
+    end;
+    Up: (antisymmetric_on(B,S) implies mutual_edges_identified(B,q,R))
+    proof
+      assume Given: antisymmetric_on(B,S);
+      Law: (for u, v being object st u in B & v in B holds
+        (ordered_pair(u,v) in S & ordered_pair(v,u) in S implies u = v))
+      proof
+        thus thesis by Given, AntisymmetryDef;
+      end;
+      Result: (for x, y, u, v being object st u in target_values(B,q,x) & v in target_values(B,q,y)
+        holds (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies u = v))
+      proof
+        let x, y, u, v be object;
+        assume Values: u in target_values(B,q,x) & v in target_values(B,q,y);
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(y,x) in R;
+        Images: (ordered_pair(x,u) in q & ordered_pair(y,v) in q)
+        proof
+          thus thesis by Values, ValuesDef;
+        end;
+        Points: (u in B & v in B)
+        proof
+          thus thesis by Values, ValuesDef;
+        end;
+        Mutual: (ordered_pair(u,v) in S & ordered_pair(v,u) in S)
+        proof
+          Rule: (ordered_pair(x,u) in q & ordered_pair(y,v) in q implies
+            (ordered_pair(x,y) in R & ordered_pair(y,x) in R iff
+              ordered_pair(u,v) in S & ordered_pair(v,u) in S))
+          proof
+            thus thesis by Both;
+          end;
+          thus thesis by Images, Edges, Rule;
+        end;
+        Identify: (u in B & v in B implies
+          (ordered_pair(u,v) in S & ordered_pair(v,u) in S implies u = v))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Points, Mutual, Identify;
+      end;
+      thus thesis by Result, MutualDef;
+    end;
+    thus thesis by Down, Up;
+  end;
+  thus thesis by Loops, Symmetry, Transitivity, Antisymmetry;
+end;
+
+:: B135-B136. Evaluate the endpoints at u = q(x), w = q(z).
+:: The two pulled edges at y initially have independent value witnesses.
+definition
+  let u, y be object;
+  let B, q, F be set;
+  pred LeftDef: pulled_left(u,y,B,q,F) means
+    ex v being object st v in target_values(B,q,y) & ordered_pair(u,v) in F;
+end;
+
+definition
+  let y, w be object;
+  let B, q, G be set;
+  pred RightDef: pulled_right(y,w,B,q,G) means
+    ex t being object st t in target_values(B,q,y) & ordered_pair(t,w) in G;
+end;
+
+definition
+  let u, w be object;
+  let A, B, q, F, G be set;
+  pred PulledDef: pulled_path(u,w,A,B,q,F,G) means
+    ex y being object st y in A & pulled_left(u,y,B,q,F) & pulled_right(y,w,B,q,G);
+end;
+
+definition
+  let u, w be object;
+  let C, F, G be set;
+  pred ViaDef: path_through(u,w,C,F,G) means
+    ex v being object st v in C & ordered_pair(u,v) in F & ordered_pair(v,w) in G;
+end;
+
+definition
+  let A, B, q be set;
+  func RangeDef: occupied(A,B,q) -> set means
+    for v being object holds v in it iff v in B &
+      (ex y being object st y in source_fiber(A,q,v));
+end;
+
+theorem PullbackComposition:
+  for A, B, q, F, G being set holds for x, z, u, w being object st
+    graph_map(A,B,q) & F c= cartesian_product(B,B) & G c= cartesian_product(B,B) &
+    u in target_values(B,q,x) & w in target_values(B,q,z)
+  holds
+    (pulled_path(u,w,A,B,q,F,G) iff path_through(u,w,occupied(A,B,q),F,G)) &
+    (pulled_path(u,w,A,B,q,F,G) implies path_through(u,w,B,F,G)) &
+    (covers_target(A,B,q) implies
+      (path_through(u,w,B,F,G) iff pulled_path(u,w,A,B,q,F,G)))
+proof
+  let A, B, q, F, G be set;
+  let x, z, u, w be object;
+  assume Data: graph_map(A,B,q) & F c= cartesian_product(B,B) & G c= cartesian_product(B,B) &
+    u in target_values(B,q,x) & w in target_values(B,q,z);
+  Single: (for y, v, t being object st ordered_pair(y,v) in q & ordered_pair(y,t) in q
+    holds v = t)
+  proof
+    thus thesis by Data, MapDef;
+  end;
+
+  Project: (pulled_path(u,w,A,B,q,F,G) implies path_through(u,w,occupied(A,B,q),F,G))
+  proof
+    assume Path: pulled_path(u,w,A,B,q,F,G);
+    Each: (for y being object st y in A holds
+      (pulled_left(u,y,B,q,F) & pulled_right(y,w,B,q,G) implies
+        path_through(u,w,occupied(A,B,q),F,G)))
+    proof
+      let y be object;
+      assume Point: y in A;
+      assume Edges: pulled_left(u,y,B,q,F) & pulled_right(y,w,B,q,G);
+      First: (ex v being object st v in target_values(B,q,y) & ordered_pair(u,v) in F)
+      proof
+        thus thesis by Edges, LeftDef;
+      end;
+      Last: (ex t being object st t in target_values(B,q,y) & ordered_pair(t,w) in G)
+      proof
+        thus thesis by Edges, RightDef;
+      end;
+      UseFirst: (for v being object st v in target_values(B,q,y) holds
+        (ordered_pair(u,v) in F implies path_through(u,w,occupied(A,B,q),F,G)))
+      proof
+        let v be object;
+        assume Value: v in target_values(B,q,y);
+        assume Left: ordered_pair(u,v) in F;
+        UseLast: (for t being object st t in target_values(B,q,y) holds
+          (ordered_pair(t,w) in G implies ordered_pair(v,w) in G))
+        proof
+          let t be object;
+          assume Other: t in target_values(B,q,y);
+          assume Edge: ordered_pair(t,w) in G;
+          Equal: (v = t)
+          proof
+            Rule: (ordered_pair(y,v) in q & ordered_pair(y,t) in q implies v = t)
+            proof
+              thus thesis by Single;
+            end;
+            thus thesis by Value, Other, ValuesDef, Rule;
+          end;
+          thus thesis by Edge, Equal;
+        end;
+        Right: (ordered_pair(v,w) in G)
+        proof
+          thus thesis by Last, UseLast;
+        end;
+        Hit: (ex a being object st a in source_fiber(A,q,v))
+        proof
+          take y;
+          thus thesis by Point, Value, ValuesDef, FiberDef;
+        end;
+        Middle: (v in occupied(A,B,q))
+        proof
+          thus thesis by Value, ValuesDef, Hit, RangeDef;
+        end;
+        Witness: (ex b being object st b in occupied(A,B,q) &
+          ordered_pair(u,b) in F & ordered_pair(b,w) in G)
+        proof
+          take v;
+          thus thesis by Middle, Left, Right;
+        end;
+        thus thesis by Witness, ViaDef;
+      end;
+      thus thesis by First, UseFirst;
+    end;
+    thus thesis by Path, PulledDef, Each;
+  end;
+
+  :: Lift only the middle vertex, once for both edges.
+  Lift: (path_through(u,w,occupied(A,B,q),F,G) implies pulled_path(u,w,A,B,q,F,G))
+  proof
+    assume Path: path_through(u,w,occupied(A,B,q),F,G);
+    Each: (for v being object st v in occupied(A,B,q) holds
+      (ordered_pair(u,v) in F & ordered_pair(v,w) in G implies pulled_path(u,w,A,B,q,F,G)))
+    proof
+      let v be object;
+      assume Middle: v in occupied(A,B,q);
+      assume Edges: ordered_pair(u,v) in F & ordered_pair(v,w) in G;
+      Hit: (ex y being object st y in source_fiber(A,q,v))
+      proof
+        thus thesis by Middle, RangeDef;
+      end;
+      Use: (for y being object st y in source_fiber(A,q,v) holds pulled_path(u,w,A,B,q,F,G))
+      proof
+        let y be object;
+        assume Rep: y in source_fiber(A,q,v);
+        Value: (v in target_values(B,q,y))
+        proof
+          thus thesis by Rep, FiberDef, Middle, RangeDef, ValuesDef;
+        end;
+        First: (ex b being object st b in target_values(B,q,y) & ordered_pair(u,b) in F)
+        proof
+          take v;
+          thus thesis by Value, Edges;
+        end;
+        Last: (ex b being object st b in target_values(B,q,y) & ordered_pair(b,w) in G)
+        proof
+          take v;
+          thus thesis by Value, Edges;
+        end;
+        Left: (pulled_left(u,y,B,q,F))
+        proof
+          thus thesis by First, LeftDef;
+        end;
+        Right: (pulled_right(y,w,B,q,G))
+        proof
+          thus thesis by Last, RightDef;
+        end;
+        Witness: (ex a being object st a in A & pulled_left(u,a,B,q,F) & pulled_right(a,w,B,q,G))
+        proof
+          take y;
+          thus thesis by Rep, FiberDef, Left, Right;
+        end;
+        thus thesis by Witness, PulledDef;
+      end;
+      thus thesis by Hit, Use;
+    end;
+    thus thesis by Path, ViaDef, Each;
+  end;
+
+  Enlarge: (for C, D being set st C c= D holds
+    (path_through(u,w,C,F,G) implies path_through(u,w,D,F,G)))
+  proof
+    let C, D be set;
+    assume Sub: C c= D;
+    assume Path: path_through(u,w,C,F,G);
+    Each: (for v being object st v in C holds
+      (ordered_pair(u,v) in F & ordered_pair(v,w) in G implies path_through(u,w,D,F,G)))
+    proof
+      let v be object;
+      assume Point: v in C;
+      assume Edges: ordered_pair(u,v) in F & ordered_pair(v,w) in G;
+      Larger: (v in D)
+      proof
+        thus thesis by Point, Sub, SubsetDef;
+      end;
+      Witness: (ex b being object st b in D & ordered_pair(u,b) in F & ordered_pair(b,w) in G)
+      proof
+        take v;
+        thus thesis by Larger, Edges;
+      end;
+      thus thesis by Witness, ViaDef;
+    end;
+    Original: (ex v being object st v in C & ordered_pair(u,v) in F & ordered_pair(v,w) in G)
+    proof
+      thus thesis by Path, ViaDef;
+    end;
+    thus thesis by Original, Each;
+  end;
+  Inclusion: (pulled_path(u,w,A,B,q,F,G) implies path_through(u,w,B,F,G))
+  proof
+    Bound: (occupied(A,B,q) c= B)
+    proof
+      thus thesis by RangeDef, SubsetDef;
+    end;
+    Rule: (occupied(A,B,q) c= B implies
+      (path_through(u,w,occupied(A,B,q),F,G) implies path_through(u,w,B,F,G)))
+    proof
+      thus thesis by Enlarge;
+    end;
+    thus thesis by Project, Bound, Rule;
+  end;
+  Full: (covers_target(A,B,q) implies
+    (path_through(u,w,B,F,G) iff pulled_path(u,w,A,B,q,F,G)))
+  proof
+    assume Onto: covers_target(A,B,q);
+    Covers: (B c= occupied(A,B,q))
+    proof
+      thus thesis by Onto, OntoDef, RangeDef, SubsetDef;
+    end;
+    Rule: (B c= occupied(A,B,q) implies
+      (path_through(u,w,B,F,G) implies path_through(u,w,occupied(A,B,q),F,G)))
+    proof
+      thus thesis by Enlarge;
+    end;
+    thus thesis by Covers, Rule, Lift, Inclusion;
+  end;
+  thus thesis by Project, Lift, Inclusion, Full;
+end;
+
+definition
+  let x, z be object;
+  let B, q be set;
+  pred KernelDef: kernel_edge(x,z,B,q) means
+    ex v being object st v in target_values(B,q,x) & v in target_values(B,q,z);
+end;
+
+:: Evaluated at q(x), q(z), the diagonal test is equality of u and w.
+theorem PullbackIdentity:
+  for A, B, q being set holds for x, z, u, w being object st
+    graph_map(A,B,q) & u in target_values(B,q,x) & w in target_values(B,q,z)
+  holds (u = w iff kernel_edge(x,z,B,q))
+proof
+  let A, B, q be set;
+  let x, z, u, w be object;
+  assume Data: graph_map(A,B,q) & u in target_values(B,q,x) & w in target_values(B,q,z);
+  Single: (for a, b, c being object st ordered_pair(a,b) in q & ordered_pair(a,c) in q
+    holds b = c)
+  proof
+    thus thesis by Data, MapDef;
+  end;
+  Values: (u in target_values(B,q,x) & w in target_values(B,q,z))
+  proof
+    thus thesis by Data;
+  end;
+  Forward: (u = w implies kernel_edge(x,z,B,q))
+  proof
+    assume Equal: u = w;
+    Hit: (ex v being object st v in target_values(B,q,x) & v in target_values(B,q,z))
+    proof
+      take u;
+      thus thesis by Values, Equal;
+    end;
+    thus thesis by Hit, KernelDef;
+  end;
+  Backward: (kernel_edge(x,z,B,q) implies u = w)
+  proof
+    assume Same: kernel_edge(x,z,B,q);
+    Images: (ordered_pair(x,u) in q & ordered_pair(z,w) in q)
+    proof
+      thus thesis by Values, ValuesDef;
+    end;
+    Each: (for v being object st v in target_values(B,q,x) holds
+      (v in target_values(B,q,z) implies u = w))
+    proof
+      let v be object;
+      assume First: v in target_values(B,q,x);
+      assume Last: v in target_values(B,q,z);
+      Left: (u = v)
+      proof
+        Rule: (ordered_pair(x,u) in q & ordered_pair(x,v) in q implies u = v)
+        proof
+          thus thesis by Single;
+        end;
+        thus thesis by Images, First, ValuesDef, Rule;
+      end;
+      Right: (w = v)
+      proof
+        Rule: (ordered_pair(z,w) in q & ordered_pair(z,v) in q implies w = v)
+        proof
+          thus thesis by Single;
+        end;
+        thus thesis by Images, Last, ValuesDef, Rule;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Same, KernelDef, Each;
+  end;
+  thus thesis by Forward, Backward;
+end;
+
+:: B136. Test all bounded F and G at each pair of evaluated endpoints.
+definition
+  let u, w be object;
+  let A, B, q be set;
+  pred PreservesAtDef: preserves_at(u,w,A,B,q) means
+    for F, G being set st F c= cartesian_product(B,B) & G c= cartesian_product(B,B)
+      holds (path_through(u,w,B,F,G) iff pulled_path(u,w,A,B,q,F,G));
+end;
+
+definition
+  let A, B, q be set;
+  pred PreservesDef: preserves_composition(A,B,q) means
+    for x, z, u, w being object st x in A & z in A &
+      u in target_values(B,q,x) & w in target_values(B,q,z)
+      holds preserves_at(u,w,A,B,q);
+end;
+
+definition
+  let A be set;
+  pred HasPointDef: has_point(A) means ex a being object st a in A;
+end;
+
+definition
+  let B be set;
+  let u, v be object;
+  func OneEdgeDef: one_edge(B,u,v) -> set means
+    for p being object holds p in it iff p in cartesian_product(B,B) & p = ordered_pair(u,v);
+end;
+
+theorem CompositionDetectsSurjectivity:
+  for A, B, q being set st graph_map(A,B,q) & has_point(A) & preserves_composition(A,B,q)
+    holds covers_target(A,B,q)
+proof
+  let A, B, q be set;
+  assume Data: graph_map(A,B,q) & has_point(A) & preserves_composition(A,B,q);
+  Total: (for a being object st a in A holds ex u being object st u in target_values(B,q,a))
+  proof
+    thus thesis by Data, MapDef;
+  end;
+  AllPairs: (for x, z, u, w being object st x in A & z in A &
+    u in target_values(B,q,x) & w in target_values(B,q,z)
+    holds preserves_at(u,w,A,B,q))
+  proof
+    thus thesis by Data, PreservesDef;
+  end;
+  Point: (ex a being object st a in A)
+  proof
+    thus thesis by Data, HasPointDef;
+  end;
+  Fix: (for a being object st a in A holds covers_target(A,B,q))
+  proof
+    let a be object;
+    assume Base: a in A;
+    Output: (ex u being object st u in target_values(B,q,a))
+    proof
+      thus thesis by Base, Total;
+    end;
+    Use: (for u being object st u in target_values(B,q,a) holds covers_target(A,B,q))
+    proof
+      let u be object;
+      assume Value: u in target_values(B,q,a);
+      Loop: (preserves_at(u,u,A,B,q))
+      proof
+        Rule: (a in A & a in A & u in target_values(B,q,a) & u in target_values(B,q,a)
+          implies preserves_at(u,u,A,B,q))
+        proof
+          thus thesis by AllPairs;
+        end;
+        thus thesis by Base, Value, Rule;
+      end;
+      Test: (for F, G being set st F c= cartesian_product(B,B) & G c= cartesian_product(B,B)
+        holds (path_through(u,u,B,F,G) iff pulled_path(u,u,A,B,q,F,G)))
+      proof
+        thus thesis by Loop, PreservesAtDef;
+      end;
+      Onto: (for v being object st v in B holds ex y being object st y in source_fiber(A,q,v))
+      proof
+        let v be object;
+        assume Middle: v in B;
+        Ends: (u in B)
+        proof
+          thus thesis by Value, ValuesDef;
+        end;
+        Bounds: (one_edge(B,u,v) c= cartesian_product(B,B) &
+          one_edge(B,v,u) c= cartesian_product(B,B))
+        proof
+          thus thesis by OneEdgeDef, SubsetDef;
+        end;
+        First: (ordered_pair(u,v) in one_edge(B,u,v))
+        proof
+          thus thesis by Ends, Middle, OneEdgeDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Last: (ordered_pair(v,u) in one_edge(B,v,u))
+        proof
+          thus thesis by Ends, Middle, OneEdgeDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Witness: (ex b being object st b in B & ordered_pair(u,b) in one_edge(B,u,v) &
+          ordered_pair(b,u) in one_edge(B,v,u))
+        proof
+          take v;
+          thus thesis by Middle, First, Last;
+        end;
+        Path: (path_through(u,u,B,one_edge(B,u,v),one_edge(B,v,u)))
+        proof
+          thus thesis by Witness, ViaDef;
+        end;
+        Lift: (pulled_path(u,u,A,B,q,one_edge(B,u,v),one_edge(B,v,u)))
+        proof
+          Rule: (one_edge(B,u,v) c= cartesian_product(B,B) &
+            one_edge(B,v,u) c= cartesian_product(B,B) implies
+            (path_through(u,u,B,one_edge(B,u,v),one_edge(B,v,u)) iff
+              pulled_path(u,u,A,B,q,one_edge(B,u,v),one_edge(B,v,u))))
+          proof
+            thus thesis by Test;
+          end;
+          thus thesis by Path, Bounds, Rule;
+        end;
+        :: The first singleton edge already forces the lifted value to be v.
+        Each: (for y being object st y in A holds
+          (pulled_left(u,y,B,q,one_edge(B,u,v)) implies v in occupied(A,B,q)))
+        proof
+          let y be object;
+          assume Rep: y in A;
+          assume Left: pulled_left(u,y,B,q,one_edge(B,u,v));
+          Hit: (ex t being object st t in target_values(B,q,y) &
+            ordered_pair(u,t) in one_edge(B,u,v))
+          proof
+            thus thesis by Left, LeftDef;
+          end;
+          Force: (for t being object st t in target_values(B,q,y) holds
+            (ordered_pair(u,t) in one_edge(B,u,v) implies ordered_pair(y,v) in q))
+          proof
+            let t be object;
+            assume Actual: t in target_values(B,q,y);
+            assume Edge: ordered_pair(u,t) in one_edge(B,u,v);
+            Equal: (t = v)
+            proof
+              thus thesis by Edge, OneEdgeDef, OrderedPairDef, UnorderedPairDef;
+            end;
+            thus thesis by Actual, ValuesDef, Equal;
+          end;
+          Image: (ordered_pair(y,v) in q)
+          proof
+            thus thesis by Hit, Force;
+          end;
+          Origin: (ex b being object st b in source_fiber(A,q,v))
+          proof
+            take y;
+            thus thesis by Rep, Image, FiberDef;
+          end;
+          thus thesis by Middle, Origin, RangeDef;
+        end;
+        Occupied: (v in occupied(A,B,q))
+        proof
+          thus thesis by Lift, PulledDef, Each;
+        end;
+        thus thesis by Occupied, RangeDef;
+      end;
+      thus thesis by Onto, OntoDef;
+    end;
+    thus thesis by Output, Use;
+  end;
+  thus thesis by Point, Fix;
+end;
