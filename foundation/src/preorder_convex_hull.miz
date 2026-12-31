@@ -1,0 +1,276 @@
+:: Original Base result. The two endpoints in U may coincide.
+import .relations;
+import .subset;
+
+definition
+  let A, P be set;
+  pred PreorderDef: preorder_on(A,P) means
+    P c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in P) &
+    (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P
+      holds ordered_pair(x,z) in P);
+end;
+
+definition
+  let A, P, U be set;
+  func UpperDef: generated_upper(A,P,U) -> set means
+    for x being object holds x in it iff x in A &
+      (ex u being object st u in U & ordered_pair(u,x) in P);
+end;
+
+definition
+  let A, P, U be set;
+  func LowerDef: generated_lower(A,P,U) -> set means
+    for x being object holds x in it iff x in A &
+      (ex v being object st v in U & ordered_pair(x,v) in P);
+end;
+
+definition
+  let A, P, C be set;
+  pred ConvexDef: order_convex(A,P,C) means
+    C c= A &
+    (for a, x, b being object st a in C & b in C & x in A &
+      ordered_pair(a,x) in P & ordered_pair(x,b) in P holds x in C);
+end;
+
+theorem PreorderConvexHull:
+  for A, P, U being set st preorder_on(A,P) & U c= A holds
+    (for x being object holds
+      (x in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) iff
+        x in A &
+        (ex u being object st u in U & ordered_pair(u,x) in P) &
+        (ex v being object st v in U & ordered_pair(x,v) in P))) &
+    U c= set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) &
+    order_convex(A,P,set_intersection(generated_upper(A,P,U),generated_lower(A,P,U))) &
+    (for C being set st order_convex(A,P,C) & U c= C holds
+      set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) c= C)
+proof
+  let A, P, U be set;
+  assume Data: preorder_on(A,P) & U c= A;
+  Loops: (for x being object st x in A holds ordered_pair(x,x) in P)
+  proof
+    thus thesis by Data, PreorderDef;
+  end;
+  Chain: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P
+    holds ordered_pair(x,z) in P)
+  proof
+    thus thesis by Data, PreorderDef;
+  end;
+
+  Bracket: (for x being object holds
+    (x in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) iff
+      x in A &
+      (ex u being object st u in U & ordered_pair(u,x) in P) &
+      (ex v being object st v in U & ordered_pair(x,v) in P)))
+  proof
+    thus thesis by SetIntersectionDef, UpperDef, LowerDef;
+  end;
+
+  :: Reflexivity supplies both endpoints at once.
+  Contains: (U c= set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)))
+  proof
+    Include: (for x being object st x in U holds
+      x in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)))
+    proof
+      let x be object;
+      assume Member: x in U;
+      Point: (x in A)
+      proof
+        thus thesis by Member, Data, SubsetDef;
+      end;
+      Loop: (ordered_pair(x,x) in P)
+      proof
+        thus thesis by Point, Loops;
+      end;
+      Left: (ex u being object st u in U & ordered_pair(u,x) in P)
+      proof
+        take x;
+        thus thesis by Member, Loop;
+      end;
+      Right: (ex v being object st v in U & ordered_pair(x,v) in P)
+      proof
+        take x;
+        thus thesis by Member, Loop;
+      end;
+      thus thesis by Point, Left, Right, SetIntersectionDef, UpperDef, LowerDef;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+
+  :: Keep the witness below a when moving up from a to x.
+  Up: (for a, x being object st a in generated_upper(A,P,U) & x in A &
+    ordered_pair(a,x) in P holds x in generated_upper(A,P,U))
+  proof
+    let a, x be object;
+    assume Step: a in generated_upper(A,P,U) & x in A & ordered_pair(a,x) in P;
+    Found: (ex u being object st u in U & ordered_pair(u,a) in P)
+    proof
+      thus thesis by Step, UpperDef;
+    end;
+    Each: (for u being object st u in U holds
+      (ordered_pair(u,a) in P implies x in generated_upper(A,P,U)))
+    proof
+      let u be object;
+      assume Member: u in U;
+      assume Edge: ordered_pair(u,a) in P;
+      Join: (ordered_pair(u,a) in P & ordered_pair(a,x) in P
+        implies ordered_pair(u,x) in P)
+      proof
+        thus thesis by Chain;
+      end;
+      Next: (ex t being object st t in U & ordered_pair(t,x) in P)
+      proof
+        take u;
+        thus thesis by Member, Edge, Step, Join;
+      end;
+      thus thesis by Step, Next, UpperDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: Keep the witness above b when moving down from b to x.
+  Down: (for x, b being object st b in generated_lower(A,P,U) & x in A &
+    ordered_pair(x,b) in P holds x in generated_lower(A,P,U))
+  proof
+    let x, b be object;
+    assume Step: b in generated_lower(A,P,U) & x in A & ordered_pair(x,b) in P;
+    Found: (ex v being object st v in U & ordered_pair(b,v) in P)
+    proof
+      thus thesis by Step, LowerDef;
+    end;
+    Each: (for v being object st v in U holds
+      (ordered_pair(b,v) in P implies x in generated_lower(A,P,U)))
+    proof
+      let v be object;
+      assume Member: v in U;
+      assume Edge: ordered_pair(b,v) in P;
+      Join: (ordered_pair(x,b) in P & ordered_pair(b,v) in P
+        implies ordered_pair(x,v) in P)
+      proof
+        thus thesis by Chain;
+      end;
+      Next: (ex t being object st t in U & ordered_pair(x,t) in P)
+      proof
+        take v;
+        thus thesis by Member, Edge, Step, Join;
+      end;
+      thus thesis by Step, Next, LowerDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Convex: (order_convex(A,P,set_intersection(generated_upper(A,P,U),generated_lower(A,P,U))))
+  proof
+    Bound: (set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) c= A)
+    proof
+      thus thesis by SubsetDef, SetIntersectionDef, UpperDef;
+    end;
+    Between: (for a, x, b being object st
+      a in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) &
+      b in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) &
+      x in A & ordered_pair(a,x) in P & ordered_pair(x,b) in P holds
+      x in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)))
+    proof
+      let a, x, b be object;
+      assume Interval:
+        a in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) &
+        b in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) &
+        x in A & ordered_pair(a,x) in P & ordered_pair(x,b) in P;
+      First: (a in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)))
+      proof
+        thus thesis by Interval;
+      end;
+      Last: (b in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)))
+      proof
+        thus thesis by Interval;
+      end;
+      Middle: (x in A & ordered_pair(a,x) in P & ordered_pair(x,b) in P)
+      proof
+        thus thesis by Interval;
+      end;
+      Above: (x in generated_upper(A,P,U))
+      proof
+        Rule: (a in generated_upper(A,P,U) & x in A & ordered_pair(a,x) in P
+          implies x in generated_upper(A,P,U))
+        proof
+          thus thesis by Up;
+        end;
+        thus thesis by First, Middle, Rule, SetIntersectionDef;
+      end;
+      Below: (x in generated_lower(A,P,U))
+      proof
+        Rule: (b in generated_lower(A,P,U) & x in A & ordered_pair(x,b) in P
+          implies x in generated_lower(A,P,U))
+        proof
+          thus thesis by Down;
+        end;
+        thus thesis by Last, Middle, Rule, SetIntersectionDef;
+      end;
+      thus thesis by Above, Below, SetIntersectionDef;
+    end;
+    thus thesis by Bound, Between, ConvexDef;
+  end;
+
+  :: Transfer just the two endpoints to the competing convex set.
+  Least: (for C being set st order_convex(A,P,C) & U c= C holds
+    set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) c= C)
+  proof
+    let C be set;
+    assume Cover: order_convex(A,P,C) & U c= C;
+    Fill: (for a, x, b being object st a in C & b in C & x in A &
+      ordered_pair(a,x) in P & ordered_pair(x,b) in P holds x in C)
+    proof
+      thus thesis by Cover, ConvexDef;
+    end;
+    Include: (for x being object st
+      x in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U)) holds x in C)
+    proof
+      let x be object;
+      assume Inside: x in set_intersection(generated_upper(A,P,U),generated_lower(A,P,U));
+      Point: (x in A)
+      proof
+        thus thesis by Inside, SetIntersectionDef, UpperDef;
+      end;
+      Left: (ex u being object st u in U & ordered_pair(u,x) in P)
+      proof
+        thus thesis by Inside, SetIntersectionDef, UpperDef;
+      end;
+      Right: (ex v being object st v in U & ordered_pair(x,v) in P)
+      proof
+        thus thesis by Inside, SetIntersectionDef, LowerDef;
+      end;
+      EachLeft: (for u being object st u in U holds
+        (ordered_pair(u,x) in P implies x in C))
+      proof
+        let u be object;
+        assume Start: u in U;
+        assume First: ordered_pair(u,x) in P;
+        LeftEnd: (u in C)
+        proof
+          thus thesis by Start, Cover, SubsetDef;
+        end;
+        EachRight: (for v being object st v in U holds
+          (ordered_pair(x,v) in P implies x in C))
+        proof
+          let v be object;
+          assume Finish: v in U;
+          assume Last: ordered_pair(x,v) in P;
+          RightEnd: (v in C)
+          proof
+            thus thesis by Finish, Cover, SubsetDef;
+          end;
+          Rule: (u in C & v in C & x in A & ordered_pair(u,x) in P &
+            ordered_pair(x,v) in P implies x in C)
+          proof
+            thus thesis by Fill;
+          end;
+          thus thesis by LeftEnd, RightEnd, Point, First, Last, Rule;
+        end;
+        thus thesis by Right, EachRight;
+      end;
+      thus thesis by Left, EachLeft;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+  thus thesis by Bracket, Contains, Convex, Least;
+end;
