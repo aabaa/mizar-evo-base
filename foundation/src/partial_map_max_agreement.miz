@@ -1,0 +1,784 @@
+:: Original Base B49. Agreement of partial maps includes two empty rows.
+:: Local row predicates, endpoint tests and Coincide adapted from B37 (#115).
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let x be object;
+  let R be set;
+  private pred OccupiedDef: occupied(x,R) means
+    ex y being object st ordered_pair(x,y) in R;
+end;
+
+definition
+  let y be object;
+  let U, V be set;
+  private pred RowDef: same_row(y,U,V) means
+    for z being object holds (ordered_pair(y,z) in U iff ordered_pair(y,z) in V);
+end;
+
+definition
+  let A, B, H be set;
+  private pred PartialDef: partial_graph(A,B,H) means
+    H c= cartesian_product(A,B) & functional_graph(H);
+end;
+
+definition
+  let x be object;
+  let R, S be set;
+  private pred CommonDef: common_value(x,R,S) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+end;
+
+:: Separate the two cases and their disjunction inside the supplied source.
+definition
+  let A, R, S be set;
+  private func VacantDef: vacant_cut(A,R,S) -> set means
+    for x being object holds x in it iff x in A & not occupied(x,R) & not occupied(x,S);
+end;
+
+definition
+  let A, R, S be set;
+  private func SharedDef: shared_cut(A,R,S) -> set means
+    for x being object holds x in it iff x in A & common_value(x,R,S);
+end;
+
+definition
+  let A, R, S be set;
+  private func RegionDef: region_cut(A,R,S) -> set means
+    for x being object holds x in it iff x in A &
+      ((not occupied(x,R) & not occupied(x,S)) or common_value(x,R,S));
+end;
+
+definition
+  let A, R, S, E be set;
+  private pred VacantLawDef: vacant_part(A,R,S,E) means
+    E c= A & (for x being object holds (x in E iff x in A &
+      not occupied(x,R) & not occupied(x,S)));
+  private pred SharedLawDef: shared_part(A,R,S,E) means
+    E c= A & (for x being object holds (x in E iff x in A & common_value(x,R,S)));
+  private pred RegionLawDef: region(A,R,S,E) means
+    E c= A & (for x being object holds (x in E iff x in A &
+      ((not occupied(x,R) & not occupied(x,S)) or common_value(x,R,S))));
+end;
+
+definition
+  let A, N, V, E be set;
+  private pred UnionDef: bounded_union(A,N,V,E) means
+    E c= A & (for x being object holds (x in E iff (x in N or x in V)));
+end;
+
+definition
+  let R, S, E be set;
+  private pred DefinedDef: matching_domains(R,S,E) means
+    for x being object st x in E holds (occupied(x,R) iff occupied(x,S));
+end;
+
+definition
+  let A, B, R, S, E be set;
+  private pred MaximalDef: largest_region(A,B,R,S,E) means
+    for U being set st U c= A holds
+      (set_intersection(R,cartesian_product(U,B)) =
+       set_intersection(S,cartesian_product(U,B)) iff U c= E);
+end;
+
+theorem PartialMapMaxAgreement:
+  for A, B, R, S being set st
+    (R c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R holds y = z)) &
+    (S c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S holds y = z))
+  holds ex N, V, E being set st
+    (N c= A & (for x being object holds (x in N iff x in A &
+      not (ex y being object st ordered_pair(x,y) in R) &
+      not (ex y being object st ordered_pair(x,y) in S)))) &
+    (V c= A & (for x being object holds (x in V iff x in A &
+      (ex y being object st ordered_pair(x,y) in R & ordered_pair(x,y) in S)))) &
+    (E c= A & (for x being object holds (x in E iff (x in N or x in V)))) &
+    (for x being object st x in E holds
+      ((ex y being object st ordered_pair(x,y) in R) iff
+       (ex y being object st ordered_pair(x,y) in S))) &
+    (for U being set st U c= A holds
+      (set_intersection(R,cartesian_product(U,B)) =
+       set_intersection(S,cartesian_product(U,B)) iff U c= E)) &
+    (for T being set st
+      (T c= cartesian_product(A,B) &
+        (for x, y, z being object st ordered_pair(x,y) in T & ordered_pair(x,z) in T holds y = z))
+    holds ex D, H being set st
+      (D c= A & (for x being object holds (x in D iff x in A &
+        ((not (ex y being object st ordered_pair(x,y) in S) &
+          not (ex y being object st ordered_pair(x,y) in T)) or
+          (ex y being object st ordered_pair(x,y) in S & ordered_pair(x,y) in T))))) &
+      (H c= A & (for x being object holds (x in H iff x in A &
+        ((not (ex y being object st ordered_pair(x,y) in R) &
+          not (ex y being object st ordered_pair(x,y) in T)) or
+          (ex y being object st ordered_pair(x,y) in R & ordered_pair(x,y) in T))))) &
+      set_intersection(E,D) c= H)
+proof
+  Ends: (for A, B, R being set holds for x, z being object st
+    R c= cartesian_product(A,B) & ordered_pair(x,z) in R holds x in A & z in B)
+  proof
+    let A, B, R be set;
+    let x, z be object;
+    assume Given: R c= cartesian_product(A,B) & ordered_pair(x,z) in R;
+    Rows: (for t being object st t in R holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,z) in R implies ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Grid: (for R, U, V being set holds for x, z being object holds
+    (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+      (ordered_pair(x,z) in R & x in U & z in V)))
+  proof
+    let R, U, V be set;
+    let x, z be object;
+    thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: A shared value determines both rows, including every other possible output.
+  Coincide: (for F, G being set holds for x, y being object st
+    functional_graph(F) & functional_graph(G) &
+    ordered_pair(x,y) in F & ordered_pair(x,y) in G holds same_row(x,F,G))
+  proof
+    let F, G be set;
+    let x, y be object;
+    assume Given: functional_graph(F) & functional_graph(G) &
+      ordered_pair(x,y) in F & ordered_pair(x,y) in G;
+    First: (functional_graph(F) & ordered_pair(x,y) in F)
+    proof
+      thus thesis by Given;
+    end;
+    Second: (functional_graph(G) & ordered_pair(x,y) in G)
+    proof
+      thus thesis by Given;
+    end;
+    SingleF: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z)
+    proof
+      thus thesis by First, UniqueDef;
+    end;
+    SingleG: (for x, y, z being object st ordered_pair(x,y) in G & ordered_pair(x,z) in G
+      holds y = z)
+    proof
+      thus thesis by Second, UniqueDef;
+    end;
+    Row: (for z being object holds (ordered_pair(x,z) in F iff ordered_pair(x,z) in G))
+    proof
+      let z be object;
+      Forward: (ordered_pair(x,z) in F implies ordered_pair(x,z) in G)
+      proof
+        assume Edge: ordered_pair(x,z) in F;
+        Rule: (ordered_pair(x,y) in F & ordered_pair(x,z) in F implies y = z)
+        proof
+          thus thesis by SingleF;
+        end;
+        Equal: (y = z)
+        proof
+          thus thesis by First, Edge, Rule;
+        end;
+        thus thesis by Second, Equal;
+      end;
+      Backward: (ordered_pair(x,z) in G implies ordered_pair(x,z) in F)
+      proof
+        assume Edge: ordered_pair(x,z) in G;
+        Rule: (ordered_pair(x,y) in G & ordered_pair(x,z) in G implies y = z)
+        proof
+          thus thesis by SingleG;
+        end;
+        Equal: (y = z)
+        proof
+          thus thesis by Second, Edge, Rule;
+        end;
+        thus thesis by First, Equal;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Row, RowDef;
+  end;
+
+  :: Any actual edge is an explicit witness of definedness.
+  Occupy: (for R being set holds for x, y being object st ordered_pair(x,y) in R
+    holds occupied(x,R))
+  proof
+    let R be set;
+    let x, y be object;
+    assume Edge: ordered_pair(x,y) in R;
+    Witness: (ex z being object st ordered_pair(x,z) in R)
+    proof
+      take y;
+      thus thesis by Edge;
+    end;
+    thus thesis by Witness, OccupiedDef;
+  end;
+
+  :: Row equality transports an actual value in either direction.
+  Transfer: (for R, S being set holds for x being object st same_row(x,R,S) holds
+    (occupied(x,R) iff occupied(x,S)) & (occupied(x,R) implies common_value(x,R,S)))
+  proof
+    let R, S be set;
+    let x be object;
+    assume Same: same_row(x,R,S);
+    Forward: (occupied(x,R) implies occupied(x,S) & common_value(x,R,S))
+    proof
+      assume Value: occupied(x,R);
+      Hit: (ex y being object st y in {y} & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Value, OccupiedDef;
+      end;
+      Each: (for y being object st y in {y} holds
+        (ordered_pair(x,y) in R implies occupied(x,S) & common_value(x,R,S)))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Edge: ordered_pair(x,y) in R;
+        Read: (ordered_pair(x,y) in R iff ordered_pair(x,y) in S)
+        proof
+          thus thesis by Same, RowDef;
+        end;
+        Rule: (ordered_pair(x,y) in S implies occupied(x,S))
+        proof
+          thus thesis by Occupy;
+        end;
+        Present: (occupied(x,S))
+        proof
+          thus thesis by Edge, Read, Rule;
+        end;
+        Witness: (ex z being object st ordered_pair(x,z) in R & ordered_pair(x,z) in S)
+        proof
+          take y;
+          thus thesis by Edge, Read;
+        end;
+        Shared: (common_value(x,R,S))
+        proof
+          thus thesis by Witness, CommonDef;
+        end;
+        thus thesis by Present, Shared;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Backward: (occupied(x,S) implies occupied(x,R))
+    proof
+      assume Value: occupied(x,S);
+      Hit: (ex y being object st y in {y} & ordered_pair(x,y) in S)
+      proof
+        thus thesis by Value, OccupiedDef;
+      end;
+      Each: (for y being object st y in {y} holds
+        (ordered_pair(x,y) in S implies occupied(x,R)))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Edge: ordered_pair(x,y) in S;
+        Read: (ordered_pair(x,y) in R iff ordered_pair(x,y) in S)
+        proof
+          thus thesis by Same, RowDef;
+        end;
+        Rule: (ordered_pair(x,y) in R implies occupied(x,R))
+        proof
+          thus thesis by Occupy;
+        end;
+        thus thesis by Edge, Read, Rule;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: Only the shared-value branch needs functionality.
+  Classify: (for R, S being set holds for x being object st
+    functional_graph(R) & functional_graph(S) holds
+    (same_row(x,R,S) iff ((not occupied(x,R) & not occupied(x,S)) or common_value(x,R,S))))
+  proof
+    let R, S be set;
+    let x be object;
+    assume Maps: functional_graph(R) & functional_graph(S);
+    EmptyRows: (not occupied(x,R) & not occupied(x,S) implies same_row(x,R,S))
+    proof
+      assume Absent: not occupied(x,R) & not occupied(x,S);
+      Rows: (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(x,z) in S))
+      proof
+        let z be object;
+        Left: (ordered_pair(x,z) in R implies occupied(x,R))
+        proof
+          thus thesis by Occupy;
+        end;
+        Right: (ordered_pair(x,z) in S implies occupied(x,S))
+        proof
+          thus thesis by Occupy;
+        end;
+        thus thesis by Absent, Left, Right;
+      end;
+      thus thesis by Rows, RowDef;
+    end;
+    Nonempty: (common_value(x,R,S) implies same_row(x,R,S))
+    proof
+      assume Value: common_value(x,R,S);
+      Hit: (ex y being object st y in {y} & ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+      proof
+        thus thesis by Value, CommonDef;
+      end;
+      Each: (for y being object st y in {y} holds (ordered_pair(x,y) in R &
+        ordered_pair(x,y) in S implies same_row(x,R,S)))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+        Rule: (functional_graph(R) & functional_graph(S) &
+          ordered_pair(x,y) in R & ordered_pair(x,y) in S implies same_row(x,R,S))
+        proof
+          thus thesis by Coincide;
+        end;
+        thus thesis by Maps, Edges, Rule;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Read: (same_row(x,R,S) implies (occupied(x,R) iff occupied(x,S)) &
+      (occupied(x,R) implies common_value(x,R,S)))
+    proof
+      thus thesis by Transfer;
+    end;
+    thus thesis by EmptyRows, Nonempty, Read;
+  end;
+
+  ReadRegion: (for A, R, S being set holds for x being object st
+    functional_graph(R) & functional_graph(S) holds
+    (x in region_cut(A,R,S) iff x in A & same_row(x,R,S)))
+  proof
+    let A, R, S be set;
+    let x be object;
+    assume Maps: functional_graph(R) & functional_graph(S);
+    Test: (functional_graph(R) & functional_graph(S) implies
+      (same_row(x,R,S) iff ((not occupied(x,R) & not occupied(x,S)) or common_value(x,R,S))))
+    proof
+      thus thesis by Classify;
+    end;
+    Cases: (same_row(x,R,S) iff
+      ((not occupied(x,R) & not occupied(x,S)) or common_value(x,R,S)))
+    proof
+      thus thesis by Maps, Test;
+    end;
+    thus thesis by Cases, RegionDef;
+  end;
+
+  :: Equality of the two restrictions recovers the full row at each key in U.
+  :: The product bounds put any actual value in B, even for a partial map.
+  Recover: (for A, B, R, S, U being set holds for x being object st
+    R c= cartesian_product(A,B) & S c= cartesian_product(A,B) & x in U &
+    set_intersection(R,cartesian_product(U,B)) = set_intersection(S,cartesian_product(U,B))
+    holds same_row(x,R,S))
+  proof
+    let A, B, R, S, U be set;
+    let x be object;
+    assume Data: R c= cartesian_product(A,B) & S c= cartesian_product(A,B) & x in U &
+      set_intersection(R,cartesian_product(U,B)) = set_intersection(S,cartesian_product(U,B));
+    Bounds: (R c= cartesian_product(A,B) & S c= cartesian_product(A,B))
+    proof
+      thus thesis by Data;
+    end;
+    Key: (x in U)
+    proof
+      thus thesis by Data;
+    end;
+    Equal: (set_intersection(R,cartesian_product(U,B)) = set_intersection(S,cartesian_product(U,B)))
+    proof
+      thus thesis by Data;
+    end;
+    Row: (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(x,z) in S))
+    proof
+      let z be object;
+      FromR: (R c= cartesian_product(A,B) & ordered_pair(x,z) in R implies x in A & z in B)
+      proof
+        thus thesis by Ends;
+      end;
+      FromS: (S c= cartesian_product(A,B) & ordered_pair(x,z) in S implies x in A & z in B)
+      proof
+        thus thesis by Ends;
+      end;
+      Values: ((ordered_pair(x,z) in R or ordered_pair(x,z) in S) implies z in B)
+      proof
+        thus thesis by Bounds, FromR, FromS;
+      end;
+      Left: (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,B)) iff
+        (ordered_pair(x,z) in R & x in U & z in B))
+      proof
+        thus thesis by Grid;
+      end;
+      Right: (ordered_pair(x,z) in set_intersection(S,cartesian_product(U,B)) iff
+        (ordered_pair(x,z) in S & x in U & z in B))
+      proof
+        thus thesis by Grid;
+      end;
+      PairTest: (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,B)) iff
+        ordered_pair(x,z) in set_intersection(S,cartesian_product(U,B)))
+      proof
+        thus thesis by Equal;
+      end;
+      thus thesis by Key, Values, Left, Right, PairTest;
+    end;
+    thus thesis by Row, RowDef;
+  end;
+
+  :: Conversely every member of the restricting rectangle has two coordinates.
+  Restrict: (for A, B, R, S, U being set st functional_graph(R) & functional_graph(S) &
+    U c= region_cut(A,R,S) holds
+    set_intersection(R,cartesian_product(U,B)) = set_intersection(S,cartesian_product(U,B)))
+  proof
+    let A, B, R, S, U be set;
+    assume Data: functional_graph(R) & functional_graph(S) & U c= region_cut(A,R,S);
+    Inside: (for x being object st x in U holds x in region_cut(A,R,S))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Members: (for p being object holds
+      (p in set_intersection(R,cartesian_product(U,B)) iff
+       p in set_intersection(S,cartesian_product(U,B))))
+    proof
+      let p be object;
+      OnGrid: (p in cartesian_product(U,B) implies (p in R iff p in S))
+      proof
+        assume Member: p in cartesian_product(U,B);
+        Pair: (ex x, z being object st x in U & z in B & p = ordered_pair(x,z))
+        proof
+          thus thesis by Member, CartesianProductDef;
+        end;
+        Each: (for x being object st x in U holds for z being object st z in B holds
+          (p = ordered_pair(x,z) implies (p in R iff p in S)))
+        proof
+          let x be object;
+          assume Key: x in U;
+          let z be object;
+          assume Value: z in B;
+          assume Code: p = ordered_pair(x,z);
+          Kept: (x in region_cut(A,R,S))
+          proof
+            thus thesis by Key, Inside;
+          end;
+          Rule: (functional_graph(R) & functional_graph(S) implies
+            (x in region_cut(A,R,S) iff x in A & same_row(x,R,S)))
+          proof
+            thus thesis by ReadRegion;
+          end;
+          Same: (same_row(x,R,S))
+          proof
+            thus thesis by Data, Kept, Rule;
+          end;
+          Edges: (ordered_pair(x,z) in R iff ordered_pair(x,z) in S)
+          proof
+            thus thesis by Same, RowDef;
+          end;
+          thus thesis by Code, Edges;
+        end;
+        thus thesis by Pair, Each;
+      end;
+      thus thesis by OnGrid, SetIntersectionDef;
+    end;
+    thus thesis by Members;
+  end;
+
+  Maximal: (for A, B, R, S being set st partial_graph(A,B,R) & partial_graph(A,B,S)
+    holds largest_region(A,B,R,S,region_cut(A,R,S)))
+  proof
+    let A, B, R, S be set;
+    assume Maps: partial_graph(A,B,R) & partial_graph(A,B,S);
+    Bounds: (R c= cartesian_product(A,B) & S c= cartesian_product(A,B))
+    proof
+      thus thesis by Maps, PartialDef;
+    end;
+    Single: (functional_graph(R) & functional_graph(S))
+    proof
+      thus thesis by Maps, PartialDef;
+    end;
+    Test: (for U being set st U c= A holds
+      (set_intersection(R,cartesian_product(U,B)) =
+       set_intersection(S,cartesian_product(U,B)) iff U c= region_cut(A,R,S)))
+    proof
+      let U be set;
+      assume Subset: U c= A;
+      Forward: (set_intersection(R,cartesian_product(U,B)) =
+        set_intersection(S,cartesian_product(U,B)) implies U c= region_cut(A,R,S))
+      proof
+        assume Equal: set_intersection(R,cartesian_product(U,B)) =
+          set_intersection(S,cartesian_product(U,B));
+        Points: (for x being object st x in U holds x in region_cut(A,R,S))
+        proof
+          let x be object;
+          assume Key: x in U;
+          Source: (x in A)
+          proof
+            thus thesis by Key, Subset, SubsetDef;
+          end;
+          Rule: (R c= cartesian_product(A,B) & S c= cartesian_product(A,B) & x in U &
+            set_intersection(R,cartesian_product(U,B)) =
+            set_intersection(S,cartesian_product(U,B)) implies same_row(x,R,S))
+          proof
+            thus thesis by Recover;
+          end;
+          Same: (same_row(x,R,S))
+          proof
+            thus thesis by Bounds, Key, Equal, Rule;
+          end;
+          Read: (functional_graph(R) & functional_graph(S) implies
+            (x in region_cut(A,R,S) iff x in A & same_row(x,R,S)))
+          proof
+            thus thesis by ReadRegion;
+          end;
+          thus thesis by Single, Source, Same, Read;
+        end;
+        thus thesis by Points, SubsetDef;
+      end;
+      Backward: (U c= region_cut(A,R,S) implies set_intersection(R,cartesian_product(U,B)) =
+        set_intersection(S,cartesian_product(U,B)))
+      proof
+        assume Included: U c= region_cut(A,R,S);
+        Rule: (functional_graph(R) & functional_graph(S) & U c= region_cut(A,R,S) implies
+          set_intersection(R,cartesian_product(U,B)) = set_intersection(S,cartesian_product(U,B)))
+        proof
+          thus thesis by Restrict;
+        end;
+        thus thesis by Single, Included, Rule;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Test, MaximalDef;
+  end;
+
+  :: The middle row is the same in both comparisons, even if it is empty.
+  Chain: (for R, S, T being set holds for x being object st
+    same_row(x,R,S) & same_row(x,S,T) holds same_row(x,R,T))
+  proof
+    let R, S, T be set;
+    let x be object;
+    assume Both: same_row(x,R,S) & same_row(x,S,T);
+    First: (same_row(x,R,S))
+    proof
+      thus thesis by Both;
+    end;
+    Second: (same_row(x,S,T))
+    proof
+      thus thesis by Both;
+    end;
+    Row: (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(x,z) in T))
+    proof
+      let z be object;
+      Left: (ordered_pair(x,z) in R iff ordered_pair(x,z) in S)
+      proof
+        thus thesis by First, RowDef;
+      end;
+      Right: (ordered_pair(x,z) in S iff ordered_pair(x,z) in T)
+      proof
+        thus thesis by Second, RowDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Row, RowDef;
+  end;
+
+  Transitive: (for A, R, S, T being set st functional_graph(R) & functional_graph(S) &
+    functional_graph(T) holds
+    set_intersection(region_cut(A,R,S),region_cut(A,S,T)) c= region_cut(A,R,T))
+  proof
+    let A, R, S, T be set;
+    assume Maps: functional_graph(R) & functional_graph(S) & functional_graph(T);
+    Points: (for x being object st x in set_intersection(region_cut(A,R,S),region_cut(A,S,T))
+      holds x in region_cut(A,R,T))
+    proof
+      let x be object;
+      assume Key: x in set_intersection(region_cut(A,R,S),region_cut(A,S,T));
+      Both: (x in region_cut(A,R,S) & x in region_cut(A,S,T))
+      proof
+        thus thesis by Key, SetIntersectionDef;
+      end;
+      LeftRule: (functional_graph(R) & functional_graph(S) implies
+        (x in region_cut(A,R,S) iff x in A & same_row(x,R,S)))
+      proof
+        thus thesis by ReadRegion;
+      end;
+      RightRule: (functional_graph(S) & functional_graph(T) implies
+        (x in region_cut(A,S,T) iff x in A & same_row(x,S,T)))
+      proof
+        thus thesis by ReadRegion;
+      end;
+      Left: (x in A & same_row(x,R,S))
+      proof
+        First: (x in region_cut(A,R,S))
+        proof
+          thus thesis by Both;
+        end;
+        thus thesis by Maps, First, LeftRule;
+      end;
+      Right: (same_row(x,S,T))
+      proof
+        Second: (x in region_cut(A,S,T))
+        proof
+          thus thesis by Both;
+        end;
+        thus thesis by Maps, Second, RightRule;
+      end;
+      Rule: (same_row(x,R,S) & same_row(x,S,T) implies same_row(x,R,T))
+      proof
+        thus thesis by Chain;
+      end;
+      Outer: (x in A & same_row(x,R,T))
+      proof
+        thus thesis by Left, Right, Rule;
+      end;
+      Read: (functional_graph(R) & functional_graph(T) implies
+        (x in region_cut(A,R,T) iff x in A & same_row(x,R,T)))
+      proof
+        thus thesis by ReadRegion;
+      end;
+      thus thesis by Maps, Outer, Read;
+    end;
+    thus thesis by Points, SubsetDef;
+  end;
+
+  Describe: (for A, R, S being set holds region(A,R,S,region_cut(A,R,S)))
+  proof
+    let A, R, S be set;
+    Bound: (region_cut(A,R,S) c= A)
+    proof
+      thus thesis by RegionDef, SubsetDef;
+    end;
+    Read: (for x being object holds (x in region_cut(A,R,S) iff x in A &
+      ((not occupied(x,R) & not occupied(x,S)) or common_value(x,R,S))))
+    proof
+      thus thesis by RegionDef;
+    end;
+    thus thesis by Bound, Read, RegionLawDef;
+  end;
+
+  Result: (for A, B, R, S being set st partial_graph(A,B,R) & partial_graph(A,B,S)
+    holds ex N, V, E being set st
+      vacant_part(A,R,S,N) & shared_part(A,R,S,V) & bounded_union(A,N,V,E) &
+      matching_domains(R,S,E) & largest_region(A,B,R,S,E) &
+      (for T being set st partial_graph(A,B,T) holds ex D, H being set st
+        region(A,S,T,D) & region(A,R,T,H) & set_intersection(E,D) c= H))
+  proof
+    let A, B, R, S be set;
+    assume Maps: partial_graph(A,B,R) & partial_graph(A,B,S);
+    Single: (functional_graph(R) & functional_graph(S))
+    proof
+      thus thesis by Maps, PartialDef;
+    end;
+    Vacant: (vacant_part(A,R,S,vacant_cut(A,R,S)))
+    proof
+      Bound: (vacant_cut(A,R,S) c= A)
+      proof
+        thus thesis by VacantDef, SubsetDef;
+      end;
+      Read: (for x being object holds (x in vacant_cut(A,R,S) iff x in A &
+        not occupied(x,R) & not occupied(x,S)))
+      proof
+        thus thesis by VacantDef;
+      end;
+      thus thesis by Bound, Read, VacantLawDef;
+    end;
+    Shared: (shared_part(A,R,S,shared_cut(A,R,S)))
+    proof
+      Bound: (shared_cut(A,R,S) c= A)
+      proof
+        thus thesis by SharedDef, SubsetDef;
+      end;
+      Read: (for x being object holds (x in shared_cut(A,R,S) iff x in A & common_value(x,R,S)))
+      proof
+        thus thesis by SharedDef;
+      end;
+      thus thesis by Bound, Read, SharedLawDef;
+    end;
+    Union: (bounded_union(A,vacant_cut(A,R,S),shared_cut(A,R,S),region_cut(A,R,S)))
+    proof
+      Bound: (region_cut(A,R,S) c= A)
+      proof
+        thus thesis by RegionDef, SubsetDef;
+      end;
+      Read: (for x being object holds (x in region_cut(A,R,S) iff
+        (x in vacant_cut(A,R,S) or x in shared_cut(A,R,S))))
+      proof
+        let x be object;
+        thus thesis by RegionDef, VacantDef, SharedDef;
+      end;
+      thus thesis by Bound, Read, UnionDef;
+    end;
+
+    :: In particular a key defined on just one side cannot be in the union.
+    Defined: (matching_domains(R,S,region_cut(A,R,S)))
+    proof
+      Test: (for x being object st x in region_cut(A,R,S) holds (occupied(x,R) iff occupied(x,S)))
+      proof
+        let x be object;
+        assume Key: x in region_cut(A,R,S);
+        Read: (functional_graph(R) & functional_graph(S) implies
+          (x in region_cut(A,R,S) iff x in A & same_row(x,R,S)))
+        proof
+          thus thesis by ReadRegion;
+        end;
+        Same: (same_row(x,R,S))
+        proof
+          thus thesis by Single, Key, Read;
+        end;
+        Rule: (same_row(x,R,S) implies (occupied(x,R) iff occupied(x,S)) &
+          (occupied(x,R) implies common_value(x,R,S)))
+        proof
+          thus thesis by Transfer;
+        end;
+        thus thesis by Same, Rule;
+      end;
+      thus thesis by Test, DefinedDef;
+    end;
+    Exact: (largest_region(A,B,R,S,region_cut(A,R,S)))
+    proof
+      Rule: (partial_graph(A,B,R) & partial_graph(A,B,S) implies
+        largest_region(A,B,R,S,region_cut(A,R,S)))
+      proof
+        thus thesis by Maximal;
+      end;
+      thus thesis by Maps, Rule;
+    end;
+    Third: (for T being set st partial_graph(A,B,T) holds ex D, H being set st
+      region(A,S,T,D) & region(A,R,T,H) & set_intersection(region_cut(A,R,S),D) c= H)
+    proof
+      let T be set;
+      assume Map: partial_graph(A,B,T);
+      Unique: (functional_graph(T))
+      proof
+        thus thesis by Map, PartialDef;
+      end;
+      Next: (region(A,S,T,region_cut(A,S,T)))
+      proof
+        thus thesis by Describe;
+      end;
+      Outer: (region(A,R,T,region_cut(A,R,T)))
+      proof
+        thus thesis by Describe;
+      end;
+      Rule: (functional_graph(R) & functional_graph(S) & functional_graph(T) implies
+        set_intersection(region_cut(A,R,S),region_cut(A,S,T)) c= region_cut(A,R,T))
+      proof
+        thus thesis by Transitive;
+      end;
+      Included: (set_intersection(region_cut(A,R,S),region_cut(A,S,T)) c= region_cut(A,R,T))
+      proof
+        thus thesis by Single, Unique, Rule;
+      end;
+      take region_cut(A,S,T), region_cut(A,R,T);
+      thus thesis by Next, Outer, Included;
+    end;
+    take vacant_cut(A,R,S), shared_cut(A,R,S), region_cut(A,R,S);
+    thus thesis by Vacant, Shared, Union, Defined, Exact, Third;
+  end;
+  thus thesis by Result, PartialDef, UniqueDef, VacantLawDef, SharedLawDef, UnionDef,
+    DefinedDef, MaximalDef, RegionLawDef, OccupiedDef, CommonDef;
+end;
