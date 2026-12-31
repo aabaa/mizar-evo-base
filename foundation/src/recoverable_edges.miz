@@ -1,0 +1,657 @@
+:: B65. Original Base draft. A supplied restoration selects edges of R.
+:: Local bounded converse and subset arguments follow B60 and B37.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred RowsDef: single_valued(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let A, B, P be set;
+  private pred PartialDef: partial_graph(A,B,P) means
+    P c= cartesian_product(A,B) & single_valued(P);
+end;
+
+definition
+  let A, B, H be set;
+  private pred InjectionDef: partial_injection(A,B,H) means
+    partial_graph(A,B,H) &
+    (for y, x, z being object st ordered_pair(x,y) in H & ordered_pair(z,y) in H
+      holds x = z);
+end;
+
+definition
+  let p be object;
+  let S be set;
+  private pred ReverseDef: reverse_edge(p,S) means
+    ex y, x being object st ordered_pair(y,x) in S & p = ordered_pair(x,y);
+end;
+
+definition
+  let D, S be set;
+  private func ReverseCutDef: reverse_cut(D,S) -> set means
+    for p being object holds p in it iff p in D & reverse_edge(p,S);
+end;
+
+definition
+  let S, I be set;
+  private pred FlipDef: flips(S,I) means
+    for y, x being object holds (ordered_pair(y,x) in S iff ordered_pair(x,y) in I);
+end;
+
+definition
+  let A, B, S, I be set;
+  private pred OppositeDef: opposite(A,B,S,I) means
+    I c= cartesian_product(A,B) & flips(S,I);
+end;
+
+definition
+  let R, S, H be set;
+  private pred EdgesDef: return_edges(R,S,H) means
+    for x, y being object holds (ordered_pair(x,y) in H iff
+      ordered_pair(x,y) in R & ordered_pair(y,x) in S);
+end;
+
+definition
+  let R, I, H be set;
+  private pred GreatestDef: greatest_common(R,I,H) means
+    H c= R & H c= I & (for P being set st P c= R & P c= I holds P c= H);
+end;
+
+definition
+  let A, B, R, S, I, H, T be set;
+  private pred CompareDef: compares(A,B,R,S,I,H,T) means
+    ex J, K being set st opposite(A,B,T,J) & K = set_intersection(R,J) &
+      return_edges(R,T,K) & (S c= T implies H c= K) &
+      opposite(A,B,set_intersection(S,T),set_intersection(I,J)) &
+      set_intersection(H,K) = set_intersection(R,set_intersection(I,J));
+end;
+
+definition
+  let A, B, R, S, I, H be set;
+  private pred FamilyDef: all_restorations(A,B,R,S,I,H) means
+    for T being set st partial_graph(B,A,T) holds compares(A,B,R,S,I,H,T);
+end;
+
+theorem RecoverableEdges:
+  for A, B, R, S being set st
+    (R c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+        holds y = z)) &
+    (S c= cartesian_product(B,A) &
+      (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S
+        holds y = z))
+  holds ex I, H being set st
+    (I c= cartesian_product(A,B) &
+      (for y, x being object holds (ordered_pair(y,x) in S iff ordered_pair(x,y) in I))) &
+    H = set_intersection(R,I) &
+    (for x, y being object holds (ordered_pair(x,y) in H iff
+      ordered_pair(x,y) in R & ordered_pair(y,x) in S)) &
+    ((H c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H
+        holds y = z)) &
+      (for y, x, z being object st ordered_pair(x,y) in H & ordered_pair(z,y) in H
+        holds x = z)) &
+    (H c= R & H c= I & (for P being set st P c= R & P c= I holds P c= H)) &
+    (for T being set st (T c= cartesian_product(B,A) &
+      (for x, y, z being object st ordered_pair(x,y) in T & ordered_pair(x,z) in T
+        holds y = z)) holds
+      (ex J, K being set st
+        (J c= cartesian_product(A,B) &
+          (for y, x being object holds (ordered_pair(y,x) in T iff ordered_pair(x,y) in J))) &
+        K = set_intersection(R,J) &
+        (for x, y being object holds (ordered_pair(x,y) in K iff
+          ordered_pair(x,y) in R & ordered_pair(y,x) in T)) &
+        (S c= T implies H c= K) &
+        (set_intersection(I,J) c= cartesian_product(A,B) &
+          (for y, x being object holds (ordered_pair(y,x) in set_intersection(S,T) iff
+            ordered_pair(x,y) in set_intersection(I,J)))) &
+        set_intersection(H,K) = set_intersection(R,set_intersection(I,J))))
+proof
+  :: Separate the reversed pairs in the target rectangle.
+  Ends: (for A, B, P being set holds for x, y being object st
+    P c= cartesian_product(A,B) & ordered_pair(x,y) in P holds x in A & y in B)
+  proof
+    let A, B, P be set;
+    let x, y be object;
+    assume Data: P c= cartesian_product(A,B) & ordered_pair(x,y) in P;
+    Rows: (for p being object st p in P holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Here: (ordered_pair(x,y) in P implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    Fits: (ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Data, Here;
+    end;
+    thus thesis by Fits, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Reflect: (for A, B, S being set st partial_graph(B,A,S) holds
+    opposite(A,B,S,reverse_cut(cartesian_product(A,B),S)))
+  proof
+    let A, B, S be set;
+    assume Map: partial_graph(B,A,S);
+    Bound: (S c= cartesian_product(B,A))
+    proof
+      thus thesis by Map, PartialDef;
+    end;
+    Within: (reverse_cut(cartesian_product(A,B),S) c= cartesian_product(A,B))
+    proof
+      thus thesis by ReverseCutDef, SubsetDef;
+    end;
+    Test: (for y, x being object holds (ordered_pair(y,x) in S iff
+      ordered_pair(x,y) in reverse_cut(cartesian_product(A,B),S)))
+    proof
+      let y, x be object;
+      Fits: (ordered_pair(y,x) in S implies ordered_pair(x,y) in cartesian_product(A,B))
+      proof
+        assume Edge: ordered_pair(y,x) in S;
+        Rule: (S c= cartesian_product(B,A) & ordered_pair(y,x) in S implies y in B & x in A)
+        proof
+          thus thesis by Ends;
+        end;
+        Points: (y in B & x in A)
+        proof
+          thus thesis by Bound, Edge, Rule;
+        end;
+        thus thesis by Points, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Fits, ReverseCutDef, ReverseDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Exchange: (flips(S,reverse_cut(cartesian_product(A,B),S)))
+    proof
+      thus thesis by Test, FlipDef;
+    end;
+    thus thesis by Within, Exchange, OppositeDef;
+  end;
+
+  Read: (for A, B, R, S, I being set st opposite(A,B,S,I) holds
+    return_edges(R,S,set_intersection(R,I)))
+  proof
+    let A, B, R, S, I be set;
+    assume Converse: opposite(A,B,S,I);
+    Reverse: (flips(S,I))
+    proof
+      thus thesis by Converse, OppositeDef;
+    end;
+    Edges: (for x, y being object holds (ordered_pair(x,y) in set_intersection(R,I) iff
+      ordered_pair(x,y) in R & ordered_pair(y,x) in S))
+    proof
+      let x, y be object;
+      Test: (ordered_pair(y,x) in S iff ordered_pair(x,y) in I)
+      proof
+        thus thesis by Reverse, FlipDef;
+      end;
+      thus thesis by Test, SetIntersectionDef;
+    end;
+    thus thesis by Edges, EdgesDef;
+  end;
+
+  :: Every common subgraph is a competitor.
+  Maximum: (for R, I being set holds greatest_common(R,I,set_intersection(R,I)))
+  proof
+    let R, I be set;
+    Lower: (set_intersection(R,I) c= R & set_intersection(R,I) c= I)
+    proof
+      thus thesis by SetIntersectionDef, SubsetDef;
+    end;
+    Greatest: (for P being set st P c= R & P c= I holds P c= set_intersection(R,I))
+    proof
+      let P be set;
+      assume Both: P c= R & P c= I;
+      Entries: (for p being object st p in P holds p in set_intersection(R,I))
+      proof
+        let p be object;
+        assume Entry: p in P;
+        First: (p in R)
+        proof
+          thus thesis by Entry, Both, SubsetDef;
+        end;
+        Second: (p in I)
+        proof
+          thus thesis by Entry, Both, SubsetDef;
+        end;
+        thus thesis by First, Second, SetIntersectionDef;
+      end;
+      thus thesis by Entries, SubsetDef;
+    end;
+    thus thesis by Lower, Greatest, GreatestDef;
+  end;
+
+  :: Rows are inherited from R. Columns are controlled by S.
+  Inject: (for A, B, R, S, H being set st partial_graph(A,B,R) & partial_graph(B,A,S) &
+    H c= R & return_edges(R,S,H) holds partial_injection(A,B,H))
+  proof
+    let A, B, R, S, H be set;
+    assume Data: partial_graph(A,B,R) & partial_graph(B,A,S) & H c= R & return_edges(R,S,H);
+    First: (partial_graph(A,B,R))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (partial_graph(B,A,S))
+    proof
+      thus thesis by Data;
+    end;
+    Included: (for p being object st p in H holds p in R)
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Bounds: (for p being object st p in R holds p in cartesian_product(A,B))
+    proof
+      thus thesis by First, PartialDef, SubsetDef;
+    end;
+    Members: (for p being object st p in H holds p in cartesian_product(A,B))
+    proof
+      let p be object;
+      assume Member: p in H;
+      Original: (p in R)
+      proof
+        thus thesis by Member, Included;
+      end;
+      thus thesis by Original, Bounds;
+    end;
+    Bound: (H c= cartesian_product(A,B))
+    proof
+      thus thesis by Members, SubsetDef;
+    end;
+    Rows: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+      holds y = z)
+    proof
+      thus thesis by First, PartialDef, RowsDef;
+    end;
+    Single: (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H
+      holds y = z)
+    proof
+      let x, y, z be object;
+      assume Edges: ordered_pair(x,y) in H & ordered_pair(x,z) in H;
+      Left: (ordered_pair(x,y) in H implies ordered_pair(x,y) in R)
+      proof
+        thus thesis by Included;
+      end;
+      Right: (ordered_pair(x,z) in H implies ordered_pair(x,z) in R)
+      proof
+        thus thesis by Included;
+      end;
+      Compare: (ordered_pair(x,y) in R & ordered_pair(x,z) in R implies y = z)
+      proof
+        thus thesis by Rows;
+      end;
+      thus thesis by Edges, Left, Right, Compare;
+    end;
+    Function: (partial_graph(A,B,H))
+    proof
+      Unique: (single_valued(H))
+      proof
+        thus thesis by Single, RowsDef;
+      end;
+      thus thesis by Bound, Unique, PartialDef;
+    end;
+    Back: (for x, y being object holds (ordered_pair(x,y) in H iff
+      ordered_pair(x,y) in R & ordered_pair(y,x) in S))
+    proof
+      thus thesis by Data, EdgesDef;
+    end;
+    Restores: (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S
+      holds y = z)
+    proof
+      thus thesis by Second, PartialDef, RowsDef;
+    end;
+    Columns: (for y, x, z being object st ordered_pair(x,y) in H & ordered_pair(z,y) in H
+      holds x = z)
+    proof
+      let y, x, z be object;
+      assume Edges: ordered_pair(x,y) in H & ordered_pair(z,y) in H;
+      Left: (ordered_pair(y,x) in S)
+      proof
+        Test: (ordered_pair(x,y) in H iff ordered_pair(x,y) in R & ordered_pair(y,x) in S)
+        proof
+          thus thesis by Back;
+        end;
+        thus thesis by Edges, Test;
+      end;
+      Right: (ordered_pair(y,z) in S)
+      proof
+        Test: (ordered_pair(z,y) in H iff ordered_pair(z,y) in R & ordered_pair(y,z) in S)
+        proof
+          thus thesis by Back;
+        end;
+        thus thesis by Edges, Test;
+      end;
+      Compare: (ordered_pair(y,x) in S & ordered_pair(y,z) in S implies x = z)
+      proof
+        thus thesis by Restores;
+      end;
+      thus thesis by Left, Right, Compare;
+    end;
+    thus thesis by Function, Columns, InjectionDef;
+  end;
+
+  :: Use the product bound to lift the pair test to arbitrary members.
+  Grow: (for A, B, S, T, I, J being set st opposite(A,B,S,I) & opposite(A,B,T,J) &
+    S c= T holds I c= J)
+  proof
+    let A, B, S, T, I, J be set;
+    assume Data: opposite(A,B,S,I) & opposite(A,B,T,J) & S c= T;
+    First: (opposite(A,B,S,I))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (opposite(A,B,T,J))
+    proof
+      thus thesis by Data;
+    end;
+    Left: (flips(S,I))
+    proof
+      thus thesis by First, OppositeDef;
+    end;
+    Right: (flips(T,J))
+    proof
+      thus thesis by Second, OppositeDef;
+    end;
+    Bound: (for p being object st p in I holds p in cartesian_product(A,B))
+    proof
+      thus thesis by First, OppositeDef, SubsetDef;
+    end;
+    Included: (for q being object st q in S holds q in T)
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Members: (for p being object st p in I holds p in J)
+    proof
+      let p be object;
+      assume Entry: p in I;
+      Fits: (p in cartesian_product(A,B))
+      proof
+        thus thesis by Entry, Bound;
+      end;
+      Pair: (ex x, y being object st x in A & y in B & p = ordered_pair(x,y))
+      proof
+        thus thesis by Fits, CartesianProductDef;
+      end;
+      Each: (for x being object st x in A holds for y being object st y in B holds
+        (p = ordered_pair(x,y) implies p in J))
+      proof
+        let x be object;
+        assume Key: x in A;
+        let y be object;
+        assume Value: y in B;
+        assume Code: p = ordered_pair(x,y);
+        Edge: (ordered_pair(x,y) in I)
+        proof
+          thus thesis by Entry, Code;
+        end;
+        Old: (ordered_pair(y,x) in S iff ordered_pair(x,y) in I)
+        proof
+          thus thesis by Left, FlipDef;
+        end;
+        New: (ordered_pair(y,x) in T iff ordered_pair(x,y) in J)
+        proof
+          thus thesis by Right, FlipDef;
+        end;
+        Transfer: (ordered_pair(y,x) in S implies ordered_pair(y,x) in T)
+        proof
+          thus thesis by Included;
+        end;
+        Image: (ordered_pair(x,y) in J)
+        proof
+          thus thesis by Edge, Old, Transfer, New;
+        end;
+        thus thesis by Image, Code;
+      end;
+      thus thesis by Pair, Each;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  Monotone: (for A, B, R, S, T, I, J being set st opposite(A,B,S,I) & opposite(A,B,T,J)
+    holds (S c= T implies set_intersection(R,I) c= set_intersection(R,J)))
+  proof
+    let A, B, R, S, T, I, J be set;
+    assume Data: opposite(A,B,S,I) & opposite(A,B,T,J);
+    assume Extension: S c= T;
+    Rule: (opposite(A,B,S,I) & opposite(A,B,T,J) & S c= T implies I c= J)
+    proof
+      thus thesis by Grow;
+    end;
+    Order: (I c= J)
+    proof
+      thus thesis by Data, Extension, Rule;
+    end;
+    Members: (for p being object st p in set_intersection(R,I) holds p in set_intersection(R,J))
+    proof
+      let p be object;
+      assume Entry: p in set_intersection(R,I);
+      Forward: (p in I implies p in J)
+      proof
+        thus thesis by Order, SubsetDef;
+      end;
+      thus thesis by Entry, Forward, SetIntersectionDef;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: Intersection commutes with reversal, without a comparability test.
+  Common: (for A, B, S, T, I, J being set st opposite(A,B,S,I) & opposite(A,B,T,J)
+    holds opposite(A,B,set_intersection(S,T),set_intersection(I,J)))
+  proof
+    let A, B, S, T, I, J be set;
+    assume Data: opposite(A,B,S,I) & opposite(A,B,T,J);
+    First: (opposite(A,B,S,I))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (opposite(A,B,T,J))
+    proof
+      thus thesis by Data;
+    end;
+    Left: (flips(S,I))
+    proof
+      thus thesis by First, OppositeDef;
+    end;
+    Right: (flips(T,J))
+    proof
+      thus thesis by Second, OppositeDef;
+    end;
+    Within: (for p being object st p in I holds p in cartesian_product(A,B))
+    proof
+      thus thesis by First, OppositeDef, SubsetDef;
+    end;
+    Members: (for p being object st p in set_intersection(I,J) holds p in cartesian_product(A,B))
+    proof
+      let p be object;
+      assume Entry: p in set_intersection(I,J);
+      Original: (p in I)
+      proof
+        thus thesis by Entry, SetIntersectionDef;
+      end;
+      thus thesis by Original, Within;
+    end;
+    Bound: (set_intersection(I,J) c= cartesian_product(A,B))
+    proof
+      thus thesis by Members, SubsetDef;
+    end;
+    Test: (for y, x being object holds (ordered_pair(y,x) in set_intersection(S,T) iff
+      ordered_pair(x,y) in set_intersection(I,J)))
+    proof
+      let y, x be object;
+      Old: (ordered_pair(y,x) in S iff ordered_pair(x,y) in I)
+      proof
+        thus thesis by Left, FlipDef;
+      end;
+      New: (ordered_pair(y,x) in T iff ordered_pair(x,y) in J)
+      proof
+        thus thesis by Right, FlipDef;
+      end;
+      thus thesis by Old, New, SetIntersectionDef;
+    end;
+    Exchange: (flips(set_intersection(S,T),set_intersection(I,J)))
+    proof
+      thus thesis by Test, FlipDef;
+    end;
+    thus thesis by Bound, Exchange, OppositeDef;
+  end;
+
+  Distribute: (for R, I, J being set holds
+    set_intersection(set_intersection(R,I),set_intersection(R,J)) =
+    set_intersection(R,set_intersection(I,J)))
+  proof
+    let R, I, J be set;
+    Members: (for p being object holds
+      (p in set_intersection(set_intersection(R,I),set_intersection(R,J)) iff
+       p in set_intersection(R,set_intersection(I,J))))
+    proof
+      let p be object;
+      Left: (p in set_intersection(set_intersection(R,I),set_intersection(R,J)) iff
+        p in R & p in I & p in J)
+      proof
+        thus thesis by SetIntersectionDef;
+      end;
+      Right: (p in set_intersection(R,set_intersection(I,J)) iff p in R & p in I & p in J)
+      proof
+        thus thesis by SetIntersectionDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Members;
+  end;
+
+  :: Fix the first converse before quantifying over further restorations.
+  Family: (for A, B, R, S, I being set st opposite(A,B,S,I) holds
+    all_restorations(A,B,R,S,I,set_intersection(R,I)))
+  proof
+    let A, B, R, S, I be set;
+    assume Original: opposite(A,B,S,I);
+    All: (for T being set st partial_graph(B,A,T) holds
+      compares(A,B,R,S,I,set_intersection(R,I),T))
+    proof
+      let T be set;
+      assume Map: partial_graph(B,A,T);
+      Build: (partial_graph(B,A,T) implies opposite(A,B,T,reverse_cut(cartesian_product(A,B),T)))
+      proof
+        thus thesis by Reflect;
+      end;
+      Other: (opposite(A,B,T,reverse_cut(cartesian_product(A,B),T)))
+      proof
+        thus thesis by Map, Build;
+      end;
+      ExactRule: (opposite(A,B,T,reverse_cut(cartesian_product(A,B),T)) implies
+        return_edges(R,T,set_intersection(R,reverse_cut(cartesian_product(A,B),T))))
+      proof
+        thus thesis by Read;
+      end;
+      Exact: (return_edges(R,T,set_intersection(R,reverse_cut(cartesian_product(A,B),T))))
+      proof
+        thus thesis by Other, ExactRule;
+      end;
+      OrderRule: (opposite(A,B,S,I) & opposite(A,B,T,reverse_cut(cartesian_product(A,B),T))
+        implies (S c= T implies set_intersection(R,I) c=
+          set_intersection(R,reverse_cut(cartesian_product(A,B),T))))
+      proof
+        thus thesis by Monotone;
+      end;
+      Order: (S c= T implies set_intersection(R,I) c=
+        set_intersection(R,reverse_cut(cartesian_product(A,B),T)))
+      proof
+        thus thesis by Original, Other, OrderRule;
+      end;
+      MeetRule: (opposite(A,B,S,I) & opposite(A,B,T,reverse_cut(cartesian_product(A,B),T))
+        implies opposite(A,B,set_intersection(S,T),
+          set_intersection(I,reverse_cut(cartesian_product(A,B),T))))
+      proof
+        thus thesis by Common;
+      end;
+      Meet: (opposite(A,B,set_intersection(S,T),
+        set_intersection(I,reverse_cut(cartesian_product(A,B),T))))
+      proof
+        thus thesis by Original, Other, MeetRule;
+      end;
+      Equal: (set_intersection(set_intersection(R,I),
+        set_intersection(R,reverse_cut(cartesian_product(A,B),T))) =
+        set_intersection(R,set_intersection(I,reverse_cut(cartesian_product(A,B),T))))
+      proof
+        thus thesis by Distribute;
+      end;
+      Witness: (ex J, K being set st opposite(A,B,T,J) & K = set_intersection(R,J) &
+        return_edges(R,T,K) & (S c= T implies set_intersection(R,I) c= K) &
+        opposite(A,B,set_intersection(S,T),set_intersection(I,J)) &
+        set_intersection(set_intersection(R,I),K) = set_intersection(R,set_intersection(I,J)))
+      proof
+        take reverse_cut(cartesian_product(A,B),T),
+          set_intersection(R,reverse_cut(cartesian_product(A,B),T));
+        thus thesis by Other, Exact, Order, Meet, Equal;
+      end;
+      thus thesis by Witness, CompareDef;
+    end;
+    thus thesis by All, FamilyDef;
+  end;
+
+  Result: (for A, B, R, S being set st partial_graph(A,B,R) & partial_graph(B,A,S)
+    holds ex I, H being set st opposite(A,B,S,I) & H = set_intersection(R,I) &
+      return_edges(R,S,H) & partial_injection(A,B,H) & greatest_common(R,I,H) &
+      all_restorations(A,B,R,S,I,H))
+  proof
+    let A, B, R, S be set;
+    assume Data: partial_graph(A,B,R) & partial_graph(B,A,S);
+    Build: (partial_graph(B,A,S) implies opposite(A,B,S,reverse_cut(cartesian_product(A,B),S)))
+    proof
+      thus thesis by Reflect;
+    end;
+    Converse: (opposite(A,B,S,reverse_cut(cartesian_product(A,B),S)))
+    proof
+      thus thesis by Data, Build;
+    end;
+    ExactRule: (opposite(A,B,S,reverse_cut(cartesian_product(A,B),S)) implies
+      return_edges(R,S,set_intersection(R,reverse_cut(cartesian_product(A,B),S))))
+    proof
+      thus thesis by Read;
+    end;
+    Exact: (return_edges(R,S,set_intersection(R,reverse_cut(cartesian_product(A,B),S))))
+    proof
+      thus thesis by Converse, ExactRule;
+    end;
+    Greatest: (greatest_common(R,reverse_cut(cartesian_product(A,B),S),
+      set_intersection(R,reverse_cut(cartesian_product(A,B),S))))
+    proof
+      thus thesis by Maximum;
+    end;
+    Lower: (set_intersection(R,reverse_cut(cartesian_product(A,B),S)) c= R)
+    proof
+      thus thesis by Greatest, GreatestDef;
+    end;
+    InjectRule: (partial_graph(A,B,R) & partial_graph(B,A,S) &
+      set_intersection(R,reverse_cut(cartesian_product(A,B),S)) c= R &
+      return_edges(R,S,set_intersection(R,reverse_cut(cartesian_product(A,B),S))) implies
+      partial_injection(A,B,set_intersection(R,reverse_cut(cartesian_product(A,B),S))))
+    proof
+      thus thesis by Inject;
+    end;
+    Injection: (partial_injection(A,B,set_intersection(R,reverse_cut(cartesian_product(A,B),S))))
+    proof
+      thus thesis by Data, Lower, Exact, InjectRule;
+    end;
+    CompareRule: (opposite(A,B,S,reverse_cut(cartesian_product(A,B),S)) implies
+      all_restorations(A,B,R,S,reverse_cut(cartesian_product(A,B),S),
+        set_intersection(R,reverse_cut(cartesian_product(A,B),S))))
+    proof
+      thus thesis by Family;
+    end;
+    Comparisons: (all_restorations(A,B,R,S,reverse_cut(cartesian_product(A,B),S),
+      set_intersection(R,reverse_cut(cartesian_product(A,B),S))))
+    proof
+      thus thesis by Converse, CompareRule;
+    end;
+    take reverse_cut(cartesian_product(A,B),S),
+      set_intersection(R,reverse_cut(cartesian_product(A,B),S));
+    thus thesis by Converse, Exact, Injection, Greatest, Comparisons;
+  end;
+  thus thesis by Result, PartialDef, RowsDef, OppositeDef, FlipDef, EdgesDef, InjectionDef,
+    GreatestDef, FamilyDef, CompareDef;
+end;
