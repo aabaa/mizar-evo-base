@@ -1,0 +1,276 @@
+:: B84. Original Base draft. Compose R first, then the partial injection S.
+import .relations;
+import .subset;
+
+definition
+  let T be set;
+  pred RectangularDef: rectangular(T) means
+    for x, y, z, w being object st
+      ordered_pair(x,y) in T & ordered_pair(z,y) in T & ordered_pair(z,w) in T
+      holds ordered_pair(x,w) in T;
+end;
+
+definition
+  let S be set;
+  pred PartialInjectionDef: partial_injection(S) means
+    (for b, c, e being object st ordered_pair(b,c) in S & ordered_pair(b,e) in S holds c = e) &
+    (for b, d, c being object st ordered_pair(b,c) in S & ordered_pair(d,c) in S holds b = d);
+end;
+
+definition
+  let x, c be object;
+  let B, R, S be set;
+  pred ViaDef: via(x,c,B,R,S) means
+    ex b being object st b in B & ordered_pair(x,b) in R & ordered_pair(b,c) in S;
+end;
+
+definition
+  let B, R, S be set;
+  pred CompositeCornersDef: rectangular_after(B,R,S) means
+    for x, c, z, e being object st
+      via(x,c,B,R,S) & via(z,c,B,R,S) & via(z,e,B,R,S)
+      holds via(x,e,B,R,S);
+end;
+
+:: The bound on S makes this exactly ran R contained in dom S.
+definition
+  let R, S, C be set;
+  pred CoverageDef: covers_range(R,S,C) means
+    for b being object st b in graph_range(R) holds
+      (ex c being object st c in C & ordered_pair(b,c) in S);
+end;
+
+theorem RectanglePartialInjection:
+  for A, B, C, R, S being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C) & partial_injection(S)
+  holds
+    (rectangular(R) implies rectangular_after(B,R,S)) &
+    (covers_range(R,S,C) & rectangular_after(B,R,S) implies rectangular(R))
+proof
+  let A, B, C, R, S be set;
+  assume Given: R c= cartesian_product(A,B) & S c= cartesian_product(B,C) & partial_injection(S);
+
+  :: Along b S c the composite column at c is exactly the R column at b.
+  Column: (for a, b, c being object st ordered_pair(b,c) in S holds
+    (via(a,c,B,R,S) iff ordered_pair(a,b) in R))
+  proof
+    let a, b, c be object;
+    assume Link: ordered_pair(b,c) in S;
+    Enter: (ordered_pair(a,b) in R implies via(a,c,B,R,S))
+    proof
+      assume Edge: ordered_pair(a,b) in R;
+      Bound: (for p being object st p in S holds p in cartesian_product(B,C))
+      proof
+        thus thesis by Given, SubsetDef;
+      end;
+      Instance: (ordered_pair(b,c) in S implies ordered_pair(b,c) in cartesian_product(B,C))
+      proof
+        thus thesis by Bound;
+      end;
+      Middle: (b in B)
+      proof
+        thus thesis by Link, Instance, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Path: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,c) in S)
+      proof
+        take b;
+        thus thesis by Middle, Edge, Link;
+      end;
+      thus thesis by Path, ViaDef;
+    end;
+    Recover: (via(a,c,B,R,S) implies ordered_pair(a,b) in R)
+    proof
+      assume Joined: via(a,c,B,R,S);
+      Unique: (for u, v, t being object st ordered_pair(u,t) in S & ordered_pair(v,t) in S
+        holds u = v)
+      proof
+        thus thesis by Given, PartialInjectionDef;
+      end;
+      Path: (ex d being object st d in B & ordered_pair(a,d) in R & ordered_pair(d,c) in S)
+      proof
+        thus thesis by Joined, ViaDef;
+      end;
+      Each: (for d being object st d in B holds
+        (ordered_pair(a,d) in R & ordered_pair(d,c) in S implies ordered_pair(a,b) in R))
+      proof
+        let d be object;
+        assume Middle: d in B;
+        assume Steps: ordered_pair(a,d) in R & ordered_pair(d,c) in S;
+        Rule: (ordered_pair(b,c) in S & ordered_pair(d,c) in S implies b = d)
+        proof
+          thus thesis by Unique;
+        end;
+        Same: (b = d)
+        proof
+          thus thesis by Link, Steps, Rule;
+        end;
+        thus thesis by Steps, Same;
+      end;
+      thus thesis by Path, Each;
+    end;
+    thus thesis by Enter, Recover;
+  end;
+
+  :: The two outer paths supply both middle points, even if S is partial.
+  Preserve: (rectangular(R) implies rectangular_after(B,R,S))
+  proof
+    assume Original: rectangular(R);
+    Rule: (for x, y, z, w being object st
+      ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in R)
+    proof
+      thus thesis by Original, RectangularDef;
+    end;
+    Corners: (for x, c, z, e being object st
+      via(x,c,B,R,S) & via(z,c,B,R,S) & via(z,e,B,R,S)
+      holds via(x,e,B,R,S))
+    proof
+      let x, c, z, e be object;
+      assume Three: via(x,c,B,R,S) & via(z,c,B,R,S) & via(z,e,B,R,S);
+      First: (ex b being object st b in B & ordered_pair(x,b) in R & ordered_pair(b,c) in S)
+      proof
+        thus thesis by Three, ViaDef;
+      end;
+      EachFirst: (for b being object st b in B holds
+        (ordered_pair(x,b) in R & ordered_pair(b,c) in S implies via(x,e,B,R,S)))
+      proof
+        let b be object;
+        assume Index: b in B;
+        assume Left: ordered_pair(x,b) in R & ordered_pair(b,c) in S;
+        Read: (ordered_pair(b,c) in S implies (via(z,c,B,R,S) iff ordered_pair(z,b) in R))
+        proof
+          thus thesis by Column;
+        end;
+        Shared: (ordered_pair(z,b) in R)
+        proof
+          thus thesis by Three, Left, Read;
+        end;
+        Last: (ex d being object st d in B & ordered_pair(z,d) in R & ordered_pair(d,e) in S)
+        proof
+          thus thesis by Three, ViaDef;
+        end;
+        EachLast: (for d being object st d in B holds
+          (ordered_pair(z,d) in R & ordered_pair(d,e) in S implies via(x,e,B,R,S)))
+        proof
+          let d be object;
+          assume Other: d in B;
+          assume Right: ordered_pair(z,d) in R & ordered_pair(d,e) in S;
+          Fill: (ordered_pair(x,b) in R & ordered_pair(z,b) in R & ordered_pair(z,d) in R
+            implies ordered_pair(x,d) in R)
+          proof
+            thus thesis by Rule;
+          end;
+          Fourth: (ordered_pair(x,d) in R)
+          proof
+            thus thesis by Left, Shared, Right, Fill;
+          end;
+          Extend: (ordered_pair(d,e) in S implies (via(x,e,B,R,S) iff ordered_pair(x,d) in R))
+          proof
+            thus thesis by Column;
+          end;
+          thus thesis by Right, Fourth, Extend;
+        end;
+        thus thesis by Last, EachLast;
+      end;
+      thus thesis by First, EachFirst;
+    end;
+    thus thesis by Corners, CompositeCornersDef;
+  end;
+
+  :: Only columns occurring in R need outputs. Reuse c for both edges to b.
+  Reflect: (covers_range(R,S,C) & rectangular_after(B,R,S) implies rectangular(R))
+  proof
+    assume Hyp: covers_range(R,S,C) & rectangular_after(B,R,S);
+    Rule: (for x, c, z, e being object st
+      via(x,c,B,R,S) & via(z,c,B,R,S) & via(z,e,B,R,S)
+      holds via(x,e,B,R,S))
+    proof
+      thus thesis by Hyp, CompositeCornersDef;
+    end;
+    Output: (for b being object st b in graph_range(R) holds
+      (ex c being object st c in C & ordered_pair(b,c) in S))
+    proof
+      thus thesis by Hyp, CoverageDef;
+    end;
+    Corners: (for x, b, z, d being object st
+      ordered_pair(x,b) in R & ordered_pair(z,b) in R & ordered_pair(z,d) in R
+      holds ordered_pair(x,d) in R)
+    proof
+      let x, b, z, d be object;
+      assume Three: ordered_pair(x,b) in R & ordered_pair(z,b) in R & ordered_pair(z,d) in R;
+      Used: (b in graph_range(R) & d in graph_range(R))
+      proof
+        LeftColumn: (ex u being object st ordered_pair(u,b) in R)
+        proof
+          take x;
+          thus thesis by Three;
+        end;
+        RightColumn: (ex u being object st ordered_pair(u,d) in R)
+        proof
+          take z;
+          thus thesis by Three;
+        end;
+        thus thesis by LeftColumn, RightColumn, GraphRangeDef;
+      end;
+      First: (ex c being object st c in C & ordered_pair(b,c) in S)
+      proof
+        thus thesis by Used, Output;
+      end;
+      EachFirst: (for c being object st c in C holds
+        (ordered_pair(b,c) in S implies ordered_pair(x,d) in R))
+      proof
+        let c be object;
+        assume Index: c in C;
+        assume Left: ordered_pair(b,c) in S;
+        Top: (ordered_pair(b,c) in S implies (via(x,c,B,R,S) iff ordered_pair(x,b) in R))
+        proof
+          thus thesis by Column;
+        end;
+        Bottom: (ordered_pair(b,c) in S implies (via(z,c,B,R,S) iff ordered_pair(z,b) in R))
+        proof
+          thus thesis by Column;
+        end;
+        Shared: (via(x,c,B,R,S) & via(z,c,B,R,S))
+        proof
+          thus thesis by Three, Left, Top, Bottom;
+        end;
+        Last: (ex e being object st e in C & ordered_pair(d,e) in S)
+        proof
+          thus thesis by Used, Output;
+        end;
+        EachLast: (for e being object st e in C holds
+          (ordered_pair(d,e) in S implies ordered_pair(x,d) in R))
+        proof
+          let e be object;
+          assume Other: e in C;
+          assume Right: ordered_pair(d,e) in S;
+          Extend: (ordered_pair(d,e) in S implies (via(z,e,B,R,S) iff ordered_pair(z,d) in R))
+          proof
+            thus thesis by Column;
+          end;
+          Third: (via(z,e,B,R,S))
+          proof
+            thus thesis by Three, Right, Extend;
+          end;
+          Fill: (via(x,c,B,R,S) & via(z,c,B,R,S) & via(z,e,B,R,S) implies via(x,e,B,R,S))
+          proof
+            thus thesis by Rule;
+          end;
+          Fourth: (via(x,e,B,R,S))
+          proof
+            thus thesis by Shared, Third, Fill;
+          end;
+          Read: (ordered_pair(d,e) in S implies (via(x,e,B,R,S) iff ordered_pair(x,d) in R))
+          proof
+            thus thesis by Column;
+          end;
+          thus thesis by Right, Fourth, Read;
+        end;
+        thus thesis by Last, EachLast;
+      end;
+      thus thesis by First, EachFirst;
+    end;
+    thus thesis by Corners, RectangularDef;
+  end;
+  thus thesis by Preserve, Reflect;
+end;
