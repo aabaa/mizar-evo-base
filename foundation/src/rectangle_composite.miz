@@ -1,0 +1,167 @@
+:: B79. Original Base draft. Follow R, its converse, then R.
+import .relations;
+import .subset;
+
+:: The last two steps go from y back to a source z and on to w.
+definition
+  let y, w be object;
+  let R be set;
+  pred SharedSourceDef: share_source(y,w,R) means
+    ex z being object st ordered_pair(z,y) in R & ordered_pair(z,w) in R;
+end;
+
+definition
+  let x, w be object;
+  let R be set;
+  pred RectanglePathDef: rectangle_path(x,w,R) means
+    ex y being object st ordered_pair(x,y) in R & share_source(y,w,R);
+end;
+
+definition
+  let R be set;
+  pred TripleEqualityDef: triple_equals_relation(R) means
+    for x, w being object holds (rectangle_path(x,w,R) iff ordered_pair(x,w) in R);
+  pred CompletionDef: completes_rectangles(R) means
+    for x, y, z, w being object st
+      ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in R;
+end;
+
+theorem RectangleComposite:
+  for A, B, R being set st R c= cartesian_product(A,B) holds
+    ((for x, w being object holds
+       ((ex y being object st ordered_pair(x,y) in R &
+         (ex z being object st ordered_pair(z,y) in R & ordered_pair(z,w) in R))
+        iff ordered_pair(x,w) in R)) iff
+     (for x, y, z, w being object st
+       ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+       holds ordered_pair(x,w) in R))
+proof
+  Result: (for A, B, R being set st R c= cartesian_product(A,B) holds
+    (triple_equals_relation(R) iff completes_rectangles(R)))
+  proof
+    let A, B, R be set;
+    assume Bound: R c= cartesian_product(A,B);
+
+    :: Every edge x R w gives the path x, w, x, w.
+    Reuse: (for x, w being object st ordered_pair(x,w) in R holds rectangle_path(x,w,R))
+    proof
+      let x, w be object;
+      assume Edge: ordered_pair(x,w) in R;
+      Return: (ex z being object st ordered_pair(z,w) in R & ordered_pair(z,w) in R)
+      proof
+        take x;
+        thus thesis by Edge;
+      end;
+      Tail: (share_source(w,w,R))
+      proof
+        thus thesis by Return, SharedSourceDef;
+      end;
+      Path: (ex y being object st ordered_pair(x,y) in R & share_source(y,w,R))
+      proof
+        take w;
+        thus thesis by Edge, Tail;
+      end;
+      thus thesis by Path, RectanglePathDef;
+    end;
+
+    :: With equality, the supplied y and z force the fourth corner.
+    Forward: (triple_equals_relation(R) implies completes_rectangles(R))
+    proof
+      assume Equality: triple_equals_relation(R);
+      Tests: (for x, w being object holds (rectangle_path(x,w,R) iff ordered_pair(x,w) in R))
+      proof
+        thus thesis by Equality, TripleEqualityDef;
+      end;
+      Corners: (for x, y, z, w being object st
+        ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        let x, y, z, w be object;
+        assume Three: ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R;
+        Source: (ex s being object st ordered_pair(s,y) in R & ordered_pair(s,w) in R)
+        proof
+          take z;
+          thus thesis by Three;
+        end;
+        Tail: (share_source(y,w,R))
+        proof
+          thus thesis by Source, SharedSourceDef;
+        end;
+        Path: (ex t being object st ordered_pair(x,t) in R & share_source(t,w,R))
+        proof
+          take y;
+          thus thesis by Three, Tail;
+        end;
+        Joined: (rectangle_path(x,w,R))
+        proof
+          thus thesis by Path, RectanglePathDef;
+        end;
+        Test: (rectangle_path(x,w,R) iff ordered_pair(x,w) in R)
+        proof
+          thus thesis by Tests;
+        end;
+        thus thesis by Joined, Test;
+      end;
+      thus thesis by Corners, CompletionDef;
+    end;
+
+    :: For the reverse inclusion, open the path at y and then at z.
+    Backward: (completes_rectangles(R) implies triple_equals_relation(R))
+    proof
+      assume Rule: completes_rectangles(R);
+      Corners: (for x, y, z, w being object st
+        ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        thus thesis by Rule, CompletionDef;
+      end;
+      Tests: (for x, w being object holds (rectangle_path(x,w,R) iff ordered_pair(x,w) in R))
+      proof
+        let x, w be object;
+        Expand: (ordered_pair(x,w) in R implies rectangle_path(x,w,R))
+        proof
+          thus thesis by Reuse;
+        end;
+        Contract: (rectangle_path(x,w,R) implies ordered_pair(x,w) in R)
+        proof
+          assume Joined: rectangle_path(x,w,R);
+          First: (ex y being object st y in {y} & ordered_pair(x,y) in R & share_source(y,w,R))
+          proof
+            thus thesis by Joined, RectanglePathDef;
+          end;
+          EachFirst: (for y being object st y in {y} holds
+            (ordered_pair(x,y) in R & share_source(y,w,R) implies ordered_pair(x,w) in R))
+          proof
+            let y be object;
+            assume Point: y in {y};
+            assume Start: ordered_pair(x,y) in R & share_source(y,w,R);
+            Last: (ex z being object st z in {z} & ordered_pair(z,y) in R & ordered_pair(z,w) in R)
+            proof
+              thus thesis by Start, SharedSourceDef;
+            end;
+            EachLast: (for z being object st z in {z} holds
+              (ordered_pair(z,y) in R & ordered_pair(z,w) in R implies ordered_pair(x,w) in R))
+            proof
+              let z be object;
+              assume Other: z in {z};
+              assume Finish: ordered_pair(z,y) in R & ordered_pair(z,w) in R;
+              Complete: (ordered_pair(x,y) in R & ordered_pair(z,y) in R &
+                ordered_pair(z,w) in R implies ordered_pair(x,w) in R)
+              proof
+                thus thesis by Corners;
+              end;
+              thus thesis by Start, Finish, Complete;
+            end;
+            thus thesis by Last, EachLast;
+          end;
+          thus thesis by First, EachFirst;
+        end;
+        thus thesis by Expand, Contract;
+      end;
+      thus thesis by Tests, TripleEqualityDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+  thus thesis by Result, TripleEqualityDef, RectanglePathDef, SharedSourceDef, CompletionDef;
+end;
