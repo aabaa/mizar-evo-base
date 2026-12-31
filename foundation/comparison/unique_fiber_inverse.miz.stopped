@@ -1,0 +1,507 @@
+:: B70. Original Base draft. Keep whole inverse rows, including all
+:: their sources. Only the output set may vary.
+import .relations;
+import .subset;
+
+definition
+  let y be object;
+  let R be set;
+  private pred SourceDef: at_most_one_source(y,R) means
+    for x, z being object st ordered_pair(x,y) in R & ordered_pair(z,y) in R holds x = z;
+end;
+
+definition
+  let D, R be set;
+  private func FiberCutDef: fiber_cut(D,R) -> set means
+    for y being object holds y in it iff y in D & at_most_one_source(y,R);
+end;
+
+definition
+  let R, U be set;
+  private pred FibersDef: unique_fibers(R,U) means
+    U c= graph_range(R) & (for y being object holds
+      (y in U iff y in graph_range(R) & at_most_one_source(y,R)));
+end;
+
+definition
+  let p be object;
+  let R be set;
+  private pred ReverseDef: reverse_edge(p,R) means
+    ex x, y being object st ordered_pair(x,y) in R & p = ordered_pair(y,x);
+end;
+
+definition
+  let D, R be set;
+  private func ReverseCutDef: reverse_cut(D,R) -> set means
+    for p being object holds p in it iff p in D & reverse_edge(p,R);
+end;
+
+definition
+  let R, I be set;
+  private pred FlipDef: flips(R,I) means
+    for x, y being object holds (ordered_pair(x,y) in R iff ordered_pair(y,x) in I);
+end;
+
+definition
+  let A, B, R, I be set;
+  private pred OppositeDef: opposite(A,B,R,I) means
+    I c= cartesian_product(B,A) & flips(R,I);
+end;
+
+definition
+  let R, V, H be set;
+  private pred RowsDef: full_rows(R,V,H) means
+    for y, x being object holds
+      (ordered_pair(y,x) in H iff y in V & ordered_pair(x,y) in R);
+end;
+
+definition
+  let y be object;
+  let H be set;
+  private pred ValueDef: occupied(y,H) means
+    ex x being object st ordered_pair(y,x) in H;
+end;
+
+definition
+  let H be set;
+  private pred SingleDef: single_valued(H) means
+    for y, x, z being object st ordered_pair(y,x) in H & ordered_pair(y,z) in H holds x = z;
+end;
+
+definition
+  let R, U, J be set;
+  private pred MapDef: inverse_on(R,U,J) means
+    full_rows(R,U,J) & (for y being object st y in U holds occupied(y,J)) & single_valued(J);
+end;
+
+definition
+  let A, R, I, U be set;
+  private pred MaximumDef: greatest_domain(A,R,I,U) means
+    for V being set st V c= graph_range(R) holds
+      (single_valued(set_intersection(I,cartesian_product(V,A))) iff V c= U);
+end;
+
+theorem UniqueFiberInverse:
+  for A, B, R being set st R c= cartesian_product(A,B)
+  holds ex I, U, J being set st
+    (I c= cartesian_product(B,A) &
+      (for x, y being object holds (ordered_pair(x,y) in R iff ordered_pair(y,x) in I))) &
+    (U c= graph_range(R) &
+      (for y being object holds (y in U iff y in graph_range(R) &
+        (for x, z being object st ordered_pair(x,y) in R & ordered_pair(z,y) in R holds x = z)))) &
+    J = set_intersection(I,cartesian_product(U,A)) &
+    ((for y, x being object holds
+       (ordered_pair(y,x) in J iff y in U & ordered_pair(x,y) in R)) &
+     (for y being object st y in U holds (ex x being object st ordered_pair(y,x) in J)) &
+     (for y, x, z being object st ordered_pair(y,x) in J & ordered_pair(y,z) in J holds x = z)) &
+    (for V being set st V c= graph_range(R) holds
+      ((for y, x, z being object st
+        ordered_pair(y,x) in set_intersection(I,cartesian_product(V,A)) &
+        ordered_pair(y,z) in set_intersection(I,cartesian_product(V,A)) holds x = z)
+        iff V c= U))
+proof
+  :: Bounded reversal and rectangle membership as in B65 and B67.
+  Ends: (for A, B, R being set holds for x, y being object st
+    R c= cartesian_product(A,B) & ordered_pair(x,y) in R holds x in A & y in B)
+  proof
+    let A, B, R be set;
+    let x, y be object;
+    assume Given: R c= cartesian_product(A,B) & ordered_pair(x,y) in R;
+    Bound: (for p being object st p in R holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Bound;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Converse: (for A, B, R being set st R c= cartesian_product(A,B)
+    holds opposite(A,B,R,reverse_cut(cartesian_product(B,A),R)))
+  proof
+    let A, B, R be set;
+    assume Bound: R c= cartesian_product(A,B);
+    Within: (reverse_cut(cartesian_product(B,A),R) c= cartesian_product(B,A))
+    proof
+      thus thesis by ReverseCutDef, SubsetDef;
+    end;
+    Test: (for x, y being object holds (ordered_pair(x,y) in R iff
+      ordered_pair(y,x) in reverse_cut(cartesian_product(B,A),R)))
+    proof
+      let x, y be object;
+      Fits: (ordered_pair(x,y) in R implies ordered_pair(y,x) in cartesian_product(B,A))
+      proof
+        assume Edge: ordered_pair(x,y) in R;
+        Rule: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies x in A & y in B)
+        proof
+          thus thesis by Ends;
+        end;
+        Points: (x in A & y in B)
+        proof
+          thus thesis by Bound, Edge, Rule;
+        end;
+        thus thesis by Points, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Fits, ReverseCutDef, ReverseDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Exchange: (flips(R,reverse_cut(cartesian_product(B,A),R)))
+    proof
+      thus thesis by Test, FlipDef;
+    end;
+    thus thesis by Within, Exchange, OppositeDef;
+  end;
+
+  :: Cutting the converse at V never discards an individual source.
+  Restrict: (for A, B, R, I, V being set st R c= cartesian_product(A,B) & flips(R,I)
+    holds full_rows(R,V,set_intersection(I,cartesian_product(V,A))))
+  proof
+    let A, B, R, I, V be set;
+    assume Data: R c= cartesian_product(A,B) & flips(R,I);
+    Read: (for y, x being object holds
+      (ordered_pair(y,x) in set_intersection(I,cartesian_product(V,A)) iff
+        y in V & ordered_pair(x,y) in R))
+    proof
+      let y, x be object;
+      Grid: (ordered_pair(y,x) in set_intersection(I,cartesian_product(V,A)) iff
+        ordered_pair(y,x) in I & y in V & x in A)
+      proof
+        thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Exchange: (ordered_pair(x,y) in R iff ordered_pair(y,x) in I)
+      proof
+        thus thesis by Data, FlipDef;
+      end;
+      Source: (ordered_pair(x,y) in R implies x in A)
+      proof
+        assume Edge: ordered_pair(x,y) in R;
+        Rule: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies x in A & y in B)
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Data, Edge, Rule;
+      end;
+      thus thesis by Grid, Exchange, Source;
+    end;
+    thus thesis by Read, RowsDef;
+  end;
+
+  :: A functional restriction forces uniqueness in the original fiber.
+  Necessary: (for R, U, V, H being set st unique_fibers(R,U) &
+    V c= graph_range(R) & full_rows(R,V,H) & single_valued(H) holds V c= U)
+  proof
+    let R, U, V, H be set;
+    assume Data: unique_fibers(R,U) & V c= graph_range(R) & full_rows(R,V,H) & single_valued(H);
+    Columns: (for y being object holds
+      (y in U iff y in graph_range(R) & at_most_one_source(y,R)))
+    proof
+      thus thesis by Data, FibersDef;
+    end;
+    Read: (for y, x being object holds (ordered_pair(y,x) in H iff y in V & ordered_pair(x,y) in R))
+    proof
+      thus thesis by Data, RowsDef;
+    end;
+    Function: (single_valued(H))
+    proof
+      thus thesis by Data;
+    end;
+    Members: (for y being object st y in V holds y in U)
+    proof
+      let y be object;
+      assume Key: y in V;
+      Present: (y in graph_range(R))
+      proof
+        thus thesis by Data, Key, SubsetDef;
+      end;
+      Pairs: (for x, z being object st ordered_pair(x,y) in R & ordered_pair(z,y) in R holds x = z)
+      proof
+        let x, z be object;
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(z,y) in R;
+        Left: (ordered_pair(y,x) in H iff y in V & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Read;
+        end;
+        Right: (ordered_pair(y,z) in H iff y in V & ordered_pair(z,y) in R)
+        proof
+          thus thesis by Read;
+        end;
+        Both: (ordered_pair(y,x) in H & ordered_pair(y,z) in H)
+        proof
+          thus thesis by Edges, Key, Left, Right;
+        end;
+        Rule: (ordered_pair(y,x) in H & ordered_pair(y,z) in H implies x = z)
+        proof
+          thus thesis by Function, SingleDef;
+        end;
+        thus thesis by Both, Rule;
+      end;
+      Unique: (at_most_one_source(y,R))
+      proof
+        thus thesis by Pairs, SourceDef;
+      end;
+      Test: (y in U iff y in graph_range(R) & at_most_one_source(y,R))
+      proof
+        thus thesis by Columns;
+      end;
+      thus thesis by Test, Present, Unique;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: Every pair of values in one retained row comes from that same fiber.
+  Sufficient: (for R, U, V, H being set st unique_fibers(R,U) &
+    V c= U & full_rows(R,V,H) holds single_valued(H))
+  proof
+    let R, U, V, H be set;
+    assume Data: unique_fibers(R,U) & V c= U & full_rows(R,V,H);
+    Columns: (for y being object holds
+      (y in U iff y in graph_range(R) & at_most_one_source(y,R)))
+    proof
+      thus thesis by Data, FibersDef;
+    end;
+    Read: (for y, x being object holds (ordered_pair(y,x) in H iff y in V & ordered_pair(x,y) in R))
+    proof
+      thus thesis by Data, RowsDef;
+    end;
+    Pairs: (for y, x, z being object st ordered_pair(y,x) in H & ordered_pair(y,z) in H holds x = z)
+    proof
+      let y, x, z be object;
+      assume Edges: ordered_pair(y,x) in H & ordered_pair(y,z) in H;
+      Left: (ordered_pair(y,x) in H iff y in V & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Read;
+      end;
+      Right: (ordered_pair(y,z) in H iff y in V & ordered_pair(z,y) in R)
+      proof
+        thus thesis by Read;
+      end;
+      Key: (y in V)
+      proof
+        thus thesis by Edges, Left;
+      end;
+      Included: (y in U)
+      proof
+        thus thesis by Data, Key, SubsetDef;
+      end;
+      Test: (y in U iff y in graph_range(R) & at_most_one_source(y,R))
+      proof
+        thus thesis by Columns;
+      end;
+      Unique: (at_most_one_source(y,R))
+      proof
+        thus thesis by Test, Included;
+      end;
+      Rule: (ordered_pair(x,y) in R & ordered_pair(z,y) in R implies x = z)
+      proof
+        thus thesis by Unique, SourceDef;
+      end;
+      thus thesis by Edges, Left, Right, Rule;
+    end;
+    thus thesis by Pairs, SingleDef;
+  end;
+
+  :: Range membership supplies an actual value for every retained row.
+  OnDomain: (for R, U, J being set st unique_fibers(R,U) & full_rows(R,U,J)
+    holds inverse_on(R,U,J))
+  proof
+    let R, U, J be set;
+    assume Data: unique_fibers(R,U) & full_rows(R,U,J);
+    Read: (for y, x being object holds (ordered_pair(y,x) in J iff y in U & ordered_pair(x,y) in R))
+    proof
+      thus thesis by Data, RowsDef;
+    end;
+    Bound: (U c= graph_range(R))
+    proof
+      thus thesis by Data, FibersDef;
+    end;
+    Total: (for y being object st y in U holds occupied(y,J))
+    proof
+      let y be object;
+      assume Key: y in U;
+      Present: (y in graph_range(R))
+      proof
+        thus thesis by Key, Bound, SubsetDef;
+      end;
+      Hit: (ex x being object st x in {x} & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Present, GraphRangeDef;
+      end;
+      Keep: (for x being object st x in {x} holds (ordered_pair(x,y) in R implies occupied(y,J)))
+      proof
+        let x be object;
+        assume Point: x in {x};
+        assume Edge: ordered_pair(x,y) in R;
+        Test: (ordered_pair(y,x) in J iff y in U & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Read;
+        end;
+        Witness: (ex z being object st ordered_pair(y,z) in J)
+        proof
+          take x;
+          thus thesis by Test, Key, Edge;
+        end;
+        thus thesis by Witness, ValueDef;
+      end;
+      thus thesis by Hit, Keep;
+    end;
+    Single: (single_valued(J))
+    proof
+      Self: (U c= U)
+      proof
+        thus thesis by SubsetDef;
+      end;
+      Rule: (unique_fibers(R,U) & U c= U & full_rows(R,U,J) implies single_valued(J))
+      proof
+        thus thesis by Sufficient;
+      end;
+      thus thesis by Data, Self, Rule;
+    end;
+    thus thesis by Data, Total, Single, MapDef;
+  end;
+
+  Criterion: (for R, U, V, H being set st unique_fibers(R,U) &
+    V c= graph_range(R) & full_rows(R,V,H) holds (single_valued(H) iff V c= U))
+  proof
+    let R, U, V, H be set;
+    assume Data: unique_fibers(R,U) & V c= graph_range(R) & full_rows(R,V,H);
+    Forward: (unique_fibers(R,U) & V c= graph_range(R) & full_rows(R,V,H) &
+      single_valued(H) implies V c= U)
+    proof
+      thus thesis by Necessary;
+    end;
+    Backward: (unique_fibers(R,U) & V c= U & full_rows(R,V,H) implies single_valued(H))
+    proof
+      thus thesis by Sufficient;
+    end;
+    thus thesis by Data, Forward, Backward;
+  end;
+
+  Maximum: (for A, B, R, I, U being set st R c= cartesian_product(A,B) &
+    flips(R,I) & unique_fibers(R,U) holds greatest_domain(A,R,I,U))
+  proof
+    let A, B, R, I, U be set;
+    assume Data: R c= cartesian_product(A,B) & flips(R,I) & unique_fibers(R,U);
+    All: (for V being set st V c= graph_range(R) holds
+      (single_valued(set_intersection(I,cartesian_product(V,A))) iff V c= U))
+    proof
+      let V be set;
+      assume Bound: V c= graph_range(R);
+      Rows: (full_rows(R,V,set_intersection(I,cartesian_product(V,A))))
+      proof
+        Rule: (R c= cartesian_product(A,B) & flips(R,I) implies
+          full_rows(R,V,set_intersection(I,cartesian_product(V,A))))
+        proof
+          thus thesis by Restrict;
+        end;
+        thus thesis by Data, Rule;
+      end;
+      Fibers: (unique_fibers(R,U))
+      proof
+        thus thesis by Data;
+      end;
+      Test: (unique_fibers(R,U) & V c= graph_range(R) &
+        full_rows(R,V,set_intersection(I,cartesian_product(V,A))) implies
+        (single_valued(set_intersection(I,cartesian_product(V,A))) iff V c= U))
+      proof
+        thus thesis by Criterion;
+      end;
+      thus thesis by Fibers, Bound, Rows, Test;
+    end;
+    thus thesis by All, MaximumDef;
+  end;
+
+  :: First fix I and U. The third witness is their actual restriction.
+  Assemble: (for A, B, R, I, U being set st R c= cartesian_product(A,B) &
+    opposite(A,B,R,I) & unique_fibers(R,U) holds
+    inverse_on(R,U,set_intersection(I,cartesian_product(U,A))) & greatest_domain(A,R,I,U))
+  proof
+    let A, B, R, I, U be set;
+    assume Data: R c= cartesian_product(A,B) & opposite(A,B,R,I) & unique_fibers(R,U);
+    Flip: (flips(R,I))
+    proof
+      thus thesis by Data, OppositeDef;
+    end;
+    Rows: (full_rows(R,U,set_intersection(I,cartesian_product(U,A))))
+    proof
+      Rule: (R c= cartesian_product(A,B) & flips(R,I) implies
+        full_rows(R,U,set_intersection(I,cartesian_product(U,A))))
+      proof
+        thus thesis by Restrict;
+      end;
+      thus thesis by Data, Flip, Rule;
+    end;
+    Map: (inverse_on(R,U,set_intersection(I,cartesian_product(U,A))))
+    proof
+      Rule: (unique_fibers(R,U) & full_rows(R,U,set_intersection(I,cartesian_product(U,A)))
+        implies inverse_on(R,U,set_intersection(I,cartesian_product(U,A))))
+      proof
+        thus thesis by OnDomain;
+      end;
+      thus thesis by Data, Rows, Rule;
+    end;
+    Greatest: (greatest_domain(A,R,I,U))
+    proof
+      Rule: (R c= cartesian_product(A,B) & flips(R,I) & unique_fibers(R,U)
+        implies greatest_domain(A,R,I,U))
+      proof
+        thus thesis by Maximum;
+      end;
+      thus thesis by Data, Flip, Rule;
+    end;
+    thus thesis by Map, Greatest;
+  end;
+
+  Result: (for A, B, R being set st R c= cartesian_product(A,B)
+    holds ex I, U, J being set st opposite(A,B,R,I) & unique_fibers(R,U) &
+      J = set_intersection(I,cartesian_product(U,A)) &
+      inverse_on(R,U,J) & greatest_domain(A,R,I,U))
+  proof
+    let A, B, R be set;
+    assume Bound: R c= cartesian_product(A,B);
+    Reverse: (opposite(A,B,R,reverse_cut(cartesian_product(B,A),R)))
+    proof
+      Rule: (R c= cartesian_product(A,B) implies
+        opposite(A,B,R,reverse_cut(cartesian_product(B,A),R)))
+      proof
+        thus thesis by Converse;
+      end;
+      thus thesis by Bound, Rule;
+    end;
+    Fibers: (unique_fibers(R,fiber_cut(graph_range(R),R)))
+    proof
+      Small: (fiber_cut(graph_range(R),R) c= graph_range(R))
+      proof
+        thus thesis by FiberCutDef, SubsetDef;
+      end;
+      Exact: (for y being object holds
+        (y in fiber_cut(graph_range(R),R) iff y in graph_range(R) & at_most_one_source(y,R)))
+      proof
+        thus thesis by FiberCutDef;
+      end;
+      thus thesis by Small, Exact, FibersDef;
+    end;
+    Laws: (inverse_on(R,fiber_cut(graph_range(R),R),
+        set_intersection(reverse_cut(cartesian_product(B,A),R),
+          cartesian_product(fiber_cut(graph_range(R),R),A))) &
+      greatest_domain(A,R,reverse_cut(cartesian_product(B,A),R),fiber_cut(graph_range(R),R)))
+    proof
+      Rule: (R c= cartesian_product(A,B) & opposite(A,B,R,reverse_cut(cartesian_product(B,A),R)) &
+        unique_fibers(R,fiber_cut(graph_range(R),R)) implies
+        inverse_on(R,fiber_cut(graph_range(R),R),
+          set_intersection(reverse_cut(cartesian_product(B,A),R),
+            cartesian_product(fiber_cut(graph_range(R),R),A))) &
+        greatest_domain(A,R,reverse_cut(cartesian_product(B,A),R),fiber_cut(graph_range(R),R)))
+      proof
+        thus thesis by Assemble;
+      end;
+      thus thesis by Bound, Reverse, Fibers, Rule;
+    end;
+    take reverse_cut(cartesian_product(B,A),R), fiber_cut(graph_range(R),R),
+      set_intersection(reverse_cut(cartesian_product(B,A),R),
+        cartesian_product(fiber_cut(graph_range(R),R),A));
+    thus thesis by Reverse, Fibers, Laws;
+  end;
+  thus thesis by Result, OppositeDef, FlipDef, FibersDef, SourceDef, MapDef, RowsDef,
+    ValueDef, SingleDef, MaximumDef;
+end;
