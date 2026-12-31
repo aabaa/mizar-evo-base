@@ -1,0 +1,1538 @@
+:: Original Base B55. A path follows its left graph first.
+:: Local vocabulary from B50 and the two reverse filters from 7ac2f1e.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let F, G, H be set;
+  private pred ProductDef: composes(F,G,H) means
+    for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G));
+end;
+
+definition
+  let A, B, F, G be set;
+  private func ComparisonDef: comparison(A,B,F,G) -> set means
+    for t being object holds t in it iff t in cartesian_product(A,B) &
+      (ex x, z being object st via(x,z,F,G) & t = ordered_pair(x,z));
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred ValueDef: has_value(x,F) means
+    ex y being object st ordered_pair(x,y) in F;
+end;
+
+definition
+  let A, B, F be set;
+  private pred PartialDef: partial_graph(A,B,F) means
+    F c= cartesian_product(A,B) & functional_graph(F);
+end;
+
+definition
+  let A, C, F, G, H be set;
+  private pred BuiltDef: composite_map(A,C,F,G,H) means
+    partial_graph(A,C,H) & composes(F,G,H);
+end;
+
+definition
+  let p be object;
+  let R be set;
+  private pred ReversedEdgeDef: reversed_edge(p,R) means
+    ex x, y being object st ordered_pair(x,y) in R & p = ordered_pair(y,x);
+end;
+
+definition
+  let G, R be set;
+  private func ReverseCutDef: reverse_cut(G,R) -> set means
+    for p being object holds p in it iff p in G & reversed_edge(p,R);
+end;
+
+definition
+  let F be set;
+  private pred ColumnDef: unique_inputs(F) means
+    for x, y, z being object st ordered_pair(y,x) in F & ordered_pair(z,x) in F
+      holds y = z;
+end;
+
+definition
+  let A, B, F be set;
+  private pred InjectionDef: partial_injection(A,B,F) means
+    partial_graph(A,B,F) & unique_inputs(F);
+end;
+
+definition
+  let F, I be set;
+  private pred FlipDef: flips(F,I) means
+    for x, y being object holds (ordered_pair(x,y) in F iff ordered_pair(y,x) in I);
+end;
+
+definition
+  let F, I be set;
+  private pred SourceDef: source_law(F,I) means
+    for x being object holds (x in graph_range(I) iff has_value(x,F));
+end;
+
+definition
+  let A, B, F, I be set;
+  private pred InverseDef: inverse_graph(A,B,F,I) means
+    partial_injection(B,A,I) & flips(F,I) & source_law(F,I);
+end;
+
+definition
+  let A, F, I, P be set;
+  private pred UnitDef: round_trip(A,F,I,P) means
+    P c= cartesian_product(A,A) & composes(F,I,P) &
+    (for x, z being object holds (ordered_pair(x,z) in P iff x = z & x in graph_range(I)));
+end;
+
+definition
+  let A, C, R, S, I, J, H, K be set;
+  private pred PairDef: products(A,C,R,S,I,J,H,K) means
+    composite_map(A,C,R,S,H) & composite_map(C,A,J,I,K) &
+    unique_inputs(H) & unique_inputs(K) & flips(H,K);
+end;
+
+definition
+  let F, G, M be set;
+  private pred MiddleDef: middle(F,G,M) means
+    for x being object holds (x in M iff x in graph_range(F) & has_value(x,G));
+end;
+
+definition
+  let A, C, F, G, H, M be set;
+  private pred TrimDef: trimmed(A,C,F,G,H,M) means
+    composes(set_intersection(F,cartesian_product(A,M)),set_intersection(G,cartesian_product(M,C)),H);
+end;
+
+definition
+  let A, C, R, S, I, J, H, K, M be set;
+  private pred RestrictionDef: restrictions(A,C,R,S,I,J,H,K,M) means
+    M = set_intersection(graph_range(R),graph_range(J)) &
+    middle(R,S,M) & middle(J,I,M) &
+    trimmed(A,C,R,S,H,M) & trimmed(C,A,J,I,K,M);
+end;
+
+theorem PartialInjectionRoundTrip:
+  for A, B, C, R, S being set st
+    ((R c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R holds y = z)) &
+      (for x, y, z being object st ordered_pair(y,x) in R & ordered_pair(z,x) in R holds y = z)) &
+    ((S c= cartesian_product(B,C) &
+      (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S holds y = z)) &
+      (for x, y, z being object st ordered_pair(y,x) in S & ordered_pair(z,x) in S holds y = z))
+  holds ex I, J, P, Q, H, K, M being set st
+    (((I c= cartesian_product(B,A) &
+      (for x, y, z being object st ordered_pair(x,y) in I & ordered_pair(x,z) in I holds y = z)) &
+      (for x, y, z being object st ordered_pair(y,x) in I & ordered_pair(z,x) in I holds y = z)) &
+      (for x, y being object holds (ordered_pair(x,y) in R iff ordered_pair(y,x) in I)) &
+      (for x being object holds (x in graph_range(I) iff
+        (ex y being object st ordered_pair(x,y) in R)))) &
+    (((J c= cartesian_product(C,B) &
+      (for x, y, z being object st ordered_pair(x,y) in J & ordered_pair(x,z) in J holds y = z)) &
+      (for x, y, z being object st ordered_pair(y,x) in J & ordered_pair(z,x) in J holds y = z)) &
+      (for x, y being object holds (ordered_pair(x,y) in S iff ordered_pair(y,x) in J)) &
+      (for x being object holds (x in graph_range(J) iff
+        (ex y being object st ordered_pair(x,y) in S)))) &
+    (P c= cartesian_product(A,A) &
+      (for x, z being object holds (ordered_pair(x,z) in P iff
+        (ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in I))) &
+      (for x, z being object holds (ordered_pair(x,z) in P iff x = z & x in graph_range(I)))) &
+    (Q c= cartesian_product(B,B) &
+      (for x, z being object holds (ordered_pair(x,z) in Q iff
+        (ex y being object st ordered_pair(x,y) in I & ordered_pair(y,z) in R))) &
+      (for x, z being object holds (ordered_pair(x,z) in Q iff x = z & x in graph_range(R)))) &
+    (((H c= cartesian_product(A,C) &
+       (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H holds y = z)) &
+       (for x, z being object holds (ordered_pair(x,z) in H iff
+         (ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in S)))) &
+     ((K c= cartesian_product(C,A) &
+       (for x, y, z being object st ordered_pair(x,y) in K & ordered_pair(x,z) in K holds y = z)) &
+       (for x, z being object holds (ordered_pair(x,z) in K iff
+         (ex y being object st ordered_pair(x,y) in J & ordered_pair(y,z) in I)))) &
+     (for x, y, z being object st ordered_pair(y,x) in H & ordered_pair(z,x) in H holds y = z) &
+     (for x, y, z being object st ordered_pair(y,x) in K & ordered_pair(z,x) in K holds y = z) &
+     (for x, y being object holds (ordered_pair(x,y) in H iff ordered_pair(y,x) in K))) &
+    (M = set_intersection(graph_range(R),graph_range(J)) &
+     (for x being object holds (x in M iff x in graph_range(R) &
+       (ex y being object st ordered_pair(x,y) in S))) &
+     (for x being object holds (x in M iff x in graph_range(J) &
+       (ex y being object st ordered_pair(x,y) in I))) &
+     ((for x, z being object holds (ordered_pair(x,z) in H iff
+       (ex y being object st
+         ordered_pair(x,y) in set_intersection(R,cartesian_product(A,M)) &
+         ordered_pair(y,z) in set_intersection(S,cartesian_product(M,C)))))) &
+     ((for x, z being object holds (ordered_pair(x,z) in K iff
+       (ex y being object st
+         ordered_pair(x,y) in set_intersection(J,cartesian_product(C,M)) &
+         ordered_pair(y,z) in set_intersection(I,cartesian_product(M,A)))))))
+proof
+  :: Product bounds and explicit witnesses for the three existential tests.
+  Coordinates: (for A, B, F being set holds for x, y being object st F c= cartesian_product(A,B) &
+    ordered_pair(x,y) in F holds x in A & y in B)
+  proof
+    let A, B, F be set;
+    let x, y be object;
+    assume Given: F c= cartesian_product(A,B) & ordered_pair(x,y) in F;
+    Inclusion: (for p being object st p in F holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    AtPair: (ordered_pair(x,y) in F implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Inclusion;
+    end;
+    Member: (ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by AtPair, Given;
+    end;
+    thus thesis by Member, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Reached: (for F being set holds for x, y being object st ordered_pair(x,y) in F holds y in
+    graph_range(F))
+  proof
+    let F be set;
+    let x, y be object;
+    assume Given: ordered_pair(x,y) in F;
+    Incoming: (ex t being object st ordered_pair(t,y) in F)
+    proof
+      take x;
+      thus thesis by Given;
+    end;
+    thus thesis by Incoming, GraphRangeDef;
+  end;
+
+  Occupied: (for F being set holds for x, y being object st ordered_pair(x,y) in F holds
+    has_value(x,F))
+  proof
+    let F be set;
+    let x, y be object;
+    assume Given: ordered_pair(x,y) in F;
+    Outgoing: (ex t being object st ordered_pair(x,t) in F)
+    proof
+      take y;
+      thus thesis by Given;
+    end;
+    thus thesis by Outgoing, ValueDef;
+  end;
+
+  JoinEdges: (for F, G being set holds for x, y, z being object st ordered_pair(x,y) in F &
+    ordered_pair(y,z) in G holds via(x,z,F,G))
+  proof
+    let F, G be set;
+    let x, y, z be object;
+    assume Given: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+    Connection: (ex t being object st ordered_pair(x,t) in F & ordered_pair(t,z) in G)
+    proof
+      take y;
+      thus thesis by Given;
+    end;
+    thus thesis by Connection, PathDef;
+  end;
+
+  :: Reversal exchanges the two uniqueness conditions.
+  Turn: (for F, I being set st flips(F,I) holds flips(I,F))
+  proof
+    let F, I be set;
+    assume Given: flips(F,I);
+    Rows: (for x, y being object holds (ordered_pair(x,y) in I iff ordered_pair(y,x) in F))
+    proof
+      let x, y be object;
+      Test: (ordered_pair(y,x) in F iff ordered_pair(x,y) in I)
+      proof
+        thus thesis by Given, FlipDef;
+      end;
+      thus thesis by Test;
+    end;
+    thus thesis by Rows, FlipDef;
+  end;
+
+  ReverseRows: (for F, I being set st flips(F,I) & unique_inputs(F) holds functional_graph(I))
+  proof
+    let F, I be set;
+    assume Given: flips(F,I) & unique_inputs(F);
+    Law: (for x, y, z being object st ordered_pair(y,x) in F & ordered_pair(z,x) in F holds y = z)
+    proof
+      thus thesis by Given, ColumnDef;
+    end;
+    Unique: (for x, y, z being object st ordered_pair(x,y) in I & ordered_pair(x,z) in I holds y =
+      z)
+    proof
+      let x, y, z be object;
+      assume Both: ordered_pair(x,y) in I & ordered_pair(x,z) in I;
+      ReadY: (ordered_pair(y,x) in F iff ordered_pair(x,y) in I)
+      proof
+        thus thesis by Given, FlipDef;
+      end;
+      ReadZ: (ordered_pair(z,x) in F iff ordered_pair(x,z) in I)
+      proof
+        thus thesis by Given, FlipDef;
+      end;
+      Original: (ordered_pair(y,x) in F & ordered_pair(z,x) in F)
+      proof
+        thus thesis by Both, ReadY, ReadZ;
+      end;
+      Compare: (ordered_pair(y,x) in F & ordered_pair(z,x) in F implies y = z)
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Original, Compare;
+    end;
+    thus thesis by Unique, UniqueDef;
+  end;
+
+  ReverseColumns: (for F, I being set st flips(F,I) & functional_graph(I) holds unique_inputs(F))
+  proof
+    let F, I be set;
+    assume Given: flips(F,I) & functional_graph(I);
+    Law: (for x, y, z being object st ordered_pair(x,y) in I & ordered_pair(x,z) in I holds y = z)
+    proof
+      thus thesis by Given, UniqueDef;
+    end;
+    Unique: (for x, y, z being object st ordered_pair(y,x) in F & ordered_pair(z,x) in F holds y =
+      z)
+    proof
+      let x, y, z be object;
+      assume Both: ordered_pair(y,x) in F & ordered_pair(z,x) in F;
+      ReadY: (ordered_pair(y,x) in F iff ordered_pair(x,y) in I)
+      proof
+        thus thesis by Given, FlipDef;
+      end;
+      ReadZ: (ordered_pair(z,x) in F iff ordered_pair(x,z) in I)
+      proof
+        thus thesis by Given, FlipDef;
+      end;
+      Original: (ordered_pair(x,y) in I & ordered_pair(x,z) in I)
+      proof
+        thus thesis by Both, ReadY, ReadZ;
+      end;
+      Compare: (ordered_pair(x,y) in I & ordered_pair(x,z) in I implies y = z)
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Original, Compare;
+    end;
+    thus thesis by Unique, ColumnDef;
+  end;
+
+  DomainRange: (for F, I being set st flips(F,I) holds source_law(F,I))
+  proof
+    let F, I be set;
+    assume Given: flips(F,I);
+    Rows: (for x being object holds (x in graph_range(I) iff has_value(x,F)))
+    proof
+      let x be object;
+      ToDomain: (x in graph_range(I) implies has_value(x,F))
+      proof
+        assume InRange: x in graph_range(I);
+        Found: (ex y being object st y in {y} & ordered_pair(y,x) in I)
+        proof
+          thus thesis by InRange, GraphRangeDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(y,x) in I implies
+          has_value(x,F)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edges: ordered_pair(y,x) in I;
+          Exchange: (ordered_pair(x,y) in F iff ordered_pair(y,x) in I)
+          proof
+            thus thesis by Given, FlipDef;
+          end;
+          Instance: (ordered_pair(x,y) in F implies has_value(x,F))
+          proof
+            thus thesis by Occupied;
+          end;
+          thus thesis by Exchange, Edges, Instance;
+        end;
+        thus thesis by Found, Each;
+      end;
+      ToRange: (has_value(x,F) implies x in graph_range(I))
+      proof
+        assume Active: has_value(x,F);
+        Found: (ex y being object st y in {y} & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Active, ValueDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F implies x in
+          graph_range(I)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edges: ordered_pair(x,y) in F;
+          Exchange: (ordered_pair(x,y) in F iff ordered_pair(y,x) in I)
+          proof
+            thus thesis by Given, FlipDef;
+          end;
+          Instance: (ordered_pair(y,x) in I implies x in graph_range(I))
+          proof
+            thus thesis by Reached;
+          end;
+          thus thesis by Exchange, Edges, Instance;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by ToDomain, ToRange;
+    end;
+    thus thesis by Rows, SourceDef;
+  end;
+
+  :: Separate in the transposed rectangle. The original edge ensures the bound.
+  ReverseCut: (for A, B, F being set st F c= cartesian_product(A,B) holds
+    reverse_cut(cartesian_product(B,A),F) c= cartesian_product(B,A) &
+    flips(F,reverse_cut(cartesian_product(B,A),F)))
+  proof
+    let A, B, F be set;
+    assume Given: F c= cartesian_product(A,B);
+    Shape: (reverse_cut(cartesian_product(B,A),F) c= cartesian_product(B,A))
+    proof
+      thus thesis by ReverseCutDef, SubsetDef;
+    end;
+    Exchange: (for x, y being object holds (ordered_pair(x,y) in F iff ordered_pair(y,x) in
+      reverse_cut(cartesian_product(B,A),F)))
+    proof
+      let x, y be object;
+      Fits: (ordered_pair(x,y) in F implies ordered_pair(y,x) in cartesian_product(B,A))
+      proof
+        assume Edge: ordered_pair(x,y) in F;
+        Ends: (x in A & y in B)
+        proof
+          Instance: (F c= cartesian_product(A,B) & ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by Coordinates;
+          end;
+          thus thesis by Given, Edge, Instance;
+        end;
+        thus thesis by Ends, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Fits, ReverseCutDef, ReversedEdgeDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Swap: (flips(F,reverse_cut(cartesian_product(B,A),F)))
+    proof
+      thus thesis by Exchange, FlipDef;
+    end;
+    thus thesis by Shape, Swap;
+  end;
+
+  Invert: (for A, B, F being set st partial_injection(A,B,F) holds
+    inverse_graph(A,B,F,reverse_cut(cartesian_product(B,A),F)))
+  proof
+    let A, B, F be set;
+    assume Given: partial_injection(A,B,F);
+    Data: (F c= cartesian_product(A,B) & functional_graph(F) & unique_inputs(F))
+    proof
+      thus thesis by Given, InjectionDef, PartialDef;
+    end;
+    Cut: (reverse_cut(cartesian_product(B,A),F) c= cartesian_product(B,A) &
+      flips(F,reverse_cut(cartesian_product(B,A),F)))
+    proof
+      Instance: (F c= cartesian_product(A,B) implies reverse_cut(cartesian_product(B,A),F) c=
+        cartesian_product(B,A) & flips(F,reverse_cut(cartesian_product(B,A),F)))
+      proof
+        thus thesis by ReverseCut;
+      end;
+      thus thesis by Data, Instance;
+    end;
+    Swap: (flips(F,reverse_cut(cartesian_product(B,A),F)))
+    proof
+      thus thesis by Cut;
+    end;
+    Back: (flips(reverse_cut(cartesian_product(B,A),F),F))
+    proof
+      Instance: (flips(F,reverse_cut(cartesian_product(B,A),F)) implies
+        flips(reverse_cut(cartesian_product(B,A),F),F))
+      proof
+        thus thesis by Turn;
+      end;
+      thus thesis by Swap, Instance;
+    end;
+    Function: (functional_graph(reverse_cut(cartesian_product(B,A),F)))
+    proof
+      Instance: (flips(F,reverse_cut(cartesian_product(B,A),F)) & unique_inputs(F) implies
+        functional_graph(reverse_cut(cartesian_product(B,A),F)))
+      proof
+        thus thesis by ReverseRows;
+      end;
+      thus thesis by Swap, Data, Instance;
+    end;
+    Columns: (unique_inputs(reverse_cut(cartesian_product(B,A),F)))
+    proof
+      Instance: (flips(reverse_cut(cartesian_product(B,A),F),F) & functional_graph(F) implies
+        unique_inputs(reverse_cut(cartesian_product(B,A),F)))
+      proof
+        thus thesis by ReverseColumns;
+      end;
+      thus thesis by Back, Data, Instance;
+    end;
+    Domain: (source_law(F,reverse_cut(cartesian_product(B,A),F)))
+    proof
+      Instance: (flips(F,reverse_cut(cartesian_product(B,A),F)) implies
+        source_law(F,reverse_cut(cartesian_product(B,A),F)))
+      proof
+        thus thesis by DomainRange;
+      end;
+      thus thesis by Swap, Instance;
+    end;
+    Injection: (partial_injection(B,A,reverse_cut(cartesian_product(B,A),F)))
+    proof
+      thus thesis by Cut, Function, Columns, InjectionDef, PartialDef;
+    end;
+    thus thesis by Injection, Swap, Domain, InverseDef;
+  end;
+
+  :: Every actual two-edge path survives separation in the endpoint product.
+  PathBound: (for A, B, C, F, G being set holds for x, z being object st F c=
+    cartesian_product(A,B) & G c= cartesian_product(B,C) & via(x,z,F,G) holds ordered_pair(x,z) in
+    cartesian_product(A,C))
+  proof
+    let A, B, C, F, G be set;
+    let x, z be object;
+    assume Given: F c= cartesian_product(A,B) & G c= cartesian_product(B,C) & via(x,z,F,G);
+    Route: (via(x,z,F,G))
+    proof
+      thus thesis by Given;
+    end;
+    Found: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+    proof
+      thus thesis by Route, PathDef;
+    end;
+    Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in G
+      implies ordered_pair(x,z) in cartesian_product(A,C)))
+    proof
+      let y be object;
+      assume Point: y in {y};
+      assume Edges: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+      FirstBound: (F c= cartesian_product(A,B))
+      proof
+        thus thesis by Given;
+      end;
+      LastBound: (G c= cartesian_product(B,C))
+      proof
+        thus thesis by Given;
+      end;
+      First: (x in A & y in B)
+      proof
+        Instance: (F c= cartesian_product(A,B) & ordered_pair(x,y) in F implies x in A & y in B)
+        proof
+          thus thesis by Coordinates;
+        end;
+        thus thesis by Edges, FirstBound, Instance;
+      end;
+      Last: (y in B & z in C)
+      proof
+        Instance: (G c= cartesian_product(B,C) & ordered_pair(y,z) in G implies y in B & z in C)
+        proof
+          thus thesis by Coordinates;
+        end;
+        thus thesis by Edges, LastBound, Instance;
+      end;
+      Ends: (x in A & z in C)
+      proof
+        thus thesis by First, Last;
+      end;
+      thus thesis by Ends, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  ProductCut: (for A, B, C, F, G being set st F c= cartesian_product(A,B) & G c=
+    cartesian_product(B,C) holds comparison(A,C,F,G) c= cartesian_product(A,C) &
+    composes(F,G,comparison(A,C,F,G)))
+  proof
+    let A, B, C, F, G be set;
+    assume Given: F c= cartesian_product(A,B) & G c= cartesian_product(B,C);
+    Shape: (comparison(A,C,F,G) c= cartesian_product(A,C))
+    proof
+      thus thesis by ComparisonDef, SubsetDef;
+    end;
+    Rows: (for x, z being object holds (ordered_pair(x,z) in comparison(A,C,F,G) iff
+      via(x,z,F,G)))
+    proof
+      let x, z be object;
+      Fits: (via(x,z,F,G) implies ordered_pair(x,z) in cartesian_product(A,C))
+      proof
+        assume Route: via(x,z,F,G);
+        Instance: (F c= cartesian_product(A,B) & G c= cartesian_product(B,C) & via(x,z,F,G)
+          implies ordered_pair(x,z) in cartesian_product(A,C))
+        proof
+          thus thesis by PathBound;
+        end;
+        thus thesis by Given, Route, Instance;
+      end;
+      thus thesis by Fits, ComparisonDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Paths: (composes(F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Rows, ProductDef;
+    end;
+    thus thesis by Shape, Paths;
+  end;
+
+  :: Compare a path to a fixed path, one functionality test at a time.
+  Values: (for F being set holds for x, y, z being object st functional_graph(F) &
+    ordered_pair(x,y) in F & ordered_pair(x,z) in F holds y = z)
+  proof
+    let F be set;
+    let x, y, z be object;
+    assume Given: functional_graph(F) & ordered_pair(x,y) in F & ordered_pair(x,z) in F;
+    Rows: (for u, v, w being object st ordered_pair(u,v) in F & ordered_pair(u,w) in F holds v =
+      w)
+    proof
+      thus thesis by Given, UniqueDef;
+    end;
+    Law: (ordered_pair(x,y) in F & ordered_pair(x,z) in F implies y = z)
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Law;
+  end;
+
+  FixedPath: (for F, G being set holds for x, y, z, w being object st functional_graph(F) &
+    functional_graph(G) & ordered_pair(x,y) in F & ordered_pair(y,z) in G & via(x,w,F,G) holds z =
+    w)
+  proof
+    let F, G be set;
+    let x, y, z, w be object;
+    assume Given: functional_graph(F) & functional_graph(G) & ordered_pair(x,y) in F &
+      ordered_pair(y,z) in G & via(x,w,F,G);
+    Other: (via(x,w,F,G))
+    proof
+      thus thesis by Given;
+    end;
+    Found: (ex u being object st u in {u} & ordered_pair(x,u) in F & ordered_pair(u,w) in G)
+    proof
+      thus thesis by Other, PathDef;
+    end;
+    Each: (for u being object st u in {u} holds (ordered_pair(x,u) in F & ordered_pair(u,w) in G
+      implies z = w))
+    proof
+      let u be object;
+      assume Point: u in {u};
+      assume Edges: ordered_pair(x,u) in F & ordered_pair(u,w) in G;
+      First: (functional_graph(F) & ordered_pair(x,y) in F)
+      proof
+        thus thesis by Given;
+      end;
+      Last: (functional_graph(G) & ordered_pair(y,z) in G)
+      proof
+        thus thesis by Given;
+      end;
+      SameMiddle: (y = u)
+      proof
+        Instance: (functional_graph(F) & ordered_pair(x,y) in F & ordered_pair(x,u) in F implies y
+          = u)
+        proof
+          thus thesis by Values;
+        end;
+        thus thesis by First, Edges, Instance;
+      end;
+      Aligned: (ordered_pair(y,w) in G)
+      proof
+        thus thesis by SameMiddle, Edges;
+      end;
+      Instance: (functional_graph(G) & ordered_pair(y,z) in G & ordered_pair(y,w) in G implies z =
+        w)
+      proof
+        thus thesis by Values;
+      end;
+      thus thesis by Last, Aligned, Instance;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  UniquePath: (for F, G being set holds for x, z, w being object st functional_graph(F) &
+    functional_graph(G) & via(x,z,F,G) & via(x,w,F,G) holds z = w)
+  proof
+    let F, G be set;
+    let x, z, w be object;
+    assume Given: functional_graph(F) & functional_graph(G) & via(x,z,F,G) & via(x,w,F,G);
+    Route: (via(x,z,F,G))
+    proof
+      thus thesis by Given;
+    end;
+    Rest: (functional_graph(F) & functional_graph(G) & via(x,w,F,G))
+    proof
+      thus thesis by Given;
+    end;
+    Found: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+    proof
+      thus thesis by Route, PathDef;
+    end;
+    Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in G
+      implies z = w))
+    proof
+      let y be object;
+      assume Point: y in {y};
+      assume Edges: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+      Instance: (functional_graph(F) & functional_graph(G) & ordered_pair(x,y) in F &
+        ordered_pair(y,z) in G & via(x,w,F,G) implies z = w)
+      proof
+        thus thesis by FixedPath;
+      end;
+      thus thesis by Rest, Edges, Instance;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Single: (for F, G, H being set st functional_graph(F) & functional_graph(G) & composes(F,G,H)
+    holds functional_graph(H))
+  proof
+    let F, G, H be set;
+    assume Given: functional_graph(F) & functional_graph(G) & composes(F,G,H);
+    Maps: (functional_graph(F) & functional_graph(G))
+    proof
+      thus thesis by Given;
+    end;
+    Rows: (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H holds y =
+      z)
+    proof
+      let x, y, z be object;
+      assume Both: ordered_pair(x,y) in H & ordered_pair(x,z) in H;
+      Left: (ordered_pair(x,y) in H iff via(x,y,F,G))
+      proof
+        thus thesis by Given, ProductDef;
+      end;
+      Right: (ordered_pair(x,z) in H iff via(x,z,F,G))
+      proof
+        thus thesis by Given, ProductDef;
+      end;
+      Paths: (via(x,y,F,G) & via(x,z,F,G))
+      proof
+        thus thesis by Both, Left, Right;
+      end;
+      Instance: (functional_graph(F) & functional_graph(G) & via(x,y,F,G) & via(x,z,F,G) implies y
+        = z)
+      proof
+        thus thesis by UniquePath;
+      end;
+      thus thesis by Maps, Paths, Instance;
+    end;
+    thus thesis by Rows, UniqueDef;
+  end;
+
+  Build: (for A, B, C, F, G being set st partial_graph(A,B,F) & partial_graph(B,C,G) holds
+    composite_map(A,C,F,G,comparison(A,C,F,G)))
+  proof
+    let A, B, C, F, G be set;
+    assume Given: partial_graph(A,B,F) & partial_graph(B,C,G);
+    Bounds: (F c= cartesian_product(A,B) & G c= cartesian_product(B,C))
+    proof
+      thus thesis by Given, PartialDef;
+    end;
+    Maps: (functional_graph(F) & functional_graph(G))
+    proof
+      thus thesis by Given, PartialDef;
+    end;
+    Product: (comparison(A,C,F,G) c= cartesian_product(A,C) & composes(F,G,comparison(A,C,F,G)))
+    proof
+      Instance: (F c= cartesian_product(A,B) & G c= cartesian_product(B,C) implies
+        comparison(A,C,F,G) c= cartesian_product(A,C) & composes(F,G,comparison(A,C,F,G)))
+      proof
+        thus thesis by ProductCut;
+      end;
+      thus thesis by Bounds, Instance;
+    end;
+    Function: (functional_graph(comparison(A,C,F,G)))
+    proof
+      Instance: (functional_graph(F) & functional_graph(G) & composes(F,G,comparison(A,C,F,G))
+        implies functional_graph(comparison(A,C,F,G)))
+      proof
+        thus thesis by Single;
+      end;
+      thus thesis by Maps, Product, Instance;
+    end;
+    thus thesis by Product, Function, PartialDef, BuiltDef;
+  end;
+
+  :: A return path is forced to end where it started. Reuse any incoming edge.
+  Diagonal: (for F, I being set holds for x, z being object st flips(F,I) & functional_graph(I)
+    holds (via(x,z,F,I) iff x = z & x in graph_range(I)))
+  proof
+    let F, I be set;
+    let x, z be object;
+    assume Given: flips(F,I) & functional_graph(I);
+    Only: (via(x,z,F,I) implies x = z & x in graph_range(I))
+    proof
+      assume Route: via(x,z,F,I);
+      Found: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in I)
+      proof
+        thus thesis by Route, PathDef;
+      end;
+      Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in I
+        implies x = z & x in graph_range(I)))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Edges: ordered_pair(x,y) in F & ordered_pair(y,z) in I;
+        Exchange: (ordered_pair(x,y) in F iff ordered_pair(y,x) in I)
+        proof
+          thus thesis by Given, FlipDef;
+        end;
+        Return: (ordered_pair(y,x) in I)
+        proof
+          thus thesis by Exchange, Edges;
+        end;
+        Active: (x in graph_range(I))
+        proof
+          Instance: (ordered_pair(y,x) in I implies x in graph_range(I))
+          proof
+            thus thesis by Reached;
+          end;
+          thus thesis by Return, Instance;
+        end;
+        Function: (functional_graph(I))
+        proof
+          thus thesis by Given;
+        end;
+        Equal: (x = z)
+        proof
+          Instance: (functional_graph(I) & ordered_pair(y,x) in I & ordered_pair(y,z) in I implies
+            x = z)
+          proof
+            thus thesis by Values;
+          end;
+          thus thesis by Function, Return, Edges, Instance;
+        end;
+        thus thesis by Equal, Active;
+      end;
+      thus thesis by Found, Each;
+    end;
+    AllActive: (x = z & x in graph_range(I) implies via(x,z,F,I))
+    proof
+      assume Active: x = z & x in graph_range(I);
+      InRange: (x in graph_range(I))
+      proof
+        thus thesis by Active;
+      end;
+      Found: (ex y being object st y in {y} & ordered_pair(y,x) in I)
+      proof
+        thus thesis by InRange, GraphRangeDef;
+      end;
+      Each: (for y being object st y in {y} holds (ordered_pair(y,x) in I implies via(x,z,F,I)))
+      proof
+        let y be object;
+        assume Point: y in {y};
+        assume Edges: ordered_pair(y,x) in I;
+        Exchange: (ordered_pair(x,y) in F iff ordered_pair(y,x) in I)
+        proof
+          thus thesis by Given, FlipDef;
+        end;
+        Steps: (ordered_pair(x,y) in F & ordered_pair(y,z) in I)
+        proof
+          thus thesis by Exchange, Edges, Active;
+        end;
+        Instance: (ordered_pair(x,y) in F & ordered_pair(y,z) in I implies via(x,z,F,I))
+        proof
+          thus thesis by JoinEdges;
+        end;
+        thus thesis by Steps, Instance;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Only, AllActive;
+  end;
+
+  Unit: (for A, B, F, I being set st partial_graph(A,B,F) & partial_graph(B,A,I) & flips(F,I)
+    holds round_trip(A,F,I,comparison(A,A,F,I)))
+  proof
+    let A, B, F, I be set;
+    assume Given: partial_graph(A,B,F) & partial_graph(B,A,I) & flips(F,I);
+    Square: (composite_map(A,A,F,I,comparison(A,A,F,I)))
+    proof
+      Instance: (partial_graph(A,B,F) & partial_graph(B,A,I) implies
+        composite_map(A,A,F,I,comparison(A,A,F,I)))
+      proof
+        thus thesis by Build;
+      end;
+      thus thesis by Given, Instance;
+    end;
+    Bound: (comparison(A,A,F,I) c= cartesian_product(A,A))
+    proof
+      thus thesis by Square, BuiltDef, PartialDef;
+    end;
+    PathLaw: (composes(F,I,comparison(A,A,F,I)))
+    proof
+      thus thesis by Square, BuiltDef;
+    end;
+    Conditions: (flips(F,I) & functional_graph(I))
+    proof
+      thus thesis by Given, PartialDef;
+    end;
+    DiagonalLaw: (for x, z being object holds (ordered_pair(x,z) in comparison(A,A,F,I) iff x = z
+      & x in graph_range(I)))
+    proof
+      let x, z be object;
+      Read: (ordered_pair(x,z) in comparison(A,A,F,I) iff via(x,z,F,I))
+      proof
+        thus thesis by PathLaw, ProductDef;
+      end;
+      Test: ((via(x,z,F,I) iff x = z & x in graph_range(I)))
+      proof
+        Instance: (flips(F,I) & functional_graph(I) implies (via(x,z,F,I) iff x = z & x in
+          graph_range(I)))
+        proof
+          thus thesis by Diagonal;
+        end;
+        thus thesis by Conditions, Instance;
+      end;
+      thus thesis by Read, Test;
+    end;
+    thus thesis by Bound, PathLaw, DiagonalLaw, UnitDef;
+  end;
+
+  :: Reverse a path through the same middle point, in either direction.
+  BackPath: (for F, G, I, J being set holds for x, z being object st flips(F,I) & flips(G,J) &
+    via(x,z,F,G) holds via(z,x,J,I))
+  proof
+    let F, G, I, J be set;
+    let x, z be object;
+    assume Given: flips(F,I) & flips(G,J) & via(x,z,F,G);
+    Route: (via(x,z,F,G))
+    proof
+      thus thesis by Given;
+    end;
+    Found: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+    proof
+      thus thesis by Route, PathDef;
+    end;
+    Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in G
+      implies via(z,x,J,I)))
+    proof
+      let y be object;
+      assume Point: y in {y};
+      assume Edges: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+      First: (ordered_pair(x,y) in F iff ordered_pair(y,x) in I)
+      proof
+        thus thesis by Given, FlipDef;
+      end;
+      Last: (ordered_pair(y,z) in G iff ordered_pair(z,y) in J)
+      proof
+        thus thesis by Given, FlipDef;
+      end;
+      Instance: (ordered_pair(z,y) in J & ordered_pair(y,x) in I implies via(z,x,J,I))
+      proof
+        thus thesis by JoinEdges;
+      end;
+      thus thesis by First, Last, Edges, Instance;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  ReverseOrder: (for F, G, I, J, H, K being set st flips(F,I) & flips(G,J) & composes(F,G,H) &
+    composes(J,I,K) holds flips(H,K))
+  proof
+    let F, G, I, J, H, K be set;
+    assume Given: flips(F,I) & flips(G,J) & composes(F,G,H) & composes(J,I,K);
+    One: (flips(I,F))
+    proof
+      Instance: (flips(F,I) implies flips(I,F))
+      proof
+        thus thesis by Turn;
+      end;
+      thus thesis by Given, Instance;
+    end;
+    Two: (flips(J,G))
+    proof
+      Instance: (flips(G,J) implies flips(J,G))
+      proof
+        thus thesis by Turn;
+      end;
+      thus thesis by Given, Instance;
+    end;
+    Original: (flips(F,I) & flips(G,J))
+    proof
+      thus thesis by Given;
+    end;
+    Rows: (for x, y being object holds (ordered_pair(x,y) in H iff ordered_pair(y,x) in K))
+    proof
+      let x, y be object;
+      Forward: (ordered_pair(x,y) in H iff via(x,y,F,G))
+      proof
+        thus thesis by Given, ProductDef;
+      end;
+      Backward: (ordered_pair(y,x) in K iff via(y,x,J,I))
+      proof
+        thus thesis by Given, ProductDef;
+      end;
+      Reverse: (flips(F,I) & flips(G,J) & via(x,y,F,G) implies via(y,x,J,I))
+      proof
+        thus thesis by BackPath;
+      end;
+      Restore: (flips(J,G) & flips(I,F) & via(y,x,J,I) implies via(x,y,F,G))
+      proof
+        thus thesis by BackPath;
+      end;
+      There: (via(x,y,F,G) implies via(y,x,J,I))
+      proof
+        thus thesis by Original, Reverse;
+      end;
+      Here: (via(y,x,J,I) implies via(x,y,F,G))
+      proof
+        thus thesis by One, Two, Restore;
+      end;
+      thus thesis by Forward, Backward, There, Here;
+    end;
+    thus thesis by Rows, FlipDef;
+  end;
+
+  Products: (for A, C, R, S, I, J, H, K being set st composite_map(A,C,R,S,H) &
+    composite_map(C,A,J,I,K) & flips(R,I) & flips(S,J) holds products(A,C,R,S,I,J,H,K))
+  proof
+    let A, C, R, S, I, J, H, K be set;
+    assume Given: composite_map(A,C,R,S,H) & composite_map(C,A,J,I,K) & flips(R,I) & flips(S,J);
+    Both: (composite_map(A,C,R,S,H) & composite_map(C,A,J,I,K))
+    proof
+      thus thesis by Given;
+    end;
+    Functions: (functional_graph(H) & functional_graph(K))
+    proof
+      thus thesis by Both, BuiltDef, PartialDef;
+    end;
+    Paths: (composes(R,S,H) & composes(J,I,K))
+    proof
+      thus thesis by Both, BuiltDef;
+    end;
+    Factors: (flips(R,I) & flips(S,J))
+    proof
+      thus thesis by Given;
+    end;
+    Swap: (flips(H,K))
+    proof
+      Instance: (flips(R,I) & flips(S,J) & composes(R,S,H) & composes(J,I,K) implies flips(H,K))
+      proof
+        thus thesis by ReverseOrder;
+      end;
+      thus thesis by Factors, Paths, Instance;
+    end;
+    Back: (flips(K,H))
+    proof
+      Instance: (flips(H,K) implies flips(K,H))
+      proof
+        thus thesis by Turn;
+      end;
+      thus thesis by Swap, Instance;
+    end;
+    First: (unique_inputs(H))
+    proof
+      Instance: (flips(H,K) & functional_graph(K) implies unique_inputs(H))
+      proof
+        thus thesis by ReverseColumns;
+      end;
+      thus thesis by Functions, Swap, Instance;
+    end;
+    Last: (unique_inputs(K))
+    proof
+      Instance: (flips(K,H) & functional_graph(H) implies unique_inputs(K))
+      proof
+        thus thesis by ReverseColumns;
+      end;
+      thus thesis by Functions, Back, Instance;
+    end;
+    thus thesis by Both, First, Last, Swap, PairDef;
+  end;
+
+  :: The two restricted factors retain exactly the same two-edge paths.
+  KeepMiddle: (for A, B, C, F, G, M being set holds for x, y, z being object st F c=
+    cartesian_product(A,B) & G c= cartesian_product(B,C) & middle(F,G,M) & ordered_pair(x,y) in F
+    & ordered_pair(y,z) in G holds via(x,z, set_intersection(F, cartesian_product(A,M)),
+    set_intersection(G, cartesian_product(M,C))))
+  proof
+    let A, B, C, F, G, M be set;
+    let x, y, z be object;
+    assume Given: F c= cartesian_product(A,B) & G c= cartesian_product(B,C) & middle(F,G,M) &
+      ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+    EdgesBoth: (ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+    proof
+      thus thesis by Given;
+    end;
+    FirstBound: (F c= cartesian_product(A,B))
+    proof
+      thus thesis by Given;
+    end;
+    LastBound: (G c= cartesian_product(B,C))
+    proof
+      thus thesis by Given;
+    end;
+    First: (x in A & y in B)
+    proof
+      Instance: (F c= cartesian_product(A,B) & ordered_pair(x,y) in F implies x in A & y in B)
+      proof
+        thus thesis by Coordinates;
+      end;
+      thus thesis by FirstBound, EdgesBoth, Instance;
+    end;
+    Last: (y in B & z in C)
+    proof
+      Instance: (G c= cartesian_product(B,C) & ordered_pair(y,z) in G implies y in B & z in C)
+      proof
+        thus thesis by Coordinates;
+      end;
+      thus thesis by LastBound, EdgesBoth, Instance;
+    end;
+    Incoming: (y in graph_range(F))
+    proof
+      Instance: (ordered_pair(x,y) in F implies y in graph_range(F))
+      proof
+        thus thesis by Reached;
+      end;
+      thus thesis by EdgesBoth, Instance;
+    end;
+    Outgoing: (has_value(y,G))
+    proof
+      Instance: (ordered_pair(y,z) in G implies has_value(y,G))
+      proof
+        thus thesis by Occupied;
+      end;
+      thus thesis by EdgesBoth, Instance;
+    end;
+    Test: (y in M iff y in graph_range(F) & has_value(y,G))
+    proof
+      thus thesis by Given, MiddleDef;
+    end;
+    Inner: (y in M)
+    proof
+      thus thesis by Incoming, Outgoing, Test;
+    end;
+    Outer: (x in A & z in C)
+    proof
+      thus thesis by First, Last;
+    end;
+    Kept: (ordered_pair(x,y) in set_intersection(F,cartesian_product(A,M)) & ordered_pair(y,z) in
+      set_intersection(G,cartesian_product(M,C)))
+    proof
+      thus thesis by EdgesBoth, Inner, Outer, SetIntersectionDef, CartesianProductDef,
+        OrderedPairDef, UnorderedPairDef;
+    end;
+    Instance: (ordered_pair(x,y) in set_intersection(F,cartesian_product(A,M)) & ordered_pair(y,z)
+      in set_intersection(G,cartesian_product(M,C)) implies via(x,z, set_intersection(F,
+      cartesian_product(A,M)), set_intersection(G, cartesian_product(M,C))))
+    proof
+      thus thesis by JoinEdges;
+    end;
+    thus thesis by Kept, Instance;
+  end;
+
+  Trim: (for A, B, C, F, G, H, M being set st F c= cartesian_product(A,B) & G c=
+    cartesian_product(B,C) & middle(F,G,M) & composes(F,G,H) holds trimmed(A,C,F,G,H,M))
+  proof
+    let A, B, C, F, G, H, M be set;
+    assume Given: F c= cartesian_product(A,B) & G c= cartesian_product(B,C) & middle(F,G,M) &
+      composes(F,G,H);
+    Conditions: (F c= cartesian_product(A,B) & G c= cartesian_product(B,C) & middle(F,G,M))
+    proof
+      thus thesis by Given;
+    end;
+    Rows: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z, set_intersection(F,
+      cartesian_product(A,M)), set_intersection(G, cartesian_product(M,C)))))
+    proof
+      let x, z be object;
+      Read: (ordered_pair(x,z) in H iff via(x,z,F,G))
+      proof
+        thus thesis by Given, ProductDef;
+      end;
+      Keep: (via(x,z,F,G) implies via(x,z, set_intersection(F, cartesian_product(A,M)),
+        set_intersection(G, cartesian_product(M,C))))
+      proof
+        assume Route: via(x,z,F,G);
+        Found: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Route, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in
+          G implies via(x,z, set_intersection(F, cartesian_product(A,M)), set_intersection(G,
+          cartesian_product(M,C)))))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edges: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Instance: (F c= cartesian_product(A,B) & G c= cartesian_product(B,C) & middle(F,G,M) &
+            ordered_pair(x,y) in F & ordered_pair(y,z) in G implies via(x,z, set_intersection(F,
+            cartesian_product(A,M)), set_intersection(G, cartesian_product(M,C))))
+          proof
+            thus thesis by KeepMiddle;
+          end;
+          thus thesis by Conditions, Edges, Instance;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Forget: (via(x,z, set_intersection(F, cartesian_product(A,M)), set_intersection(G,
+        cartesian_product(M,C))) implies via(x,z,F,G))
+      proof
+        assume Route: via(x,z, set_intersection(F, cartesian_product(A,M)), set_intersection(G,
+          cartesian_product(M,C)));
+        Found: (ex y being object st y in {y} & ordered_pair(x,y) in
+          set_intersection(F,cartesian_product(A,M)) & ordered_pair(y,z) in
+          set_intersection(G,cartesian_product(M,C)))
+        proof
+          thus thesis by Route, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in
+          set_intersection(F,cartesian_product(A,M)) & ordered_pair(y,z) in
+          set_intersection(G,cartesian_product(M,C)) implies via(x,z,F,G)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edges: ordered_pair(x,y) in set_intersection(F,cartesian_product(A,M)) &
+            ordered_pair(y,z) in set_intersection(G,cartesian_product(M,C));
+          Original: (ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+          proof
+            thus thesis by Edges, SetIntersectionDef;
+          end;
+          Instance: (ordered_pair(x,y) in F & ordered_pair(y,z) in G implies via(x,z,F,G))
+          proof
+            thus thesis by JoinEdges;
+          end;
+          thus thesis by Original, Instance;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Read, Keep, Forget;
+    end;
+    thus thesis by Rows, TrimDef, ProductDef;
+  end;
+
+  :: The same intersection describes usable middle points in both directions.
+  Meet: (for R, S, I, J being set st source_law(S,J) & source_law(I,R) holds
+    middle(R,S,set_intersection(graph_range(R),graph_range(J))) &
+    middle(J,I,set_intersection(graph_range(R),graph_range(J))))
+  proof
+    let R, S, I, J be set;
+    assume Given: source_law(S,J) & source_law(I,R);
+    There: (for x being object holds (x in set_intersection(graph_range(R),graph_range(J)) iff x
+      in graph_range(R) & has_value(x,S)))
+    proof
+      let x be object;
+      Domain: (x in graph_range(J) iff has_value(x,S))
+      proof
+        thus thesis by Given, SourceDef;
+      end;
+      thus thesis by Domain, SetIntersectionDef;
+    end;
+    Back: (for x being object holds (x in set_intersection(graph_range(R),graph_range(J)) iff x in
+      graph_range(J) & has_value(x,I)))
+    proof
+      let x be object;
+      Domain: (x in graph_range(R) iff has_value(x,I))
+      proof
+        thus thesis by Given, SourceDef;
+      end;
+      thus thesis by Domain, SetIntersectionDef;
+    end;
+    thus thesis by There, Back, MiddleDef;
+  end;
+
+  RestrictBoth: (for A, B, C, R, S, I, J, H, K being set st partial_injection(A,B,R) &
+    partial_injection(B,C,S) & inverse_graph(A,B,R,I) & inverse_graph(B,C,S,J) &
+    products(A,C,R,S,I,J,H,K) holds restrictions(A,C,R,S,I,J,H,K, set_intersection(graph_range(R),
+    graph_range(J))))
+  proof
+    let A, B, C, R, S, I, J, H, K be set;
+    assume Given: partial_injection(A,B,R) & partial_injection(B,C,S) & inverse_graph(A,B,R,I) &
+      inverse_graph(B,C,S,J) & products(A,C,R,S,I,J,H,K);
+    Direct: (partial_injection(A,B,R) & partial_injection(B,C,S))
+    proof
+      thus thesis by Given;
+    end;
+    Inverses: (inverse_graph(A,B,R,I) & inverse_graph(B,C,S,J))
+    proof
+      thus thesis by Given;
+    end;
+    ReverseMaps: (partial_injection(B,A,I) & partial_injection(C,B,J))
+    proof
+      thus thesis by Inverses, InverseDef;
+    end;
+    ForwardBounds: (R c= cartesian_product(A,B) & S c= cartesian_product(B,C))
+    proof
+      thus thesis by Direct, InjectionDef, PartialDef;
+    end;
+    BackBounds: (J c= cartesian_product(C,B) & I c= cartesian_product(B,A))
+    proof
+      thus thesis by ReverseMaps, InjectionDef, PartialDef;
+    end;
+    FirstFlip: (flips(R,I))
+    proof
+      thus thesis by Inverses, InverseDef;
+    end;
+    BackFlip: (flips(I,R))
+    proof
+      Instance: (flips(R,I) implies flips(I,R))
+      proof
+        thus thesis by Turn;
+      end;
+      thus thesis by FirstFlip, Instance;
+    end;
+    RangeLaw: (source_law(I,R))
+    proof
+      Instance: (flips(I,R) implies source_law(I,R))
+      proof
+        thus thesis by DomainRange;
+      end;
+      thus thesis by BackFlip, Instance;
+    end;
+    DomainLaw: (source_law(S,J))
+    proof
+      thus thesis by Inverses, InverseDef;
+    end;
+    Shared: (middle(R,S,set_intersection(graph_range(R),graph_range(J))) &
+      middle(J,I,set_intersection(graph_range(R),graph_range(J))))
+    proof
+      Instance: (source_law(S,J) & source_law(I,R) implies
+        middle(R,S,set_intersection(graph_range(R),graph_range(J))) &
+        middle(J,I,set_intersection(graph_range(R),graph_range(J))))
+      proof
+        thus thesis by Meet;
+      end;
+      thus thesis by DomainLaw, RangeLaw, Instance;
+    end;
+    Pair: (products(A,C,R,S,I,J,H,K))
+    proof
+      thus thesis by Given;
+    end;
+    Built: (composite_map(A,C,R,S,H) & composite_map(C,A,J,I,K))
+    proof
+      thus thesis by Pair, PairDef;
+    end;
+    Paths: (composes(R,S,H) & composes(J,I,K))
+    proof
+      thus thesis by Built, BuiltDef;
+    end;
+    Forward: (composes(R,S,H) & middle(R,S,set_intersection(graph_range(R),graph_range(J))))
+    proof
+      thus thesis by Paths, Shared;
+    end;
+    Backward: (composes(J,I,K) & middle(J,I,set_intersection(graph_range(R),graph_range(J))))
+    proof
+      thus thesis by Paths, Shared;
+    end;
+    There: (trimmed(A,C,R,S,H,set_intersection(graph_range(R),graph_range(J))))
+    proof
+      Instance: (R c= cartesian_product(A,B) & S c= cartesian_product(B,C) &
+        middle(R,S,set_intersection(graph_range(R),graph_range(J))) & composes(R,S,H) implies
+        trimmed(A,C,R,S,H,set_intersection(graph_range(R),graph_range(J))))
+      proof
+        thus thesis by Trim;
+      end;
+      thus thesis by ForwardBounds, Forward, Instance;
+    end;
+    Back: (trimmed(C,A,J,I,K,set_intersection(graph_range(R),graph_range(J))))
+    proof
+      Instance: (J c= cartesian_product(C,B) & I c= cartesian_product(B,A) &
+        middle(J,I,set_intersection(graph_range(R),graph_range(J))) & composes(J,I,K) implies
+        trimmed(C,A,J,I,K,set_intersection(graph_range(R),graph_range(J))))
+      proof
+        thus thesis by Trim;
+      end;
+      thus thesis by BackBounds, Backward, Instance;
+    end;
+    thus thesis by There, Back, Shared, RestrictionDef;
+  end;
+
+  :: Construct both squares and both products with the same bounded operation.
+  BothUnits: (for A, B, R, I being set st partial_injection(A,B,R) & inverse_graph(A,B,R,I) holds
+    round_trip(A,R,I,comparison(A,A,R,I)) & round_trip(B,I,R,comparison(B,B,I,R)))
+  proof
+    let A, B, R, I be set;
+    assume Given: partial_injection(A,B,R) & inverse_graph(A,B,R,I);
+    First: (partial_graph(A,B,R))
+    proof
+      thus thesis by Given, InjectionDef;
+    end;
+    Inverse: (inverse_graph(A,B,R,I))
+    proof
+      thus thesis by Given;
+    end;
+    Second: (partial_graph(B,A,I) & flips(R,I))
+    proof
+      thus thesis by Inverse, InverseDef, InjectionDef;
+    end;
+    Back: (flips(I,R))
+    proof
+      Instance: (flips(R,I) implies flips(I,R))
+      proof
+        thus thesis by Turn;
+      end;
+      thus thesis by Second, Instance;
+    end;
+    DomainUnit: (round_trip(A,R,I,comparison(A,A,R,I)))
+    proof
+      Instance: (partial_graph(A,B,R) & partial_graph(B,A,I) & flips(R,I) implies
+        round_trip(A,R,I,comparison(A,A,R,I)))
+      proof
+        thus thesis by Unit;
+      end;
+      thus thesis by First, Second, Instance;
+    end;
+    RangeUnit: (round_trip(B,I,R,comparison(B,B,I,R)))
+    proof
+      Instance: (partial_graph(B,A,I) & partial_graph(A,B,R) & flips(I,R) implies
+        round_trip(B,I,R,comparison(B,B,I,R)))
+      proof
+        thus thesis by Unit;
+      end;
+      thus thesis by First, Second, Back, Instance;
+    end;
+    thus thesis by DomainUnit, RangeUnit;
+  end;
+
+  BothProducts: (for A, B, C, R, S, I, J being set st partial_injection(A,B,R) &
+    partial_injection(B,C,S) & inverse_graph(A,B,R,I) & inverse_graph(B,C,S,J) holds
+    products(A,C,R,S,I,J,comparison(A,C,R,S),comparison(C,A,J,I)))
+  proof
+    let A, B, C, R, S, I, J be set;
+    assume Given: partial_injection(A,B,R) & partial_injection(B,C,S) & inverse_graph(A,B,R,I) &
+      inverse_graph(B,C,S,J);
+    Direct: (partial_injection(A,B,R) & partial_injection(B,C,S))
+    proof
+      thus thesis by Given;
+    end;
+    Inverses: (inverse_graph(A,B,R,I) & inverse_graph(B,C,S,J))
+    proof
+      thus thesis by Given;
+    end;
+    ReverseMaps: (partial_injection(B,A,I) & partial_injection(C,B,J))
+    proof
+      thus thesis by Inverses, InverseDef;
+    end;
+    Flips: (flips(R,I) & flips(S,J))
+    proof
+      thus thesis by Inverses, InverseDef;
+    end;
+    First: (partial_graph(A,B,R) & partial_graph(B,C,S))
+    proof
+      thus thesis by Direct, InjectionDef;
+    end;
+    Second: (partial_graph(C,B,J) & partial_graph(B,A,I))
+    proof
+      thus thesis by ReverseMaps, InjectionDef;
+    end;
+    HMap: (composite_map(A,C,R,S,comparison(A,C,R,S)))
+    proof
+      Instance: (partial_graph(A,B,R) & partial_graph(B,C,S) implies
+        composite_map(A,C,R,S,comparison(A,C,R,S)))
+      proof
+        thus thesis by Build;
+      end;
+      thus thesis by First, Instance;
+    end;
+    KMap: (composite_map(C,A,J,I,comparison(C,A,J,I)))
+    proof
+      Instance: (partial_graph(C,B,J) & partial_graph(B,A,I) implies
+        composite_map(C,A,J,I,comparison(C,A,J,I)))
+      proof
+        thus thesis by Build;
+      end;
+      thus thesis by Second, Instance;
+    end;
+    Instance: (composite_map(A,C,R,S,comparison(A,C,R,S)) &
+      composite_map(C,A,J,I,comparison(C,A,J,I)) & flips(R,I) & flips(S,J) implies
+      products(A,C,R,S,I,J,comparison(A,C,R,S),comparison(C,A,J,I)))
+    proof
+      thus thesis by Products;
+    end;
+    thus thesis by HMap, KMap, Flips, Instance;
+  end;
+
+  Result: (for A, B, C, R, S being set st
+    partial_injection(A,B,R) & partial_injection(B,C,S)
+    holds ex I, J, P, Q, H, K, M being set st
+      inverse_graph(A,B,R,I) & inverse_graph(B,C,S,J) &
+      round_trip(A,R,I,P) & round_trip(B,I,R,Q) &
+      products(A,C,R,S,I,J,H,K) & restrictions(A,C,R,S,I,J,H,K,M))
+  proof
+    let A, B, C, R, S be set;
+    assume Data: partial_injection(A,B,R) & partial_injection(B,C,S);
+    FirstInverse: (inverse_graph(A,B,R,reverse_cut(cartesian_product(B,A),R)))
+    proof
+      Instance: (partial_injection(A,B,R) implies
+        inverse_graph(A,B,R,reverse_cut(cartesian_product(B,A),R)))
+      proof
+        thus thesis by Invert;
+      end;
+      thus thesis by Data, Instance;
+    end;
+    SecondInverse: (inverse_graph(B,C,S,reverse_cut(cartesian_product(C,B),S)))
+    proof
+      Instance: (partial_injection(B,C,S) implies
+        inverse_graph(B,C,S,reverse_cut(cartesian_product(C,B),S)))
+      proof
+        thus thesis by Invert;
+      end;
+      thus thesis by Data, Instance;
+    end;
+    Squares: (round_trip(A,R, reverse_cut(cartesian_product(B,A),R), comparison(A,A,R,
+      reverse_cut(cartesian_product(B,A),R))) & round_trip(B,
+      reverse_cut(cartesian_product(B,A),R),R, comparison(B,B,
+      reverse_cut(cartesian_product(B,A),R),R)))
+    proof
+      Instance: (partial_injection(A,B,R) &
+        inverse_graph(A,B,R,reverse_cut(cartesian_product(B,A),R)) implies round_trip(A,R,
+        reverse_cut(cartesian_product(B,A),R), comparison(A,A,R,
+        reverse_cut(cartesian_product(B,A),R))) & round_trip(B,
+        reverse_cut(cartesian_product(B,A),R),R, comparison(B,B,
+        reverse_cut(cartesian_product(B,A),R),R)))
+      proof
+        thus thesis by BothUnits;
+      end;
+      thus thesis by Data, FirstInverse, Instance;
+    end;
+    Pair: (products(A,C,R,S, reverse_cut(cartesian_product(B,A),R),
+      reverse_cut(cartesian_product(C,B),S), comparison(A,C,R,S), comparison(C,A,
+      reverse_cut(cartesian_product(C,B),S), reverse_cut(cartesian_product(B,A),R))))
+    proof
+      Instance: (partial_injection(A,B,R) & partial_injection(B,C,S) &
+        inverse_graph(A,B,R,reverse_cut(cartesian_product(B,A),R)) &
+        inverse_graph(B,C,S,reverse_cut(cartesian_product(C,B),S)) implies products(A,C,R,S,
+        reverse_cut(cartesian_product(B,A),R), reverse_cut(cartesian_product(C,B),S),
+        comparison(A,C,R,S), comparison(C,A, reverse_cut(cartesian_product(C,B),S),
+        reverse_cut(cartesian_product(B,A),R))))
+      proof
+        thus thesis by BothProducts;
+      end;
+      thus thesis by Data, FirstInverse, SecondInverse, Instance;
+    end;
+    Cuts: (restrictions(A,C,R,S, reverse_cut(cartesian_product(B,A),R),
+      reverse_cut(cartesian_product(C,B),S), comparison(A,C,R,S), comparison(C,A,
+      reverse_cut(cartesian_product(C,B),S), reverse_cut(cartesian_product(B,A),R)),
+      set_intersection(graph_range(R), graph_range(reverse_cut(cartesian_product(C,B),S)))))
+    proof
+      Instance: (partial_injection(A,B,R) & partial_injection(B,C,S) &
+        inverse_graph(A,B,R,reverse_cut(cartesian_product(B,A),R)) &
+        inverse_graph(B,C,S,reverse_cut(cartesian_product(C,B),S)) & products(A,C,R,S,
+        reverse_cut(cartesian_product(B,A),R), reverse_cut(cartesian_product(C,B),S),
+        comparison(A,C,R,S), comparison(C,A, reverse_cut(cartesian_product(C,B),S),
+        reverse_cut(cartesian_product(B,A),R))) implies restrictions(A,C,R,S,
+        reverse_cut(cartesian_product(B,A),R), reverse_cut(cartesian_product(C,B),S),
+        comparison(A,C,R,S), comparison(C,A, reverse_cut(cartesian_product(C,B),S),
+        reverse_cut(cartesian_product(B,A),R)), set_intersection(graph_range(R),
+        graph_range(reverse_cut(cartesian_product(C,B),S)))))
+      proof
+        thus thesis by RestrictBoth;
+      end;
+      thus thesis by Data, FirstInverse, SecondInverse, Pair, Instance;
+    end;
+    take reverse_cut(cartesian_product(B,A),R), reverse_cut(cartesian_product(C,B),S),
+      comparison(A,A,R,reverse_cut(cartesian_product(B,A),R)),
+      comparison(B,B,reverse_cut(cartesian_product(B,A),R),R), comparison(A,C,R,S),
+      comparison(C,A,reverse_cut(cartesian_product(C,B),S),reverse_cut(cartesian_product(B,A),R)),
+      set_intersection(graph_range(R),graph_range(reverse_cut(cartesian_product(C,B),S)));
+    thus thesis by FirstInverse, SecondInverse, Squares, Pair, Cuts;
+  end;
+  thus thesis by Result, InjectionDef, PartialDef, UniqueDef, ColumnDef, InverseDef,
+    FlipDef, SourceDef, ValueDef, UnitDef, PairDef, BuiltDef, RestrictionDef,
+    MiddleDef, TrimDef, ProductDef, PathDef;
+end;
