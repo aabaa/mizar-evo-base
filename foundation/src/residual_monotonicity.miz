@@ -1,0 +1,594 @@
+:: B86. Original Base draft. The source of both columns is A.
+import .relations;
+import .subset;
+
+definition
+  let b, c be object;
+  let R, T be set;
+  pred ColumnTestDef: column_test(b,c,R,T) means
+    for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in T;
+end;
+
+definition
+  let B, C, R, T, Q be set;
+  pred BoundedResidualDef: is_residual(B,C,R,T,Q) means
+    Q c= cartesian_product(B,C) &
+    (for b, c being object holds (ordered_pair(b,c) in Q iff
+      b in B & c in C & column_test(b,c,R,T)));
+end;
+
+definition
+  let R, S be set;
+  func RelationUnionDef: relation_union(R,S) -> set means
+    for p being object holds p in it iff p in R or p in S;
+end;
+
+:: The starting residuals are supplied. Each intersection witnesses the
+:: combined law, and every bounded solution of that law equals it.
+theorem ResidualMonotonicity:
+  for A, B, C, R, S, T, U being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(A,B) &
+    T c= cartesian_product(A,C) & U c= cartesian_product(A,C)
+  holds
+    relation_union(R,S) c= cartesian_product(A,B) &
+    set_intersection(T,U) c= cartesian_product(A,C) &
+    (for Q being set st is_residual(B,C,R,T,Q) holds
+      (for P being set st is_residual(B,C,S,T,P) holds
+        (R c= S implies P c= Q) &
+        (ex W being set st W = set_intersection(Q,P) &
+          is_residual(B,C,relation_union(R,S),T,W)) &
+        (for Z being set st is_residual(B,C,relation_union(R,S),T,Z)
+          holds Z = set_intersection(Q,P))) &
+      (for H being set st is_residual(B,C,R,U,H) holds
+        (T c= U implies Q c= H) &
+        (ex W being set st W = set_intersection(Q,H) &
+          is_residual(B,C,R,set_intersection(T,U),W)) &
+        (for Z being set st is_residual(B,C,R,set_intersection(T,U),Z)
+          holds Z = set_intersection(Q,H))))
+proof
+  let A, B, C, R, S, T, U be set;
+  assume Typed: R c= cartesian_product(A,B) & S c= cartesian_product(A,B) &
+    T c= cartesian_product(A,C) & U c= cartesian_product(A,C);
+  UnionBound: (relation_union(R,S) c= cartesian_product(A,B))
+  proof
+    Members: (for p being object st p in relation_union(R,S) holds p in cartesian_product(A,B))
+    proof
+      let p be object;
+      assume Member: p in relation_union(R,S);
+      Left: (p in R implies p in cartesian_product(A,B))
+      proof
+        thus thesis by Typed, SubsetDef;
+      end;
+      Right: (p in S implies p in cartesian_product(A,B))
+      proof
+        thus thesis by Typed, SubsetDef;
+      end;
+      thus thesis by Member, RelationUnionDef, Left, Right;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+  MeetBound: (set_intersection(T,U) c= cartesian_product(A,C))
+  proof
+    Target: (T c= cartesian_product(A,C))
+    proof
+      thus thesis by Typed;
+    end;
+    thus thesis by Target, SubsetDef, SetIntersectionDef;
+  end;
+
+  :: Shrink the antecedent and enlarge the consequent of the column test.
+  Order: (for D, E, F, G, X, Y being set st
+    is_residual(B,C,D,E,X) & is_residual(B,C,F,G,Y) & F c= D & E c= G
+    holds X c= Y)
+  proof
+    let D, E, F, G, X, Y be set;
+    assume Given: is_residual(B,C,D,E,X) & is_residual(B,C,F,G,Y) & F c= D & E c= G;
+    Inside: (for p being object st p in X holds p in cartesian_product(B,C))
+    proof
+      thus thesis by Given, BoundedResidualDef, SubsetDef;
+    end;
+    Members: (for p being object st p in X holds p in Y)
+    proof
+      let p be object;
+      assume Member: p in X;
+      Product: (p in cartesian_product(B,C))
+      proof
+        thus thesis by Member, Inside;
+      end;
+      Pair: (ex b, c being object st b in B & c in C & p = ordered_pair(b,c))
+      proof
+        thus thesis by Product, CartesianProductDef;
+      end;
+      Each: (for b being object st b in B holds for c being object st c in C holds
+        (p = ordered_pair(b,c) implies p in Y))
+      proof
+        let b be object;
+        assume First: b in B;
+        let c be object;
+        assume Second: c in C;
+        assume Code: p = ordered_pair(b,c);
+        Edge: (ordered_pair(b,c) in X)
+        proof
+          thus thesis by Member, Code;
+        end;
+        Read: (ordered_pair(b,c) in X iff b in B & c in C & column_test(b,c,D,E))
+        proof
+          thus thesis by Given, BoundedResidualDef;
+        end;
+        Old: (column_test(b,c,D,E))
+        proof
+          thus thesis by Edge, Read;
+        end;
+        Sources: (for t being object st t in F holds t in D)
+        proof
+          thus thesis by Given, SubsetDef;
+        end;
+        Column: (for a being object st ordered_pair(a,b) in D holds ordered_pair(a,c) in E)
+        proof
+          thus thesis by Old, ColumnTestDef;
+        end;
+        Targets: (for t being object st t in E holds t in G)
+        proof
+          thus thesis by Given, SubsetDef;
+        end;
+        New: (for a being object st ordered_pair(a,b) in F holds ordered_pair(a,c) in G)
+        proof
+          let a be object;
+          assume Incoming: ordered_pair(a,b) in F;
+          Narrow: (ordered_pair(a,b) in F implies ordered_pair(a,b) in D)
+          proof
+            thus thesis by Sources;
+          end;
+          Transfer: (ordered_pair(a,b) in D implies ordered_pair(a,c) in E)
+          proof
+            thus thesis by Column;
+          end;
+          Widen: (ordered_pair(a,c) in E implies ordered_pair(a,c) in G)
+          proof
+            thus thesis by Targets;
+          end;
+          thus thesis by Incoming, Narrow, Transfer, Widen;
+        end;
+        Fits: (column_test(b,c,F,G))
+        proof
+          thus thesis by New, ColumnTestDef;
+        end;
+        Write: (ordered_pair(b,c) in Y iff b in B & c in C & column_test(b,c,F,G))
+        proof
+          thus thesis by Given, BoundedResidualDef;
+        end;
+        thus thesis by First, Second, Fits, Write, Code;
+      end;
+      thus thesis by Pair, Each;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  Unique: (for D, E, X, Y being set st is_residual(B,C,D,E,X) & is_residual(B,C,D,E,Y)
+    holds X = Y)
+  proof
+    let D, E, X, Y be set;
+    assume Both: is_residual(B,C,D,E,X) & is_residual(B,C,D,E,Y);
+    Refl: (D c= D & E c= E)
+    proof
+      thus thesis by SubsetDef;
+    end;
+    Forward: (is_residual(B,C,D,E,X) & is_residual(B,C,D,E,Y) & D c= D & E c= E
+      implies X c= Y)
+    proof
+      thus thesis by Order;
+    end;
+    Backward: (is_residual(B,C,D,E,Y) & is_residual(B,C,D,E,X) & D c= D & E c= E
+      implies Y c= X)
+    proof
+      thus thesis by Order;
+    end;
+    Inclusions: (X c= Y & Y c= X)
+    proof
+      thus thesis by Both, Refl, Forward, Backward;
+    end;
+    Same: (for p being object holds (p in X iff p in Y))
+    proof
+      let p be object;
+      Down: (p in X implies p in Y)
+      proof
+        thus thesis by Inclusions, SubsetDef;
+      end;
+      Up: (p in Y implies p in X)
+      proof
+        thus thesis by Inclusions, SubsetDef;
+      end;
+      thus thesis by Down, Up;
+    end;
+    thus thesis by Same;
+  end;
+
+  :: An incoming edge of the union can come from either relation.
+  UnionTest: (for b, c being object holds
+    (column_test(b,c,relation_union(R,S),T) iff column_test(b,c,R,T) & column_test(b,c,S,T)))
+  proof
+    let b, c be object;
+    Split: (column_test(b,c,relation_union(R,S),T) implies column_test(b,c,R,T) & column_test(b,c,S,T))
+    proof
+      assume Combined: column_test(b,c,relation_union(R,S),T);
+      Rule: (for a being object st (ordered_pair(a,b) in R or ordered_pair(a,b) in S)
+        holds ordered_pair(a,c) in T)
+      proof
+        thus thesis by Combined, ColumnTestDef, RelationUnionDef;
+      end;
+      Left: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in T)
+      proof
+        let a be object;
+        assume Edge: ordered_pair(a,b) in R;
+        Apply: ((ordered_pair(a,b) in R or ordered_pair(a,b) in S) implies ordered_pair(a,c) in T)
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by Edge, Apply;
+      end;
+      Right: (for a being object st ordered_pair(a,b) in S holds ordered_pair(a,c) in T)
+      proof
+        let a be object;
+        assume Edge: ordered_pair(a,b) in S;
+        Apply: ((ordered_pair(a,b) in R or ordered_pair(a,b) in S) implies ordered_pair(a,c) in T)
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by Edge, Apply;
+      end;
+      thus thesis by Left, Right, ColumnTestDef;
+    end;
+    Combine: (column_test(b,c,R,T) & column_test(b,c,S,T) implies column_test(b,c,relation_union(R,S),T))
+    proof
+      assume Both: column_test(b,c,R,T) & column_test(b,c,S,T);
+      Left: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in T)
+      proof
+        thus thesis by Both, ColumnTestDef;
+      end;
+      Right: (for a being object st ordered_pair(a,b) in S holds ordered_pair(a,c) in T)
+      proof
+        thus thesis by Both, ColumnTestDef;
+      end;
+      Rule: (for a being object st ordered_pair(a,b) in relation_union(R,S) holds ordered_pair(a,c) in T)
+      proof
+        let a be object;
+        assume Edge: ordered_pair(a,b) in relation_union(R,S);
+        FromR: (ordered_pair(a,b) in R implies ordered_pair(a,c) in T)
+        proof
+          thus thesis by Left;
+        end;
+        FromS: (ordered_pair(a,b) in S implies ordered_pair(a,c) in T)
+        proof
+          thus thesis by Right;
+        end;
+        thus thesis by Edge, RelationUnionDef, FromR, FromS;
+      end;
+      thus thesis by Rule, ColumnTestDef;
+    end;
+    thus thesis by Split, Combine;
+  end;
+
+  :: The same incoming edge must give both target edges.
+  MeetTest: (for b, c being object holds
+    (column_test(b,c,R,set_intersection(T,U)) iff column_test(b,c,R,T) & column_test(b,c,R,U)))
+  proof
+    let b, c be object;
+    Split: (column_test(b,c,R,set_intersection(T,U)) implies column_test(b,c,R,T) & column_test(b,c,R,U))
+    proof
+      assume Combined: column_test(b,c,R,set_intersection(T,U));
+      Rule: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in set_intersection(T,U))
+      proof
+        thus thesis by Combined, ColumnTestDef;
+      end;
+      Left: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in T)
+      proof
+        let a be object;
+        assume Edge: ordered_pair(a,b) in R;
+        Apply: (ordered_pair(a,b) in R implies ordered_pair(a,c) in set_intersection(T,U))
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by Edge, Apply, SetIntersectionDef;
+      end;
+      Right: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in U)
+      proof
+        let a be object;
+        assume Edge: ordered_pair(a,b) in R;
+        Apply: (ordered_pair(a,b) in R implies ordered_pair(a,c) in set_intersection(T,U))
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by Edge, Apply, SetIntersectionDef;
+      end;
+      thus thesis by Left, Right, ColumnTestDef;
+    end;
+    Combine: (column_test(b,c,R,T) & column_test(b,c,R,U) implies column_test(b,c,R,set_intersection(T,U)))
+    proof
+      assume Both: column_test(b,c,R,T) & column_test(b,c,R,U);
+      Left: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in T)
+      proof
+        thus thesis by Both, ColumnTestDef;
+      end;
+      Right: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in U)
+      proof
+        thus thesis by Both, ColumnTestDef;
+      end;
+      Rule: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in set_intersection(T,U))
+      proof
+        let a be object;
+        assume Edge: ordered_pair(a,b) in R;
+        ToT: (ordered_pair(a,b) in R implies ordered_pair(a,c) in T)
+        proof
+          thus thesis by Left;
+        end;
+        ToU: (ordered_pair(a,b) in R implies ordered_pair(a,c) in U)
+        proof
+          thus thesis by Right;
+        end;
+        thus thesis by Edge, ToT, ToU, SetIntersectionDef;
+      end;
+      thus thesis by Rule, ColumnTestDef;
+    end;
+    thus thesis by Split, Combine;
+  end;
+
+  Laws: (for Q being set st is_residual(B,C,R,T,Q) holds
+    (for P being set st is_residual(B,C,S,T,P) holds
+      (R c= S implies P c= Q) &
+      (ex W being set st W = set_intersection(Q,P) &
+        is_residual(B,C,relation_union(R,S),T,W)) &
+      (for Z being set st is_residual(B,C,relation_union(R,S),T,Z)
+        holds Z = set_intersection(Q,P))) &
+    (for H being set st is_residual(B,C,R,U,H) holds
+      (T c= U implies Q c= H) &
+      (ex W being set st W = set_intersection(Q,H) &
+        is_residual(B,C,R,set_intersection(T,U),W)) &
+      (for Z being set st is_residual(B,C,R,set_intersection(T,U),Z)
+        holds Z = set_intersection(Q,H))))
+  proof
+    let Q be set;
+    assume Base: is_residual(B,C,R,T,Q);
+    Bound: (Q c= cartesian_product(B,C))
+    proof
+      thus thesis by Base, BoundedResidualDef;
+    end;
+    Read: (for b, c being object holds (ordered_pair(b,c) in Q iff
+      b in B & c in C & column_test(b,c,R,T)))
+    proof
+      thus thesis by Base, BoundedResidualDef;
+    end;
+
+    FirstArgument: (for P being set st is_residual(B,C,S,T,P) holds
+      (R c= S implies P c= Q) &
+      (ex W being set st W = set_intersection(Q,P) &
+        is_residual(B,C,relation_union(R,S),T,W)) &
+      (for Z being set st is_residual(B,C,relation_union(R,S),T,Z)
+        holds Z = set_intersection(Q,P)))
+    proof
+      let P be set;
+      assume Other: is_residual(B,C,S,T,P);
+      Antitone: (R c= S implies P c= Q)
+      proof
+        assume Larger: R c= S;
+        Refl: (T c= T)
+        proof
+          thus thesis by SubsetDef;
+        end;
+        Apply: (is_residual(B,C,S,T,P) & is_residual(B,C,R,T,Q) & R c= S & T c= T
+          implies P c= Q)
+        proof
+          thus thesis by Order;
+        end;
+        thus thesis by Other, Base, Larger, Refl, Apply;
+      end;
+      Shape: (set_intersection(Q,P) c= cartesian_product(B,C))
+      proof
+        thus thesis by Bound, SubsetDef, SetIntersectionDef;
+      end;
+      Pairs: (for b, c being object holds (ordered_pair(b,c) in set_intersection(Q,P) iff
+        b in B & c in C & column_test(b,c,relation_union(R,S),T)))
+      proof
+        let b, c be object;
+        InQ: (ordered_pair(b,c) in Q iff b in B & c in C & column_test(b,c,R,T))
+        proof
+          thus thesis by Read;
+        end;
+        InP: (ordered_pair(b,c) in P iff b in B & c in C & column_test(b,c,S,T))
+        proof
+          thus thesis by Other, BoundedResidualDef;
+        end;
+        Test: (column_test(b,c,relation_union(R,S),T) iff column_test(b,c,R,T) & column_test(b,c,S,T))
+        proof
+          thus thesis by UnionTest;
+        end;
+        :: Membership in Q already supplies both carrier guards.
+        Shared: ((ordered_pair(b,c) in Q & ordered_pair(b,c) in P) iff
+          ordered_pair(b,c) in Q & column_test(b,c,S,T))
+        proof
+          thus thesis by InQ, InP;
+        end;
+        Combined: ((ordered_pair(b,c) in Q & column_test(b,c,S,T)) iff
+          b in B & c in C & column_test(b,c,relation_union(R,S),T))
+        proof
+          thus thesis by InQ, Test;
+        end;
+        Both: ((ordered_pair(b,c) in Q & ordered_pair(b,c) in P) iff
+          b in B & c in C & column_test(b,c,relation_union(R,S),T))
+        proof
+          thus thesis by Shared, Combined;
+        end;
+        thus thesis by Both, SetIntersectionDef;
+      end;
+      Solution: (is_residual(B,C,relation_union(R,S),T,set_intersection(Q,P)))
+      proof
+        thus thesis by Shape, Pairs, BoundedResidualDef;
+      end;
+      Witness: (ex W being set st W = set_intersection(Q,P) &
+        is_residual(B,C,relation_union(R,S),T,W))
+      proof
+        take set_intersection(Q,P);
+        thus thesis by Solution;
+      end;
+      Equality: (for Z being set st is_residual(B,C,relation_union(R,S),T,Z)
+        holds Z = set_intersection(Q,P))
+      proof
+        let Z be set;
+        assume Supplied: is_residual(B,C,relation_union(R,S),T,Z);
+        Apply: (is_residual(B,C,relation_union(R,S),T,Z) &
+          is_residual(B,C,relation_union(R,S),T,set_intersection(Q,P)) implies Z = set_intersection(Q,P))
+        proof
+          thus thesis by Unique;
+        end;
+        thus thesis by Supplied, Solution, Apply;
+      end;
+      thus thesis by Antitone, Witness, Equality;
+    end;
+
+    SecondArgument: (for H being set st is_residual(B,C,R,U,H) holds
+      (T c= U implies Q c= H) &
+      (ex W being set st W = set_intersection(Q,H) &
+        is_residual(B,C,R,set_intersection(T,U),W)) &
+      (for Z being set st is_residual(B,C,R,set_intersection(T,U),Z)
+        holds Z = set_intersection(Q,H)))
+    proof
+      let H be set;
+      assume Other: is_residual(B,C,R,U,H);
+      Monotone: (T c= U implies Q c= H)
+      proof
+        assume Larger: T c= U;
+        Refl: (R c= R)
+        proof
+          thus thesis by SubsetDef;
+        end;
+        Apply: (is_residual(B,C,R,T,Q) & is_residual(B,C,R,U,H) & R c= R & T c= U
+          implies Q c= H)
+        proof
+          thus thesis by Order;
+        end;
+        thus thesis by Base, Other, Refl, Larger, Apply;
+      end;
+      Shape: (set_intersection(Q,H) c= cartesian_product(B,C))
+      proof
+        thus thesis by Bound, SubsetDef, SetIntersectionDef;
+      end;
+      Pairs: (for b, c being object holds (ordered_pair(b,c) in set_intersection(Q,H) iff
+        b in B & c in C & column_test(b,c,R,set_intersection(T,U))))
+      proof
+        let b, c be object;
+        InQ: (ordered_pair(b,c) in Q iff b in B & c in C & column_test(b,c,R,T))
+        proof
+          thus thesis by Read;
+        end;
+        InH: (ordered_pair(b,c) in H iff b in B & c in C & column_test(b,c,R,U))
+        proof
+          thus thesis by Other, BoundedResidualDef;
+        end;
+        Test: (column_test(b,c,R,set_intersection(T,U)) iff column_test(b,c,R,T) & column_test(b,c,R,U))
+        proof
+          thus thesis by MeetTest;
+        end;
+        :: Membership in Q already supplies both carrier guards.
+        Shared: ((ordered_pair(b,c) in Q & ordered_pair(b,c) in H) iff
+          ordered_pair(b,c) in Q & column_test(b,c,R,U))
+        proof
+          thus thesis by InQ, InH;
+        end;
+        Combined: ((ordered_pair(b,c) in Q & column_test(b,c,R,U)) iff
+          b in B & c in C & column_test(b,c,R,set_intersection(T,U)))
+        proof
+          thus thesis by InQ, Test;
+        end;
+        Both: ((ordered_pair(b,c) in Q & ordered_pair(b,c) in H) iff
+          b in B & c in C & column_test(b,c,R,set_intersection(T,U)))
+        proof
+          thus thesis by Shared, Combined;
+        end;
+        thus thesis by Both, SetIntersectionDef;
+      end;
+      Solution: (is_residual(B,C,R,set_intersection(T,U),set_intersection(Q,H)))
+      proof
+        thus thesis by Shape, Pairs, BoundedResidualDef;
+      end;
+      Witness: (ex W being set st W = set_intersection(Q,H) &
+        is_residual(B,C,R,set_intersection(T,U),W))
+      proof
+        take set_intersection(Q,H);
+        thus thesis by Solution;
+      end;
+      Equality: (for Z being set st is_residual(B,C,R,set_intersection(T,U),Z)
+        holds Z = set_intersection(Q,H))
+      proof
+        let Z be set;
+        assume Supplied: is_residual(B,C,R,set_intersection(T,U),Z);
+        Apply: (is_residual(B,C,R,set_intersection(T,U),Z) &
+          is_residual(B,C,R,set_intersection(T,U),set_intersection(Q,H)) implies Z = set_intersection(Q,H))
+        proof
+          thus thesis by Unique;
+        end;
+        thus thesis by Supplied, Solution, Apply;
+      end;
+      thus thesis by Monotone, Witness, Equality;
+    end;
+    thus thesis by FirstArgument, SecondArgument;
+  end;
+  thus thesis by UnionBound, MeetBound, Laws;
+end;
+
+:: Separate construction by bounded separation. Retain only pairs
+:: passing the column test, even when an incoming column is empty.
+definition
+  let B, C, D, E be set;
+  func ColumnFilterDef: column_filter(B,C,D,E) -> set means
+    for p being object holds p in it iff p in cartesian_product(B,C) &
+      (ex b, c being object st p = ordered_pair(b,c) & column_test(b,c,D,E));
+end;
+
+theorem ResidualInputs:
+  for A, B, C, R, S, T, U being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(A,B) &
+    T c= cartesian_product(A,C) & U c= cartesian_product(A,C)
+  holds ex Q, P, H being set st
+    is_residual(B,C,R,T,Q) & is_residual(B,C,S,T,P) & is_residual(B,C,R,U,H)
+proof
+  let A, B, C, R, S, T, U be set;
+  assume Typed: R c= cartesian_product(A,B) & S c= cartesian_product(A,B) &
+    T c= cartesian_product(A,C) & U c= cartesian_product(A,C);
+  Build: (for D, E being set holds is_residual(B,C,D,E,column_filter(B,C,D,E)))
+  proof
+    let D, E be set;
+    Bound: (column_filter(B,C,D,E) c= cartesian_product(B,C))
+    proof
+      thus thesis by ColumnFilterDef, SubsetDef;
+    end;
+    Pairs: (for b, c being object holds (ordered_pair(b,c) in column_filter(B,C,D,E) iff
+      b in B & c in C & column_test(b,c,D,E)))
+    proof
+      let b, c be object;
+      Filter: (ordered_pair(b,c) in column_filter(B,C,D,E) iff
+        ordered_pair(b,c) in cartesian_product(B,C) & column_test(b,c,D,E))
+      proof
+        thus thesis by ColumnFilterDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Carrier: (ordered_pair(b,c) in cartesian_product(B,C) iff b in B & c in C)
+      proof
+        thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Filter, Carrier;
+    end;
+    thus thesis by Bound, Pairs, BoundedResidualDef;
+  end;
+  Common: (is_residual(B,C,R,T,column_filter(B,C,R,T)))
+  proof
+    thus thesis by Build;
+  end;
+  ChangedSource: (is_residual(B,C,S,T,column_filter(B,C,S,T)))
+  proof
+    thus thesis by Build;
+  end;
+  ChangedTarget: (is_residual(B,C,R,U,column_filter(B,C,R,U)))
+  proof
+    thus thesis by Build;
+  end;
+  take column_filter(B,C,R,T), column_filter(B,C,S,T), column_filter(B,C,R,U);
+  thus thesis by Common, ChangedSource, ChangedTarget;
+end;
