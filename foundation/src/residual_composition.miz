@@ -1,0 +1,427 @@
+:: B87. Original Base draft. Read composition from left to right.
+import .relations;
+import .subset;
+
+definition
+  let A, B, C, D, R, S, T be set;
+  pred ResidualBoundsDef: residual_bounds(A,B,C,D,R,S,T) means
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C) &
+    T c= cartesian_product(A,D);
+end;
+
+definition
+  let a, c be object;
+  let B, R, S be set;
+  pred ViaDef: via(a,c,B,R,S) means
+    ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in S;
+end;
+
+definition
+  let x, y be object;
+  let F, G be set;
+  pred ColumnTestDef: column_test(x,y,F,G) means
+    for z being object st ordered_pair(z,x) in F holds ordered_pair(z,y) in G;
+end;
+
+:: A pair test alone would leave nonpair members unconstrained.
+definition
+  let A, B, C, R, S, P be set;
+  pred CompositeGraphDef: composite_graph(A,B,C,R,S,P) means
+    P c= cartesian_product(A,C) &
+    (for a, c being object holds (ordered_pair(a,c) in P iff via(a,c,B,R,S)));
+end;
+
+definition
+  let X, Y, F, G, H be set;
+  pred ResidualGraphDef: residual_graph(X,Y,F,G,H) means
+    H c= cartesian_product(X,Y) &
+    (for x, y being object holds (ordered_pair(x,y) in H iff
+      x in X & y in Y & column_test(x,y,F,G)));
+end;
+
+:: Supplied graphs P = R;S, U = Q(R,T), L = Q(P,T), V = Q(S,U).
+theorem SuppliedResidualComposition:
+  for A, B, C, D, R, S, T, P, U, L, V being set st
+    residual_bounds(A,B,C,D,R,S,T) &
+    composite_graph(A,B,C,R,S,P) & residual_graph(B,D,R,T,U) &
+    residual_graph(C,D,P,T,L) & residual_graph(C,D,S,U,V)
+  holds L = V
+proof
+  let A, B, C, D, R, S, T, P, U, L, V be set;
+  assume Data: residual_bounds(A,B,C,D,R,S,T) &
+    composite_graph(A,B,C,R,S,P) & residual_graph(B,D,R,T,U) &
+    residual_graph(C,D,P,T,L) & residual_graph(C,D,S,U,V);
+  Grid: (for p being object st p in S holds p in cartesian_product(B,C))
+  proof
+    thus thesis by Data, ResidualBoundsDef, SubsetDef;
+  end;
+  Path: (for a, c being object holds (ordered_pair(a,c) in P iff via(a,c,B,R,S)))
+  proof
+    thus thesis by Data, CompositeGraphDef;
+  end;
+  Inner: (for b, d being object holds (ordered_pair(b,d) in U iff
+    b in B & d in D & column_test(b,d,R,T)))
+  proof
+    thus thesis by Data, ResidualGraphDef;
+  end;
+  Left: (for c, d being object holds (ordered_pair(c,d) in L iff
+    c in C & d in D & column_test(c,d,P,T)))
+  proof
+    thus thesis by Data, ResidualGraphDef;
+  end;
+  Right: (for c, d being object holds (ordered_pair(c,d) in V iff
+    c in C & d in D & column_test(c,d,S,U)))
+  proof
+    thus thesis by Data, ResidualGraphDef;
+  end;
+
+  Pairs: (for c being object st c in C holds for d being object st d in D holds
+    (ordered_pair(c,d) in L iff ordered_pair(c,d) in V))
+  proof
+    let c be object;
+    assume Source: c in C;
+    let d be object;
+    assume Target: d in D;
+    Direct: (ordered_pair(c,d) in L iff c in C & d in D & column_test(c,d,P,T))
+    proof
+      thus thesis by Left;
+    end;
+    Nested: (ordered_pair(c,d) in V iff c in C & d in D & column_test(c,d,S,U))
+    proof
+      thus thesis by Right;
+    end;
+
+    :: L is contained in V. Test every incoming S edge, even at an empty R column.
+    Forward: (ordered_pair(c,d) in L implies ordered_pair(c,d) in V)
+    proof
+      assume Member: ordered_pair(c,d) in L;
+      Pass: (column_test(c,d,P,T))
+      proof
+        thus thesis by Member, Direct;
+      end;
+      AllPaths: (for a being object st ordered_pair(a,c) in P holds ordered_pair(a,d) in T)
+      proof
+        thus thesis by Pass, ColumnTestDef;
+      end;
+      Outer: (for b being object st ordered_pair(b,c) in S holds ordered_pair(b,d) in U)
+      proof
+        let b be object;
+        assume Second: ordered_pair(b,c) in S;
+        Bound: (ordered_pair(b,c) in S implies ordered_pair(b,c) in cartesian_product(B,C))
+        proof
+          thus thesis by Grid;
+        end;
+        Middle: (b in B)
+        proof
+          thus thesis by Second, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        AllFirst: (for a being object st ordered_pair(a,b) in R holds ordered_pair(a,d) in T)
+        proof
+          let a be object;
+          assume First: ordered_pair(a,b) in R;
+          Steps: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,c) in S)
+          proof
+            take b;
+            thus thesis by Middle, First, Second;
+          end;
+          Joined: (via(a,c,B,R,S))
+          proof
+            thus thesis by Steps, ViaDef;
+          end;
+          Link: (ordered_pair(a,c) in P iff via(a,c,B,R,S))
+          proof
+            thus thesis by Path;
+          end;
+          Test: (ordered_pair(a,c) in P implies ordered_pair(a,d) in T)
+          proof
+            thus thesis by AllPaths;
+          end;
+          thus thesis by Joined, Link, Test;
+        end;
+        Included: (column_test(b,d,R,T))
+        proof
+          thus thesis by AllFirst, ColumnTestDef;
+        end;
+        Read: (ordered_pair(b,d) in U iff b in B & d in D & column_test(b,d,R,T))
+        proof
+          thus thesis by Inner;
+        end;
+        thus thesis by Middle, Target, Included, Read;
+      end;
+      Iterated: (column_test(c,d,S,U))
+      proof
+        thus thesis by Outer, ColumnTestDef;
+      end;
+      thus thesis by Source, Target, Iterated, Nested;
+    end;
+
+    :: V is contained in L. Eliminate the middle witness of the given path.
+    Reverse: (ordered_pair(c,d) in V implies ordered_pair(c,d) in L)
+    proof
+      assume Member: ordered_pair(c,d) in V;
+      Pass: (column_test(c,d,S,U))
+      proof
+        thus thesis by Member, Nested;
+      end;
+      Outer: (for b being object st ordered_pair(b,c) in S holds ordered_pair(b,d) in U)
+      proof
+        thus thesis by Pass, ColumnTestDef;
+      end;
+      AllPaths: (for a being object st ordered_pair(a,c) in P holds ordered_pair(a,d) in T)
+      proof
+        let a be object;
+        assume Edge: ordered_pair(a,c) in P;
+        Link: (ordered_pair(a,c) in P iff via(a,c,B,R,S))
+        proof
+          thus thesis by Path;
+        end;
+        Joined: (via(a,c,B,R,S))
+        proof
+          thus thesis by Edge, Link;
+        end;
+        Steps: (ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in S)
+        proof
+          thus thesis by Joined, ViaDef;
+        end;
+        Each: (for b being object st b in B holds
+          (ordered_pair(a,b) in R & ordered_pair(b,c) in S implies ordered_pair(a,d) in T))
+        proof
+          let b be object;
+          assume Middle: b in B;
+          assume Both: ordered_pair(a,b) in R & ordered_pair(b,c) in S;
+          Test: (ordered_pair(b,c) in S implies ordered_pair(b,d) in U)
+          proof
+            thus thesis by Outer;
+          end;
+          Result: (ordered_pair(b,d) in U)
+          proof
+            thus thesis by Both, Test;
+          end;
+          Read: (ordered_pair(b,d) in U iff b in B & d in D & column_test(b,d,R,T))
+          proof
+            thus thesis by Inner;
+          end;
+          Included: (column_test(b,d,R,T))
+          proof
+            thus thesis by Result, Read;
+          end;
+          AllFirst: (for z being object st ordered_pair(z,b) in R holds ordered_pair(z,d) in T)
+          proof
+            thus thesis by Included, ColumnTestDef;
+          end;
+          Last: (ordered_pair(a,b) in R implies ordered_pair(a,d) in T)
+          proof
+            thus thesis by AllFirst;
+          end;
+          thus thesis by Both, Last;
+        end;
+        thus thesis by Steps, Each;
+      end;
+      Composed: (column_test(c,d,P,T))
+      proof
+        thus thesis by AllPaths, ColumnTestDef;
+      end;
+      thus thesis by Source, Target, Composed, Direct;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+
+  :: Lift the two implications to arbitrary members of the bounded graphs.
+  InLeft: (for p being object st p in L holds p in cartesian_product(C,D))
+  proof
+    thus thesis by Data, ResidualGraphDef, SubsetDef;
+  end;
+  InRight: (for p being object st p in V holds p in cartesian_product(C,D))
+  proof
+    thus thesis by Data, ResidualGraphDef, SubsetDef;
+  end;
+  Members: (for p being object holds (p in L iff p in V))
+  proof
+    let p be object;
+    ToRight: (p in L implies p in V)
+    proof
+      assume Member: p in L;
+      Bound: (p in L implies p in cartesian_product(C,D))
+      proof
+        thus thesis by InLeft;
+      end;
+      Place: (p in cartesian_product(C,D))
+      proof
+        thus thesis by Member, Bound;
+      end;
+      Coordinates: (ex c, d being object st c in C & d in D & p = ordered_pair(c,d))
+      proof
+        thus thesis by Place, CartesianProductDef;
+      end;
+      thus thesis by Member, Coordinates, Pairs;
+    end;
+    ToLeft: (p in V implies p in L)
+    proof
+      assume Member: p in V;
+      Bound: (p in V implies p in cartesian_product(C,D))
+      proof
+        thus thesis by InRight;
+      end;
+      Place: (p in cartesian_product(C,D))
+      proof
+        thus thesis by Member, Bound;
+      end;
+      Coordinates: (ex c, d being object st c in C & d in D & p = ordered_pair(c,d))
+      proof
+        thus thesis by Place, CartesianProductDef;
+      end;
+      thus thesis by Member, Coordinates, Pairs;
+    end;
+    thus thesis by ToRight, ToLeft;
+  end;
+  thus thesis by Members;
+end;
+
+:: Construct the graphs by separation on the original products.
+definition
+  let A, B, C, R, S be set;
+  func ChainDef: relation_chain(A,B,C,R,S) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,C) &
+      (ex a, c being object st p = ordered_pair(a,c) & via(a,c,B,R,S));
+end;
+
+definition
+  let X, Y, F, G be set;
+  func RightResidualDef: right_residual(X,Y,F,G) -> set means
+    for p being object holds p in it iff p in cartesian_product(X,Y) &
+      (ex x, y being object st p = ordered_pair(x,y) & column_test(x,y,F,G));
+end;
+
+theorem ResidualComposition:
+  for A, B, C, D, R, S, T being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C) &
+    T c= cartesian_product(A,D)
+  holds right_residual(C,D,relation_chain(A,B,C,R,S),T) =
+    right_residual(C,D,S,right_residual(B,D,R,T))
+proof
+  let A, B, C, D, R, S, T be set;
+  assume Bounds: R c= cartesian_product(A,B) & S c= cartesian_product(B,C) &
+    T c= cartesian_product(A,D);
+  Typed: (residual_bounds(A,B,C,D,R,S,T))
+  proof
+    thus thesis by Bounds, ResidualBoundsDef;
+  end;
+  First: (for p being object st p in R holds p in cartesian_product(A,B))
+  proof
+    thus thesis by Bounds, SubsetDef;
+  end;
+  Second: (for p being object st p in S holds p in cartesian_product(B,C))
+  proof
+    thus thesis by Bounds, SubsetDef;
+  end;
+
+  :: The cut loses no path. Its endpoints already belong to A and C.
+  Paths: (for a, c being object holds
+    (ordered_pair(a,c) in relation_chain(A,B,C,R,S) iff via(a,c,B,R,S)))
+  proof
+    let a, c be object;
+    Filter: (ordered_pair(a,c) in relation_chain(A,B,C,R,S) iff
+      ordered_pair(a,c) in cartesian_product(A,C) & via(a,c,B,R,S))
+    proof
+      thus thesis by ChainDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Endpoints: (via(a,c,B,R,S) implies ordered_pair(a,c) in cartesian_product(A,C))
+    proof
+      assume Route: via(a,c,B,R,S);
+      Steps: (ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in S)
+      proof
+        thus thesis by Route, ViaDef;
+      end;
+      Each: (for b being object st b in B holds
+        (ordered_pair(a,b) in R & ordered_pair(b,c) in S implies
+          ordered_pair(a,c) in cartesian_product(A,C)))
+      proof
+        let b be object;
+        assume Middle: b in B;
+        assume Both: ordered_pair(a,b) in R & ordered_pair(b,c) in S;
+        Start: (ordered_pair(a,b) in R implies ordered_pair(a,b) in cartesian_product(A,B))
+        proof
+          thus thesis by First;
+        end;
+        Finish: (ordered_pair(b,c) in S implies ordered_pair(b,c) in cartesian_product(B,C))
+        proof
+          thus thesis by Second;
+        end;
+        Products: (ordered_pair(a,b) in cartesian_product(A,B) &
+          ordered_pair(b,c) in cartesian_product(B,C))
+        proof
+          thus thesis by Both, Start, Finish;
+        end;
+        Witness: (ex x, y being object st x in A & y in C & ordered_pair(a,c) = ordered_pair(x,y))
+        proof
+          take a, c;
+          thus thesis by Products, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Witness, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Steps, Each;
+    end;
+    thus thesis by Filter, Endpoints;
+  end;
+  ChainBound: (relation_chain(A,B,C,R,S) c= cartesian_product(A,C))
+  proof
+    thus thesis by ChainDef, SubsetDef;
+  end;
+  Chain: (composite_graph(A,B,C,R,S,relation_chain(A,B,C,R,S)))
+  proof
+    thus thesis by ChainBound, Paths, CompositeGraphDef;
+  end;
+
+  :: One construction works for each of the three residuals.
+  Cut: (for X, Y, F, G being set holds residual_graph(X,Y,F,G,right_residual(X,Y,F,G)))
+  proof
+    let X, Y, F, G be set;
+    Bound: (right_residual(X,Y,F,G) c= cartesian_product(X,Y))
+    proof
+      thus thesis by RightResidualDef, SubsetDef;
+    end;
+    Read: (for x, y being object holds (ordered_pair(x,y) in right_residual(X,Y,F,G) iff
+      x in X & y in Y & column_test(x,y,F,G)))
+    proof
+      let x, y be object;
+      Filter: (ordered_pair(x,y) in right_residual(X,Y,F,G) iff
+        ordered_pair(x,y) in cartesian_product(X,Y) & column_test(x,y,F,G))
+      proof
+        thus thesis by RightResidualDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Carrier: (ordered_pair(x,y) in cartesian_product(X,Y) iff x in X & y in Y)
+      proof
+        thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Filter, Carrier;
+    end;
+    thus thesis by Bound, Read, ResidualGraphDef;
+  end;
+  Inner: (residual_graph(B,D,R,T,right_residual(B,D,R,T)))
+  proof
+    thus thesis by Cut;
+  end;
+  Left: (residual_graph(C,D,relation_chain(A,B,C,R,S),T,
+    right_residual(C,D,relation_chain(A,B,C,R,S),T)))
+  proof
+    thus thesis by Cut;
+  end;
+  Right: (residual_graph(C,D,S,right_residual(B,D,R,T),
+    right_residual(C,D,S,right_residual(B,D,R,T))))
+  proof
+    thus thesis by Cut;
+  end;
+  Apply: (residual_bounds(A,B,C,D,R,S,T) &
+    composite_graph(A,B,C,R,S,relation_chain(A,B,C,R,S)) &
+    residual_graph(B,D,R,T,right_residual(B,D,R,T)) &
+    residual_graph(C,D,relation_chain(A,B,C,R,S),T,
+      right_residual(C,D,relation_chain(A,B,C,R,S),T)) &
+    residual_graph(C,D,S,right_residual(B,D,R,T),
+      right_residual(C,D,S,right_residual(B,D,R,T))) implies
+    right_residual(C,D,relation_chain(A,B,C,R,S),T) =
+      right_residual(C,D,S,right_residual(B,D,R,T)))
+  proof
+    thus thesis by SuppliedResidualComposition;
+  end;
+  thus thesis by Typed, Chain, Inner, Left, Right, Apply;
+end;
