@@ -1,0 +1,233 @@
+:: B102. The first factor acts first. Original Base proof.
+import .relations;
+import .subset;
+
+:: Unchanged B99 definitions for equivalences and bounded paths.
+definition
+  let A, R be set;
+  pred LoopsDef: loops_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred SymmetryDef: symmetric_edges(R) means
+    for x, z being object st ordered_pair(x,z) in R holds ordered_pair(z,x) in R;
+end;
+
+definition
+  let R be set;
+  pred TransitivityDef: transitive_edges(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let A, R be set;
+  pred EquivalenceDef: equivalence_on(A,R) means
+    R c= cartesian_product(A,A) & loops_on(A,R) & symmetric_edges(R) & transitive_edges(R);
+end;
+
+definition
+  let x, z be object;
+  let A, R, S be set;
+  pred ViaDef: via_point(x,z,A,R,S) means
+    ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+definition
+  let A, R, S be set;
+  func SquarePathDef: square_path(A,R,S) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,A) &
+      (ex x, z being object st p = ordered_pair(x,z) & via_point(x,z,A,R,S));
+end;
+
+theorem EquivalenceRelativeDistribution:
+  for A, E, F, G being set st
+    equivalence_on(A,G) & E c= G & F c= cartesian_product(A,A)
+  holds set_intersection(square_path(A,E,F),G) =
+    square_path(A,E,set_intersection(F,G))
+proof
+  let A, E, F, G be set;
+  assume Data: equivalence_on(A,G) & E c= G & F c= cartesian_product(A,A);
+  Included: (for p being object st p in E holds p in G)
+  proof
+    thus thesis by Data, SubsetDef;
+  end;
+  Laws: (symmetric_edges(G) & transitive_edges(G))
+  proof
+    thus thesis by Data, EquivalenceDef;
+  end;
+  Reverse: (for u, v being object st ordered_pair(u,v) in G holds ordered_pair(v,u) in G)
+  proof
+    thus thesis by Laws, SymmetryDef;
+  end;
+  Chain: (for u, v, w being object st ordered_pair(u,v) in G & ordered_pair(v,w) in G
+    holds ordered_pair(u,w) in G)
+  proof
+    thus thesis by Laws, TransitivityDef;
+  end;
+
+  :: Along an E edge the two G rows agree.
+  Rows: (for x, m, z being object st ordered_pair(x,m) in E holds
+    (ordered_pair(x,z) in G iff ordered_pair(m,z) in G))
+  proof
+    let x, m, z be object;
+    assume Edge: ordered_pair(x,m) in E;
+    Include: (ordered_pair(x,m) in E implies ordered_pair(x,m) in G)
+    proof
+      thus thesis by Included;
+    end;
+    Swap: (ordered_pair(x,m) in G implies ordered_pair(m,x) in G)
+    proof
+      thus thesis by Reverse;
+    end;
+    Both: (ordered_pair(x,m) in G & ordered_pair(m,x) in G)
+    proof
+      thus thesis by Edge, Include, Swap;
+    end;
+    Forward: (ordered_pair(m,x) in G & ordered_pair(x,z) in G implies ordered_pair(m,z) in G)
+    proof
+      thus thesis by Chain;
+    end;
+    Backward: (ordered_pair(x,m) in G & ordered_pair(m,z) in G implies ordered_pair(x,z) in G)
+    proof
+      thus thesis by Chain;
+    end;
+    thus thesis by Both, Forward, Backward;
+  end;
+
+  :: Move the G condition past the first edge, preserving the middle point.
+  Paths: (for x, z being object holds
+    (via_point(x,z,A,E,F) & ordered_pair(x,z) in G iff
+      via_point(x,z,A,E,set_intersection(F,G))))
+  proof
+    let x, z be object;
+    Forward: (via_point(x,z,A,E,F) & ordered_pair(x,z) in G implies
+      via_point(x,z,A,E,set_intersection(F,G)))
+    proof
+      assume Start: via_point(x,z,A,E,F) & ordered_pair(x,z) in G;
+      Hit: (ex m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F)
+      proof
+        thus thesis by Start, ViaDef;
+      end;
+      Each: (for m being object st m in A holds
+        (ordered_pair(x,m) in E & ordered_pair(m,z) in F implies
+          via_point(x,z,A,E,set_intersection(F,G))))
+      proof
+        let m be object;
+        assume Middle: m in A;
+        assume Edges: ordered_pair(x,m) in E & ordered_pair(m,z) in F;
+        Rule: (ordered_pair(x,m) in E implies
+          (ordered_pair(x,z) in G iff ordered_pair(m,z) in G))
+        proof
+          thus thesis by Rows;
+        end;
+        Last: (ordered_pair(m,z) in set_intersection(F,G))
+        proof
+          thus thesis by Start, Edges, Rule, SetIntersectionDef;
+        end;
+        Witness: (ex t being object st t in A & ordered_pair(x,t) in E &
+          ordered_pair(t,z) in set_intersection(F,G))
+        proof
+          take m;
+          thus thesis by Middle, Edges, Last;
+        end;
+        thus thesis by Witness, ViaDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Backward: (via_point(x,z,A,E,set_intersection(F,G)) implies
+      via_point(x,z,A,E,F) & ordered_pair(x,z) in G)
+    proof
+      assume Start: via_point(x,z,A,E,set_intersection(F,G));
+      Hit: (ex m being object st m in A & ordered_pair(x,m) in E &
+        ordered_pair(m,z) in set_intersection(F,G))
+      proof
+        thus thesis by Start, ViaDef;
+      end;
+      Each: (for m being object st m in A holds
+        (ordered_pair(x,m) in E & ordered_pair(m,z) in set_intersection(F,G) implies
+          via_point(x,z,A,E,F) & ordered_pair(x,z) in G))
+      proof
+        let m be object;
+        assume Middle: m in A;
+        assume Edges: ordered_pair(x,m) in E & ordered_pair(m,z) in set_intersection(F,G);
+        Last: (ordered_pair(m,z) in F & ordered_pair(m,z) in G)
+        proof
+          thus thesis by Edges, SetIntersectionDef;
+        end;
+        Witness: (ex t being object st t in A & ordered_pair(x,t) in E & ordered_pair(t,z) in F)
+        proof
+          take m;
+          thus thesis by Middle, Edges, Last;
+        end;
+        Path: (via_point(x,z,A,E,F))
+        proof
+          thus thesis by Witness, ViaDef;
+        end;
+        Rule: (ordered_pair(x,m) in E implies
+          (ordered_pair(x,z) in G iff ordered_pair(m,z) in G))
+        proof
+          thus thesis by Rows;
+        end;
+        thus thesis by Path, Edges, Last, Rule;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  SamePairs: (for x, z being object holds
+    (ordered_pair(x,z) in set_intersection(square_path(A,E,F),G) iff
+      ordered_pair(x,z) in square_path(A,E,set_intersection(F,G))))
+  proof
+    let x, z be object;
+    Left: (ordered_pair(x,z) in set_intersection(square_path(A,E,F),G) iff
+      ordered_pair(x,z) in cartesian_product(A,A) & via_point(x,z,A,E,F) &
+      ordered_pair(x,z) in G)
+    proof
+      thus thesis by SetIntersectionDef, SquarePathDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Right: (ordered_pair(x,z) in square_path(A,E,set_intersection(F,G)) iff
+      ordered_pair(x,z) in cartesian_product(A,A) & via_point(x,z,A,E,set_intersection(F,G)))
+    proof
+      thus thesis by SquarePathDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Move: (via_point(x,z,A,E,F) & ordered_pair(x,z) in G iff
+      via_point(x,z,A,E,set_intersection(F,G)))
+    proof
+      thus thesis by Paths;
+    end;
+    thus thesis by Left, Right, Move;
+  end;
+
+  :: Decode arbitrary members only inside the common square.
+  SameMembers: (for p being object holds
+    (p in set_intersection(square_path(A,E,F),G) iff
+      p in square_path(A,E,set_intersection(F,G))))
+  proof
+    let p be object;
+    Left: (p in set_intersection(square_path(A,E,F),G) implies p in cartesian_product(A,A))
+    proof
+      thus thesis by SetIntersectionDef, SquarePathDef;
+    end;
+    Right: (p in square_path(A,E,set_intersection(F,G)) implies p in cartesian_product(A,A))
+    proof
+      thus thesis by SquarePathDef;
+    end;
+    Inside: (p in cartesian_product(A,A) implies
+      (p in set_intersection(square_path(A,E,F),G) iff
+        p in square_path(A,E,set_intersection(F,G))))
+    proof
+      assume Bound: p in cartesian_product(A,A);
+      Coordinates: (ex x, z being object st x in A & z in A & p = ordered_pair(x,z))
+      proof
+        thus thesis by Bound, CartesianProductDef;
+      end;
+      thus thesis by Coordinates, SamePairs;
+    end;
+    thus thesis by Left, Right, Inside;
+  end;
+  thus thesis by SameMembers;
+end;
