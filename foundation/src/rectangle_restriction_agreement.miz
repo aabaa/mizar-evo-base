@@ -1,0 +1,550 @@
+:: Original Base B44. A cut is respected when every edge stays on one side.
+import .relations;
+import .subset;
+
+:: Endpoint test and relative complement from B40 (#116).
+definition
+  let R, U be set;
+  private pred AgreementDef: agrees(R,U) means
+    for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U);
+end;
+
+definition
+  let S, T be set;
+  private func MinusDef: minus_cut(S,T) -> set means
+    for x being object holds x in it iff x in S & not x in T;
+end;
+
+:: Keep just the two squares, separating inside the original relation.
+definition
+  let A, R, U be set;
+  private func BlocksDef: blocks(A,R,U) -> set means
+    for p being object holds p in it iff p in R &
+      (p in cartesian_product(U,U) or p in cartesian_product(minus_cut(A,U),minus_cut(A,U)));
+end;
+
+definition
+  let R, S, J be set;
+  private pred UnionDef: joins(R,S,J) means
+    for p being object holds (p in J iff (p in R or p in S));
+end;
+
+definition
+  let G, R, S be set;
+  private func UnionCutDef: union_cut(G,R,S) -> set means
+    for p being object holds p in it iff p in G & (p in R or p in S);
+end;
+
+:: Reverse filter from BoundedInverse (7ac2f1e).
+definition
+  let p be object;
+  let R be set;
+  private pred ReversedEdgeDef: reversed_edge(p,R) means
+    ex x, y being object st ordered_pair(x,y) in R & p = ordered_pair(y,x);
+end;
+
+definition
+  let G, R be set;
+  private func ReverseCutDef: reverse_cut(G,R) -> set means
+    for p being object holds p in it iff p in G & reversed_edge(p,R);
+end;
+
+definition
+  let R, I be set;
+  private pred ConverseDef: converse_of(R,I) means
+    for x, y being object holds (ordered_pair(y,x) in I iff ordered_pair(x,y) in R);
+end;
+
+:: B34 (#114) follows the first relation and then the second.
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let F, G, H be set;
+  private pred ProductDef: composes(F,G,H) means
+    for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G));
+end;
+
+:: Separate the paths inside the rectangle of the two endpoints.
+definition
+  let A, B, F, G be set;
+  private func ComparisonDef: comparison(A,B,F,G) -> set means
+    for t being object holds t in it iff t in cartesian_product(A,B) &
+      (ex x, z being object st via(x,z,F,G) & t = ordered_pair(x,z));
+end;
+
+theorem RectangleRestrictionAgreement:
+  for A, R, U being set st R c= cartesian_product(A,A) & U c= A holds
+    (ex C, X, Y, W being set st C c= A &
+      (for p being object holds (p in C iff (p in A & not p in U))) &
+      X = set_intersection(R,cartesian_product(U,U)) &
+      Y = set_intersection(R,cartesian_product(C,C)) &
+      W c= R & (for p being object holds (p in W iff (p in X or p in Y))) &
+      (for x, y being object st ordered_pair(x,y) in R holds
+        (ordered_pair(x,y) in W iff (x in U iff y in U))) &
+      (W = R iff (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U)))) &
+    (ex I being set st I c= cartesian_product(A,A) &
+      (for x, y being object holds (ordered_pair(y,x) in I iff ordered_pair(x,y) in R)) &
+      ((for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U)) implies
+       (for x, y being object st ordered_pair(x,y) in I holds (x in U iff y in U)))) &
+    (for S being set st S c= cartesian_product(A,A) holds
+      ex J, H being set st J c= cartesian_product(A,A) &
+        (for p being object holds (p in J iff (p in R or p in S))) &
+        H c= cartesian_product(A,A) &
+        (for x, z being object holds (ordered_pair(x,z) in H iff
+          (ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in S))) &
+        ((for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U)) &
+         (for x, y being object st ordered_pair(x,y) in S holds (x in U iff y in U)) implies
+         (for x, y being object st ordered_pair(x,y) in J holds (x in U iff y in U)) &
+         (for x, y being object st ordered_pair(x,y) in H holds (x in U iff y in U))))
+proof
+  :: Endpoint bounds from B21 (#110) and the path construction of B34.
+  Ends: (for A, B, R being set holds for x, z being object st
+    R c= cartesian_product(A,B) & ordered_pair(x,z) in R holds x in A & z in B)
+  proof
+    let A, B, R be set;
+    let x, z be object;
+    assume Given: R c= cartesian_product(A,B) & ordered_pair(x,z) in R;
+    Rows: (for t being object st t in R holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,z) in R implies ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: The bounded part of B14 (e3ccee1) needs only the two rectangles.
+  Compose: (for A, B, C, F, G being set st F c= cartesian_product(A,B) &
+    G c= cartesian_product(B,C) holds comparison(A,C,F,G) c= cartesian_product(A,C) &
+    composes(F,G,comparison(A,C,F,G)))
+  proof
+    let A, B, C, F, G be set;
+    assume Given: F c= cartesian_product(A,B) & G c= cartesian_product(B,C);
+    First: (for x, y being object st ordered_pair(x,y) in F holds x in A & y in B)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in F;
+      Rule: (F c= cartesian_product(A,B) & ordered_pair(x,y) in F implies x in A & y in B)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Last: (for x, y being object st ordered_pair(x,y) in G holds x in B & y in C)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in G;
+      Rule: (G c= cartesian_product(B,C) & ordered_pair(x,y) in G implies x in B & y in C)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Shape: (comparison(A,C,F,G) c= cartesian_product(A,C))
+    proof
+      thus thesis by ComparisonDef, SubsetDef;
+    end;
+    Rows: (for x, z being object holds (ordered_pair(x,z) in comparison(A,C,F,G) iff via(x,z,F,G)))
+    proof
+      let x, z be object;
+      Fits: (via(x,z,F,G) implies ordered_pair(x,z) in cartesian_product(A,C))
+      proof
+        assume Path: via(x,z,F,G);
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in G
+          implies ordered_pair(x,z) in cartesian_product(A,C)))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Steps: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Start: (ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by First;
+          end;
+          Finish: (ordered_pair(y,z) in G implies y in B & z in C)
+          proof
+            thus thesis by Last;
+          end;
+          Bounds: (x in A & z in C)
+          proof
+            thus thesis by Steps, Start, Finish;
+          end;
+          thus thesis by Bounds, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Fits, ComparisonDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Product: (composes(F,G,comparison(A,C,F,G)))
+    proof
+      thus thesis by Rows, ProductDef;
+    end;
+    thus thesis by Shape, Product;
+  end;
+
+  Result: (for A, R, U being set st R c= cartesian_product(A,A) & U c= A holds
+    (ex C, X, Y, W being set st C c= A &
+      (for p being object holds (p in C iff (p in A & not p in U))) &
+      X = set_intersection(R,cartesian_product(U,U)) &
+      Y = set_intersection(R,cartesian_product(C,C)) &
+      W c= R & joins(X,Y,W) &
+      (for x, y being object st ordered_pair(x,y) in R holds
+        (ordered_pair(x,y) in W iff (x in U iff y in U))) &
+      (W = R iff agrees(R,U))) &
+    (ex I being set st I c= cartesian_product(A,A) & converse_of(R,I) &
+      (agrees(R,U) implies agrees(I,U))) &
+    (for S being set st S c= cartesian_product(A,A) holds
+      ex J, H being set st J c= cartesian_product(A,A) & joins(R,S,J) &
+        H c= cartesian_product(A,A) & composes(R,S,H) &
+        (agrees(R,U) & agrees(S,U) implies agrees(J,U) & agrees(H,U))))
+  proof
+    let A, R, U be set;
+    assume Given: R c= cartesian_product(A,A) & U c= A;
+    Bound: (R c= cartesian_product(A,A))
+    proof
+      thus thesis by Given;
+    end;
+    Ambient: (for x, y being object st ordered_pair(x,y) in R holds x in A & y in A)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Rule: (R c= cartesian_product(A,A) & ordered_pair(x,y) in R implies x in A & y in A)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Bound, Edge, Rule;
+    end;
+
+    :: The two cuts exist even if there is a crossing edge.
+    Split: (ex C, X, Y, W being set st C c= A &
+      (for p being object holds (p in C iff (p in A & not p in U))) &
+      X = set_intersection(R,cartesian_product(U,U)) &
+      Y = set_intersection(R,cartesian_product(C,C)) &
+      W c= R & joins(X,Y,W) &
+      (for x, y being object st ordered_pair(x,y) in R holds
+        (ordered_pair(x,y) in W iff (x in U iff y in U))) &
+      (W = R iff agrees(R,U)))
+    proof
+      Complement: (minus_cut(A,U) c= A &
+        (for p being object holds (p in minus_cut(A,U) iff (p in A & not p in U))))
+      proof
+        thus thesis by MinusDef, SubsetDef;
+      end;
+      Included: (blocks(A,R,U) c= R)
+      proof
+        thus thesis by BlocksDef, SubsetDef;
+      end;
+      UnionLaw: (joins(set_intersection(R,cartesian_product(U,U)),
+        set_intersection(R,cartesian_product(minus_cut(A,U),minus_cut(A,U))),blocks(A,R,U)))
+      proof
+        thus thesis by UnionDef, BlocksDef, SetIntersectionDef;
+      end;
+
+      :: For an actual edge, both endpoints lie in A. Thus the second
+      :: rectangle tests precisely the two negated memberships.
+      Retained: (for x, y being object st ordered_pair(x,y) in R holds
+        (ordered_pair(x,y) in blocks(A,R,U) iff (x in U iff y in U)))
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Rule: (ordered_pair(x,y) in R implies x in A & y in A)
+        proof
+          thus thesis by Ambient;
+        end;
+        Bounds: (x in A & y in A)
+        proof
+          thus thesis by Edge, Rule;
+        end;
+        Test: (ordered_pair(x,y) in blocks(A,R,U) iff
+          ((x in U & y in U) or (x in minus_cut(A,U) & y in minus_cut(A,U))))
+        proof
+          thus thesis by Edge, BlocksDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Bounds, Test, MinusDef;
+      end;
+
+      Necessary: (blocks(A,R,U) = R implies agrees(R,U))
+      proof
+        assume Equal: blocks(A,R,U) = R;
+        Points: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U))
+        proof
+          let x, y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          Kept: (ordered_pair(x,y) in blocks(A,R,U))
+          proof
+            thus thesis by Edge, Equal;
+          end;
+          Test: (ordered_pair(x,y) in R implies
+            (ordered_pair(x,y) in blocks(A,R,U) iff (x in U iff y in U)))
+          proof
+            thus thesis by Retained;
+          end;
+          thus thesis by Edge, Kept, Test;
+        end;
+        thus thesis by Points, AgreementDef;
+      end;
+
+      :: As in B34, recover arbitrary members before comparing the sets.
+      Sufficient: (agrees(R,U) implies blocks(A,R,U) = R)
+      proof
+        assume Stable: agrees(R,U);
+        Points: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U))
+        proof
+          thus thesis by Stable, AgreementDef;
+        end;
+        Inside: (for p being object st p in R holds p in cartesian_product(A,A))
+        proof
+          thus thesis by Bound, SubsetDef;
+        end;
+        Back: (for p being object st p in R holds p in blocks(A,R,U))
+        proof
+          let p be object;
+          assume Member: p in R;
+          Square: (p in cartesian_product(A,A))
+          proof
+            thus thesis by Member, Inside;
+          end;
+          Pair: (ex a, b being object st a in A & b in A & p = ordered_pair(a,b))
+          proof
+            thus thesis by Square, CartesianProductDef;
+          end;
+          Each: (for a being object st a in A holds for b being object st b in A holds
+            (p = ordered_pair(a,b) implies p in blocks(A,R,U)))
+          proof
+            let a be object;
+            assume First: a in A;
+            let b be object;
+            assume Second: b in A;
+            assume Code: p = ordered_pair(a,b);
+            Edge: (ordered_pair(a,b) in R)
+            proof
+              thus thesis by Member, Code;
+            end;
+            Rule: (ordered_pair(a,b) in R implies (a in U iff b in U))
+            proof
+              thus thesis by Points;
+            end;
+            Test: (ordered_pair(a,b) in R implies
+              (ordered_pair(a,b) in blocks(A,R,U) iff (a in U iff b in U)))
+            proof
+              thus thesis by Retained;
+            end;
+            Kept: (ordered_pair(a,b) in blocks(A,R,U))
+            proof
+              thus thesis by Edge, Rule, Test;
+            end;
+            thus thesis by Kept, Code;
+          end;
+          thus thesis by Pair, Each;
+        end;
+        Members: (for p being object holds (p in blocks(A,R,U) iff p in R))
+        proof
+          let p be object;
+          Forward: (p in blocks(A,R,U) implies p in R)
+          proof
+            thus thesis by Included, SubsetDef;
+          end;
+          Reverse: (p in R implies p in blocks(A,R,U))
+          proof
+            thus thesis by Back;
+          end;
+          thus thesis by Forward, Reverse;
+        end;
+        thus thesis by Members;
+      end;
+      Exact: (blocks(A,R,U) = R iff agrees(R,U))
+      proof
+        thus thesis by Necessary, Sufficient;
+      end;
+      take minus_cut(A,U), set_intersection(R,cartesian_product(U,U)),
+        set_intersection(R,cartesian_product(minus_cut(A,U),minus_cut(A,U))), blocks(A,R,U);
+      thus thesis by Complement, Included, UnionLaw, Retained, Exact;
+    end;
+
+    :: The square bound makes the reverse filter exact on all pairs.
+    Converse: (ex I being set st I c= cartesian_product(A,A) & converse_of(R,I) &
+      (agrees(R,U) implies agrees(I,U)))
+    proof
+      Shape: (reverse_cut(cartesian_product(A,A),R) c= cartesian_product(A,A))
+      proof
+        thus thesis by ReverseCutDef, SubsetDef;
+      end;
+      Exchange: (for x, y being object holds
+        (ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R) iff ordered_pair(x,y) in R))
+      proof
+        let x, y be object;
+        Rule: (ordered_pair(x,y) in R implies x in A & y in A)
+        proof
+          thus thesis by Ambient;
+        end;
+        Test: (ordered_pair(y,x) in reverse_cut(cartesian_product(A,A),R) iff
+          ((y in A & x in A) & ordered_pair(x,y) in R))
+        proof
+          thus thesis by ReverseCutDef, ReversedEdgeDef, CartesianProductDef,
+            OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Test, Rule;
+      end;
+      Law: (converse_of(R,reverse_cut(cartesian_product(A,A),R)))
+      proof
+        thus thesis by Exchange, ConverseDef;
+      end;
+      Transfer: (agrees(R,U) implies agrees(reverse_cut(cartesian_product(A,A),R),U))
+      proof
+        assume Stable: agrees(R,U);
+        Original: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U))
+        proof
+          thus thesis by Stable, AgreementDef;
+        end;
+        Points: (for x, y being object st ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R)
+          holds (x in U iff y in U))
+        proof
+          let x, y be object;
+          assume Edge: ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R);
+          Flip: (ordered_pair(x,y) in reverse_cut(cartesian_product(A,A),R) iff ordered_pair(y,x) in R)
+          proof
+            thus thesis by Exchange;
+          end;
+          Rule: (ordered_pair(y,x) in R implies (y in U iff x in U))
+          proof
+            thus thesis by Original;
+          end;
+          thus thesis by Edge, Flip, Rule;
+        end;
+        thus thesis by Points, AgreementDef;
+      end;
+      take reverse_cut(cartesian_product(A,A),R);
+      thus thesis by Shape, Law, Transfer;
+    end;
+
+    Binary: (for S being set st S c= cartesian_product(A,A) holds
+      ex J, H being set st J c= cartesian_product(A,A) & joins(R,S,J) &
+        H c= cartesian_product(A,A) & composes(R,S,H) &
+        (agrees(R,U) & agrees(S,U) implies agrees(J,U) & agrees(H,U)))
+    proof
+      let S be set;
+      assume Other: S c= cartesian_product(A,A);
+      Shape: (union_cut(cartesian_product(A,A),R,S) c= cartesian_product(A,A))
+      proof
+        thus thesis by UnionCutDef, SubsetDef;
+      end;
+      Members: (for p being object holds
+        (p in union_cut(cartesian_product(A,A),R,S) iff (p in R or p in S)))
+      proof
+        let p be object;
+        Left: (p in R implies p in cartesian_product(A,A))
+        proof
+          thus thesis by Bound, SubsetDef;
+        end;
+        Right: (p in S implies p in cartesian_product(A,A))
+        proof
+          thus thesis by Other, SubsetDef;
+        end;
+        thus thesis by Left, Right, UnionCutDef;
+      end;
+      UnionLaw: (joins(R,S,union_cut(cartesian_product(A,A),R,S)))
+      proof
+        thus thesis by Members, UnionDef;
+      end;
+      Build: (R c= cartesian_product(A,A) & S c= cartesian_product(A,A) implies
+        comparison(A,A,R,S) c= cartesian_product(A,A) & composes(R,S,comparison(A,A,R,S)))
+      proof
+        thus thesis by Compose;
+      end;
+      Full: (comparison(A,A,R,S) c= cartesian_product(A,A) & composes(R,S,comparison(A,A,R,S)))
+      proof
+        thus thesis by Bound, Other, Build;
+      end;
+
+      Transfer: (agrees(R,U) & agrees(S,U) implies
+        agrees(union_cut(cartesian_product(A,A),R,S),U) & agrees(comparison(A,A,R,S),U))
+      proof
+        assume Stable: agrees(R,U) & agrees(S,U);
+        First: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in U))
+        proof
+          thus thesis by Stable, AgreementDef;
+        end;
+        Second: (for x, y being object st ordered_pair(x,y) in S holds (x in U iff y in U))
+        proof
+          thus thesis by Stable, AgreementDef;
+        end;
+        Either: (for x, y being object st ordered_pair(x,y) in union_cut(cartesian_product(A,A),R,S)
+          holds (x in U iff y in U))
+        proof
+          let x, y be object;
+          assume Edge: ordered_pair(x,y) in union_cut(cartesian_product(A,A),R,S);
+          Test: (ordered_pair(x,y) in union_cut(cartesian_product(A,A),R,S) iff
+            (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+          proof
+            thus thesis by Members;
+          end;
+          Left: (ordered_pair(x,y) in R implies (x in U iff y in U))
+          proof
+            thus thesis by First;
+          end;
+          Right: (ordered_pair(x,y) in S implies (x in U iff y in U))
+          proof
+            thus thesis by Second;
+          end;
+          thus thesis by Edge, Test, Left, Right;
+        end;
+
+        :: The same middle point participates in both membership tests.
+        Paths: (for x, z being object holds (ordered_pair(x,z) in comparison(A,A,R,S) iff via(x,z,R,S)))
+        proof
+          thus thesis by Full, ProductDef;
+        end;
+        Along: (for x, z being object st ordered_pair(x,z) in comparison(A,A,R,S)
+          holds (x in U iff z in U))
+        proof
+          let x, z be object;
+          assume Edge: ordered_pair(x,z) in comparison(A,A,R,S);
+          Test: (ordered_pair(x,z) in comparison(A,A,R,S) iff via(x,z,R,S))
+          proof
+            thus thesis by Paths;
+          end;
+          Path: (via(x,z,R,S))
+          proof
+            thus thesis by Edge, Test;
+          end;
+          Hit: (ex y being object st y in {y} & ordered_pair(x,y) in R & ordered_pair(y,z) in S)
+          proof
+            thus thesis by Path, PathDef;
+          end;
+          Each: (for y being object st y in {y} holds
+            (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies (x in U iff z in U)))
+          proof
+            let y be object;
+            assume Point: y in {y};
+            assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+            Left: (ordered_pair(x,y) in R implies (x in U iff y in U))
+            proof
+              thus thesis by First;
+            end;
+            Right: (ordered_pair(y,z) in S implies (y in U iff z in U))
+            proof
+              thus thesis by Second;
+            end;
+            thus thesis by Steps, Left, Right;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Either, Along, AgreementDef;
+      end;
+      take union_cut(cartesian_product(A,A),R,S), comparison(A,A,R,S);
+      thus thesis by Shape, UnionLaw, Full, Transfer;
+    end;
+    thus thesis by Split, Converse, Binary;
+  end;
+  thus thesis by Result, AgreementDef, UnionDef, ConverseDef, ProductDef, PathDef;
+end;
