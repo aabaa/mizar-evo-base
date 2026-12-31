@@ -1,0 +1,325 @@
+:: Original Base results for monotone maps between preorders.
+import .relations;
+import .subset;
+
+definition
+  let A, P be set;
+  pred PreorderDef: preorder_on(A,P) means
+    P c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in P) &
+    (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P
+      holds ordered_pair(x,z) in P);
+end;
+
+definition
+  let A, P, C be set;
+  pred ConvexDef: order_convex(A,P,C) means
+    C c= A &
+    (for a, x, b being object st a in C & b in C & x in A &
+      ordered_pair(a,x) in P & ordered_pair(x,b) in P holds x in C);
+end;
+
+definition
+  let A, B, H be set;
+  pred MapGraphDef: map_graph(A,B,H) means
+    H c= cartesian_product(A,B) &
+    (for x being object st x in A holds
+      ex u being object st u in B & ordered_pair(x,u) in H) &
+    (for x, u, v being object st ordered_pair(x,u) in H & ordered_pair(x,v) in H
+      holds u = v);
+end;
+
+definition
+  let R, S, H be set;
+  pred PreservesEdgesDef: preserves_edges(R,S,H) means
+    for x, z, u, y being object st ordered_pair(x,z) in R &
+      ordered_pair(x,u) in H & ordered_pair(z,y) in H
+      holds ordered_pair(u,y) in S;
+end;
+
+definition
+  let A, H, V be set;
+  func InverseImageDef: inverse_image(A,H,V) -> set means
+    for x being object holds x in it iff x in A &
+      (ex u being object st u in V & ordered_pair(x,u) in H);
+end;
+
+definition
+  let B, H, U be set;
+  func ImageDef: image_in(B,H,U) -> set means
+    for u being object holds u in it iff u in B &
+      (ex x being object st x in U & ordered_pair(x,u) in H);
+end;
+
+definition
+  let u, y, v be object;
+  let B, S be set;
+  pred BetweenDef: between_in(u,y,v,B,S) means
+    y in B & ordered_pair(u,y) in S & ordered_pair(y,v) in S;
+end;
+
+definition
+  let a, y, b be object;
+  let A, R, H be set;
+  pred LiftDef: has_interval_lift(a,y,b,A,R,H) means
+    ex x being object st x in A & ordered_pair(a,x) in R &
+      ordered_pair(x,b) in R & ordered_pair(x,y) in H;
+end;
+
+:: Require a lift for the chosen a and b, even without a prior comparison in R.
+definition
+  let A, B, R, S, H, U be set;
+  pred LiftsDef: lifts_intervals(A,B,R,S,H,U) means
+    for a, b, u, y, v being object st a in U & b in U &
+      ordered_pair(a,u) in H & ordered_pair(b,v) in H & between_in(u,y,v,B,S)
+      holds has_interval_lift(a,y,b,A,R,H);
+end;
+
+theorem ConvexPreimage:
+  for A, B, R, S, H, V being set st
+    preorder_on(A,R) & preorder_on(B,S) & map_graph(A,B,H) &
+    preserves_edges(R,S,H) & order_convex(B,S,V)
+  holds order_convex(A,R,inverse_image(A,H,V))
+proof
+  let A, B, R, S, H, V be set;
+  assume Data: preorder_on(A,R) & preorder_on(B,S) & map_graph(A,B,H) &
+    preserves_edges(R,S,H) & order_convex(B,S,V);
+  Total: (for x being object st x in A holds
+    ex y being object st y in B & ordered_pair(x,y) in H)
+  proof
+    Graph: (map_graph(A,B,H))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Graph, MapGraphDef;
+  end;
+  Preserve: (for x, z, u, y being object st ordered_pair(x,z) in R &
+    ordered_pair(x,u) in H & ordered_pair(z,y) in H holds ordered_pair(u,y) in S)
+  proof
+    thus thesis by Data, PreservesEdgesDef;
+  end;
+  Fill: (for u, y, v being object st u in V & v in V & y in B &
+    ordered_pair(u,y) in S & ordered_pair(y,v) in S holds y in V)
+  proof
+    thus thesis by Data, ConvexDef;
+  end;
+  Bound: (inverse_image(A,H,V) c= A)
+  proof
+    thus thesis by InverseImageDef, SubsetDef;
+  end;
+  Between: (for a, x, b being object st
+    a in inverse_image(A,H,V) & b in inverse_image(A,H,V) & x in A &
+    ordered_pair(a,x) in R & ordered_pair(x,b) in R holds x in inverse_image(A,H,V))
+  proof
+    let a, x, b be object;
+    assume Interval: a in inverse_image(A,H,V) & b in inverse_image(A,H,V) & x in A &
+      ordered_pair(a,x) in R & ordered_pair(x,b) in R;
+    Point: (x in A)
+    proof
+      thus thesis by Interval;
+    end;
+    Lower: (ordered_pair(a,x) in R)
+    proof
+      thus thesis by Interval;
+    end;
+    Upper: (ordered_pair(x,b) in R)
+    proof
+      thus thesis by Interval;
+    end;
+    Left: (ex u being object st u in V & ordered_pair(a,u) in H)
+    proof
+      Endpoint: (a in inverse_image(A,H,V))
+      proof
+        thus thesis by Interval;
+      end;
+      thus thesis by Endpoint, InverseImageDef;
+    end;
+    Right: (ex v being object st v in V & ordered_pair(b,v) in H)
+    proof
+      Endpoint: (b in inverse_image(A,H,V))
+      proof
+        thus thesis by Interval;
+      end;
+      thus thesis by Endpoint, InverseImageDef;
+    end;
+    Output: (ex y being object st y in B & ordered_pair(x,y) in H)
+    proof
+      thus thesis by Point, Total;
+    end;
+    :: Use the same output of x for both comparisons.
+    Each: (for y being object st y in B holds
+      (ordered_pair(x,y) in H implies x in inverse_image(A,H,V)))
+    proof
+      let y be object;
+      assume Value: y in B;
+      assume AtX: ordered_pair(x,y) in H;
+      EachLeft: (for u being object st u in V holds (ordered_pair(a,u) in H implies y in V))
+      proof
+        let u be object;
+        assume First: u in V;
+        assume AtA: ordered_pair(a,u) in H;
+        Below: (ordered_pair(u,y) in S)
+        proof
+          Rule: (ordered_pair(a,x) in R & ordered_pair(a,u) in H &
+            ordered_pair(x,y) in H implies ordered_pair(u,y) in S)
+          proof
+            thus thesis by Preserve;
+          end;
+          thus thesis by Lower, AtA, AtX, Rule;
+        end;
+        EachRight: (for v being object st v in V holds (ordered_pair(b,v) in H implies y in V))
+        proof
+          let v be object;
+          assume Last: v in V;
+          assume AtB: ordered_pair(b,v) in H;
+          Above: (ordered_pair(y,v) in S)
+          proof
+            Rule: (ordered_pair(x,b) in R & ordered_pair(x,y) in H &
+              ordered_pair(b,v) in H implies ordered_pair(y,v) in S)
+            proof
+              thus thesis by Preserve;
+            end;
+            thus thesis by Upper, AtX, AtB, Rule;
+          end;
+          Stay: (u in V & v in V & y in B & ordered_pair(u,y) in S &
+            ordered_pair(y,v) in S implies y in V)
+          proof
+            thus thesis by Fill;
+          end;
+          thus thesis by First, Last, Value, Below, Above, Stay;
+        end;
+        thus thesis by Right, EachRight;
+      end;
+      Hit: (ex t being object st t in V & ordered_pair(x,t) in H)
+      proof
+        take y;
+        Inside: (y in V)
+        proof
+          thus thesis by Left, EachLeft;
+        end;
+        thus thesis by Inside, AtX;
+      end;
+      thus thesis by Point, Hit, InverseImageDef;
+    end;
+    thus thesis by Output, Each;
+  end;
+  thus thesis by Bound, Between, ConvexDef;
+end;
+
+theorem ConvexImageByLifting:
+  for A, B, R, S, H, U being set st
+    preorder_on(A,R) & preorder_on(B,S) & map_graph(A,B,H) &
+    preserves_edges(R,S,H) & order_convex(A,R,U) & lifts_intervals(A,B,R,S,H,U)
+  holds order_convex(B,S,image_in(B,H,U))
+proof
+  let A, B, R, S, H, U be set;
+  assume Data: preorder_on(A,R) & preorder_on(B,S) & map_graph(A,B,H) &
+    preserves_edges(R,S,H) & order_convex(A,R,U) & lifts_intervals(A,B,R,S,H,U);
+  Lift: (for a, b, u, y, v being object st a in U & b in U &
+    ordered_pair(a,u) in H & ordered_pair(b,v) in H & between_in(u,y,v,B,S)
+    holds has_interval_lift(a,y,b,A,R,H))
+  proof
+    thus thesis by Data, LiftsDef;
+  end;
+  Fill: (for a, x, b being object st a in U & b in U & x in A &
+    ordered_pair(a,x) in R & ordered_pair(x,b) in R holds x in U)
+  proof
+    Convex: (order_convex(A,R,U))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Convex, ConvexDef;
+  end;
+  Bound: (image_in(B,H,U) c= B)
+  proof
+    thus thesis by ImageDef, SubsetDef;
+  end;
+  Between: (for u, y, v being object st
+    u in image_in(B,H,U) & v in image_in(B,H,U) & y in B &
+    ordered_pair(u,y) in S & ordered_pair(y,v) in S holds y in image_in(B,H,U))
+  proof
+    let u, y, v be object;
+    assume Interval: u in image_in(B,H,U) & v in image_in(B,H,U) & y in B &
+      ordered_pair(u,y) in S & ordered_pair(y,v) in S;
+    Value: (y in B)
+    proof
+      thus thesis by Interval;
+    end;
+    Middle: (between_in(u,y,v,B,S))
+    proof
+      thus thesis by Interval, BetweenDef;
+    end;
+    Left: (ex a being object st a in U & ordered_pair(a,u) in H)
+    proof
+      Endpoint: (u in image_in(B,H,U))
+      proof
+        thus thesis by Interval;
+      end;
+      thus thesis by Endpoint, ImageDef;
+    end;
+    Right: (ex b being object st b in U & ordered_pair(b,v) in H)
+    proof
+      Endpoint: (v in image_in(B,H,U))
+      proof
+        thus thesis by Interval;
+      end;
+      thus thesis by Endpoint, ImageDef;
+    end;
+    EachLeft: (for a being object st a in U holds
+      (ordered_pair(a,u) in H implies y in image_in(B,H,U)))
+    proof
+      let a be object;
+      assume First: a in U;
+      assume AtA: ordered_pair(a,u) in H;
+      EachRight: (for b being object st b in U holds
+        (ordered_pair(b,v) in H implies y in image_in(B,H,U)))
+      proof
+        let b be object;
+        assume Last: b in U;
+        assume AtB: ordered_pair(b,v) in H;
+        Reach: (has_interval_lift(a,y,b,A,R,H))
+        proof
+          Rule: (a in U & b in U & ordered_pair(a,u) in H & ordered_pair(b,v) in H &
+            between_in(u,y,v,B,S) implies has_interval_lift(a,y,b,A,R,H))
+          proof
+            thus thesis by Lift;
+          end;
+          thus thesis by First, Last, AtA, AtB, Middle, Rule;
+        end;
+        :: Convexity puts the very witness over y back in U.
+        EachLift: (for x being object st x in A holds
+          (ordered_pair(a,x) in R & ordered_pair(x,b) in R & ordered_pair(x,y) in H
+            implies y in image_in(B,H,U)))
+        proof
+          let x be object;
+          assume Point: x in A;
+          assume Path: ordered_pair(a,x) in R & ordered_pair(x,b) in R &
+            ordered_pair(x,y) in H;
+          Inside: (x in U)
+          proof
+            Edges: (ordered_pair(a,x) in R & ordered_pair(x,b) in R)
+            proof
+              thus thesis by Path;
+            end;
+            Stay: (a in U & b in U & x in A & ordered_pair(a,x) in R &
+              ordered_pair(x,b) in R implies x in U)
+            proof
+              thus thesis by Fill;
+            end;
+            thus thesis by First, Last, Point, Edges, Stay;
+          end;
+          Hit: (ex t being object st t in U & ordered_pair(t,y) in H)
+          proof
+            take x;
+            thus thesis by Inside, Path;
+          end;
+          thus thesis by Value, Hit, ImageDef;
+        end;
+        thus thesis by Reach, LiftDef, EachLift;
+      end;
+      thus thesis by Right, EachRight;
+    end;
+    thus thesis by Left, EachLeft;
+  end;
+  thus thesis by Bound, Between, ConvexDef;
+end;

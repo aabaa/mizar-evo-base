@@ -1,0 +1,513 @@
+:: Original Base theorem. Source inclusion constraints have independent bounds.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  pred TotalFunctionDef: total_function(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds
+      ex y being object st y in B & ordered_pair(x,y) in F) &
+    (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z);
+end;
+
+definition
+  let A, F, U be set;
+  pred SaturatedDef: kernel_saturated(A,F,U) means
+    for u, x, y being object st u in U & x in A &
+      ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U;
+end;
+
+definition
+  let B, F, U be set;
+  func ImageDef: image_in(B,F,U) -> set means
+    for y being object holds y in it iff y in B &
+      (ex u being object st u in U & ordered_pair(u,y) in F);
+end;
+
+definition
+  let A, F, V be set;
+  func InverseImageDef: inverse_image(A,F,V) -> set means
+    for x being object holds x in it iff x in A &
+      (ex y being object st y in V & ordered_pair(x,y) in F);
+end;
+
+definition
+  let S, T be set;
+  func DifferenceDef: difference_cut(S,T) -> set means
+    for x being object holds x in it iff x in S & not x in T;
+end;
+
+:: A target may include y precisely when its whole fiber lies in H.
+definition
+  let A, B, F, H be set;
+  func AllowedDef: allowed(A,B,F,H) -> set means
+    for y being object holds y in it iff y in B &
+      (for x being object st x in A & ordered_pair(x,y) in F holds x in H);
+end;
+
+theorem PreimageAllSolutions:
+  for A, B, F, U being set st total_function(A,B,F) & U c= A holds
+    (for H being set st H c= A holds
+      image_in(B,F,U) c= B & allowed(A,B,F,H) c= B &
+      allowed(A,B,F,H) = difference_cut(B,image_in(B,F,difference_cut(A,H)))) &
+    (for H, V being set st H c= A & V c= B holds
+      (U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H iff
+        image_in(B,F,U) c= V & V c= allowed(A,B,F,H))) &
+    (for V being set st V c= B holds
+      (U = inverse_image(A,F,V) iff image_in(B,F,U) c= V & V c= allowed(A,B,F,U)) &
+      (not kernel_saturated(A,F,U) implies not U = inverse_image(A,F,V))) &
+    (kernel_saturated(A,F,U) implies
+      U = inverse_image(A,F,image_in(B,F,U)) & U = inverse_image(A,F,allowed(A,B,F,U)))
+proof
+  let A, B, F, U be set;
+  assume Data: total_function(A,B,F) & U c= A;
+  Source: (U c= A)
+  proof
+    thus thesis by Data;
+  end;
+  Total: (for x being object st x in A holds
+    ex y being object st y in B & ordered_pair(x,y) in F)
+  proof
+    thus thesis by Data, TotalFunctionDef;
+  end;
+  Single: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+    holds y = z)
+  proof
+    thus thesis by Data, TotalFunctionDef;
+  end;
+  LowerBound: (image_in(B,F,U) c= B)
+  proof
+    thus thesis by ImageDef, SubsetDef;
+  end;
+  Bounds: (for H being set st H c= A holds
+    image_in(B,F,U) c= B & allowed(A,B,F,H) c= B &
+    allowed(A,B,F,H) = difference_cut(B,image_in(B,F,difference_cut(A,H))))
+  proof
+    let H be set;
+    assume Limit: H c= A;
+    UpperBound: (allowed(A,B,F,H) c= B)
+    proof
+      thus thesis by AllowedDef, SubsetDef;
+    end;
+    Members: (for y being object holds
+      (y in allowed(A,B,F,H) iff y in difference_cut(B,image_in(B,F,difference_cut(A,H)))))
+    proof
+      let y be object;
+      Bound: (y in allowed(A,B,F,H) implies y in B)
+      proof
+        thus thesis by AllowedDef;
+      end;
+      Clash: (y in allowed(A,B,F,H) & y in image_in(B,F,difference_cut(A,H))
+        implies y in {})
+      proof
+        assume Both: y in allowed(A,B,F,H) & y in image_in(B,F,difference_cut(A,H));
+        Fiber: (for x being object st x in A & ordered_pair(x,y) in F holds x in H)
+        proof
+          thus thesis by Both, AllowedDef;
+        end;
+        Hit: (ex x being object st x in difference_cut(A,H) & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Both, ImageDef;
+        end;
+        Avoid: (for x being object st x in difference_cut(A,H) holds not ordered_pair(x,y) in F)
+        proof
+          let x be object;
+          assume Outside: x in difference_cut(A,H);
+          Test: (x in A & ordered_pair(x,y) in F implies x in H)
+          proof
+            thus thesis by Fiber;
+          end;
+          thus thesis by Outside, Test, DifferenceDef;
+        end;
+        thus thesis by Hit, Avoid;
+      end;
+      Safe: (y in B & not y in image_in(B,F,difference_cut(A,H)) implies y in allowed(A,B,F,H))
+      proof
+        assume Miss: y in B & not y in image_in(B,F,difference_cut(A,H));
+        Fiber: (for x being object st x in A & ordered_pair(x,y) in F holds x in H)
+        proof
+          let x be object;
+          assume Row: x in A & ordered_pair(x,y) in F;
+          Leak: (not x in H implies y in image_in(B,F,difference_cut(A,H)))
+          proof
+            assume Outside: not x in H;
+            Hit: (ex u being object st u in difference_cut(A,H) & ordered_pair(u,y) in F)
+            proof
+              take x;
+              thus thesis by Row, Outside, DifferenceDef;
+            end;
+            thus thesis by Miss, Hit, ImageDef;
+          end;
+          thus thesis by Miss, Leak;
+        end;
+        thus thesis by Miss, Fiber, AllowedDef;
+      end;
+      thus thesis by Bound, Clash, Safe, DifferenceDef;
+    end;
+    Dual: (allowed(A,B,F,H) = difference_cut(B,image_in(B,F,difference_cut(A,H))))
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by LowerBound, UpperBound, Dual;
+  end;
+
+  :: Separate the two constraints before specializing H to U.
+  Interval: (for H, V being set st H c= A & V c= B holds
+    (U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H iff
+      image_in(B,F,U) c= V & V c= allowed(A,B,F,H)))
+  proof
+    let H, V be set;
+    assume Limits: H c= A & V c= B;
+    Forward: (U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H implies
+      image_in(B,F,U) c= V & V c= allowed(A,B,F,H))
+    proof
+      assume Fits: U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H;
+      Forced: (for y being object st y in image_in(B,F,U) holds y in V)
+      proof
+        let y be object;
+        assume Value: y in image_in(B,F,U);
+        Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+        proof
+          thus thesis by Value, ImageDef;
+        end;
+        Each: (for u being object st u in U holds (ordered_pair(u,y) in F implies y in V))
+        proof
+          let u be object;
+          assume Member: u in U;
+          assume Edge: ordered_pair(u,y) in F;
+          Selected: (u in inverse_image(A,F,V))
+          proof
+            thus thesis by Fits, Member, SubsetDef;
+          end;
+          Output: (ex z being object st z in V & ordered_pair(u,z) in F)
+          proof
+            thus thesis by Selected, InverseImageDef;
+          end;
+          Match: (for z being object st z in V holds (ordered_pair(u,z) in F implies y in V))
+          proof
+            let z be object;
+            assume Label: z in V;
+            assume Other: ordered_pair(u,z) in F;
+            Same: (y = z)
+            proof
+              Rule: (ordered_pair(u,y) in F & ordered_pair(u,z) in F implies y = z)
+              proof
+                thus thesis by Single;
+              end;
+              thus thesis by Edge, Other, Rule;
+            end;
+            thus thesis by Same, Label;
+          end;
+          thus thesis by Output, Match;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Permitted: (for y being object st y in V holds y in allowed(A,B,F,H))
+      proof
+        let y be object;
+        assume Label: y in V;
+        Value: (y in B)
+        proof
+          thus thesis by Label, Limits, SubsetDef;
+        end;
+        Fiber: (for x being object st x in A & ordered_pair(x,y) in F holds x in H)
+        proof
+          let x be object;
+          assume Row: x in A & ordered_pair(x,y) in F;
+          Hit: (ex z being object st z in V & ordered_pair(x,z) in F)
+          proof
+            take y;
+            thus thesis by Row, Label;
+          end;
+          Selected: (x in inverse_image(A,F,V))
+          proof
+            thus thesis by Row, Hit, InverseImageDef;
+          end;
+          thus thesis by Selected, Fits, SubsetDef;
+        end;
+        thus thesis by Value, Fiber, AllowedDef;
+      end;
+      thus thesis by Forced, Permitted, SubsetDef;
+    end;
+    Backward: (image_in(B,F,U) c= V & V c= allowed(A,B,F,H) implies
+      U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H)
+    proof
+      assume Between: image_in(B,F,U) c= V & V c= allowed(A,B,F,H);
+      Cover: (for x being object st x in U holds x in inverse_image(A,F,V))
+      proof
+        let x be object;
+        assume Member: x in U;
+        Point: (x in A)
+        proof
+          thus thesis by Source, Member, SubsetDef;
+        end;
+        Output: (ex y being object st y in B & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Point, Total;
+        end;
+        Each: (for y being object st y in B holds (ordered_pair(x,y) in F implies
+          x in inverse_image(A,F,V)))
+        proof
+          let y be object;
+          assume Value: y in B;
+          assume Edge: ordered_pair(x,y) in F;
+          Forced: (y in image_in(B,F,U))
+          proof
+            Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+            proof
+              take x;
+              thus thesis by Member, Edge;
+            end;
+            thus thesis by Value, Hit, ImageDef;
+          end;
+          Selected: (ex z being object st z in V & ordered_pair(x,z) in F)
+          proof
+            take y;
+            thus thesis by Forced, Between, Edge, SubsetDef;
+          end;
+          thus thesis by Point, Selected, InverseImageDef;
+        end;
+        thus thesis by Output, Each;
+      end;
+      Restrict: (for x being object st x in inverse_image(A,F,V) holds x in H)
+      proof
+        let x be object;
+        assume Selected: x in inverse_image(A,F,V);
+        Point: (x in A)
+        proof
+          thus thesis by Selected, InverseImageDef;
+        end;
+        Hit: (ex y being object st y in V & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Selected, InverseImageDef;
+        end;
+        Each: (for y being object st y in V holds (ordered_pair(x,y) in F implies x in H))
+        proof
+          let y be object;
+          assume Label: y in V;
+          assume Edge: ordered_pair(x,y) in F;
+          Permitted: (y in allowed(A,B,F,H))
+          proof
+            thus thesis by Label, Between, SubsetDef;
+          end;
+          Fiber: (for u being object st u in A & ordered_pair(u,y) in F holds u in H)
+          proof
+            thus thesis by Permitted, AllowedDef;
+          end;
+          Rule: (x in A & ordered_pair(x,y) in F implies x in H)
+          proof
+            thus thesis by Fiber;
+          end;
+          thus thesis by Point, Edge, Rule;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Cover, Restrict, SubsetDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: The two target bounds are ordered exactly when U splits no fiber.
+  Ordered: (kernel_saturated(A,F,U) iff image_in(B,F,U) c= allowed(A,B,F,U))
+  proof
+    Compatible: (kernel_saturated(A,F,U) implies image_in(B,F,U) c= allowed(A,B,F,U))
+    proof
+      assume Closed: kernel_saturated(A,F,U);
+      Spread: (for u, x, y being object st u in U & x in A &
+        ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U)
+      proof
+        thus thesis by Closed, SaturatedDef;
+      end;
+      Include: (for y being object st y in image_in(B,F,U) holds y in allowed(A,B,F,U))
+      proof
+        let y be object;
+        assume Value: y in image_in(B,F,U);
+        Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+        proof
+          thus thesis by Value, ImageDef;
+        end;
+        Fiber: (for x being object st x in A & ordered_pair(x,y) in F holds x in U)
+        proof
+          let x be object;
+          assume Row: x in A & ordered_pair(x,y) in F;
+          Each: (for u being object st u in U holds (ordered_pair(u,y) in F implies x in U))
+          proof
+            let u be object;
+            assume Member: u in U;
+            assume Edge: ordered_pair(u,y) in F;
+            Rule: (u in U & x in A & ordered_pair(u,y) in F & ordered_pair(x,y) in F
+              implies x in U)
+            proof
+              thus thesis by Spread;
+            end;
+            thus thesis by Row, Member, Edge, Rule;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Value, ImageDef, Fiber, AllowedDef;
+      end;
+      thus thesis by Include, SubsetDef;
+    end;
+    Necessary: (image_in(B,F,U) c= allowed(A,B,F,U) implies kernel_saturated(A,F,U))
+    proof
+      assume Order: image_in(B,F,U) c= allowed(A,B,F,U);
+      Spread: (for u, x, y being object st u in U & x in A &
+        ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U)
+      proof
+        let u, x, y be object;
+        assume Shared: u in U & x in A & ordered_pair(u,y) in F & ordered_pair(x,y) in F;
+        Value: (y in B)
+        proof
+          Graph: (for p being object st p in F holds p in cartesian_product(A,B))
+          proof
+            thus thesis by Data, TotalFunctionDef, SubsetDef;
+          end;
+          Typed: (ordered_pair(u,y) in F implies ordered_pair(u,y) in cartesian_product(A,B))
+          proof
+            thus thesis by Graph;
+          end;
+          Pair: (ordered_pair(u,y) in cartesian_product(A,B))
+          proof
+            thus thesis by Shared, Typed;
+          end;
+          thus thesis by Pair, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Forced: (y in image_in(B,F,U))
+        proof
+          Hit: (ex a being object st a in U & ordered_pair(a,y) in F)
+          proof
+            take u;
+            thus thesis by Shared;
+          end;
+          thus thesis by Value, Hit, ImageDef;
+        end;
+        Permitted: (y in allowed(A,B,F,U))
+        proof
+          thus thesis by Order, Forced, SubsetDef;
+        end;
+        Fiber: (for a being object st a in A & ordered_pair(a,y) in F holds a in U)
+        proof
+          thus thesis by Permitted, AllowedDef;
+        end;
+        Rule: (x in A & ordered_pair(x,y) in F implies x in U)
+        proof
+          thus thesis by Fiber;
+        end;
+        thus thesis by Shared, Rule;
+      end;
+      thus thesis by Spread, SaturatedDef;
+    end;
+    thus thesis by Compatible, Necessary;
+  end;
+
+  Exact: (for V being set st V c= B holds
+    (U = inverse_image(A,F,V) iff image_in(B,F,U) c= V & V c= allowed(A,B,F,U)) &
+    (not kernel_saturated(A,F,U) implies not U = inverse_image(A,F,V)))
+  proof
+    let V be set;
+    assume Target: V c= B;
+    Test: (U c= A & V c= B implies
+      (U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= U iff
+        image_in(B,F,U) c= V & V c= allowed(A,B,F,U)))
+    proof
+      thus thesis by Interval;
+    end;
+    Mutual: (U = inverse_image(A,F,V) iff
+      U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= U)
+    proof
+      Equal: (U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= U implies
+        U = inverse_image(A,F,V))
+      proof
+        assume Both: U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= U;
+        Members: (for x being object holds (x in U iff x in inverse_image(A,F,V)))
+        proof
+          let x be object;
+          Into: (x in U implies x in inverse_image(A,F,V))
+          proof
+            assume Member: x in U;
+            thus thesis by Member, Both, SubsetDef;
+          end;
+          Back: (x in inverse_image(A,F,V) implies x in U)
+          proof
+            assume Selected: x in inverse_image(A,F,V);
+            thus thesis by Selected, Both, SubsetDef;
+          end;
+          thus thesis by Into, Back;
+        end;
+        thus thesis by Members;
+      end;
+      Reflexive: (U = inverse_image(A,F,V) implies
+        U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= U)
+      proof
+        assume Given: U = inverse_image(A,F,V);
+        thus thesis by Given, SubsetDef;
+      end;
+      thus thesis by Equal, Reflexive;
+    end;
+    Criterion: (U = inverse_image(A,F,V) iff
+      image_in(B,F,U) c= V & V c= allowed(A,B,F,U))
+    proof
+      TestForTarget: (U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= U iff
+        image_in(B,F,U) c= V & V c= allowed(A,B,F,U))
+      proof
+        thus thesis by Source, Target, Test;
+      end;
+      thus thesis by Mutual, TestForTarget;
+    end;
+    Consistent: (image_in(B,F,U) c= V & V c= allowed(A,B,F,U) implies
+      image_in(B,F,U) c= allowed(A,B,F,U))
+    proof
+      assume Between: image_in(B,F,U) c= V & V c= allowed(A,B,F,U);
+      thus thesis by Between, SubsetDef;
+    end;
+    thus thesis by Criterion, Consistent, Ordered;
+  end;
+
+  Ends: (kernel_saturated(A,F,U) implies
+    U = inverse_image(A,F,image_in(B,F,U)) & U = inverse_image(A,F,allowed(A,B,F,U)))
+  proof
+    assume Closed: kernel_saturated(A,F,U);
+    Order: (image_in(B,F,U) c= allowed(A,B,F,U))
+    proof
+      thus thesis by Closed, Ordered;
+    end;
+    Least: (U = inverse_image(A,F,image_in(B,F,U)))
+    proof
+      Self: (image_in(B,F,U) c= image_in(B,F,U))
+      proof
+        thus thesis by SubsetDef;
+      end;
+      Test: (image_in(B,F,U) c= B implies
+        (U = inverse_image(A,F,image_in(B,F,U)) iff
+          image_in(B,F,U) c= image_in(B,F,U) & image_in(B,F,U) c= allowed(A,B,F,U)) &
+        (not kernel_saturated(A,F,U) implies not U = inverse_image(A,F,image_in(B,F,U))))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by LowerBound, Test, Self, Order;
+    end;
+    Greatest: (U = inverse_image(A,F,allowed(A,B,F,U)))
+    proof
+      UpperBound: (allowed(A,B,F,U) c= B)
+      proof
+        thus thesis by AllowedDef, SubsetDef;
+      end;
+      Self: (allowed(A,B,F,U) c= allowed(A,B,F,U))
+      proof
+        thus thesis by SubsetDef;
+      end;
+      Test: (allowed(A,B,F,U) c= B implies
+        (U = inverse_image(A,F,allowed(A,B,F,U)) iff
+          image_in(B,F,U) c= allowed(A,B,F,U) & allowed(A,B,F,U) c= allowed(A,B,F,U)) &
+        (not kernel_saturated(A,F,U) implies not U = inverse_image(A,F,allowed(A,B,F,U))))
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by UpperBound, Test, Order, Self;
+    end;
+    thus thesis by Least, Greatest;
+  end;
+  thus thesis by Bounds, Interval, Exact, Ends;
+end;
