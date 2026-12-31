@@ -1,0 +1,359 @@
+:: Original Base result (W32). Read the order directly on pairs.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, C be set;
+  pred AntichainDef: antichain_on(A,R,C) means
+    C c= A & (for u, v being object st u in C & v in C & comparable(R,u,v)
+      holds u = v);
+end;
+
+definition
+  let C be set;
+  let x, u be object;
+  pred MemberWithDef: member_with(C,x,u) means u in C or u = x;
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred ExtensionDef: antichain_with(R,C,x) means
+    for u, v being object st member_with(C,x,u) & member_with(C,x,v) &
+      comparable(R,u,v) holds u = v;
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred IncomparableDef: incomparable_to_all(R,C,x) means
+    for y being object st y in C holds not comparable(R,x,y);
+end;
+
+:: Test inclusion against arbitrary extensions represented by D and x.
+:: Taking D = C tests one point. Taking x in D tests D itself.
+definition
+  let A, R, C be set;
+  pred MaximalDef: maximal_antichain(A,R,C) means
+    antichain_on(A,R,C) &
+    (for D being set holds for x being object st C c= D & D c= A &
+      x in A & antichain_with(R,D,x) holds D c= C & x in C);
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred WitnessDef: has_comparable(R,C,x) means
+    ex y being object st y in C & comparable(R,x,y);
+end;
+
+definition
+  let A, R, C be set;
+  pred CoverageDef: every_point_comparable(A,R,C) means
+    for x being object st x in A holds has_comparable(R,C,x);
+end;
+
+theorem AntichainExtensionAndMaximality:
+  for A, R, C being set st partial_order_on(A,R) & antichain_on(A,R,C) holds
+    (for x being object st x in A & not x in C holds
+      (antichain_with(R,C,x) iff incomparable_to_all(R,C,x))) &
+    (maximal_antichain(A,R,C) iff every_point_comparable(A,R,C))
+proof
+  let A, R, C be set;
+  assume Given: partial_order_on(A,R) & antichain_on(A,R,C);
+  Old: (for u, v being object st u in C & v in C & comparable(R,u,v) holds u = v)
+  proof
+    thus thesis by Given, AntichainDef;
+  end;
+  Extension: (for x being object st x in A & not x in C holds
+    (antichain_with(R,C,x) iff incomparable_to_all(R,C,x)))
+  proof
+    let x be object;
+    assume New: x in A & not x in C;
+    Necessary: (antichain_with(R,C,x) implies incomparable_to_all(R,C,x))
+    proof
+      assume Extended: antichain_with(R,C,x);
+      Pairs: (for u, v being object st member_with(C,x,u) & member_with(C,x,v) &
+        comparable(R,u,v) holds u = v)
+      proof
+        thus thesis by Extended, ExtensionDef;
+      end;
+      None: (for y being object st y in C holds not comparable(R,x,y))
+      proof
+        let y be object;
+        assume Member: y in C;
+        Rule: (member_with(C,x,x) & member_with(C,x,y) & comparable(R,x,y) implies x = y)
+        proof
+          thus thesis by Pairs;
+        end;
+        Same: (x = y implies x in C)
+        proof
+          assume Equal: x = y;
+          thus thesis by Equal, Member;
+        end;
+        thus thesis by Rule, Member, Same, New, MemberWithDef;
+      end;
+      thus thesis by None, IncomparableDef;
+    end;
+    Sufficient: (incomparable_to_all(R,C,x) implies antichain_with(R,C,x))
+    proof
+      assume Apart: incomparable_to_all(R,C,x);
+      None: (for y being object st y in C holds not comparable(R,x,y))
+      proof
+        thus thesis by Apart, IncomparableDef;
+      end;
+      Pairs: (for u, v being object st member_with(C,x,u) & member_with(C,x,v) &
+        comparable(R,u,v) holds u = v)
+      proof
+        let u, v be object;
+        assume Pair: member_with(C,x,u) & member_with(C,x,v) & comparable(R,u,v);
+        Related: (comparable(R,u,v))
+        proof
+          thus thesis by Pair;
+        end;
+        :: Either occurrence of x forces the other endpoint to be x.
+        Left: (u = x implies u = v)
+        proof
+          assume First: u = x;
+          Exclude: (v in C implies not comparable(R,x,v))
+          proof
+            thus thesis by None;
+          end;
+          Other: (v in C or v = x)
+          proof
+            thus thesis by Pair, MemberWithDef;
+          end;
+          thus thesis by First, Related, Exclude, Other;
+        end;
+        Right: (v = x implies u = v)
+        proof
+          assume Second: v = x;
+          Reverse: (comparable(R,v,u))
+          proof
+            thus thesis by Related, ComparableDef;
+          end;
+          Exclude: (u in C implies not comparable(R,x,u))
+          proof
+            thus thesis by None;
+          end;
+          Other: (u in C or u = x)
+          proof
+            thus thesis by Pair, MemberWithDef;
+          end;
+          thus thesis by Second, Reverse, Exclude, Other;
+        end;
+        BothOld: (u in C & v in C & comparable(R,u,v) implies u = v)
+        proof
+          thus thesis by Old;
+        end;
+        thus thesis by Pair, Left, Right, BothOld, MemberWithDef;
+      end;
+      thus thesis by Pairs, ExtensionDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  Forward: (maximal_antichain(A,R,C) implies every_point_comparable(A,R,C))
+  proof
+    assume Maximal: maximal_antichain(A,R,C);
+    Limit: (for D being set holds for z being object st C c= D & D c= A &
+      z in A & antichain_with(R,D,z) holds D c= C & z in C)
+    proof
+      thus thesis by Maximal, MaximalDef;
+    end;
+    Self: (C c= C)
+    proof
+      thus thesis by SubsetDef;
+    end;
+    Inside: (C c= A)
+    proof
+      thus thesis by Given, AntichainDef;
+    end;
+    Reflexive: (for z being object st z in A holds ordered_pair(z,z) in R)
+    proof
+      thus thesis by Given, PartialOrderDef;
+    end;
+    AllPoints: (for x being object st x in A holds has_comparable(R,C,x))
+    proof
+      let x be object;
+      assume Point: x in A;
+      Already: (x in C implies has_comparable(R,C,x))
+      proof
+        assume Member: x in C;
+        Loop: (x in A implies ordered_pair(x,x) in R)
+        proof
+          thus thesis by Reflexive;
+        end;
+        Witness: (ex y being object st y in C & comparable(R,x,y))
+        proof
+          take x;
+          thus thesis by Member, Point, Loop, ComparableDef;
+        end;
+        thus thesis by Witness, WitnessDef;
+      end;
+      Missing: (not has_comparable(R,C,x) implies incomparable_to_all(R,C,x))
+      proof
+        assume Absent: not has_comparable(R,C,x);
+        None: (for y being object st y in C holds not comparable(R,x,y))
+        proof
+          let y be object;
+          assume Member: y in C;
+          Supply: (comparable(R,x,y) implies has_comparable(R,C,x))
+          proof
+            assume Related: comparable(R,x,y);
+            Witness: (ex z being object st z in C & comparable(R,x,z))
+            proof
+              take y;
+              thus thesis by Member, Related;
+            end;
+            thus thesis by Witness, WitnessDef;
+          end;
+          thus thesis by Supply, Absent;
+        end;
+        thus thesis by None, IncomparableDef;
+      end;
+      :: The extension by an uncovered point would have to lie in C.
+      Rule: (C c= C & C c= A & x in A & antichain_with(R,C,x) implies C c= C & x in C)
+      proof
+        thus thesis by Limit;
+      end;
+      Extend: (x in A & not x in C implies
+        (antichain_with(R,C,x) iff incomparable_to_all(R,C,x)))
+      proof
+        thus thesis by Extension;
+      end;
+      Forced: (antichain_with(R,C,x) implies x in C)
+      proof
+        thus thesis by Rule, Self, Inside, Point;
+      end;
+      thus thesis by Already, Missing, Forced, Extend, Point;
+    end;
+    thus thesis by AllPoints, CoverageDef;
+  end;
+
+  Backward: (every_point_comparable(A,R,C) implies maximal_antichain(A,R,C))
+  proof
+    assume Covered: every_point_comparable(A,R,C);
+    AllPoints: (for x being object st x in A holds has_comparable(R,C,x))
+    proof
+      thus thesis by Covered, CoverageDef;
+    end;
+    Limit: (for D being set holds for z being object st C c= D & D c= A &
+      z in A & antichain_with(R,D,z) holds D c= C & z in C)
+    proof
+      let D be set;
+      let z be object;
+      assume Larger: C c= D & D c= A & z in A & antichain_with(R,D,z);
+      Include: (for y being object st y in C holds y in D)
+      proof
+        Bound: (C c= D)
+        proof
+          thus thesis by Larger;
+        end;
+        thus thesis by Bound, SubsetDef;
+      end;
+      Pairs: (for u, v being object st member_with(D,z,u) & member_with(D,z,v) &
+        comparable(R,u,v) holds u = v)
+      proof
+        thus thesis by Larger, ExtensionDef;
+      end;
+      :: Compare any member of the extension with its witness in C.
+      Return: (for x being object st x in A & member_with(D,z,x) holds x in C)
+      proof
+        let x be object;
+        assume Here: x in A & member_with(D,z,x);
+        AtPoint: (x in A implies has_comparable(R,C,x))
+        proof
+          thus thesis by AllPoints;
+        end;
+        Found: (ex y being object st y in C & comparable(R,x,y))
+        proof
+          Present: (has_comparable(R,C,x))
+          proof
+            thus thesis by AtPoint, Here;
+          end;
+          thus thesis by Present, WitnessDef;
+        end;
+        Each: (for y being object st y in C holds (comparable(R,x,y) implies x in C))
+        proof
+          let y be object;
+          assume Member: y in C;
+          assume Related: comparable(R,x,y);
+          Kept: (y in D)
+          proof
+            thus thesis by Member, Include;
+          end;
+          Rule: (member_with(D,z,x) & member_with(D,z,y) & comparable(R,x,y) implies x = y)
+          proof
+            thus thesis by Pairs;
+          end;
+          InExtension: (member_with(D,z,x))
+          proof
+            thus thesis by Here;
+          end;
+          Equal: (x = y)
+          proof
+            thus thesis by Rule, InExtension, Kept, Related, MemberWithDef;
+          end;
+          thus thesis by Equal, Member;
+        end;
+        thus thesis by Found, Each;
+      end;
+      OldPart: (D c= C)
+      proof
+        Bound: (D c= A)
+        proof
+          thus thesis by Larger;
+        end;
+        Included: (for x being object st x in D holds x in C)
+        proof
+          let x be object;
+          assume Member: x in D;
+          Point: (x in A)
+          proof
+            thus thesis by Member, Bound, SubsetDef;
+          end;
+          Rule: (x in A & member_with(D,z,x) implies x in C)
+          proof
+            thus thesis by Return;
+          end;
+          thus thesis by Member, Point, Rule, MemberWithDef;
+        end;
+        thus thesis by Included, SubsetDef;
+      end;
+      Marked: (z in C)
+      proof
+        Point: (z in A)
+        proof
+          thus thesis by Larger;
+        end;
+        Rule: (z in A & member_with(D,z,z) implies z in C)
+        proof
+          thus thesis by Return;
+        end;
+        thus thesis by Point, Rule, MemberWithDef;
+      end;
+      thus thesis by OldPart, Marked;
+    end;
+    thus thesis by Given, Limit, MaximalDef;
+  end;
+  thus thesis by Extension, Forward, Backward;
+end;
