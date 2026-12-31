@@ -1,0 +1,252 @@
+:: B74. Original Base draft. Compare two source points at every column.
+import .relations;
+import .subset;
+
+definition
+  let x, y be object;
+  let R be set;
+  private pred SameDef: same_row(x,y,R) means
+    for z being object holds (ordered_pair(x,z) in R iff ordered_pair(y,z) in R);
+end;
+
+:: Filter pairs directly, without collecting rows in a set.
+definition
+  let A, R be set;
+  private func RowCutDef: row_cut(A,R) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,A) &
+      (ex x, y being object st p = ordered_pair(x,y) & same_row(x,y,R));
+end;
+
+definition
+  let x, y be object;
+  let R, U be set;
+  private pred InsideDef: agree_inside(x,y,R,U) means
+    for z being object st z in U holds
+      (ordered_pair(x,z) in R iff ordered_pair(y,z) in R);
+end;
+
+definition
+  let x, y be object;
+  let R, B, U be set;
+  private pred OutsideDef: agree_outside(x,y,R,B,U) means
+    for z being object st z in B & not z in U holds
+      (ordered_pair(x,z) in R iff ordered_pair(y,z) in R);
+end;
+
+theorem RelationRowEquivalence:
+  for A, B, R being set st R c= cartesian_product(A,B)
+  holds ex E being set st
+    E c= cartesian_product(A,A) &
+    (for x, y being object holds (ordered_pair(x,y) in E iff
+      x in A & y in A & (for z being object holds
+        (ordered_pair(x,z) in R iff ordered_pair(y,z) in R)))) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, w being object st ordered_pair(x,y) in E & ordered_pair(y,w) in E
+      holds ordered_pair(x,w) in E) &
+    (for U being set st U c= B holds for x, y being object st x in A & y in A holds
+      (ordered_pair(x,y) in E iff
+        (for z being object st z in U holds
+          (ordered_pair(x,z) in R iff ordered_pair(y,z) in R)) &
+        (for z being object st z in B & not z in U holds
+          (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))))
+proof
+  let A, B, R be set;
+  assume Typed: R c= cartesian_product(A,B);
+  Bound: (row_cut(A,R) c= cartesian_product(A,A))
+  proof
+    thus thesis by RowCutDef, SubsetDef;
+  end;
+  Read: (for x, y being object holds (ordered_pair(x,y) in row_cut(A,R) iff
+    x in A & y in A & same_row(x,y,R)))
+  proof
+    let x, y be object;
+    Filter: (ordered_pair(x,y) in row_cut(A,R) iff
+      ordered_pair(x,y) in cartesian_product(A,A) & same_row(x,y,R))
+    proof
+      thus thesis by RowCutDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Carrier: (ordered_pair(x,y) in cartesian_product(A,A) iff x in A & y in A)
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Filter, Carrier;
+  end;
+
+  :: No step requires an occupied row.
+  Reflexive: (for x being object st x in A holds ordered_pair(x,x) in row_cut(A,R))
+  proof
+    let x be object;
+    assume Key: x in A;
+    Diagonal: (ordered_pair(x,x) in row_cut(A,R) iff x in A & x in A & same_row(x,x,R))
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Key, Diagonal, SameDef;
+  end;
+  Symmetric: (for x, y being object st ordered_pair(x,y) in row_cut(A,R)
+    holds ordered_pair(y,x) in row_cut(A,R))
+  proof
+    let x, y be object;
+    assume Edge: ordered_pair(x,y) in row_cut(A,R);
+    Direct: (ordered_pair(x,y) in row_cut(A,R) iff x in A & y in A & same_row(x,y,R))
+    proof
+      thus thesis by Read;
+    end;
+    Data: (x in A & y in A & same_row(x,y,R))
+    proof
+      thus thesis by Edge, Direct;
+    end;
+    Reverse: (for z being object holds (ordered_pair(y,z) in R iff ordered_pair(x,z) in R))
+    proof
+      let z be object;
+      AtColumn: (ordered_pair(x,z) in R iff ordered_pair(y,z) in R)
+      proof
+        thus thesis by Data, SameDef;
+      end;
+      thus thesis by AtColumn;
+    end;
+    Swapped: (same_row(y,x,R))
+    proof
+      thus thesis by Reverse, SameDef;
+    end;
+    Back: (ordered_pair(y,x) in row_cut(A,R) iff y in A & x in A & same_row(y,x,R))
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Data, Swapped, Back;
+  end;
+  Transitive: (for x, y, w being object st
+    ordered_pair(x,y) in row_cut(A,R) & ordered_pair(y,w) in row_cut(A,R)
+    holds ordered_pair(x,w) in row_cut(A,R))
+  proof
+    let x, y, w be object;
+    assume Path: ordered_pair(x,y) in row_cut(A,R) & ordered_pair(y,w) in row_cut(A,R);
+    First: (ordered_pair(x,y) in row_cut(A,R) iff x in A & y in A & same_row(x,y,R))
+    proof
+      thus thesis by Read;
+    end;
+    Second: (ordered_pair(y,w) in row_cut(A,R) iff y in A & w in A & same_row(y,w,R))
+    proof
+      thus thesis by Read;
+    end;
+    Left: (x in A & same_row(x,y,R))
+    proof
+      thus thesis by Path, First;
+    end;
+    Right: (w in A & same_row(y,w,R))
+    proof
+      thus thesis by Path, Second;
+    end;
+    Chain: (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(w,z) in R))
+    proof
+      let z be object;
+      Before: (ordered_pair(x,z) in R iff ordered_pair(y,z) in R)
+      proof
+        thus thesis by Left, SameDef;
+      end;
+      After: (ordered_pair(y,z) in R iff ordered_pair(w,z) in R)
+      proof
+        thus thesis by Right, SameDef;
+      end;
+      thus thesis by Before, After;
+    end;
+    Outer: (same_row(x,w,R))
+    proof
+      thus thesis by Chain, SameDef;
+    end;
+    Test: (ordered_pair(x,w) in row_cut(A,R) iff x in A & w in A & same_row(x,w,R))
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Left, Right, Outer, Test;
+  end;
+
+  :: Off B both membership tests are false.
+  Columns: (for a, b being object st ordered_pair(a,b) in R holds b in B)
+  proof
+    let a, b be object;
+    assume Edge: ordered_pair(a,b) in R;
+    Members: (for p being object st p in R holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Typed, SubsetDef;
+    end;
+    Instance: (ordered_pair(a,b) in R implies ordered_pair(a,b) in cartesian_product(A,B))
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Edge, Instance, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Split: (for U being set st U c= B holds for x, y being object st x in A & y in A holds
+    (ordered_pair(x,y) in row_cut(A,R) iff agree_inside(x,y,R,U) & agree_outside(x,y,R,B,U)))
+  proof
+    let U be set;
+    assume Subcolumns: U c= B;
+    let x, y be object;
+    assume Keys: x in A & y in A;
+    Test: (ordered_pair(x,y) in row_cut(A,R) iff x in A & y in A & same_row(x,y,R))
+    proof
+      thus thesis by Read;
+    end;
+    Restrict: (same_row(x,y,R) implies agree_inside(x,y,R,U) & agree_outside(x,y,R,B,U))
+    proof
+      assume Full: same_row(x,y,R);
+      Inside: (for z being object st z in U holds
+        (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))
+      proof
+        let z be object;
+        assume Selected: z in U;
+        thus thesis by Full, SameDef;
+      end;
+      Outside: (for z being object st z in B & not z in U holds
+        (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))
+      proof
+        let z be object;
+        assume Remaining: z in B & not z in U;
+        thus thesis by Full, SameDef;
+      end;
+      thus thesis by Inside, Outside, InsideDef, OutsideDef;
+    end;
+    Restore: (agree_inside(x,y,R,U) & agree_outside(x,y,R,B,U) implies same_row(x,y,R))
+    proof
+      assume Both: agree_inside(x,y,R,U) & agree_outside(x,y,R,B,U);
+      Selected: (for z being object st z in U holds
+        (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))
+      proof
+        thus thesis by Both, InsideDef;
+      end;
+      Remaining: (for z being object st z in B & not z in U holds
+        (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))
+      proof
+        thus thesis by Both, OutsideDef;
+      end;
+      AllColumns: (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))
+      proof
+        let z be object;
+        InPart: (z in U implies (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))
+        proof
+          thus thesis by Selected;
+        end;
+        InRest: (z in B & not z in U implies (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))
+        proof
+          thus thesis by Remaining;
+        end;
+        LeftBound: (ordered_pair(x,z) in R implies z in B)
+        proof
+          thus thesis by Columns;
+        end;
+        RightBound: (ordered_pair(y,z) in R implies z in B)
+        proof
+          thus thesis by Columns;
+        end;
+        thus thesis by InPart, InRest, LeftBound, RightBound;
+      end;
+      thus thesis by AllColumns, SameDef;
+    end;
+    thus thesis by Keys, Test, Restrict, Restore;
+  end;
+  take row_cut(A,R);
+  thus thesis by Bound, Read, Reflexive, Symmetric, Transitive, Split,
+    SameDef, InsideDef, OutsideDef;
+end;
