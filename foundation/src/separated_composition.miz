@@ -1,0 +1,401 @@
+:: B139. Original Base result. A path follows the left factor first.
+import .relations;
+import .subset;
+
+definition
+  let R, S be set;
+  func EitherDef: either(R,S) -> set means
+    for p being object holds p in it iff p in R or p in S;
+end;
+
+definition
+  let S be set;
+  func DomainDef: graph_domain(S) -> set means
+    for y being object holds y in it iff
+      ex z being object st ordered_pair(y,z) in S;
+end;
+
+:: The range guard is automatic for the first edge.
+definition
+  let x, z be object;
+  let R, S be set;
+  pred ViaDef: via(x,z,R,S) means
+    ex y being object st y in graph_range(R) &
+      ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+end;
+
+definition
+  let R1, R2, S1, S2 be set;
+  pred DiagonalDef: diagonal_only(R1,R2,S1,S2) means
+    for x, z being object holds
+      (via(x,z,either(R1,R2),either(S1,S2)) iff
+        (via(x,z,R1,S1) or via(x,z,R2,S2)));
+end;
+
+:: Inclusion compares endpoints. The diagonal may use a different witness.
+definition
+  let R, S, R1, R2, S1, S2 be set;
+  pred CoveredDef: covered(R,S,R1,R2,S1,S2) means
+    for x, z being object holds
+      (via(x,z,R,S) implies (via(x,z,R1,S1) or via(x,z,R2,S2)));
+end;
+
+definition
+  let R1, R2, S1, S2 be set;
+  pred SeparatedDef: separated(R1,R2,S1,S2) means
+    set_intersection(graph_range(R1),graph_domain(S2)) c= {} &
+    set_intersection(graph_range(R2),graph_domain(S1)) c= {};
+end;
+
+theorem SeparatedComposition:
+  for R1, R2, S1, S2 being set holds
+    (for x, z being object holds
+      (via(x,z,either(R1,R2),either(S1,S2)) iff
+        ((via(x,z,R1,S1) or via(x,z,R2,S2)) or
+         (via(x,z,R1,S2) or via(x,z,R2,S1))))) &
+    (diagonal_only(R1,R2,S1,S2) iff
+      covered(R1,S2,R1,R2,S1,S2) & covered(R2,S1,R1,R2,S1,S2)) &
+    (separated(R1,R2,S1,S2) implies diagonal_only(R1,R2,S1,S2))
+proof
+  let R1, R2, S1, S2 be set;
+  Join: (for R, S being set holds for x, y, z being object st
+    ordered_pair(x,y) in R & ordered_pair(y,z) in S holds via(x,z,R,S))
+  proof
+    let R, S be set;
+    let x, y, z be object;
+    assume Edges: ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+    Reached: (y in graph_range(R))
+    proof
+      Incoming: (ex u being object st ordered_pair(u,y) in R)
+      proof
+        take x;
+        thus thesis by Edges;
+      end;
+      thus thesis by Incoming, GraphRangeDef;
+    end;
+    Path: (ex v being object st v in graph_range(R) &
+      ordered_pair(x,v) in R & ordered_pair(v,z) in S)
+    proof
+      take y;
+      thus thesis by Reached, Edges;
+    end;
+    thus thesis by Path, ViaDef;
+  end;
+
+  :: Preserve a single witness when enlarging both factors.
+  Grow: (for R, S, U, V being set holds for x, z being object st
+    R c= U & S c= V & via(x,z,R,S) holds via(x,z,U,V))
+  proof
+    let R, S, U, V be set;
+    let x, z be object;
+    assume Given: R c= U & S c= V & via(x,z,R,S);
+    Left: (for p being object st p in R holds p in U)
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Right: (for p being object st p in S holds p in V)
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Found: (ex y being object st y in graph_range(R) &
+      ordered_pair(x,y) in R & ordered_pair(y,z) in S)
+    proof
+      thus thesis by Given, ViaDef;
+    end;
+    Each: (for y being object st y in graph_range(R) holds
+      (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies via(x,z,U,V)))
+    proof
+      let y be object;
+      assume Middle: y in graph_range(R);
+      assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+      First: (ordered_pair(x,y) in R implies ordered_pair(x,y) in U)
+      proof
+        thus thesis by Left;
+      end;
+      Last: (ordered_pair(y,z) in S implies ordered_pair(y,z) in V)
+      proof
+        thus thesis by Right;
+      end;
+      Link: (ordered_pair(x,y) in U & ordered_pair(y,z) in V implies via(x,z,U,V))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Steps, First, Last, Link;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  SplitFirst: (for R, T, S being set holds for x, z being object holds
+    (via(x,z,either(R,T),S) iff (via(x,z,R,S) or via(x,z,T,S))))
+  proof
+    let R, T, S be set;
+    let x, z be object;
+    Outward: (via(x,z,either(R,T),S) implies (via(x,z,R,S) or via(x,z,T,S)))
+    proof
+      assume Hit: via(x,z,either(R,T),S);
+      Found: (ex y being object st y in graph_range(either(R,T)) &
+        ordered_pair(x,y) in either(R,T) & ordered_pair(y,z) in S)
+      proof
+        thus thesis by Hit, ViaDef;
+      end;
+      Each: (for y being object st y in graph_range(either(R,T)) holds
+        (ordered_pair(x,y) in either(R,T) & ordered_pair(y,z) in S implies
+          (via(x,z,R,S) or via(x,z,T,S))))
+      proof
+        let y be object;
+        assume Middle: y in graph_range(either(R,T));
+        assume Steps: ordered_pair(x,y) in either(R,T) & ordered_pair(y,z) in S;
+        One: (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies via(x,z,R,S))
+        proof
+          thus thesis by Join;
+        end;
+        Two: (ordered_pair(x,y) in T & ordered_pair(y,z) in S implies via(x,z,T,S))
+        proof
+          thus thesis by Join;
+        end;
+        thus thesis by Steps, One, Two, EitherDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    One: (R c= either(R,T) & S c= S & via(x,z,R,S) implies via(x,z,either(R,T),S))
+    proof
+      thus thesis by Grow;
+    end;
+    Two: (T c= either(R,T) & S c= S & via(x,z,T,S) implies via(x,z,either(R,T),S))
+    proof
+      thus thesis by Grow;
+    end;
+    Bounds: (R c= either(R,T) & T c= either(R,T) & S c= S)
+    proof
+      thus thesis by SubsetDef, EitherDef;
+    end;
+    thus thesis by Outward, One, Two, Bounds;
+  end;
+
+  SplitLast: (for R, S, T being set holds for x, z being object holds
+    (via(x,z,R,either(S,T)) iff (via(x,z,R,S) or via(x,z,R,T))))
+  proof
+    let R, S, T be set;
+    let x, z be object;
+    Outward: (via(x,z,R,either(S,T)) implies (via(x,z,R,S) or via(x,z,R,T)))
+    proof
+      assume Hit: via(x,z,R,either(S,T));
+      Found: (ex y being object st y in graph_range(R) &
+        ordered_pair(x,y) in R & ordered_pair(y,z) in either(S,T))
+      proof
+        thus thesis by Hit, ViaDef;
+      end;
+      Each: (for y being object st y in graph_range(R) holds
+        (ordered_pair(x,y) in R & ordered_pair(y,z) in either(S,T) implies
+          (via(x,z,R,S) or via(x,z,R,T))))
+      proof
+        let y be object;
+        assume Middle: y in graph_range(R);
+        assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in either(S,T);
+        One: (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies via(x,z,R,S))
+        proof
+          thus thesis by Join;
+        end;
+        Two: (ordered_pair(x,y) in R & ordered_pair(y,z) in T implies via(x,z,R,T))
+        proof
+          thus thesis by Join;
+        end;
+        thus thesis by Steps, One, Two, EitherDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    One: (R c= R & S c= either(S,T) & via(x,z,R,S) implies via(x,z,R,either(S,T)))
+    proof
+      thus thesis by Grow;
+    end;
+    Two: (R c= R & T c= either(S,T) & via(x,z,R,T) implies via(x,z,R,either(S,T)))
+    proof
+      thus thesis by Grow;
+    end;
+    Bounds: (S c= either(S,T) & T c= either(S,T) & R c= R)
+    proof
+      thus thesis by SubsetDef, EitherDef;
+    end;
+    thus thesis by Outward, One, Two, Bounds;
+  end;
+
+  Expansion: (for x, z being object holds
+    (via(x,z,either(R1,R2),either(S1,S2)) iff
+      ((via(x,z,R1,S1) or via(x,z,R2,S2)) or
+       (via(x,z,R1,S2) or via(x,z,R2,S1)))))
+  proof
+    let x, z be object;
+    :: Expand one row at a time so only one intermediate path remains.
+    Partial: (via(x,z,either(R1,R2),either(S1,S2)) iff
+      ((via(x,z,R1,S1) or via(x,z,R1,S2)) or via(x,z,R2,either(S1,S2))))
+    proof
+      Rows: (via(x,z,either(R1,R2),either(S1,S2)) iff
+        (via(x,z,R1,either(S1,S2)) or via(x,z,R2,either(S1,S2))))
+      proof
+        thus thesis by SplitFirst;
+      end;
+      First: (via(x,z,R1,either(S1,S2)) iff (via(x,z,R1,S1) or via(x,z,R1,S2)))
+      proof
+        thus thesis by SplitLast;
+      end;
+      thus thesis by Rows, First;
+    end;
+    Second: (via(x,z,R2,either(S1,S2)) iff (via(x,z,R2,S1) or via(x,z,R2,S2)))
+    proof
+      thus thesis by SplitLast;
+    end;
+    thus thesis by Partial, Second;
+  end;
+
+  Criterion: (diagonal_only(R1,R2,S1,S2) iff
+    covered(R1,S2,R1,R2,S1,S2) & covered(R2,S1,R1,R2,S1,S2))
+  proof
+    Necessary: (diagonal_only(R1,R2,S1,S2) implies
+      covered(R1,S2,R1,R2,S1,S2) & covered(R2,S1,R1,R2,S1,S2))
+    proof
+      assume Equal: diagonal_only(R1,R2,S1,S2);
+      Law: (for x, z being object holds
+        (via(x,z,either(R1,R2),either(S1,S2)) iff (via(x,z,R1,S1) or via(x,z,R2,S2))))
+      proof
+        thus thesis by Equal, DiagonalDef;
+      end;
+      Across: (for x, z being object holds
+        (via(x,z,R1,S2) implies (via(x,z,R1,S1) or via(x,z,R2,S2))))
+      proof
+        let x, z be object;
+        Four: (via(x,z,either(R1,R2),either(S1,S2)) iff
+          ((via(x,z,R1,S1) or via(x,z,R2,S2)) or (via(x,z,R1,S2) or via(x,z,R2,S1))))
+        proof
+          thus thesis by Expansion;
+        end;
+        Same: (via(x,z,either(R1,R2),either(S1,S2)) iff (via(x,z,R1,S1) or via(x,z,R2,S2)))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Four, Same;
+      end;
+      Back: (for x, z being object holds
+        (via(x,z,R2,S1) implies (via(x,z,R1,S1) or via(x,z,R2,S2))))
+      proof
+        let x, z be object;
+        Four: (via(x,z,either(R1,R2),either(S1,S2)) iff
+          ((via(x,z,R1,S1) or via(x,z,R2,S2)) or (via(x,z,R1,S2) or via(x,z,R2,S1))))
+        proof
+          thus thesis by Expansion;
+        end;
+        Same: (via(x,z,either(R1,R2),either(S1,S2)) iff (via(x,z,R1,S1) or via(x,z,R2,S2)))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Four, Same;
+      end;
+      thus thesis by Across, Back, CoveredDef;
+    end;
+
+    Sufficient: (covered(R1,S2,R1,R2,S1,S2) & covered(R2,S1,R1,R2,S1,S2) implies
+      diagonal_only(R1,R2,S1,S2))
+    proof
+      assume Both: covered(R1,S2,R1,R2,S1,S2) & covered(R2,S1,R1,R2,S1,S2);
+      Across: (for x, z being object holds
+        (via(x,z,R1,S2) implies (via(x,z,R1,S1) or via(x,z,R2,S2))))
+      proof
+        thus thesis by Both, CoveredDef;
+      end;
+      Back: (for x, z being object holds
+        (via(x,z,R2,S1) implies (via(x,z,R1,S1) or via(x,z,R2,S2))))
+      proof
+        thus thesis by Both, CoveredDef;
+      end;
+      Law: (for x, z being object holds
+        (via(x,z,either(R1,R2),either(S1,S2)) iff (via(x,z,R1,S1) or via(x,z,R2,S2))))
+      proof
+        let x, z be object;
+        Four: (via(x,z,either(R1,R2),either(S1,S2)) iff
+          ((via(x,z,R1,S1) or via(x,z,R2,S2)) or (via(x,z,R1,S2) or via(x,z,R2,S1))))
+        proof
+          thus thesis by Expansion;
+        end;
+        First: (via(x,z,R1,S2) implies (via(x,z,R1,S1) or via(x,z,R2,S2)))
+        proof
+          thus thesis by Across;
+        end;
+        Second: (via(x,z,R2,S1) implies (via(x,z,R1,S1) or via(x,z,R2,S2)))
+        proof
+          thus thesis by Back;
+        end;
+        thus thesis by Four, First, Second;
+      end;
+      thus thesis by Law, DiagonalDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  :: With no common middle point, coverage is vacuous.
+  Vacuous: (for R, S being set st set_intersection(graph_range(R),graph_domain(S)) c= {}
+    holds covered(R,S,R1,R2,S1,S2))
+  proof
+    let R, S be set;
+    assume Empty: set_intersection(graph_range(R),graph_domain(S)) c= {};
+    Exclude: (for y being object st y in set_intersection(graph_range(R),graph_domain(S))
+      holds y in {})
+    proof
+      thus thesis by Empty, SubsetDef;
+    end;
+    Inclusion: (for x, z being object holds
+      (via(x,z,R,S) implies (via(x,z,R1,S1) or via(x,z,R2,S2))))
+    proof
+      let x, z be object;
+      assume Hit: via(x,z,R,S);
+      Found: (ex y being object st y in graph_range(R) &
+        ordered_pair(x,y) in R & ordered_pair(y,z) in S)
+      proof
+        thus thesis by Hit, ViaDef;
+      end;
+      Each: (for y being object st y in graph_range(R) holds
+        (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies
+          (via(x,z,R1,S1) or via(x,z,R2,S2))))
+      proof
+        let y be object;
+        assume Middle: y in graph_range(R);
+        assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+        Outgoing: (ex u being object st ordered_pair(y,u) in S)
+        proof
+          take z;
+          thus thesis by Steps;
+        end;
+        Starts: (y in graph_domain(S))
+        proof
+          thus thesis by Outgoing, DomainDef;
+        end;
+        Shared: (y in set_intersection(graph_range(R),graph_domain(S)))
+        proof
+          thus thesis by Middle, Starts, SetIntersectionDef;
+        end;
+        Impossible: (y in set_intersection(graph_range(R),graph_domain(S)) implies y in {})
+        proof
+          thus thesis by Exclude;
+        end;
+        thus thesis by Shared, Impossible;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Inclusion, CoveredDef;
+  end;
+
+  Separation: (separated(R1,R2,S1,S2) implies diagonal_only(R1,R2,S1,S2))
+  proof
+    assume Apart: separated(R1,R2,S1,S2);
+    First: (set_intersection(graph_range(R1),graph_domain(S2)) c= {} implies
+      covered(R1,S2,R1,R2,S1,S2))
+    proof
+      thus thesis by Vacuous;
+    end;
+    Second: (set_intersection(graph_range(R2),graph_domain(S1)) c= {} implies
+      covered(R2,S1,R1,R2,S1,S2))
+    proof
+      thus thesis by Vacuous;
+    end;
+    thus thesis by Apart, First, Second, Criterion, SeparatedDef;
+  end;
+  thus thesis by Expansion, Criterion, Separation;
+end;

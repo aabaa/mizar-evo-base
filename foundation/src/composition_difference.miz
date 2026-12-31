@@ -1,0 +1,294 @@
+:: B138. Original Base result. Follow R first, then the tested relation.
+import .relations;
+import .subset;
+
+definition
+  let x, z be object;
+  let B, R, S be set;
+  pred PathDef: path_through(x,z,B,R,S) means
+    ex y being object st y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+end;
+
+definition
+  let S, T be set;
+  func DifferenceDef: difference(S,T) -> set means
+    for p being object holds p in it iff p in S & not p in T;
+end;
+
+definition
+  let R be set;
+  pred UniqueDef: right_unique(R) means
+    for x, y, v being object st ordered_pair(x,y) in R & ordered_pair(x,v) in R
+      holds y = v;
+end;
+
+definition
+  let B, C, R be set;
+  pred PreservationDef: preserves_difference(B,C,R) means
+    for S, T being set holds for x, z being object st
+      S c= cartesian_product(B,C) & T c= cartesian_product(B,C) holds
+      (path_through(x,z,B,R,difference(S,T)) iff
+        path_through(x,z,B,R,S) & not path_through(x,z,B,R,T));
+end;
+
+definition
+  let B, C be set;
+  let y, c be object;
+  func OneEdgeDef: one_edge(B,C,y,c) -> set means
+    for p being object holds p in it iff p in cartesian_product(B,C) & p = ordered_pair(y,c);
+end;
+
+theorem CompositionDifference:
+  for A, B, C, R being set st R c= cartesian_product(A,B) holds
+    (for S, T being set holds for x, z being object holds
+      (path_through(x,z,B,R,S) & not path_through(x,z,B,R,T) implies
+        path_through(x,z,B,R,difference(S,T)))) &
+    (right_unique(R) implies preserves_difference(B,C,R)) &
+    (for c being object st c in C holds
+      (preserves_difference(B,C,R) implies right_unique(R)))
+proof
+  let A, B, C, R be set;
+  assume Graph: R c= cartesian_product(A,B);
+  Join: (for S being set holds for x, y, z being object st
+    y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in S holds path_through(x,z,B,R,S))
+  proof
+    let S be set;
+    let x, y, z be object;
+    assume Steps: y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+    Witness: (ex u being object st u in B & ordered_pair(x,u) in R & ordered_pair(u,z) in S)
+    proof
+      take y;
+      thus thesis by Steps;
+    end;
+    thus thesis by Witness, PathDef;
+  end;
+
+  :: No T-path exists, so the particular S-witness survives subtraction.
+  Inclusion: (for S, T being set holds for x, z being object holds
+    (path_through(x,z,B,R,S) & not path_through(x,z,B,R,T) implies
+      path_through(x,z,B,R,difference(S,T))))
+  proof
+    let S, T be set;
+    let x, z be object;
+    assume Given: path_through(x,z,B,R,S) & not path_through(x,z,B,R,T);
+    Found: (ex y being object st y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in S)
+    proof
+      thus thesis by Given, PathDef;
+    end;
+    Each: (for y being object st y in B holds
+      (ordered_pair(x,y) in R & ordered_pair(y,z) in S implies
+        path_through(x,z,B,R,difference(S,T))))
+    proof
+      let y be object;
+      assume Middle: y in B;
+      assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+      Test: (y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in T implies
+        path_through(x,z,B,R,T))
+      proof
+        thus thesis by Join;
+      end;
+      Excluded: (not ordered_pair(y,z) in T)
+      proof
+        thus thesis by Middle, Steps, Test, Given;
+      end;
+      Kept: (ordered_pair(y,z) in difference(S,T))
+      proof
+        thus thesis by Steps, Excluded, DifferenceDef;
+      end;
+      Use: (y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in difference(S,T) implies
+        path_through(x,z,B,R,difference(S,T)))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Middle, Steps, Kept, Use;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Forward: (right_unique(R) implies preserves_difference(B,C,R))
+  proof
+    assume Unique: right_unique(R);
+    Single: (for x, y, v being object st ordered_pair(x,y) in R & ordered_pair(x,v) in R
+      holds y = v)
+    proof
+      thus thesis by Unique, UniqueDef;
+    end;
+    Law: (for S, T being set holds for x, z being object st
+      S c= cartesian_product(B,C) & T c= cartesian_product(B,C) holds
+      (path_through(x,z,B,R,difference(S,T)) iff
+        path_through(x,z,B,R,S) & not path_through(x,z,B,R,T)))
+    proof
+      let S, T be set;
+      let x, z be object;
+      assume Bounds: S c= cartesian_product(B,C) & T c= cartesian_product(B,C);
+      Inward: (path_through(x,z,B,R,S) & not path_through(x,z,B,R,T) implies
+        path_through(x,z,B,R,difference(S,T)))
+      proof
+        thus thesis by Inclusion;
+      end;
+      Outward: (path_through(x,z,B,R,difference(S,T)) implies
+        path_through(x,z,B,R,S) & not path_through(x,z,B,R,T))
+      proof
+        assume Hit: path_through(x,z,B,R,difference(S,T));
+        Found: (ex y being object st y in B & ordered_pair(x,y) in R &
+          ordered_pair(y,z) in difference(S,T))
+        proof
+          thus thesis by Hit, PathDef;
+        end;
+        Each: (for y being object st y in B holds
+          (ordered_pair(x,y) in R & ordered_pair(y,z) in difference(S,T) implies
+            (path_through(x,z,B,R,S) & not path_through(x,z,B,R,T))))
+        proof
+          let y be object;
+          assume Middle: y in B;
+          assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in difference(S,T);
+          Use: (y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in S implies
+            path_through(x,z,B,R,S))
+          proof
+            thus thesis by Join;
+          end;
+          :: Any competing path must use this very middle point.
+          Force: (path_through(x,z,B,R,T) implies ordered_pair(y,z) in T)
+          proof
+            assume Other: path_through(x,z,B,R,T);
+            Second: (ex v being object st v in B & ordered_pair(x,v) in R & ordered_pair(v,z) in T)
+            proof
+              thus thesis by Other, PathDef;
+            end;
+            Identify: (for v being object st v in B holds
+              (ordered_pair(x,v) in R & ordered_pair(v,z) in T implies ordered_pair(y,z) in T))
+            proof
+              let v be object;
+              assume Point: v in B;
+              assume Pair: ordered_pair(x,v) in R & ordered_pair(v,z) in T;
+              Compare: (ordered_pair(x,y) in R & ordered_pair(x,v) in R implies y = v)
+              proof
+                thus thesis by Single;
+              end;
+              Equal: (y = v)
+              proof
+                thus thesis by Steps, Pair, Compare;
+              end;
+              thus thesis by Equal, Pair;
+            end;
+            thus thesis by Second, Identify;
+          end;
+          Present: (path_through(x,z,B,R,S))
+          proof
+            thus thesis by Middle, Steps, Use, DifferenceDef;
+          end;
+          thus thesis by Present, Steps, Force, DifferenceDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Inward, Outward;
+    end;
+    thus thesis by Law, PreservationDef;
+  end;
+
+  :: The supplied c is essential. Both probes end at c.
+  Reflection: (for c being object st c in C holds
+    (preserves_difference(B,C,R) implies right_unique(R)))
+  proof
+    let c be object;
+    assume Target: c in C;
+    assume Preserved: preserves_difference(B,C,R);
+    Law: (for S, T being set holds for x, z being object st
+      S c= cartesian_product(B,C) & T c= cartesian_product(B,C) holds
+      (path_through(x,z,B,R,difference(S,T)) iff
+        path_through(x,z,B,R,S) & not path_through(x,z,B,R,T)))
+    proof
+      thus thesis by Preserved, PreservationDef;
+    end;
+    Grid: (for p being object st p in R holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Graph, SubsetDef;
+    end;
+    Ends: (for x, y being object st ordered_pair(x,y) in R holds y in B)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Typed: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+      proof
+        thus thesis by Grid;
+      end;
+      thus thesis by Edge, Typed, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Single: (for x, y, v being object st ordered_pair(x,y) in R & ordered_pair(x,v) in R
+      holds y = v)
+    proof
+      let x, y, v be object;
+      assume Edges: ordered_pair(x,y) in R & ordered_pair(x,v) in R;
+      Points: (y in B & v in B)
+      proof
+        First: (ordered_pair(x,y) in R implies y in B)
+        proof
+          thus thesis by Ends;
+        end;
+        Last: (ordered_pair(x,v) in R implies v in B)
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Edges, First, Last;
+      end;
+      Bounds: (one_edge(B,C,y,c) c= cartesian_product(B,C) &
+        one_edge(B,C,v,c) c= cartesian_product(B,C))
+      proof
+        thus thesis by OneEdgeDef, SubsetDef;
+      end;
+      Test: (one_edge(B,C,y,c) c= cartesian_product(B,C) &
+        one_edge(B,C,v,c) c= cartesian_product(B,C) implies
+        (path_through(x,c,B,R,difference(one_edge(B,C,y,c),one_edge(B,C,v,c))) iff
+          path_through(x,c,B,R,one_edge(B,C,y,c)) & not path_through(x,c,B,R,one_edge(B,C,v,c))))
+      proof
+        thus thesis by Law;
+      end;
+      AtPoint: (path_through(x,c,B,R,difference(one_edge(B,C,y,c),one_edge(B,C,v,c))) iff
+        path_through(x,c,B,R,one_edge(B,C,y,c)) & not path_through(x,c,B,R,one_edge(B,C,v,c)))
+      proof
+        thus thesis by Bounds, Test;
+      end;
+      Removed: (path_through(x,c,B,R,one_edge(B,C,v,c)))
+      proof
+        Last: (ordered_pair(v,c) in one_edge(B,C,v,c))
+        proof
+          thus thesis by Points, Target, OneEdgeDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Witness: (ex u being object st u in B & ordered_pair(x,u) in R &
+          ordered_pair(u,c) in one_edge(B,C,v,c))
+        proof
+          take v;
+          thus thesis by Points, Edges, Last;
+        end;
+        thus thesis by Witness, PathDef;
+      end;
+      Survives: (not y = v implies
+        path_through(x,c,B,R,difference(one_edge(B,C,y,c),one_edge(B,C,v,c))))
+      proof
+        assume Distinct: not y = v;
+        First: (ordered_pair(y,c) in one_edge(B,C,y,c))
+        proof
+          thus thesis by Points, Target, OneEdgeDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Separate: (not ordered_pair(y,c) in one_edge(B,C,v,c))
+        proof
+          thus thesis by Distinct, OneEdgeDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Kept: (ordered_pair(y,c) in difference(one_edge(B,C,y,c),one_edge(B,C,v,c)))
+        proof
+          thus thesis by First, Separate, DifferenceDef;
+        end;
+        Witness: (ex u being object st u in B & ordered_pair(x,u) in R &
+          ordered_pair(u,c) in difference(one_edge(B,C,y,c),one_edge(B,C,v,c)))
+        proof
+          take y;
+          thus thesis by Points, Edges, Kept;
+        end;
+        thus thesis by Witness, PathDef;
+      end;
+      thus thesis by AtPoint, Removed, Survives;
+    end;
+    thus thesis by Single, UniqueDef;
+  end;
+  thus thesis by Inclusion, Forward, Reflection;
+end;

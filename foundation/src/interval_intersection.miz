@@ -1,0 +1,354 @@
+:: Original Base result. Neither interval requires ordered endpoints.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+definition
+  let A, R be set;
+  let a, c, p be object;
+  pred JoinDef: join_in(A,R,a,c,p) means
+    p in A & ordered_pair(a,p) in R & ordered_pair(c,p) in R &
+    (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(c,x) in R
+      holds ordered_pair(p,x) in R);
+end;
+
+definition
+  let A, R be set;
+  let b, d, q be object;
+  pred MeetDef: meet_in(A,R,b,d,q) means
+    q in A & ordered_pair(q,b) in R & ordered_pair(q,d) in R &
+    (for x being object st x in A & ordered_pair(x,b) in R & ordered_pair(x,d) in R
+      holds ordered_pair(x,q) in R);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  func IntervalDef: closed_interval(A,R,a,b) -> set means
+    for x being object holds x in it iff
+      x in A & ordered_pair(a,x) in R & ordered_pair(x,b) in R;
+end;
+
+definition
+  let A, R, I be set;
+  let p, q be object;
+  pred IntervalLawDef: interval_law(A,R,I,p,q) means
+    for x being object holds
+      (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R);
+end;
+
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+definition
+  let I be set;
+  pred SingletonDef: singleton_set(I) means
+    has_point(I) & (for x, y being object st x in I & y in I holds x = y);
+end;
+
+theorem IntervalIntersection:
+  for A, R being set st partial_order_on(A,R) holds
+  for a, b, c, d being object st a in A & b in A & c in A & d in A holds
+  for p, q being object st join_in(A,R,a,c,p) & meet_in(A,R,b,d,q) holds
+    (for x being object holds
+      (x in set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)) iff
+        x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R)) &
+    (has_point(set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)))
+      iff ordered_pair(p,q) in R) &
+    (singleton_set(set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)))
+      iff p = q)
+proof
+  let A, R be set;
+  assume Order: partial_order_on(A,R);
+  let a, b, c, d be object;
+  assume Ends: a in A & b in A & c in A & d in A;
+  let p, q be object;
+  assume Bounds: join_in(A,R,a,c,p) & meet_in(A,R,b,d,q);
+  Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+    holds ordered_pair(x,z) in R)
+  proof
+    thus thesis by Order, PartialOrderDef;
+  end;
+  Least: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(c,x) in R
+    holds ordered_pair(p,x) in R)
+  proof
+    thus thesis by Bounds, JoinDef;
+  end;
+  Greatest: (for x being object st x in A & ordered_pair(x,b) in R & ordered_pair(x,d) in R
+    holds ordered_pair(x,q) in R)
+  proof
+    thus thesis by Bounds, MeetDef;
+  end;
+
+  Bracket: (for x being object holds
+    (x in set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)) iff
+      x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R))
+  proof
+    let x be object;
+    :: The same x is above both lower endpoints and below both upper endpoints.
+    Inward: (x in set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d))
+      implies x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R)
+    proof
+      assume Hit: x in set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d));
+      Point: (x in A)
+      proof
+        thus thesis by Hit, SetIntersectionDef, IntervalDef;
+      end;
+      Lower: (ordered_pair(p,x) in R)
+      proof
+        Rule: (x in A & ordered_pair(a,x) in R & ordered_pair(c,x) in R
+          implies ordered_pair(p,x) in R)
+        proof
+          thus thesis by Least;
+        end;
+        thus thesis by Hit, SetIntersectionDef, IntervalDef, Rule;
+      end;
+      Upper: (ordered_pair(x,q) in R)
+      proof
+        Rule: (x in A & ordered_pair(x,b) in R & ordered_pair(x,d) in R
+          implies ordered_pair(x,q) in R)
+        proof
+          thus thesis by Greatest;
+        end;
+        thus thesis by Hit, SetIntersectionDef, IntervalDef, Rule;
+      end;
+      thus thesis by Point, Lower, Upper;
+    end;
+    Outward: (x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R implies
+      x in set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)))
+    proof
+      assume Between: x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R;
+      Above: (ordered_pair(a,x) in R & ordered_pair(c,x) in R)
+      proof
+        Start: (ordered_pair(a,p) in R & ordered_pair(c,p) in R)
+        proof
+          thus thesis by Bounds, JoinDef;
+        end;
+        Step: (ordered_pair(p,x) in R)
+        proof
+          thus thesis by Between;
+        end;
+        First: (ordered_pair(a,p) in R & ordered_pair(p,x) in R implies ordered_pair(a,x) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        Second: (ordered_pair(c,p) in R & ordered_pair(p,x) in R implies ordered_pair(c,x) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Start, Step, First, Second;
+      end;
+      Below: (ordered_pair(x,b) in R & ordered_pair(x,d) in R)
+      proof
+        Finish: (ordered_pair(q,b) in R & ordered_pair(q,d) in R)
+        proof
+          thus thesis by Bounds, MeetDef;
+        end;
+        Step: (ordered_pair(x,q) in R)
+        proof
+          thus thesis by Between;
+        end;
+        First: (ordered_pair(x,q) in R & ordered_pair(q,b) in R implies ordered_pair(x,b) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        Second: (ordered_pair(x,q) in R & ordered_pair(q,d) in R implies ordered_pair(x,d) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Finish, Step, First, Second;
+      end;
+      Point: (x in A)
+      proof
+        thus thesis by Between;
+      end;
+      thus thesis by Point, Above, Below, SetIntersectionDef, IntervalDef;
+    end;
+    thus thesis by Inward, Outward;
+  end;
+
+  :: Once the membership law is known, only p and q matter.
+  Tests: (for I being set st interval_law(A,R,I,p,q) holds
+    (has_point(I) iff ordered_pair(p,q) in R) & (singleton_set(I) iff p = q))
+  proof
+    let I be set;
+    assume Law: interval_law(A,R,I,p,q);
+    Members: (for x being object holds
+      (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R))
+    proof
+      thus thesis by Law, IntervalLawDef;
+    end;
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in R)
+    proof
+      thus thesis by Order, PartialOrderDef;
+    end;
+    Anti: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y)
+    proof
+      thus thesis by Order, PartialOrderDef;
+    end;
+    Left: (p in A)
+    proof
+      thus thesis by Bounds, JoinDef;
+    end;
+    Right: (q in A)
+    proof
+      thus thesis by Bounds, MeetDef;
+    end;
+    Loop: (ordered_pair(p,p) in R)
+    proof
+      thus thesis by Left, Loops;
+    end;
+    Endpoints: (ordered_pair(p,q) in R implies p in I & q in I)
+    proof
+      assume Edge: ordered_pair(p,q) in R;
+      OtherLoop: (ordered_pair(q,q) in R)
+      proof
+        thus thesis by Right, Loops;
+      end;
+      AtP: (p in I iff p in A & ordered_pair(p,p) in R & ordered_pair(p,q) in R)
+      proof
+        thus thesis by Members;
+      end;
+      AtQ: (q in I iff q in A & ordered_pair(p,q) in R & ordered_pair(q,q) in R)
+      proof
+        thus thesis by Members;
+      end;
+      First: (p in I)
+      proof
+        thus thesis by AtP, Left, Loop, Edge;
+      end;
+      Last: (q in I)
+      proof
+        thus thesis by AtQ, Right, Edge, OtherLoop;
+      end;
+      thus thesis by First, Last;
+    end;
+    Nonempty: (has_point(I) iff ordered_pair(p,q) in R)
+    proof
+      Forward: (has_point(I) implies ordered_pair(p,q) in R)
+      proof
+        assume Hit: has_point(I);
+        Each: (for x being object st x in I holds ordered_pair(p,q) in R)
+        proof
+          let x be object;
+          assume Inside: x in I;
+          AtX: (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R)
+          proof
+            thus thesis by Members;
+          end;
+          Rule: (ordered_pair(p,x) in R & ordered_pair(x,q) in R implies ordered_pair(p,q) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Inside, AtX, Rule;
+        end;
+        thus thesis by Hit, HasPointDef, Each;
+      end;
+      Backward: (ordered_pair(p,q) in R implies has_point(I))
+      proof
+        assume Edge: ordered_pair(p,q) in R;
+        Witness: (ex x being object st x in I)
+        proof
+          take p;
+          thus thesis by Edge, Endpoints;
+        end;
+        thus thesis by Witness, HasPointDef;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    Single: (singleton_set(I) iff p = q)
+    proof
+      Forward: (singleton_set(I) implies p = q)
+      proof
+        assume One: singleton_set(I);
+        Unique: (for x, y being object st x in I & y in I holds x = y)
+        proof
+          thus thesis by One, SingletonDef;
+        end;
+        Rule: (p in I & q in I implies p = q)
+        proof
+          thus thesis by Unique;
+        end;
+        Edge: (ordered_pair(p,q) in R)
+        proof
+          thus thesis by One, SingletonDef, Nonempty;
+        end;
+        thus thesis by Edge, Endpoints, Rule;
+      end;
+      Backward: (p = q implies singleton_set(I))
+      proof
+        assume Equal: p = q;
+        Hit: (has_point(I))
+        proof
+          thus thesis by Equal, Loop, Nonempty;
+        end;
+        Collapse: (for x being object st x in I holds x = p)
+        proof
+          let x be object;
+          assume Inside: x in I;
+          AtX: (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R)
+          proof
+            thus thesis by Members;
+          end;
+          Rule: (ordered_pair(p,x) in R & ordered_pair(x,p) in R implies p = x)
+          proof
+            thus thesis by Anti;
+          end;
+          thus thesis by Inside, AtX, Equal, Rule;
+        end;
+        Unique: (for x, y being object st x in I & y in I holds x = y)
+        proof
+          let x, y be object;
+          assume Both: x in I & y in I;
+          First: (x = p)
+          proof
+            thus thesis by Both, Collapse;
+          end;
+          Last: (y = p)
+          proof
+            thus thesis by Both, Collapse;
+          end;
+          thus thesis by First, Last;
+        end;
+        thus thesis by Hit, Unique, SingletonDef;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Nonempty, Single;
+  end;
+  Criteria: ((has_point(set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)))
+      iff ordered_pair(p,q) in R) &
+    (singleton_set(set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)))
+      iff p = q))
+  proof
+    Law: (interval_law(A,R,
+      set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)),p,q))
+    proof
+      thus thesis by Bracket, IntervalLawDef;
+    end;
+    Apply: (interval_law(A,R,
+      set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)),p,q) implies
+      ((has_point(set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)))
+        iff ordered_pair(p,q) in R) &
+       (singleton_set(set_intersection(closed_interval(A,R,a,b),closed_interval(A,R,c,d)))
+        iff p = q)))
+    proof
+      thus thesis by Tests;
+    end;
+    thus thesis by Law, Apply;
+  end;
+  thus thesis by Bracket, Criteria;
+end;

@@ -1,0 +1,350 @@
+:: B141. Original Base result. All comparisons are on ordered pairs.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let B, S be set;
+  pred InputDef: has_input(x,B,S) means
+    ex y being object st y in B & ordered_pair(x,y) in S;
+end;
+
+definition
+  let x, y be object;
+  let B, R, S be set;
+  pred PriorityDef: priority_edge(x,y,B,R,S) means
+    ordered_pair(x,y) in S or (not has_input(x,B,S) & ordered_pair(x,y) in R);
+end;
+
+definition
+  let x be object;
+  let B, S, U be set;
+  pred RemainingDef: remaining_input(x,B,S,U) means
+    ex y being object st y in B & ordered_pair(x,y) in S & not x in U;
+end;
+
+definition
+  let B, R, S, U be set;
+  pred BothDef: delete_both(B,R,S,U) means
+    for x, y being object holds
+      ((not x in U & priority_edge(x,y,B,R,S)) iff
+        ((not x in U & ordered_pair(x,y) in S) or
+          (not remaining_input(x,B,S,U) & not x in U & ordered_pair(x,y) in R)));
+end;
+
+definition
+  let B, R, S, U be set;
+  pred LeftDef: delete_left_only(B,R,S,U) means
+    for x, y being object holds
+      ((not x in U & priority_edge(x,y,B,R,S)) iff
+        (ordered_pair(x,y) in S or
+          (not has_input(x,B,S) & not x in U & ordered_pair(x,y) in R)));
+end;
+
+definition
+  let B, S, U be set;
+  pred AvoidDef: avoids_inputs(B,S,U) means
+    for x being object st has_input(x,B,S) holds not x in U;
+end;
+
+definition
+  let B, R, S be set;
+  pred AgreeDef: agree_on_overlap(B,R,S) means
+    for x, y being object st has_input(x,B,R) & has_input(x,B,S) holds
+      (ordered_pair(x,y) in R iff ordered_pair(x,y) in S);
+end;
+
+definition
+  let B, R, S be set;
+  pred SwapDef: same_update(B,R,S) means
+    for x, y being object holds
+      (priority_edge(x,y,B,R,S) iff priority_edge(x,y,B,S,R));
+end;
+
+definition
+  let B, T, R, S be set;
+  pred SequenceDef: same_sequence(B,T,R,S) means
+    for x, y being object holds
+      ((ordered_pair(x,y) in S or (not has_input(x,B,S) & priority_edge(x,y,B,T,R))) iff
+       (ordered_pair(x,y) in R or (not has_input(x,B,R) & priority_edge(x,y,B,T,S))));
+end;
+
+theorem DeletionUpdate:
+  for A, B, R, S, T, U being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(A,B) holds
+    delete_both(B,R,S,U) &
+    (delete_left_only(B,R,S,U) iff avoids_inputs(B,S,U)) &
+    (same_update(B,R,S) iff agree_on_overlap(B,R,S)) &
+    (same_sequence(B,T,R,S) iff agree_on_overlap(B,R,S))
+proof
+  let A, B, R, S, T, U be set;
+  assume Graphs: R c= cartesian_product(A,B) & S c= cartesian_product(A,B);
+
+  :: Every edge supplies an input witness, including on a multivalued row.
+  Support: (for P being set holds for x, y being object st
+    P c= cartesian_product(A,B) & ordered_pair(x,y) in P holds has_input(x,B,P))
+  proof
+    let P be set;
+    let x, y be object;
+    assume Given: P c= cartesian_product(A,B) & ordered_pair(x,y) in P;
+    Grid: (for p being object st p in P holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Typed: (ordered_pair(x,y) in P implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Grid;
+    end;
+    Output: (y in B)
+    proof
+      thus thesis by Given, Typed, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Witness: (ex v being object st v in B & ordered_pair(x,v) in P)
+    proof
+      take y;
+      thus thesis by Output, Given;
+    end;
+    thus thesis by Witness, InputDef;
+  end;
+  Edges: (for x, y being object holds
+    (ordered_pair(x,y) in R implies has_input(x,B,R)) &
+    (ordered_pair(x,y) in S implies has_input(x,B,S)))
+  proof
+    let x, y be object;
+    First: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies has_input(x,B,R))
+    proof
+      thus thesis by Support;
+    end;
+    Second: (S c= cartesian_product(A,B) & ordered_pair(x,y) in S implies has_input(x,B,S))
+    proof
+      thus thesis by Support;
+    end;
+    thus thesis by Graphs, First, Second;
+  end;
+
+  :: Outside U the same witness survives. Inside U no witness can survive.
+  Remaining: (for x being object holds
+    (remaining_input(x,B,S,U) iff has_input(x,B,S) & not x in U))
+  proof
+    let x be object;
+    Outward: (remaining_input(x,B,S,U) implies has_input(x,B,S) & not x in U)
+    proof
+      assume Hit: remaining_input(x,B,S,U);
+      Found: (ex v being object st v in B & ordered_pair(x,v) in S & not x in U)
+      proof
+        thus thesis by Hit, RemainingDef;
+      end;
+      Each: (for y being object st y in B holds
+        (ordered_pair(x,y) in S implies has_input(x,B,S)))
+      proof
+        let y be object;
+        assume Point: y in B;
+        assume Edge: ordered_pair(x,y) in S;
+        Witness: (ex v being object st v in B & ordered_pair(x,v) in S)
+        proof
+          take y;
+          thus thesis by Point, Edge;
+        end;
+        thus thesis by Witness, InputDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Inward: (has_input(x,B,S) & not x in U implies remaining_input(x,B,S,U))
+    proof
+      assume Live: has_input(x,B,S) & not x in U;
+      Found: (ex v being object st v in B & ordered_pair(x,v) in S)
+      proof
+        thus thesis by Live, InputDef;
+      end;
+      Each: (for y being object st y in B holds
+        (ordered_pair(x,y) in S implies remaining_input(x,B,S,U)))
+      proof
+        let y be object;
+        assume Point: y in B;
+        assume Edge: ordered_pair(x,y) in S;
+        Witness: (ex v being object st v in B & ordered_pair(x,v) in S & not x in U)
+        proof
+          take y;
+          thus thesis by Point, Edge, Live;
+        end;
+        thus thesis by Witness, RemainingDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Outward, Inward;
+  end;
+  Both: (delete_both(B,R,S,U))
+  proof
+    Law: (for x, y being object holds
+      ((not x in U & priority_edge(x,y,B,R,S)) iff
+        ((not x in U & ordered_pair(x,y) in S) or
+          (not remaining_input(x,B,S,U) & not x in U & ordered_pair(x,y) in R))))
+    proof
+      let x, y be object;
+      Row: (remaining_input(x,B,S,U) iff has_input(x,B,S) & not x in U)
+      proof
+        thus thesis by Remaining;
+      end;
+      thus thesis by Row, PriorityDef;
+    end;
+    thus thesis by Law, BothDef;
+  end;
+
+  :: A right edge on a deleted key distinguishes the two orders.
+  Necessary: (delete_left_only(B,R,S,U) implies avoids_inputs(B,S,U))
+  proof
+    assume Equal: delete_left_only(B,R,S,U);
+    Law: (for x, y being object holds
+      ((not x in U & priority_edge(x,y,B,R,S)) iff
+        (ordered_pair(x,y) in S or
+          (not has_input(x,B,S) & not x in U & ordered_pair(x,y) in R))))
+    proof
+      thus thesis by Equal, LeftDef;
+    end;
+    Clear: (for x being object st has_input(x,B,S) holds not x in U)
+    proof
+      let x be object;
+      assume Hit: has_input(x,B,S);
+      Found: (ex v being object st v in B & ordered_pair(x,v) in S)
+      proof
+        thus thesis by Hit, InputDef;
+      end;
+      Each: (for y being object st y in B holds
+        (ordered_pair(x,y) in S implies not x in U))
+      proof
+        let y be object;
+        assume Point: y in B;
+        Test: ((not x in U & priority_edge(x,y,B,R,S)) iff
+          (ordered_pair(x,y) in S or
+            (not has_input(x,B,S) & not x in U & ordered_pair(x,y) in R)))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Test;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Clear, AvoidDef;
+  end;
+  Sufficient: (avoids_inputs(B,S,U) implies delete_left_only(B,R,S,U))
+  proof
+    assume Clear: avoids_inputs(B,S,U);
+    Safe: (for x being object st has_input(x,B,S) holds not x in U)
+    proof
+      thus thesis by Clear, AvoidDef;
+    end;
+    Law: (for x, y being object holds
+      ((not x in U & priority_edge(x,y,B,R,S)) iff
+        (ordered_pair(x,y) in S or
+          (not has_input(x,B,S) & not x in U & ordered_pair(x,y) in R))))
+    proof
+      let x, y be object;
+      Row: (has_input(x,B,S) implies not x in U)
+      proof
+        thus thesis by Safe;
+      end;
+      Hits: ((ordered_pair(x,y) in R implies has_input(x,B,R)) &
+        (ordered_pair(x,y) in S implies has_input(x,B,S)))
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Row, Hits, PriorityDef;
+    end;
+    thus thesis by Law, LeftDef;
+  end;
+
+  :: Only shared inputs can distinguish the priorities.
+  Extract: (same_update(B,R,S) implies agree_on_overlap(B,R,S))
+  proof
+    assume Equal: same_update(B,R,S);
+    Law: (for x, y being object holds
+      (priority_edge(x,y,B,R,S) iff priority_edge(x,y,B,S,R)))
+    proof
+      thus thesis by Equal, SwapDef;
+    end;
+    Common: (for x, y being object st has_input(x,B,R) & has_input(x,B,S) holds
+      (ordered_pair(x,y) in R iff ordered_pair(x,y) in S))
+    proof
+      let x, y be object;
+      assume Shared: has_input(x,B,R) & has_input(x,B,S);
+      Test: (priority_edge(x,y,B,R,S) iff priority_edge(x,y,B,S,R))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Shared, Test, PriorityDef;
+    end;
+    thus thesis by Common, AgreeDef;
+  end;
+  Combine: (agree_on_overlap(B,R,S) implies same_update(B,R,S))
+  proof
+    assume Equal: agree_on_overlap(B,R,S);
+    Common: (for x, y being object st has_input(x,B,R) & has_input(x,B,S) holds
+      (ordered_pair(x,y) in R iff ordered_pair(x,y) in S))
+    proof
+      thus thesis by Equal, AgreeDef;
+    end;
+    Law: (for x, y being object holds
+      (priority_edge(x,y,B,R,S) iff priority_edge(x,y,B,S,R)))
+    proof
+      let x, y be object;
+      Test: (has_input(x,B,R) & has_input(x,B,S) implies
+        (ordered_pair(x,y) in R iff ordered_pair(x,y) in S))
+      proof
+        thus thesis by Common;
+      end;
+      Hits: ((ordered_pair(x,y) in R implies has_input(x,B,R)) &
+        (ordered_pair(x,y) in S implies has_input(x,B,S)))
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Test, Hits, PriorityDef;
+    end;
+    thus thesis by Law, SwapDef;
+  end;
+
+  :: An arbitrary starting edge is consulted only when both rows are absent.
+  Forget: (same_sequence(B,T,R,S) implies same_update(B,R,S))
+  proof
+    assume Equal: same_sequence(B,T,R,S);
+    Sequence: (for x, y being object holds
+      ((ordered_pair(x,y) in S or (not has_input(x,B,S) & priority_edge(x,y,B,T,R))) iff
+       (ordered_pair(x,y) in R or (not has_input(x,B,R) & priority_edge(x,y,B,T,S)))))
+    proof
+      thus thesis by Equal, SequenceDef;
+    end;
+    Law: (for x, y being object holds
+      (priority_edge(x,y,B,R,S) iff priority_edge(x,y,B,S,R)))
+    proof
+      let x, y be object;
+      Test: ((ordered_pair(x,y) in S or (not has_input(x,B,S) & priority_edge(x,y,B,T,R))) iff
+        (ordered_pair(x,y) in R or (not has_input(x,B,R) & priority_edge(x,y,B,T,S))))
+      proof
+        thus thesis by Sequence;
+      end;
+      thus thesis by Test, PriorityDef;
+    end;
+    thus thesis by Law, SwapDef;
+  end;
+  Extend: (same_update(B,R,S) implies same_sequence(B,T,R,S))
+  proof
+    assume Equal: same_update(B,R,S);
+    Law: (for x, y being object holds
+      (priority_edge(x,y,B,R,S) iff priority_edge(x,y,B,S,R)))
+    proof
+      thus thesis by Equal, SwapDef;
+    end;
+    Sequence: (for x, y being object holds
+      ((ordered_pair(x,y) in S or (not has_input(x,B,S) & priority_edge(x,y,B,T,R))) iff
+       (ordered_pair(x,y) in R or (not has_input(x,B,R) & priority_edge(x,y,B,T,S)))))
+    proof
+      let x, y be object;
+      Test: (priority_edge(x,y,B,R,S) iff priority_edge(x,y,B,S,R))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Test, PriorityDef;
+    end;
+    thus thesis by Sequence, SequenceDef;
+  end;
+  thus thesis by Both, Necessary, Sufficient, Extract, Combine, Forget, Extend;
+end;
