@@ -1,0 +1,230 @@
+:: B77. Original Base draft. Restrict the order by bounding the endpoints.
+import .relations;
+import .subset;
+
+definition
+  let D, R be set;
+  private pred OrderDef: orders_carrier(D,R) means
+    R c= cartesian_product(D,D) &
+    (for p being object st p in D holds ordered_pair(p,p) in R) &
+    (for p, q, r being object st ordered_pair(p,q) in R & ordered_pair(q,r) in R
+      holds ordered_pair(p,r) in R) &
+    (for p, q being object st ordered_pair(p,q) in R & ordered_pair(q,p) in R
+      holds p = q);
+end;
+
+definition
+  let U, D, R be set;
+  private pred LowerSetDef: lower_set(U,D,R) means
+    U c= D & (for p, q being object st p in D & q in U & ordered_pair(p,q) in R
+      holds p in U);
+end;
+
+definition
+  let x, y be object;
+  let U, R be set;
+  private pred BoundedDef: bounded_in(x,y,U,R) means
+    ex b being object st b in U & (ordered_pair(x,b) in R & ordered_pair(y,b) in R);
+end;
+
+definition
+  let x, y, s be object;
+  let A, R be set;
+  private pred LubDef: pair_lub(x,y,s,A,R) means
+    s in A & ordered_pair(x,s) in R & ordered_pair(y,s) in R &
+    (for z being object st z in A & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+      holds ordered_pair(s,z) in R);
+end;
+
+definition
+  let x, y, s be object;
+  let U, D, R be set;
+  private pred OutsideDef: comparable_outside(x,y,s,U,D,R) means
+    for z being object st z in D & not z in U &
+      ordered_pair(x,z) in R & ordered_pair(y,z) in R
+    holds ordered_pair(s,z) in R or ordered_pair(z,s) in R;
+end;
+
+theorem DownwardClosedLub:
+  for D, R, U being set st
+    (R c= cartesian_product(D,D) &
+      (for p being object st p in D holds ordered_pair(p,p) in R) &
+      (for p, q, r being object st ordered_pair(p,q) in R & ordered_pair(q,r) in R
+        holds ordered_pair(p,r) in R) &
+      (for p, q being object st ordered_pair(p,q) in R & ordered_pair(q,p) in R
+        holds p = q)) &
+    (U c= D & (for p, q being object st p in D & q in U & ordered_pair(p,q) in R
+      holds p in U))
+  holds for x, y, s being object st x in U & y in U holds
+    ((s in D & ordered_pair(x,s) in R & ordered_pair(y,s) in R &
+      (for z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+        holds ordered_pair(s,z) in R)) implies
+      ((ex b being object st b in U & (ordered_pair(x,b) in R & ordered_pair(y,b) in R)) iff
+       (s in U & ordered_pair(x,s) in R & ordered_pair(y,s) in R &
+        (for z being object st z in U & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+          holds ordered_pair(s,z) in R)))) &
+    ((s in U & ordered_pair(x,s) in R & ordered_pair(y,s) in R &
+      (for z being object st z in U & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+        holds ordered_pair(s,z) in R)) &
+     (for z being object st z in D & not z in U &
+        ordered_pair(x,z) in R & ordered_pair(y,z) in R
+      holds ordered_pair(s,z) in R or ordered_pair(z,s) in R)
+     implies
+     (s in D & ordered_pair(x,s) in R & ordered_pair(y,s) in R &
+      (for z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+        holds ordered_pair(s,z) in R)))
+proof
+  Result: (for D, R, U being set st orders_carrier(D,R) & lower_set(U,D,R)
+    holds for x, y, s being object st x in U & y in U holds
+      (pair_lub(x,y,s,D,R) implies (bounded_in(x,y,U,R) iff pair_lub(x,y,s,U,R))) &
+      (pair_lub(x,y,s,U,R) & comparable_outside(x,y,s,U,D,R) implies pair_lub(x,y,s,D,R)))
+  proof
+    let D, R, U be set;
+    assume Data: orders_carrier(D,R) & lower_set(U,D,R);
+    let x, y, s be object;
+    assume Points: x in U & y in U;
+    Include: (for p being object st p in U holds p in D)
+    proof
+      thus thesis by Data, LowerSetDef, SubsetDef;
+    end;
+    Down: (for p, q being object st p in D & q in U & ordered_pair(p,q) in R
+      holds p in U)
+    proof
+      thus thesis by Data, LowerSetDef;
+    end;
+
+    Restrict: (pair_lub(x,y,s,D,R) implies (bounded_in(x,y,U,R) iff pair_lub(x,y,s,U,R)))
+    proof
+      assume Global: pair_lub(x,y,s,D,R);
+      Upper: (s in D & ordered_pair(x,s) in R & ordered_pair(y,s) in R)
+      proof
+        thus thesis by Global, LubDef;
+      end;
+      Least: (for z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+        holds ordered_pair(s,z) in R)
+      proof
+        thus thesis by Global, LubDef;
+      end;
+      :: Every local competitor is global, even before we know s belongs to U.
+      LocalLeast: (for z being object st z in U & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+        holds ordered_pair(s,z) in R)
+      proof
+        let z be object;
+        assume Bound: z in U & ordered_pair(x,z) in R & ordered_pair(y,z) in R;
+        InCarrier: (z in U implies z in D)
+        proof
+          thus thesis by Include;
+        end;
+        Test: (z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+          implies ordered_pair(s,z) in R)
+        proof
+          thus thesis by Least;
+        end;
+        thus thesis by Bound, InCarrier, Test;
+      end;
+      Forward: (bounded_in(x,y,U,R) implies pair_lub(x,y,s,U,R))
+      proof
+        assume Bounded: bounded_in(x,y,U,R);
+        Witness: (ex b being object st b in U & (ordered_pair(x,b) in R & ordered_pair(y,b) in R))
+        proof
+          thus thesis by Bounded, BoundedDef;
+        end;
+        Each: (for b being object st b in U holds
+          (ordered_pair(x,b) in R & ordered_pair(y,b) in R implies s in U))
+        proof
+          let b be object;
+          assume Inside: b in U;
+          assume Both: ordered_pair(x,b) in R & ordered_pair(y,b) in R;
+          Test: (b in U & ordered_pair(x,b) in R & ordered_pair(y,b) in R
+            implies ordered_pair(s,b) in R)
+          proof
+            thus thesis by LocalLeast;
+          end;
+          Below: (ordered_pair(s,b) in R)
+          proof
+            thus thesis by Inside, Both, Test;
+          end;
+          Cut: (s in D & b in U & ordered_pair(s,b) in R implies s in U)
+          proof
+            thus thesis by Down;
+          end;
+          thus thesis by Upper, Inside, Below, Cut;
+        end;
+        Member: (s in U)
+        proof
+          thus thesis by Witness, Each;
+        end;
+        thus thesis by Member, Upper, LocalLeast, LubDef;
+      end;
+      :: The restricted least upper bound itself witnesses boundedness.
+      Back: (pair_lub(x,y,s,U,R) implies bounded_in(x,y,U,R))
+      proof
+        assume Local: pair_lub(x,y,s,U,R);
+        Witness: (ex b being object st b in U & (ordered_pair(x,b) in R & ordered_pair(y,b) in R))
+        proof
+          take s;
+          thus thesis by Local, LubDef;
+        end;
+        thus thesis by Witness, BoundedDef;
+      end;
+      thus thesis by Forward, Back;
+    end;
+
+    Lift: (pair_lub(x,y,s,U,R) & comparable_outside(x,y,s,U,D,R) implies pair_lub(x,y,s,D,R))
+    proof
+      assume Given: pair_lub(x,y,s,U,R) & comparable_outside(x,y,s,U,D,R);
+      Inside: (s in U)
+      proof
+        thus thesis by Given, LubDef;
+      end;
+      InCarrier: (s in U implies s in D)
+      proof
+        thus thesis by Include;
+      end;
+      Upper: (s in D & ordered_pair(x,s) in R & ordered_pair(y,s) in R)
+      proof
+        thus thesis by Given, InCarrier, LubDef;
+      end;
+      LocalLeast: (for z being object st z in U & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+        holds ordered_pair(s,z) in R)
+      proof
+        thus thesis by Given, LubDef;
+      end;
+      External: (for z being object st z in D & not z in U &
+        ordered_pair(x,z) in R & ordered_pair(y,z) in R
+        holds ordered_pair(s,z) in R or ordered_pair(z,s) in R)
+      proof
+        thus thesis by Given, OutsideDef;
+      end;
+      Least: (for z being object st z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+        holds ordered_pair(s,z) in R)
+      proof
+        let z be object;
+        assume Bound: z in D & ordered_pair(x,z) in R & ordered_pair(y,z) in R;
+        LocalTest: (z in U & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+          implies ordered_pair(s,z) in R)
+        proof
+          thus thesis by LocalLeast;
+        end;
+        OutsideTest: (z in D & not z in U & ordered_pair(x,z) in R & ordered_pair(y,z) in R
+          implies ordered_pair(s,z) in R or ordered_pair(z,s) in R)
+        proof
+          thus thesis by External;
+        end;
+        :: The reverse comparison would force an outside bound back into U.
+        Cut: (z in D & s in U & ordered_pair(z,s) in R implies z in U)
+        proof
+          thus thesis by Down;
+        end;
+        Below: (ordered_pair(z,s) in R implies z in U)
+        proof
+          thus thesis by Bound, Inside, Cut;
+        end;
+        thus thesis by Bound, LocalTest, OutsideTest, Below;
+      end;
+      thus thesis by Upper, Least, LubDef;
+    end;
+    thus thesis by Restrict, Lift;
+  end;
+  thus thesis by Result, OrderDef, LowerSetDef, BoundedDef, LubDef, OutsideDef;
+end;
