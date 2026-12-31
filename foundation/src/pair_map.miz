@@ -1,0 +1,1522 @@
+:: Original Base result. F and G are supplied graphs with the same source.
+import .relations;
+import .subset;
+
+definition
+  let B, F be set;
+  let x be object;
+  pred ValueDef: has_value(B,F,x) means
+    ex b being object st b in B & ordered_pair(x,b) in F;
+end;
+
+definition
+  let F be set;
+  pred SingleDef: single_valued(F) means
+    for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d;
+end;
+
+definition
+  let A, B, F be set;
+  pred MapDef: map_graph(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds has_value(B,F,x)) & single_valued(F);
+end;
+
+definition
+  let H be set;
+  pred InjectiveDef: injective_graph(H) means
+    for x, y, t being object st ordered_pair(x,t) in H & ordered_pair(y,t) in H
+      holds x = y;
+end;
+
+:: Separate the graph from an existing product. The output has two coordinates.
+definition
+  let F, G be set;
+  let x, t be object;
+  pred OutputDef: pair_output(F,G,x,t) means
+    ex b, c being object st t = ordered_pair(b,c) &
+      ordered_pair(x,b) in F & ordered_pair(x,c) in G;
+end;
+
+definition
+  let A, B, C, F, G be set;
+  func PairMapDef: pair_map(A,B,C,F,G) -> set means
+    for p being object holds p in it iff
+      p in cartesian_product(A,cartesian_product(B,C)) &
+      (ex x, t being object st p = ordered_pair(x,t) & pair_output(F,G,x,t));
+end;
+
+definition
+  let F, G, H be set;
+  pred RowsDef: pair_rows(F,G,H) means
+    for x, b, c being object holds
+      (ordered_pair(x,ordered_pair(b,c)) in H iff
+        ordered_pair(x,b) in F & ordered_pair(x,c) in G);
+end;
+
+definition
+  let R be set;
+  func DomainDef: graph_domain(R) -> set means
+    for b being object holds b in it iff ex c being object st ordered_pair(b,c) in R;
+end;
+
+definition
+  let F, G, H be set;
+  pred ProjectionsDef: image_projections(F,G,H) means
+    graph_domain(graph_range(H)) = graph_range(F) &
+    graph_range(graph_range(H)) = graph_range(G);
+end;
+
+definition
+  let B, F be set;
+  let x, y be object;
+  pred CommonDef: common_value(B,F,x,y) means
+    ex b being object st b in B & ordered_pair(x,b) in F & ordered_pair(y,b) in F;
+end;
+
+definition
+  let A, B, F be set;
+  func KernelDef: map_kernel(A,B,F) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,A) &
+      (ex x, y being object st p = ordered_pair(x,y) & common_value(B,F,x,y));
+end;
+
+definition
+  let A be set;
+  func DiagonalDef: diagonal(A) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,A) &
+      (ex x being object st p = ordered_pair(x,x));
+end;
+
+:: The two incoming edges may start at different keys. The witness must be one key.
+definition
+  let A, F, G be set;
+  let b, c be object;
+  pred HitDef: joint_hit(A,F,G,b,c) means
+    ex z being object st z in A & ordered_pair(z,b) in F & ordered_pair(z,c) in G;
+end;
+
+definition
+  let A, F, G be set;
+  pred MixingDef: mixes_values(A,F,G) means
+    for x, y, b, c being object st ordered_pair(x,b) in F & ordered_pair(y,c) in G
+      holds joint_hit(A,F,G,b,c);
+end;
+
+definition
+  let A, B, C, F, G, H be set;
+  pred CriteriaDef: pair_criteria(A,B,C,F,G,H) means
+    (injective_graph(H) iff
+      set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) = diagonal(A)) &
+    (graph_range(H) = cartesian_product(graph_range(F),graph_range(G)) iff
+      mixes_values(A,F,G));
+end;
+
+definition
+  let A, H be set;
+  pred EmptyDef: empty_case(A,H) means
+    A = {} implies H = {} & graph_range(H) = {} & injective_graph(H);
+end;
+
+definition
+  let S, T be set;
+  pred AgreementDef: same_pairs(S,T) means
+    for x, y being object holds (ordered_pair(x,y) in S iff ordered_pair(x,y) in T);
+end;
+
+theorem PairMapKernelIntersection:
+  for A, B, C, F, G being set st map_graph(A,B,F) & map_graph(A,C,G)
+  holds ex H being set st H = pair_map(A,B,C,F,G) &
+    map_graph(A,cartesian_product(B,C),H) & pair_rows(F,G,H) &
+    image_projections(F,G,H) & pair_criteria(A,B,C,F,G,H) & empty_case(A,H)
+proof
+  let A, B, C, F, G be set;
+  assume Maps: map_graph(A,B,F) & map_graph(A,C,G);
+  take pair_map(A,B,C,F,G);
+  Product: (for S, T being set holds for x, y being object holds (ordered_pair(x,y) in
+    cartesian_product(S,T) iff x in S & y in T))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Project the input laws before applying them to individual edges.
+  MapF: (map_graph(A,B,F))
+  proof
+    thus thesis by Maps;
+  end;
+  BoundF: (F c= cartesian_product(A,B))
+  proof
+    thus thesis by MapF, MapDef;
+  end;
+  TotalF: (for x being object st x in A holds has_value(B,F,x))
+  proof
+    thus thesis by MapF, MapDef;
+  end;
+  SingleF: (single_valued(F))
+  proof
+    thus thesis by MapF, MapDef;
+  end;
+  UniqueF: (for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F holds b = d)
+  proof
+    thus thesis by SingleF, SingleDef;
+  end;
+  EndsF: (for x, b being object st ordered_pair(x,b) in F holds x in A & b in B)
+  proof
+    let x, b be object;
+    assume Edge: ordered_pair(x,b) in F;
+    Grid: (for p being object st p in F holds p in cartesian_product(A,B))
+    proof
+      thus thesis by BoundF, SubsetDef;
+    end;
+    Test: (ordered_pair(x,b) in F implies ordered_pair(x,b) in cartesian_product(A,B))
+    proof
+      thus thesis by Grid;
+    end;
+    Factors: (ordered_pair(x,b) in cartesian_product(A,B) iff x in A & b in B)
+    proof
+      thus thesis by Product;
+    end;
+    thus thesis by Edge, Test, Factors;
+  end;
+  MapG: (map_graph(A,C,G))
+  proof
+    thus thesis by Maps;
+  end;
+  BoundG: (G c= cartesian_product(A,C))
+  proof
+    thus thesis by MapG, MapDef;
+  end;
+  TotalG: (for x being object st x in A holds has_value(C,G,x))
+  proof
+    thus thesis by MapG, MapDef;
+  end;
+  SingleG: (single_valued(G))
+  proof
+    thus thesis by MapG, MapDef;
+  end;
+  UniqueG: (for x, b, d being object st ordered_pair(x,b) in G & ordered_pair(x,d) in G holds b = d)
+  proof
+    thus thesis by SingleG, SingleDef;
+  end;
+  EndsG: (for x, c being object st ordered_pair(x,c) in G holds x in A & c in C)
+  proof
+    let x, c be object;
+    assume Edge: ordered_pair(x,c) in G;
+    Grid: (for p being object st p in G holds p in cartesian_product(A,C))
+    proof
+      thus thesis by BoundG, SubsetDef;
+    end;
+    Test: (ordered_pair(x,c) in G implies ordered_pair(x,c) in cartesian_product(A,C))
+    proof
+      thus thesis by Grid;
+    end;
+    Factors: (ordered_pair(x,c) in cartesian_product(A,C) iff x in A & c in C)
+    proof
+      thus thesis by Product;
+    end;
+    thus thesis by Edge, Test, Factors;
+  end;
+
+  :: Decode the two ordered pairs separately. The product cut removes no valid row.
+  Bound: (pair_map(A,B,C,F,G) c= cartesian_product(A,cartesian_product(B,C)))
+  proof
+    thus thesis by PairMapDef, SubsetDef;
+  end;
+  Construct: (pair_rows(F,G,pair_map(A,B,C,F,G)))
+  proof
+    Outer: (for x, t being object holds (ordered_pair(x,t) in pair_map(A,B,C,F,G) iff ordered_pair(x,t)
+      in cartesian_product(A,cartesian_product(B,C)) & pair_output(F,G,x,t)))
+    proof
+      thus thesis by PairMapDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Law: (for x, b, c being object holds (ordered_pair(x,ordered_pair(b,c)) in pair_map(A,B,C,F,G) iff
+      ordered_pair(x,b) in F & ordered_pair(x,c) in G))
+    proof
+      let x, b, c be object;
+      Cut: (ordered_pair(x,ordered_pair(b,c)) in pair_map(A,B,C,F,G) iff
+        ordered_pair(x,ordered_pair(b,c)) in cartesian_product(A,cartesian_product(B,C)) &
+        pair_output(F,G,x,ordered_pair(b,c)))
+      proof
+        thus thesis by Outer;
+      end;
+      Output: (pair_output(F,G,x,ordered_pair(b,c)) iff ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+      proof
+        thus thesis by OutputDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Inside: (ordered_pair(x,b) in F & ordered_pair(x,c) in G implies ordered_pair(x,ordered_pair(b,c))
+        in cartesian_product(A,cartesian_product(B,C)))
+      proof
+        assume Values: ordered_pair(x,b) in F & ordered_pair(x,c) in G;
+        Left: (ordered_pair(x,b) in F implies x in A & b in B)
+        proof
+          thus thesis by EndsF;
+        end;
+        Right: (ordered_pair(x,c) in G implies x in A & c in C)
+        proof
+          thus thesis by EndsG;
+        end;
+        Points: (x in A & b in B & c in C)
+        proof
+          thus thesis by Values, Left, Right;
+        end;
+        InnerGrid: (ordered_pair(b,c) in cartesian_product(B,C) iff b in B & c in C)
+        proof
+          thus thesis by Product;
+        end;
+        OuterGrid: (ordered_pair(x,ordered_pair(b,c)) in cartesian_product(A,cartesian_product(B,C)) iff
+          x in A & ordered_pair(b,c) in cartesian_product(B,C))
+        proof
+          thus thesis by Product;
+        end;
+        thus thesis by Points, InnerGrid, OuterGrid;
+      end;
+      thus thesis by Cut, Output, Inside;
+    end;
+    thus thesis by Law, RowsDef;
+  end;
+
+  :: All remaining arguments use only the bound and the exact row law.
+  Consequences: (for H being set st H c= cartesian_product(A,cartesian_product(B,C)) & pair_rows(F,G,H)
+    holds map_graph(A,cartesian_product(B,C),H) & image_projections(F,G,H) & pair_criteria(A,B,C,F,G,H)
+    & empty_case(A,H))
+  proof
+    let H be set;
+    assume Data: H c= cartesian_product(A,cartesian_product(B,C)) & pair_rows(F,G,H);
+    BoundH: (H c= cartesian_product(A,cartesian_product(B,C)))
+    proof
+      thus thesis by Data;
+    end;
+    Rows: (for x, b, c being object holds (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b)
+      in F & ordered_pair(x,c) in G))
+    proof
+      thus thesis by Data, RowsDef;
+    end;
+    EndsH: (for x, t being object st ordered_pair(x,t) in H holds x in A & t in cartesian_product(B,C))
+    proof
+      let x, t be object;
+      assume Edge: ordered_pair(x,t) in H;
+      Grid: (for p being object st p in H holds p in cartesian_product(A,cartesian_product(B,C)))
+      proof
+        thus thesis by BoundH, SubsetDef;
+      end;
+      Test: (ordered_pair(x,t) in H implies ordered_pair(x,t) in
+        cartesian_product(A,cartesian_product(B,C)))
+      proof
+        thus thesis by Grid;
+      end;
+      Factors: (ordered_pair(x,t) in cartesian_product(A,cartesian_product(B,C)) iff x in A & t in
+        cartesian_product(B,C))
+      proof
+        thus thesis by Product;
+      end;
+      thus thesis by Edge, Test, Factors;
+    end;
+
+    :: Pair the two values at the same key. Neither carrier needs a chosen point.
+    TotalH: (for x being object st x in A holds has_value(cartesian_product(B,C),H,x))
+    proof
+      let x be object;
+      assume Key: x in A;
+      AtF: (x in A implies has_value(B,F,x))
+      proof
+        thus thesis by TotalF;
+      end;
+      ValueF: (has_value(B,F,x))
+      proof
+        thus thesis by Key, AtF;
+      end;
+      FoundF: (ex b being object st b in B & ordered_pair(x,b) in F)
+      proof
+        thus thesis by ValueF, ValueDef;
+      end;
+      EachFirst: (for b being object st b in B holds (ordered_pair(x,b) in F implies
+        has_value(cartesian_product(B,C),H,x)))
+      proof
+        let b be object;
+        assume First: b in B;
+        assume Left: ordered_pair(x,b) in F;
+        AtG: (x in A implies has_value(C,G,x))
+        proof
+          thus thesis by TotalG;
+        end;
+        ValueG: (has_value(C,G,x))
+        proof
+          thus thesis by Key, AtG;
+        end;
+        FoundG: (ex c being object st c in C & ordered_pair(x,c) in G)
+        proof
+          thus thesis by ValueG, ValueDef;
+        end;
+        EachSecond: (for c being object st c in C holds (ordered_pair(x,c) in G implies
+          has_value(cartesian_product(B,C),H,x)))
+        proof
+          let c be object;
+          assume Second: c in C;
+          assume Right: ordered_pair(x,c) in G;
+          Test: (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b) in F & ordered_pair(x,c)
+            in G)
+          proof
+            thus thesis by Rows;
+          end;
+          Point: (ordered_pair(b,c) in cartesian_product(B,C))
+          proof
+            thus thesis by First, Second, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Witness: (ex t being object st t in cartesian_product(B,C) & ordered_pair(x,t) in H)
+          proof
+            take ordered_pair(b,c);
+            thus thesis by Point, Test, Left, Right;
+          end;
+          thus thesis by Witness, ValueDef;
+        end;
+        thus thesis by FoundG, EachSecond;
+      end;
+      thus thesis by FoundF, EachFirst;
+    end;
+
+    :: Any other output has the same first and second coordinates.
+    Determine: (for x, t, b, c being object st ordered_pair(x,t) in H & ordered_pair(x,b) in F &
+      ordered_pair(x,c) in G holds t = ordered_pair(b,c))
+    proof
+      let x, t, b, c be object;
+      assume Given: ordered_pair(x,t) in H & ordered_pair(x,b) in F & ordered_pair(x,c) in G;
+      Edge: (ordered_pair(x,t) in H)
+      proof
+        thus thesis by Given;
+      end;
+      Type: (ordered_pair(x,t) in H implies x in A & t in cartesian_product(B,C))
+      proof
+        thus thesis by EndsH;
+      end;
+      Point: (t in cartesian_product(B,C))
+      proof
+        thus thesis by Edge, Type;
+      end;
+      Found: (ex d, e being object st d in B & e in C & t = ordered_pair(d,e))
+      proof
+        thus thesis by Point, CartesianProductDef;
+      end;
+      Each: (for d being object st d in B holds for e being object st e in C holds (t =
+        ordered_pair(d,e) implies t = ordered_pair(b,c)))
+      proof
+        let d be object;
+        assume FirstPoint: d in B;
+        let e be object;
+        assume SecondPoint: e in C;
+        assume Code: t = ordered_pair(d,e);
+        Test: (ordered_pair(x,ordered_pair(d,e)) in H iff ordered_pair(x,d) in F & ordered_pair(x,e) in
+          G)
+        proof
+          thus thesis by Rows;
+        end;
+        Other: (ordered_pair(x,d) in F & ordered_pair(x,e) in G)
+        proof
+          thus thesis by Edge, Code, Test;
+        end;
+        SameF: (ordered_pair(x,b) in F & ordered_pair(x,d) in F implies b = d)
+        proof
+          thus thesis by UniqueF;
+        end;
+        EqualF: (b = d)
+        proof
+          thus thesis by Given, Other, SameF;
+        end;
+        SameG: (ordered_pair(x,c) in G & ordered_pair(x,e) in G implies c = e)
+        proof
+          thus thesis by UniqueG;
+        end;
+        EqualG: (c = e)
+        proof
+          thus thesis by Given, Other, SameG;
+        end;
+        thus thesis by Code, EqualF, EqualG;
+      end;
+      thus thesis by Found, Each;
+    end;
+    SingleH: (single_valued(H))
+    proof
+      Law: (for x, t, u being object st ordered_pair(x,t) in H & ordered_pair(x,u) in H holds t = u)
+      proof
+        let x, t, u be object;
+        assume Given: ordered_pair(x,t) in H & ordered_pair(x,u) in H;
+        Type: (ordered_pair(x,t) in H implies x in A & t in cartesian_product(B,C))
+        proof
+          thus thesis by EndsH;
+        end;
+        Point: (t in cartesian_product(B,C))
+        proof
+          thus thesis by Given, Type;
+        end;
+        Found: (ex b, c being object st b in B & c in C & t = ordered_pair(b,c))
+        proof
+          thus thesis by Point, CartesianProductDef;
+        end;
+        Each: (for b being object st b in B holds for c being object st c in C holds (t =
+          ordered_pair(b,c) implies t = u))
+        proof
+          let b be object;
+          assume FirstPoint: b in B;
+          let c be object;
+          assume SecondPoint: c in C;
+          assume Code: t = ordered_pair(b,c);
+          Test: (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b) in F & ordered_pair(x,c)
+            in G)
+          proof
+            thus thesis by Rows;
+          end;
+          Values: (ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+          proof
+            thus thesis by Given, Code, Test;
+          end;
+          Force: (ordered_pair(x,u) in H & ordered_pair(x,b) in F & ordered_pair(x,c) in G implies u =
+            ordered_pair(b,c))
+          proof
+            thus thesis by Determine;
+          end;
+          Other: (u = ordered_pair(b,c))
+          proof
+            thus thesis by Given, Values, Force;
+          end;
+          thus thesis by Code, Other;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Law, SingleDef;
+    end;
+    MapH: (map_graph(A,cartesian_product(B,C),H))
+    proof
+      thus thesis by BoundH, TotalH, SingleH, MapDef;
+    end;
+
+    :: A point of the image has one common preimage for its two coordinates.
+    Image: (for b, c being object holds (ordered_pair(b,c) in graph_range(H) iff joint_hit(A,F,G,b,c)))
+    proof
+      let b, c be object;
+      Forward: (ordered_pair(b,c) in graph_range(H) implies joint_hit(A,F,G,b,c))
+      proof
+        assume Member: ordered_pair(b,c) in graph_range(H);
+        Owner: (ex x being object st x in {x} & ordered_pair(x,ordered_pair(b,c)) in H)
+        proof
+          thus thesis by Member, GraphRangeDef;
+        end;
+        Each: (for x being object st x in {x} holds (ordered_pair(x,ordered_pair(b,c)) in H implies
+          joint_hit(A,F,G,b,c)))
+        proof
+          let x be object;
+          assume Point: x in {x};
+          assume Row: ordered_pair(x,ordered_pair(b,c)) in H;
+          Test: (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b) in F & ordered_pair(x,c)
+            in G)
+          proof
+            thus thesis by Rows;
+          end;
+          Type: (ordered_pair(x,ordered_pair(b,c)) in H implies x in A & ordered_pair(b,c) in
+            cartesian_product(B,C))
+          proof
+            thus thesis by EndsH;
+          end;
+          Found: (ex z being object st z in A & ordered_pair(z,b) in F & ordered_pair(z,c) in G)
+          proof
+            take x;
+            thus thesis by Row, Test, Type;
+          end;
+          thus thesis by Found, HitDef;
+        end;
+        thus thesis by Owner, Each;
+      end;
+      Back: (joint_hit(A,F,G,b,c) implies ordered_pair(b,c) in graph_range(H))
+      proof
+        assume Joint: joint_hit(A,F,G,b,c);
+        Found: (ex x being object st x in A & ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+        proof
+          thus thesis by Joint, HitDef;
+        end;
+        Each: (for x being object st x in A holds (ordered_pair(x,b) in F & ordered_pair(x,c) in G
+          implies ordered_pair(b,c) in graph_range(H)))
+        proof
+          let x be object;
+          assume Key: x in A;
+          assume Values: ordered_pair(x,b) in F & ordered_pair(x,c) in G;
+          Test: (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b) in F & ordered_pair(x,c)
+            in G)
+          proof
+            thus thesis by Rows;
+          end;
+          Incoming: (ex z being object st ordered_pair(z,ordered_pair(b,c)) in H)
+          proof
+            take x;
+            thus thesis by Values, Test;
+          end;
+          thus thesis by Incoming, GraphRangeDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+
+    :: Project an actual hit. For the reverse inclusion complete the missing value at its key.
+    FirstImage: (graph_domain(graph_range(H)) = graph_range(F))
+    proof
+      Members: (for b being object holds (b in graph_domain(graph_range(H)) iff b in graph_range(F)))
+      proof
+        let b be object;
+        Forward: (b in graph_domain(graph_range(H)) implies b in graph_range(F))
+        proof
+          assume Present: b in graph_domain(graph_range(H));
+          Exists: (ex c being object st ordered_pair(b,c) in graph_range(H))
+          proof
+            thus thesis by Present, DomainDef;
+          end;
+          Partner: (ex c being object st c in {c} & ordered_pair(b,c) in graph_range(H))
+          proof
+            thus thesis by Exists;
+          end;
+          Each: (for c being object st c in {c} holds (ordered_pair(b,c) in graph_range(H) implies b in
+            graph_range(F)))
+          proof
+            let c be object;
+            assume Point: c in {c};
+            assume Member: ordered_pair(b,c) in graph_range(H);
+            Test: (ordered_pair(b,c) in graph_range(H) iff joint_hit(A,F,G,b,c))
+            proof
+              thus thesis by Image;
+            end;
+            Joint: (joint_hit(A,F,G,b,c))
+            proof
+              thus thesis by Test, Member;
+            end;
+            Found: (ex x being object st x in A & ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+            proof
+              thus thesis by Joint, HitDef;
+            end;
+            Every: (for x being object st x in A holds (ordered_pair(x,b) in F & ordered_pair(x,c) in G
+              implies b in graph_range(F)))
+            proof
+              let x be object;
+              assume Key: x in A;
+              assume Values: ordered_pair(x,b) in F & ordered_pair(x,c) in G;
+              Incoming: (ex z being object st ordered_pair(z,b) in F)
+              proof
+                take x;
+                thus thesis by Values;
+              end;
+              thus thesis by Incoming, GraphRangeDef;
+            end;
+            thus thesis by Found, Every;
+          end;
+          thus thesis by Partner, Each;
+        end;
+        Back: (b in graph_range(F) implies b in graph_domain(graph_range(H)))
+        proof
+          assume Present: b in graph_range(F);
+          Owner: (ex x being object st x in {x} & ordered_pair(x,b) in F)
+          proof
+            thus thesis by Present, GraphRangeDef;
+          end;
+          Each: (for x being object st x in {x} holds (ordered_pair(x,b) in F implies b in
+            graph_domain(graph_range(H))))
+          proof
+            let x be object;
+            assume Point: x in {x};
+            assume Edge: ordered_pair(x,b) in F;
+            Type: (ordered_pair(x,b) in F implies x in A & b in B)
+            proof
+              thus thesis by EndsF;
+            end;
+            Key: (x in A)
+            proof
+              thus thesis by Type, Edge;
+            end;
+            AtG: (x in A implies has_value(C,G,x))
+            proof
+              thus thesis by TotalG;
+            end;
+            ValueG: (has_value(C,G,x))
+            proof
+              thus thesis by Key, AtG;
+            end;
+            FoundG: (ex c being object st c in C & ordered_pair(x,c) in G)
+            proof
+              thus thesis by ValueG, ValueDef;
+            end;
+            Every: (for c being object st c in C holds (ordered_pair(x,c) in G implies b in
+              graph_domain(graph_range(H))))
+            proof
+              let c be object;
+              assume OtherPoint: c in C;
+              assume Other: ordered_pair(x,c) in G;
+              Test: (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b) in F &
+                ordered_pair(x,c) in G)
+              proof
+                thus thesis by Rows;
+              end;
+              Member: (ordered_pair(b,c) in graph_range(H))
+              proof
+                Incoming: (ex w being object st ordered_pair(w,ordered_pair(b,c)) in H)
+                proof
+                  take x;
+                  thus thesis by Edge, Other, Test;
+                end;
+                thus thesis by Incoming, GraphRangeDef;
+              end;
+              Partner: (ex z being object st ordered_pair(b,z) in graph_range(H))
+              proof
+                take c;
+                thus thesis by Member;
+              end;
+              thus thesis by Partner, DomainDef;
+            end;
+            thus thesis by FoundG, Every;
+          end;
+          thus thesis by Owner, Each;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      thus thesis by Members;
+    end;
+    SecondImage: (graph_range(graph_range(H)) = graph_range(G))
+    proof
+      Members: (for c being object holds (c in graph_range(graph_range(H)) iff c in graph_range(G)))
+      proof
+        let c be object;
+        Forward: (c in graph_range(graph_range(H)) implies c in graph_range(G))
+        proof
+          assume Present: c in graph_range(graph_range(H));
+          Exists: (ex b being object st ordered_pair(b,c) in graph_range(H))
+          proof
+            thus thesis by Present, GraphRangeDef;
+          end;
+          Partner: (ex b being object st b in {b} & ordered_pair(b,c) in graph_range(H))
+          proof
+            thus thesis by Exists;
+          end;
+          Each: (for b being object st b in {b} holds (ordered_pair(b,c) in graph_range(H) implies c in
+            graph_range(G)))
+          proof
+            let b be object;
+            assume Point: b in {b};
+            assume Member: ordered_pair(b,c) in graph_range(H);
+            Test: (ordered_pair(b,c) in graph_range(H) iff joint_hit(A,F,G,b,c))
+            proof
+              thus thesis by Image;
+            end;
+            Joint: (joint_hit(A,F,G,b,c))
+            proof
+              thus thesis by Test, Member;
+            end;
+            Found: (ex x being object st x in A & ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+            proof
+              thus thesis by Joint, HitDef;
+            end;
+            Every: (for x being object st x in A holds (ordered_pair(x,b) in F & ordered_pair(x,c) in G
+              implies c in graph_range(G)))
+            proof
+              let x be object;
+              assume Key: x in A;
+              assume Values: ordered_pair(x,b) in F & ordered_pair(x,c) in G;
+              Incoming: (ex z being object st ordered_pair(z,c) in G)
+              proof
+                take x;
+                thus thesis by Values;
+              end;
+              thus thesis by Incoming, GraphRangeDef;
+            end;
+            thus thesis by Found, Every;
+          end;
+          thus thesis by Partner, Each;
+        end;
+        Back: (c in graph_range(G) implies c in graph_range(graph_range(H)))
+        proof
+          assume Present: c in graph_range(G);
+          Owner: (ex x being object st x in {x} & ordered_pair(x,c) in G)
+          proof
+            thus thesis by Present, GraphRangeDef;
+          end;
+          Each: (for x being object st x in {x} holds (ordered_pair(x,c) in G implies c in
+            graph_range(graph_range(H))))
+          proof
+            let x be object;
+            assume Point: x in {x};
+            assume Edge: ordered_pair(x,c) in G;
+            Type: (ordered_pair(x,c) in G implies x in A & c in C)
+            proof
+              thus thesis by EndsG;
+            end;
+            Key: (x in A)
+            proof
+              thus thesis by Type, Edge;
+            end;
+            AtF: (x in A implies has_value(B,F,x))
+            proof
+              thus thesis by TotalF;
+            end;
+            ValueF: (has_value(B,F,x))
+            proof
+              thus thesis by Key, AtF;
+            end;
+            FoundF: (ex b being object st b in B & ordered_pair(x,b) in F)
+            proof
+              thus thesis by ValueF, ValueDef;
+            end;
+            Every: (for b being object st b in B holds (ordered_pair(x,b) in F implies c in
+              graph_range(graph_range(H))))
+            proof
+              let b be object;
+              assume OtherPoint: b in B;
+              assume Other: ordered_pair(x,b) in F;
+              Test: (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b) in F &
+                ordered_pair(x,c) in G)
+              proof
+                thus thesis by Rows;
+              end;
+              Member: (ordered_pair(b,c) in graph_range(H))
+              proof
+                Incoming: (ex w being object st ordered_pair(w,ordered_pair(b,c)) in H)
+                proof
+                  take x;
+                  thus thesis by Edge, Other, Test;
+                end;
+                thus thesis by Incoming, GraphRangeDef;
+              end;
+              Partner: (ex z being object st ordered_pair(z,c) in graph_range(H))
+              proof
+                take b;
+                thus thesis by Member;
+              end;
+              thus thesis by Partner, GraphRangeDef;
+            end;
+            thus thesis by FoundF, Every;
+          end;
+          thus thesis by Owner, Each;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      thus thesis by Members;
+    end;
+    Projections: (image_projections(F,G,H))
+    proof
+      thus thesis by FirstImage, SecondImage, ProjectionsDef;
+    end;
+
+    :: Equality on a product also tests arbitrary objects, including nonpairs.
+    Extensional: (for P, Q, S, T being set st S c= cartesian_product(P,Q) & T c= cartesian_product(P,Q)
+      & same_pairs(S,T) holds S = T)
+    proof
+      let P, Q, S, T be set;
+      assume Sets: S c= cartesian_product(P,Q) & T c= cartesian_product(P,Q) & same_pairs(S,T);
+      Same: (for x, y being object holds (ordered_pair(x,y) in S iff ordered_pair(x,y) in T))
+      proof
+        thus thesis by Sets, AgreementDef;
+      end;
+      Members: (for p being object holds (p in S iff p in T))
+      proof
+        let p be object;
+        Compare: (p in cartesian_product(P,Q) implies (p in S iff p in T))
+        proof
+          assume Point: p in cartesian_product(P,Q);
+          Found: (ex x, y being object st x in P & y in Q & p = ordered_pair(x,y))
+          proof
+            thus thesis by Point, CartesianProductDef;
+          end;
+          Each: (for x being object st x in P holds for y being object st y in Q holds (p =
+            ordered_pair(x,y) implies (p in S iff p in T)))
+          proof
+            let x be object;
+            assume FirstPoint: x in P;
+            let y be object;
+            assume SecondPoint: y in Q;
+            assume Code: p = ordered_pair(x,y);
+            Test: (ordered_pair(x,y) in S iff ordered_pair(x,y) in T)
+            proof
+              thus thesis by Same;
+            end;
+            thus thesis by Code, Test;
+          end;
+          thus thesis by Found, Each;
+        end;
+        Forward: (p in S implies p in T)
+        proof
+          assume Member: p in S;
+          Grid: (for q being object st q in S holds q in cartesian_product(P,Q))
+          proof
+            thus thesis by Sets, SubsetDef;
+          end;
+          Inside: (p in S implies p in cartesian_product(P,Q))
+          proof
+            thus thesis by Grid;
+          end;
+          thus thesis by Member, Inside, Compare;
+        end;
+        Back: (p in T implies p in S)
+        proof
+          assume Member: p in T;
+          Grid: (for q being object st q in T holds q in cartesian_product(P,Q))
+          proof
+            thus thesis by Sets, SubsetDef;
+          end;
+          Inside: (p in T implies p in cartesian_product(P,Q))
+          proof
+            thus thesis by Grid;
+          end;
+          thus thesis by Member, Inside, Compare;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      thus thesis by Members;
+    end;
+
+    :: M07. The intersection and the diagonal are both actual subsets of the square.
+    SquareMeet: (set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) c= cartesian_product(A,A))
+    proof
+      Members: (for p being object st p in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) holds p
+        in cartesian_product(A,A))
+      proof
+        let p be object;
+        assume Member: p in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G));
+        Left: (p in map_kernel(A,B,F))
+        proof
+          thus thesis by Member, SetIntersectionDef;
+        end;
+        thus thesis by Left, KernelDef;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    SquareDiag: (diagonal(A) c= cartesian_product(A,A))
+    proof
+      thus thesis by DiagonalDef, SubsetDef;
+    end;
+    Meet: (for x, y being object holds (ordered_pair(x,y) in
+      set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) iff ordered_pair(x,y) in
+      cartesian_product(A,A) & common_value(B,F,x,y) & common_value(C,G,x,y)))
+    proof
+      let x, y be object;
+      First: (ordered_pair(x,y) in map_kernel(A,B,F) iff ordered_pair(x,y) in cartesian_product(A,A) &
+        common_value(B,F,x,y))
+      proof
+        thus thesis by KernelDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Second: (ordered_pair(x,y) in map_kernel(A,C,G) iff ordered_pair(x,y) in cartesian_product(A,A) &
+        common_value(C,G,x,y))
+      proof
+        thus thesis by KernelDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Both: (ordered_pair(x,y) in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) iff
+        ordered_pair(x,y) in map_kernel(A,B,F) & ordered_pair(x,y) in map_kernel(A,C,G))
+      proof
+        thus thesis by SetIntersectionDef;
+      end;
+      thus thesis by First, Second, Both;
+    end;
+    Diag: (for x, y being object holds (ordered_pair(x,y) in diagonal(A) iff ordered_pair(x,y) in
+      cartesian_product(A,A) & x = y))
+    proof
+      thus thesis by DiagonalDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in
+      set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)))
+    proof
+      let x be object;
+      assume Key: x in A;
+      First: (common_value(B,F,x,x))
+      proof
+        AtF: (x in A implies has_value(B,F,x))
+        proof
+          thus thesis by TotalF;
+        end;
+        ValueF: (has_value(B,F,x))
+        proof
+          thus thesis by Key, AtF;
+        end;
+        FoundF: (ex b being object st b in B & ordered_pair(x,b) in F)
+        proof
+          thus thesis by ValueF, ValueDef;
+        end;
+        Each: (for b being object st b in B holds (ordered_pair(x,b) in F implies
+          common_value(B,F,x,x)))
+        proof
+          let b be object;
+          assume Point: b in B;
+          assume Edge: ordered_pair(x,b) in F;
+          Witness: (ex v being object st v in B & ordered_pair(x,v) in F & ordered_pair(x,v) in F)
+          proof
+            take b;
+            thus thesis by Point, Edge;
+          end;
+          thus thesis by Witness, CommonDef;
+        end;
+        thus thesis by FoundF, Each;
+      end;
+      Second: (common_value(C,G,x,x))
+      proof
+        AtG: (x in A implies has_value(C,G,x))
+        proof
+          thus thesis by TotalG;
+        end;
+        ValueG: (has_value(C,G,x))
+        proof
+          thus thesis by Key, AtG;
+        end;
+        FoundG: (ex c being object st c in C & ordered_pair(x,c) in G)
+        proof
+          thus thesis by ValueG, ValueDef;
+        end;
+        Each: (for c being object st c in C holds (ordered_pair(x,c) in G implies
+          common_value(C,G,x,x)))
+        proof
+          let c be object;
+          assume Point: c in C;
+          assume Edge: ordered_pair(x,c) in G;
+          Witness: (ex v being object st v in C & ordered_pair(x,v) in G & ordered_pair(x,v) in G)
+          proof
+            take c;
+            thus thesis by Point, Edge;
+          end;
+          thus thesis by Witness, CommonDef;
+        end;
+        thus thesis by FoundG, Each;
+      end;
+      Point: (ordered_pair(x,x) in cartesian_product(A,A))
+      proof
+        thus thesis by Key, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Test: (ordered_pair(x,x) in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) iff
+        ordered_pair(x,x) in cartesian_product(A,A) & common_value(B,F,x,x) & common_value(C,G,x,x))
+      proof
+        thus thesis by Meet;
+      end;
+      thus thesis by First, Second, Point, Test;
+    end;
+    KernelTest: (injective_graph(H) iff set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) =
+      diagonal(A))
+    proof
+
+      :: A common value for each component gives the same ordered output at both keys.
+      Forward: (injective_graph(H) implies set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) =
+        diagonal(A))
+      proof
+        assume One: injective_graph(H);
+        Cancel: (for x, y, t being object st ordered_pair(x,t) in H & ordered_pair(y,t) in H holds x =
+          y)
+        proof
+          thus thesis by One, InjectiveDef;
+        end;
+        Separate: (for x, y being object st common_value(B,F,x,y) & common_value(C,G,x,y) holds x = y)
+        proof
+          let x, y be object;
+          assume Both: common_value(B,F,x,y) & common_value(C,G,x,y);
+          First: (common_value(B,F,x,y))
+          proof
+            thus thesis by Both;
+          end;
+          Second: (common_value(C,G,x,y))
+          proof
+            thus thesis by Both;
+          end;
+          FoundF: (ex b being object st b in B & ordered_pair(x,b) in F & ordered_pair(y,b) in F)
+          proof
+            thus thesis by First, CommonDef;
+          end;
+          EachFirst: (for b being object st b in B holds (ordered_pair(x,b) in F & ordered_pair(y,b) in
+            F implies x = y))
+          proof
+            let b be object;
+            assume Left: b in B;
+            assume FirstEdges: ordered_pair(x,b) in F & ordered_pair(y,b) in F;
+            FoundG: (ex c being object st c in C & ordered_pair(x,c) in G & ordered_pair(y,c) in G)
+            proof
+              thus thesis by Second, CommonDef;
+            end;
+            EachSecond: (for c being object st c in C holds (ordered_pair(x,c) in G & ordered_pair(y,c)
+              in G implies x = y))
+            proof
+              let c be object;
+              assume Right: c in C;
+              assume SecondEdges: ordered_pair(x,c) in G & ordered_pair(y,c) in G;
+              Start: (ordered_pair(x,ordered_pair(b,c)) in H)
+              proof
+                Test: (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b) in F &
+                  ordered_pair(x,c) in G)
+                proof
+                  thus thesis by Rows;
+                end;
+                thus thesis by Test, FirstEdges, SecondEdges;
+              end;
+              Finish: (ordered_pair(y,ordered_pair(b,c)) in H)
+              proof
+                Test: (ordered_pair(y,ordered_pair(b,c)) in H iff ordered_pair(y,b) in F &
+                  ordered_pair(y,c) in G)
+                proof
+                  thus thesis by Rows;
+                end;
+                thus thesis by Test, FirstEdges, SecondEdges;
+              end;
+              Rule: (ordered_pair(x,ordered_pair(b,c)) in H & ordered_pair(y,ordered_pair(b,c)) in H
+                implies x = y)
+              proof
+                thus thesis by Cancel;
+              end;
+              thus thesis by Start, Finish, Rule;
+            end;
+            thus thesis by FoundG, EachSecond;
+          end;
+          thus thesis by FoundF, EachFirst;
+        end;
+        Pairs: (for x, y being object holds (ordered_pair(x,y) in
+          set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) iff ordered_pair(x,y) in diagonal(A)))
+        proof
+          let x, y be object;
+          ReadMeet: (ordered_pair(x,y) in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) iff
+            ordered_pair(x,y) in cartesian_product(A,A) & common_value(B,F,x,y) & common_value(C,G,x,y))
+          proof
+            thus thesis by Meet;
+          end;
+          ReadDiag: (ordered_pair(x,y) in diagonal(A) iff ordered_pair(x,y) in cartesian_product(A,A) &
+            x = y)
+          proof
+            thus thesis by Diag;
+          end;
+          ToDiag: (ordered_pair(x,y) in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) implies
+            ordered_pair(x,y) in diagonal(A))
+          proof
+            assume Member: ordered_pair(x,y) in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G));
+            Collapse: (common_value(B,F,x,y) & common_value(C,G,x,y) implies x = y)
+            proof
+              thus thesis by Separate;
+            end;
+            thus thesis by Member, ReadMeet, ReadDiag, Collapse;
+          end;
+          ToMeet: (ordered_pair(x,y) in diagonal(A) implies ordered_pair(x,y) in
+            set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)))
+          proof
+            assume Member: ordered_pair(x,y) in diagonal(A);
+            Same: (x = y)
+            proof
+              thus thesis by Member, ReadDiag;
+            end;
+            Factors: (ordered_pair(x,y) in cartesian_product(A,A) iff x in A & y in A)
+            proof
+              thus thesis by Product;
+            end;
+            Key: (x in A)
+            proof
+              thus thesis by Member, ReadDiag, Factors;
+            end;
+            Loop: (x in A implies ordered_pair(x,x) in
+              set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)))
+            proof
+              thus thesis by Loops;
+            end;
+            thus thesis by Same, Key, Loop;
+          end;
+          thus thesis by ToDiag, ToMeet;
+        end;
+        SamePairs: (same_pairs(set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)),diagonal(A)))
+        proof
+          thus thesis by Pairs, AgreementDef;
+        end;
+        Identify: (set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) c= cartesian_product(A,A) &
+          diagonal(A) c= cartesian_product(A,A) &
+          same_pairs(set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)),diagonal(A)) implies
+          set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) = diagonal(A))
+        proof
+          thus thesis by Extensional;
+        end;
+        thus thesis by SquareMeet, SquareDiag, SamePairs, Identify;
+      end;
+
+      :: Conversely decompose the shared output, then use both coordinates as witnesses.
+      Back: (set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) = diagonal(A) implies
+        injective_graph(H))
+      proof
+        assume Equality: set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) = diagonal(A);
+        Law: (for x, y, t being object st ordered_pair(x,t) in H & ordered_pair(y,t) in H holds x = y)
+        proof
+          let x, y, t be object;
+          assume Given: ordered_pair(x,t) in H & ordered_pair(y,t) in H;
+          Typex: (ordered_pair(x,t) in H implies x in A & t in cartesian_product(B,C))
+          proof
+            thus thesis by EndsH;
+          end;
+          Typey: (ordered_pair(y,t) in H implies y in A & t in cartesian_product(B,C))
+          proof
+            thus thesis by EndsH;
+          end;
+          Points: (x in A & y in A & t in cartesian_product(B,C))
+          proof
+            thus thesis by Given, Typex, Typey;
+          end;
+          Grid: (ordered_pair(x,y) in cartesian_product(A,A))
+          proof
+            thus thesis by Points, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Found: (ex b, c being object st b in B & c in C & t = ordered_pair(b,c))
+          proof
+            thus thesis by Points, CartesianProductDef;
+          end;
+          Each: (for b being object st b in B holds for c being object st c in C holds (t =
+            ordered_pair(b,c) implies x = y))
+          proof
+            let b be object;
+            assume FirstPoint: b in B;
+            let c be object;
+            assume SecondPoint: c in C;
+            assume Code: t = ordered_pair(b,c);
+            Testx: (ordered_pair(x,ordered_pair(b,c)) in H iff ordered_pair(x,b) in F &
+              ordered_pair(x,c) in G)
+            proof
+              thus thesis by Rows;
+            end;
+            Valuesx: (ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+            proof
+              thus thesis by Given, Code, Testx;
+            end;
+            Testy: (ordered_pair(y,ordered_pair(b,c)) in H iff ordered_pair(y,b) in F &
+              ordered_pair(y,c) in G)
+            proof
+              thus thesis by Rows;
+            end;
+            Valuesy: (ordered_pair(y,b) in F & ordered_pair(y,c) in G)
+            proof
+              thus thesis by Given, Code, Testy;
+            end;
+            First: (common_value(B,F,x,y))
+            proof
+              Witness: (ex v being object st v in B & ordered_pair(x,v) in F & ordered_pair(y,v) in F)
+              proof
+                take b;
+                thus thesis by FirstPoint, Valuesx, Valuesy;
+              end;
+              thus thesis by Witness, CommonDef;
+            end;
+            Second: (common_value(C,G,x,y))
+            proof
+              Witness: (ex v being object st v in C & ordered_pair(x,v) in G & ordered_pair(y,v) in G)
+              proof
+                take c;
+                thus thesis by SecondPoint, Valuesx, Valuesy;
+              end;
+              thus thesis by Witness, CommonDef;
+            end;
+            ReadMeet: (ordered_pair(x,y) in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)) iff
+              ordered_pair(x,y) in cartesian_product(A,A) & common_value(B,F,x,y) &
+              common_value(C,G,x,y))
+            proof
+              thus thesis by Meet;
+            end;
+            Member: (ordered_pair(x,y) in set_intersection(map_kernel(A,B,F),map_kernel(A,C,G)))
+            proof
+              thus thesis by Grid, First, Second, ReadMeet;
+            end;
+            OnDiag: (ordered_pair(x,y) in diagonal(A))
+            proof
+              thus thesis by Member, Equality;
+            end;
+            ReadDiag: (ordered_pair(x,y) in diagonal(A) iff ordered_pair(x,y) in cartesian_product(A,A)
+              & x = y)
+            proof
+              thus thesis by Diag;
+            end;
+            thus thesis by OnDiag, ReadDiag;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by Law, InjectiveDef;
+      end;
+      thus thesis by Forward, Back;
+    end;
+
+    :: M08. Both marginal values must be available together, even when obtained separately.
+    RectangleTest: (graph_range(H) = cartesian_product(graph_range(F),graph_range(G)) iff
+      mixes_values(A,F,G))
+    proof
+      Forward: (graph_range(H) = cartesian_product(graph_range(F),graph_range(G)) implies
+        mixes_values(A,F,G))
+      proof
+        assume Full: graph_range(H) = cartesian_product(graph_range(F),graph_range(G));
+        Mix: (for x, y, b, c being object st ordered_pair(x,b) in F & ordered_pair(y,c) in G holds
+          joint_hit(A,F,G,b,c))
+        proof
+          let x, y, b, c be object;
+          assume Given: ordered_pair(x,b) in F & ordered_pair(y,c) in G;
+          First: (b in graph_range(F))
+          proof
+            Incoming: (ex w being object st ordered_pair(w,b) in F)
+            proof
+              take x;
+              thus thesis by Given;
+            end;
+            thus thesis by Incoming, GraphRangeDef;
+          end;
+          Second: (c in graph_range(G))
+          proof
+            Incoming: (ex w being object st ordered_pair(w,c) in G)
+            proof
+              take y;
+              thus thesis by Given;
+            end;
+            thus thesis by Incoming, GraphRangeDef;
+          end;
+          Box: (ordered_pair(b,c) in cartesian_product(graph_range(F),graph_range(G)) iff b in
+            graph_range(F) & c in graph_range(G))
+          proof
+            thus thesis by Product;
+          end;
+          Member: (ordered_pair(b,c) in cartesian_product(graph_range(F),graph_range(G)))
+          proof
+            thus thesis by First, Second, Box;
+          end;
+          Point: (ordered_pair(b,c) in graph_range(H))
+          proof
+            thus thesis by Member, Full;
+          end;
+          Test: (ordered_pair(b,c) in graph_range(H) iff joint_hit(A,F,G,b,c))
+          proof
+            thus thesis by Image;
+          end;
+          thus thesis by Point, Test;
+        end;
+        thus thesis by Mix, MixingDef;
+      end;
+      Back: (mixes_values(A,F,G) implies graph_range(H) =
+        cartesian_product(graph_range(F),graph_range(G)))
+      proof
+        assume Together: mixes_values(A,F,G);
+        Mix: (for x, y, b, c being object st ordered_pair(x,b) in F & ordered_pair(y,c) in G holds
+          joint_hit(A,F,G,b,c))
+        proof
+          thus thesis by Together, MixingDef;
+        end;
+        Inside: (graph_range(H) c= cartesian_product(B,C))
+        proof
+          Law: (for t being object st t in graph_range(H) holds t in cartesian_product(B,C))
+          proof
+            let t be object;
+            assume Member: t in graph_range(H);
+            Owner: (ex x being object st x in {x} & ordered_pair(x,t) in H)
+            proof
+              thus thesis by Member, GraphRangeDef;
+            end;
+            Each: (for x being object st x in {x} holds (ordered_pair(x,t) in H implies t in
+              cartesian_product(B,C)))
+            proof
+              let x be object;
+              assume Point: x in {x};
+              assume Edge: ordered_pair(x,t) in H;
+              Type: (ordered_pair(x,t) in H implies x in A & t in cartesian_product(B,C))
+              proof
+                thus thesis by EndsH;
+              end;
+              thus thesis by Edge, Type;
+            end;
+            thus thesis by Owner, Each;
+          end;
+          thus thesis by Law, SubsetDef;
+        end;
+        Fill: (for b, c being object st b in graph_range(F) & c in graph_range(G) holds
+          joint_hit(A,F,G,b,c))
+        proof
+          let b, c be object;
+          assume Points: b in graph_range(F) & c in graph_range(G);
+          First: (b in graph_range(F))
+          proof
+            thus thesis by Points;
+          end;
+          Second: (c in graph_range(G))
+          proof
+            thus thesis by Points;
+          end;
+          Left: (ex x being object st x in {x} & ordered_pair(x,b) in F)
+          proof
+            thus thesis by First, GraphRangeDef;
+          end;
+          EachFirst: (for x being object st x in {x} holds (ordered_pair(x,b) in F implies
+            joint_hit(A,F,G,b,c)))
+          proof
+            let x be object;
+            assume Key: x in {x};
+            assume FirstEdge: ordered_pair(x,b) in F;
+            Right: (ex y being object st y in {y} & ordered_pair(y,c) in G)
+            proof
+              thus thesis by Second, GraphRangeDef;
+            end;
+            EachSecond: (for y being object st y in {y} holds (ordered_pair(y,c) in G implies
+              joint_hit(A,F,G,b,c)))
+            proof
+              let y be object;
+              assume OtherKey: y in {y};
+              assume SecondEdge: ordered_pair(y,c) in G;
+              Rule: (ordered_pair(x,b) in F & ordered_pair(y,c) in G implies joint_hit(A,F,G,b,c))
+              proof
+                thus thesis by Mix;
+              end;
+              thus thesis by FirstEdge, SecondEdge, Rule;
+            end;
+            thus thesis by Right, EachSecond;
+          end;
+          thus thesis by Left, EachFirst;
+        end;
+        Pairs: (for b, c being object holds (ordered_pair(b,c) in graph_range(H) iff ordered_pair(b,c)
+          in cartesian_product(graph_range(F),graph_range(G))))
+        proof
+          let b, c be object;
+          Box: (ordered_pair(b,c) in cartesian_product(graph_range(F),graph_range(G)) iff b in
+            graph_range(F) & c in graph_range(G))
+          proof
+            thus thesis by Product;
+          end;
+          Project: (ordered_pair(b,c) in graph_range(H) implies ordered_pair(b,c) in
+            cartesian_product(graph_range(F),graph_range(G)))
+          proof
+            assume Member: ordered_pair(b,c) in graph_range(H);
+            Left: (b in graph_domain(graph_range(H)))
+            proof
+              Witness: (ex z being object st ordered_pair(b,z) in graph_range(H))
+              proof
+                take c;
+                thus thesis by Member;
+              end;
+              thus thesis by Witness, DomainDef;
+            end;
+            Right: (c in graph_range(graph_range(H)))
+            proof
+              Incoming: (ex w being object st ordered_pair(w,c) in graph_range(H))
+              proof
+                take b;
+                thus thesis by Member;
+              end;
+              thus thesis by Incoming, GraphRangeDef;
+            end;
+            First: (b in graph_range(F))
+            proof
+              thus thesis by Left, FirstImage;
+            end;
+            Second: (c in graph_range(G))
+            proof
+              thus thesis by Right, SecondImage;
+            end;
+            thus thesis by First, Second, Box;
+          end;
+          Complete: (ordered_pair(b,c) in cartesian_product(graph_range(F),graph_range(G)) implies
+            ordered_pair(b,c) in graph_range(H))
+          proof
+            assume Member: ordered_pair(b,c) in cartesian_product(graph_range(F),graph_range(G));
+            Rule: (b in graph_range(F) & c in graph_range(G) implies joint_hit(A,F,G,b,c))
+            proof
+              thus thesis by Fill;
+            end;
+            Test: (ordered_pair(b,c) in graph_range(H) iff joint_hit(A,F,G,b,c))
+            proof
+              thus thesis by Image;
+            end;
+            thus thesis by Member, Box, Rule, Test;
+          end;
+          thus thesis by Project, Complete;
+        end;
+        SamePairs: (same_pairs(graph_range(H),cartesian_product(graph_range(F),graph_range(G))))
+        proof
+          thus thesis by Pairs, AgreementDef;
+        end;
+        Whole: (cartesian_product(graph_range(F),graph_range(G)) c= cartesian_product(B,C))
+        proof
+          Law: (for p being object st p in cartesian_product(graph_range(F),graph_range(G)) holds p in
+            cartesian_product(B,C))
+          proof
+            let p be object;
+            assume Member: p in cartesian_product(graph_range(F),graph_range(G));
+            Found: (ex b, c being object st b in graph_range(F) & c in graph_range(G) & p =
+              ordered_pair(b,c))
+            proof
+              thus thesis by Member, CartesianProductDef;
+            end;
+            Each: (for b being object st b in graph_range(F) holds for c being object st c in
+              graph_range(G) holds (p = ordered_pair(b,c) implies p in cartesian_product(B,C)))
+            proof
+              let b be object;
+              assume FirstPoint: b in graph_range(F);
+              let c be object;
+              assume SecondPoint: c in graph_range(G);
+              assume Code: p = ordered_pair(b,c);
+              Rule: (ordered_pair(b,c) in graph_range(H) iff ordered_pair(b,c) in
+                cartesian_product(graph_range(F),graph_range(G)))
+              proof
+                thus thesis by Pairs;
+              end;
+              Key: (p in graph_range(H))
+              proof
+                thus thesis by Code, Member, Rule;
+              end;
+              Limit: (p in graph_range(H) implies p in cartesian_product(B,C))
+              proof
+                thus thesis by Inside, SubsetDef;
+              end;
+              thus thesis by Key, Limit;
+            end;
+            thus thesis by Found, Each;
+          end;
+          thus thesis by Law, SubsetDef;
+        end;
+        Identify: (graph_range(H) c= cartesian_product(B,C) &
+          cartesian_product(graph_range(F),graph_range(G)) c= cartesian_product(B,C) &
+          same_pairs(graph_range(H),cartesian_product(graph_range(F),graph_range(G))) implies
+          graph_range(H) = cartesian_product(graph_range(F),graph_range(G)))
+        proof
+          thus thesis by Extensional;
+        end;
+        thus thesis by Inside, Whole, SamePairs, Identify;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Criteria: (pair_criteria(A,B,C,F,G,H))
+    proof
+      thus thesis by KernelTest, RectangleTest, CriteriaDef;
+    end;
+
+    :: When A is empty even an arbitrary purported member of H is impossible.
+    Empty: (empty_case(A,H))
+    proof
+      Law: (A = {} implies H = {} & graph_range(H) = {} & injective_graph(H))
+      proof
+        assume Void: A = {};
+        NoRows: (H = {})
+        proof
+          Members: (for p being object holds (p in H iff p in {}))
+          proof
+            let p be object;
+            Limit: (p in H implies p in cartesian_product(A,cartesian_product(B,C)))
+            proof
+              thus thesis by BoundH, SubsetDef;
+            end;
+            thus thesis by Limit, Void, CartesianProductDef;
+          end;
+          thus thesis by Members;
+        end;
+        NoValues: (graph_range(H) = {})
+        proof
+          Members: (for t being object holds (t in graph_range(H) iff t in {}))
+          proof
+            thus thesis by NoRows, GraphRangeDef;
+          end;
+          thus thesis by Members;
+        end;
+        Cancel: (injective_graph(H))
+        proof
+          thus thesis by NoRows, InjectiveDef;
+        end;
+        thus thesis by NoRows, NoValues, Cancel;
+      end;
+      thus thesis by Law, EmptyDef;
+    end;
+    thus thesis by MapH, Projections, Criteria, Empty;
+  end;
+
+  :: Apply the general laws to the constructed graph.
+  Apply: (pair_map(A,B,C,F,G) c= cartesian_product(A,cartesian_product(B,C)) &
+    pair_rows(F,G,pair_map(A,B,C,F,G)) implies map_graph(A,cartesian_product(B,C),pair_map(A,B,C,F,G)) &
+    image_projections(F,G,pair_map(A,B,C,F,G)) & pair_criteria(A,B,C,F,G,pair_map(A,B,C,F,G)) &
+    empty_case(A,pair_map(A,B,C,F,G)))
+  proof
+    thus thesis by Consequences;
+  end;
+  thus thesis by Bound, Construct, Apply;
+end;
