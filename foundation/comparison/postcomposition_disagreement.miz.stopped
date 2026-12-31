@@ -1,0 +1,497 @@
+:: B68. Original Base draft. Disagreement requires two actual values.
+:: Each unequal pair must survive injectively for equality of the cuts.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred RowsDef: single_valued(P) means
+    for p, q, r being object st ordered_pair(p,q) in P & ordered_pair(p,r) in P holds q = r;
+end;
+
+definition
+  let A, B, P be set;
+  private pred PartialDef: partial_graph(A,B,P) means
+    P c= cartesian_product(A,B) & single_valued(P);
+end;
+
+definition
+  let y, z be object;
+  let G be set;
+  private pred OtherDef: other_value(y,z,G) means
+    ex w being object st ordered_pair(y,w) in G & not z = w;
+end;
+
+definition
+  let x, y be object;
+  let F, G be set;
+  private pred ApartDef: apart(x,y,F,G) means
+    ex z being object st ordered_pair(x,z) in F & other_value(y,z,G);
+end;
+
+definition
+  let x, a be object;
+  let S, T be set;
+  private pred RightDef: right_path(x,a,S,T) means
+    ex b being object st ordered_pair(x,b) in S & apart(a,b,T,T);
+end;
+
+definition
+  let x be object;
+  let R, S, T be set;
+  private pred PathsDef: distinct_paths(x,R,S,T) means
+    ex a being object st ordered_pair(x,a) in R & right_path(x,a,S,T);
+end;
+
+definition
+  let A, R, S be set;
+  private func BeforeCutDef: before_cut(A,R,S) -> set means
+    for x being object holds x in it iff x in A & apart(x,x,R,S);
+end;
+
+definition
+  let A, R, S, T be set;
+  private func AfterCutDef: after_cut(A,R,S,T) -> set means
+    for x being object holds x in it iff x in A & distinct_paths(x,R,S,T);
+end;
+
+definition
+  let A, R, S, D be set;
+  private pred BeforeDef: before_set(A,R,S,D) means
+    for x being object holds (x in D iff x in A & apart(x,x,R,S));
+end;
+
+definition
+  let A, R, S, T, E be set;
+  private pred AfterDef: after_set(A,R,S,T,E) means
+    for x being object holds (x in E iff x in A & distinct_paths(x,R,S,T));
+end;
+
+definition
+  let A, R, S, T be set;
+  private pred PreserveDef: preserves_pairs(A,R,S,T) means
+    for x, a, b being object st x in A & ordered_pair(x,a) in R &
+      ordered_pair(x,b) in S & not a = b holds apart(a,b,T,T);
+end;
+
+theorem PostcompositionDisagreement:
+  for A, B, C, R, S, T being set st
+    (R c= cartesian_product(A,B) &
+      (for p, q, r being object st ordered_pair(p,q) in R & ordered_pair(p,r) in R holds q = r)) &
+    (S c= cartesian_product(A,B) &
+      (for p, q, r being object st ordered_pair(p,q) in S & ordered_pair(p,r) in S holds q = r)) &
+    (T c= cartesian_product(B,C) &
+      (for p, q, r being object st ordered_pair(p,q) in T & ordered_pair(p,r) in T holds q = r))
+  holds ex D, E being set st
+    (for x being object holds (x in D iff x in A &
+      (ex z being object st ordered_pair(x,z) in R &
+        (ex w being object st ordered_pair(x,w) in S & not z = w)))) &
+    (for x being object holds (x in E iff x in A &
+      (ex a being object st ordered_pair(x,a) in R &
+        (ex b being object st ordered_pair(x,b) in S &
+          (ex z being object st ordered_pair(a,z) in T &
+            (ex w being object st ordered_pair(b,w) in T & not z = w)))))) &
+    E c= D &
+    (D = E iff (for x, a, b being object st x in A &
+      ordered_pair(x,a) in R & ordered_pair(x,b) in S & not a = b holds
+        (ex z being object st ordered_pair(a,z) in T &
+          (ex w being object st ordered_pair(b,w) in T & not z = w))))
+proof
+  :: Distinct outputs of a single graph force distinct sources.
+  Separate: (for T being set holds for a, b being object st
+    single_valued(T) & apart(a,b,T,T) holds not a = b)
+  proof
+    let T be set;
+    let a, b be object;
+    assume Given: single_valued(T) & apart(a,b,T,T);
+    Rows: (for p, q, r being object st ordered_pair(p,q) in T & ordered_pair(p,r) in T
+      holds q = r)
+    proof
+      thus thesis by Given, RowsDef;
+    end;
+    Left: (ex z being object st z in {z} & ordered_pair(a,z) in T & other_value(b,z,T))
+    proof
+      thus thesis by Given, ApartDef;
+    end;
+    Each: (for z being object st z in {z} holds
+      (ordered_pair(a,z) in T & other_value(b,z,T) implies not a = b))
+    proof
+      let z be object;
+      assume Point: z in {z};
+      assume Data: ordered_pair(a,z) in T & other_value(b,z,T);
+      Right: (ex w being object st w in {w} & ordered_pair(b,w) in T & not z = w)
+      proof
+        thus thesis by Data, OtherDef;
+      end;
+      Any: (for w being object st w in {w} holds
+        (ordered_pair(b,w) in T & not z = w implies not a = b))
+      proof
+        let w be object;
+        assume Value: w in {w};
+        assume Edge: ordered_pair(b,w) in T & not z = w;
+        Move: (a = b implies ordered_pair(a,w) in T)
+        proof
+          assume Equal: a = b;
+          thus thesis by Edge, Equal;
+        end;
+        Rule: (ordered_pair(a,z) in T & ordered_pair(a,w) in T implies z = w)
+        proof
+          thus thesis by Rows;
+        end;
+        thus thesis by Data, Edge, Move, Rule;
+      end;
+      thus thesis by Right, Any;
+    end;
+    thus thesis by Left, Each;
+  end;
+
+  :: Keep the two middle points and discard the final edges.
+  Shorten: (for R, S, T being set holds for x being object st
+    single_valued(T) & distinct_paths(x,R,S,T) holds apart(x,x,R,S))
+  proof
+    let R, S, T be set;
+    let x be object;
+    assume Given: single_valued(T) & distinct_paths(x,R,S,T);
+    Left: (ex a being object st a in {a} & ordered_pair(x,a) in R & right_path(x,a,S,T))
+    proof
+      thus thesis by Given, PathsDef;
+    end;
+    Each: (for a being object st a in {a} holds
+      (ordered_pair(x,a) in R & right_path(x,a,S,T) implies apart(x,x,R,S)))
+    proof
+      let a be object;
+      assume Point: a in {a};
+      assume Steps: ordered_pair(x,a) in R & right_path(x,a,S,T);
+      Right: (ex b being object st b in {b} & ordered_pair(x,b) in S & apart(a,b,T,T))
+      proof
+        thus thesis by Steps, RightDef;
+      end;
+      Any: (for b being object st b in {b} holds
+        (ordered_pair(x,b) in S & apart(a,b,T,T) implies other_value(x,a,S)))
+      proof
+        let b be object;
+        assume Value: b in {b};
+        assume Edge: ordered_pair(x,b) in S & apart(a,b,T,T);
+        Rule: (single_valued(T) & apart(a,b,T,T) implies not a = b)
+        proof
+          thus thesis by Separate;
+        end;
+        Witness: (ex w being object st ordered_pair(x,w) in S & not a = w)
+        proof
+          take b;
+          thus thesis by Given, Edge, Rule;
+        end;
+        thus thesis by Witness, OtherDef;
+      end;
+      Different: (other_value(x,a,S))
+      proof
+        thus thesis by Right, Any;
+      end;
+      Witness: (ex z being object st ordered_pair(x,z) in R & other_value(x,z,S))
+      proof
+        take a;
+        thus thesis by Steps, Different;
+      end;
+      thus thesis by Witness, ApartDef;
+    end;
+    thus thesis by Left, Each;
+  end;
+
+  :: Only extend pairs which disagree at this input.
+  Extend: (for A, R, S, T being set holds for x being object st
+    preserves_pairs(A,R,S,T) & x in A & apart(x,x,R,S) holds distinct_paths(x,R,S,T))
+  proof
+    let A, R, S, T be set;
+    let x be object;
+    assume Given: preserves_pairs(A,R,S,T) & x in A & apart(x,x,R,S);
+    Pairs: (for u, a, b being object st u in A & ordered_pair(u,a) in R &
+      ordered_pair(u,b) in S & not a = b holds apart(a,b,T,T))
+    proof
+      thus thesis by Given, PreserveDef;
+    end;
+    Left: (ex a being object st a in {a} & ordered_pair(x,a) in R & other_value(x,a,S))
+    proof
+      thus thesis by Given, ApartDef;
+    end;
+    Each: (for a being object st a in {a} holds
+      (ordered_pair(x,a) in R & other_value(x,a,S) implies distinct_paths(x,R,S,T)))
+    proof
+      let a be object;
+      assume Point: a in {a};
+      assume Steps: ordered_pair(x,a) in R & other_value(x,a,S);
+      Right: (ex b being object st b in {b} & ordered_pair(x,b) in S & not a = b)
+      proof
+        thus thesis by Steps, OtherDef;
+      end;
+      Any: (for b being object st b in {b} holds
+        (ordered_pair(x,b) in S & not a = b implies right_path(x,a,S,T)))
+      proof
+        let b be object;
+        assume Value: b in {b};
+        assume Edge: ordered_pair(x,b) in S & not a = b;
+        Source: (x in A & ordered_pair(x,a) in R)
+        proof
+          thus thesis by Given, Steps;
+        end;
+        Rule: (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in S &
+          not a = b implies apart(a,b,T,T))
+        proof
+          thus thesis by Pairs;
+        end;
+        Witness: (ex v being object st ordered_pair(x,v) in S & apart(a,v,T,T))
+        proof
+          take b;
+          thus thesis by Source, Edge, Rule;
+        end;
+        thus thesis by Witness, RightDef;
+      end;
+      Tail: (right_path(x,a,S,T))
+      proof
+        thus thesis by Right, Any;
+      end;
+      Witness: (ex u being object st ordered_pair(x,u) in R & right_path(x,u,S,T))
+      proof
+        take a;
+        thus thesis by Steps, Tail;
+      end;
+      thus thesis by Witness, PathsDef;
+    end;
+    thus thesis by Left, Each;
+  end;
+
+  :: The witnesses for a surviving disagreement must use the given middle points.
+  Identify: (for R, S, T being set holds for x, a, b being object st
+    single_valued(R) & single_valued(S) & ordered_pair(x,a) in R &
+    ordered_pair(x,b) in S & distinct_paths(x,R,S,T) holds apart(a,b,T,T))
+  proof
+    let R, S, T be set;
+    let x, a, b be object;
+    assume Given: single_valued(R) & single_valued(S) & ordered_pair(x,a) in R &
+      ordered_pair(x,b) in S & distinct_paths(x,R,S,T);
+    First: (single_valued(R) & ordered_pair(x,a) in R)
+    proof
+      thus thesis by Given;
+    end;
+    Second: (single_valued(S) & ordered_pair(x,b) in S)
+    proof
+      thus thesis by Given;
+    end;
+    Paths: (distinct_paths(x,R,S,T))
+    proof
+      thus thesis by Given;
+    end;
+    RowsR: (for p, q, r being object st ordered_pair(p,q) in R & ordered_pair(p,r) in R holds q = r)
+    proof
+      thus thesis by First, RowsDef;
+    end;
+    RowsS: (for p, q, r being object st ordered_pair(p,q) in S & ordered_pair(p,r) in S holds q = r)
+    proof
+      thus thesis by Second, RowsDef;
+    end;
+    Left: (ex u being object st u in {u} & ordered_pair(x,u) in R & right_path(x,u,S,T))
+    proof
+      thus thesis by Paths, PathsDef;
+    end;
+    Each: (for u being object st u in {u} holds
+      (ordered_pair(x,u) in R & right_path(x,u,S,T) implies right_path(x,a,S,T)))
+    proof
+      let u be object;
+      assume Point: u in {u};
+      assume Steps: ordered_pair(x,u) in R & right_path(x,u,S,T);
+      Rule: (ordered_pair(x,a) in R & ordered_pair(x,u) in R implies a = u)
+      proof
+        thus thesis by RowsR;
+      end;
+      Equal: (a = u)
+      proof
+        thus thesis by First, Steps, Rule;
+      end;
+      thus thesis by Steps, Equal;
+    end;
+    Tail: (right_path(x,a,S,T))
+    proof
+      thus thesis by Left, Each;
+    end;
+    Right: (ex v being object st v in {v} & ordered_pair(x,v) in S & apart(a,v,T,T))
+    proof
+      thus thesis by Tail, RightDef;
+    end;
+    Any: (for v being object st v in {v} holds
+      (ordered_pair(x,v) in S & apart(a,v,T,T) implies apart(a,b,T,T)))
+    proof
+      let v be object;
+      assume Point: v in {v};
+      assume Steps: ordered_pair(x,v) in S & apart(a,v,T,T);
+      Rule: (ordered_pair(x,b) in S & ordered_pair(x,v) in S implies b = v)
+      proof
+        thus thesis by RowsS;
+      end;
+      Equal: (b = v)
+      proof
+        thus thesis by Second, Steps, Rule;
+      end;
+      thus thesis by Steps, Equal;
+    end;
+    thus thesis by Right, Any;
+  end;
+
+  Result: (for A, B, C, R, S, T being set st
+    partial_graph(A,B,R) & partial_graph(A,B,S) & partial_graph(B,C,T)
+    holds ex D, E being set st before_set(A,R,S,D) & after_set(A,R,S,T,E) &
+      E c= D & (D = E iff preserves_pairs(A,R,S,T)))
+  proof
+    let A, B, C, R, S, T be set;
+    assume Given: partial_graph(A,B,R) & partial_graph(A,B,S) & partial_graph(B,C,T);
+    Initial: (partial_graph(A,B,R) & partial_graph(A,B,S))
+    proof
+      thus thesis by Given;
+    end;
+    Functions: (single_valued(R) & single_valued(S))
+    proof
+      thus thesis by Initial, PartialDef;
+    end;
+    Last: (partial_graph(B,C,T))
+    proof
+      thus thesis by Given;
+    end;
+    Single: (single_valued(T))
+    proof
+      thus thesis by Last, PartialDef;
+    end;
+    Before: (for x being object holds (x in before_cut(A,R,S) iff x in A & apart(x,x,R,S)))
+    proof
+      let x be object;
+      thus thesis by BeforeCutDef;
+    end;
+    After: (for x being object holds (x in after_cut(A,R,S,T) iff x in A & distinct_paths(x,R,S,T)))
+    proof
+      let x be object;
+      thus thesis by AfterCutDef;
+    end;
+    First: (before_set(A,R,S,before_cut(A,R,S)))
+    proof
+      thus thesis by Before, BeforeDef;
+    end;
+    Second: (after_set(A,R,S,T,after_cut(A,R,S,T)))
+    proof
+      thus thesis by After, AfterDef;
+    end;
+    Members: (for x being object st x in after_cut(A,R,S,T) holds x in before_cut(A,R,S))
+    proof
+      let x be object;
+      assume Hit: x in after_cut(A,R,S,T);
+      Post: (x in after_cut(A,R,S,T) iff x in A & distinct_paths(x,R,S,T))
+      proof
+        thus thesis by After;
+      end;
+      Prior: (x in before_cut(A,R,S) iff x in A & apart(x,x,R,S))
+      proof
+        thus thesis by Before;
+      end;
+      Rule: (single_valued(T) & distinct_paths(x,R,S,T) implies apart(x,x,R,S))
+      proof
+        thus thesis by Shorten;
+      end;
+      thus thesis by Hit, Post, Prior, Single, Rule;
+    end;
+    Inclusion: (after_cut(A,R,S,T) c= before_cut(A,R,S))
+    proof
+      thus thesis by Members, SubsetDef;
+    end;
+
+    Sufficient: (preserves_pairs(A,R,S,T) implies before_cut(A,R,S) = after_cut(A,R,S,T))
+    proof
+      assume Condition: preserves_pairs(A,R,S,T);
+      Same: (for x being object holds (x in before_cut(A,R,S) iff x in after_cut(A,R,S,T)))
+      proof
+        let x be object;
+        Back: (x in after_cut(A,R,S,T) implies x in before_cut(A,R,S))
+        proof
+          thus thesis by Members;
+        end;
+        Prior: (x in before_cut(A,R,S) iff x in A & apart(x,x,R,S))
+        proof
+          thus thesis by Before;
+        end;
+        Post: (x in after_cut(A,R,S,T) iff x in A & distinct_paths(x,R,S,T))
+        proof
+          thus thesis by After;
+        end;
+        Rule: (preserves_pairs(A,R,S,T) & x in A & apart(x,x,R,S) implies distinct_paths(x,R,S,T))
+        proof
+          thus thesis by Extend;
+        end;
+        thus thesis by Condition, Back, Prior, Post, Rule;
+      end;
+      thus thesis by Same;
+    end;
+
+    Necessary: (before_cut(A,R,S) = after_cut(A,R,S,T) implies preserves_pairs(A,R,S,T))
+    proof
+      assume Equal: before_cut(A,R,S) = after_cut(A,R,S,T);
+      Test: (for x, a, b being object st x in A & ordered_pair(x,a) in R &
+        ordered_pair(x,b) in S & not a = b holds apart(a,b,T,T))
+      proof
+        let x, a, b be object;
+        assume Data: x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in S & not a = b;
+        Edges: (ordered_pair(x,a) in R & ordered_pair(x,b) in S)
+        proof
+          thus thesis by Data;
+        end;
+        Right: (ex w being object st ordered_pair(x,w) in S & not a = w)
+        proof
+          take b;
+          thus thesis by Data;
+        end;
+        Other: (other_value(x,a,S))
+        proof
+          thus thesis by Right, OtherDef;
+        end;
+        Left: (ex z being object st ordered_pair(x,z) in R & other_value(x,z,S))
+        proof
+          take a;
+          thus thesis by Edges, Other;
+        end;
+        Different: (apart(x,x,R,S))
+        proof
+          thus thesis by Left, ApartDef;
+        end;
+        Prior: (x in before_cut(A,R,S) iff x in A & apart(x,x,R,S))
+        proof
+          thus thesis by Before;
+        end;
+        Original: (x in before_cut(A,R,S))
+        proof
+          thus thesis by Prior, Data, Different;
+        end;
+        Survives: (x in after_cut(A,R,S,T))
+        proof
+          thus thesis by Original, Equal;
+        end;
+        Post: (x in after_cut(A,R,S,T) iff x in A & distinct_paths(x,R,S,T))
+        proof
+          thus thesis by After;
+        end;
+        Paths: (distinct_paths(x,R,S,T))
+        proof
+          thus thesis by Survives, Post;
+        end;
+        Rule: (single_valued(R) & single_valued(S) & ordered_pair(x,a) in R &
+          ordered_pair(x,b) in S & distinct_paths(x,R,S,T) implies apart(a,b,T,T))
+        proof
+          thus thesis by Identify;
+        end;
+        thus thesis by Functions, Edges, Paths, Rule;
+      end;
+      thus thesis by Test, PreserveDef;
+    end;
+    Criterion: (before_cut(A,R,S) = after_cut(A,R,S,T) iff preserves_pairs(A,R,S,T))
+    proof
+      thus thesis by Necessary, Sufficient;
+    end;
+    take before_cut(A,R,S), after_cut(A,R,S,T);
+    thus thesis by First, Second, Inclusion, Criterion;
+  end;
+  thus thesis by Result, PartialDef, RowsDef, BeforeDef, ApartDef, OtherDef,
+    AfterDef, PathsDef, RightDef, PreserveDef;
+end;
