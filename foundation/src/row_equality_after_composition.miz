@@ -1,0 +1,330 @@
+:: B75. Original Base draft. Read a composite edge by its middle witness.
+import .relations;
+import .subset;
+
+definition
+  let x, y be object;
+  let R be set;
+  private pred RowDef: same_row(x,y,R) means
+    for b being object holds (ordered_pair(x,b) in R iff ordered_pair(y,b) in R);
+end;
+
+definition
+  let x, c be object;
+  let R, S be set;
+  private pred PathDef: reaches(x,c,R,S) means
+    ex u being object st ordered_pair(x,u) in R & ordered_pair(u,c) in S;
+end;
+
+definition
+  let x, y be object;
+  let R, S be set;
+  private pred AfterDef: same_after(x,y,R,S) means
+    for c being object holds (reaches(x,c,R,S) iff reaches(y,c,R,S));
+end;
+
+definition
+  let c be object;
+  let S be set;
+  private pred SourceDef: unique_source(c,S) means
+    for v, d being object st ordered_pair(v,c) in S & ordered_pair(d,c) in S holds v = d;
+end;
+
+definition
+  let b be object;
+  let C, S be set;
+  private pred OutputDef: has_private_output(b,C,S) means
+    ex c being object st c in C & (ordered_pair(b,c) in S & unique_source(c,S));
+end;
+
+definition
+  let B, C, S be set;
+  private pred SeparationDef: separates_rows(B,C,S) means
+    for b being object st b in B holds has_private_output(b,C,S);
+  private pred InjectionDef: total_injection(B,C,S) means
+    (for b being object st b in B holds
+      (ex c being object st c in C & ordered_pair(b,c) in S)) &
+    (for b, c, e being object st ordered_pair(b,c) in S & ordered_pair(b,e) in S holds c = e) &
+    (for b, d, c being object st ordered_pair(b,c) in S & ordered_pair(d,c) in S holds b = d);
+end;
+
+theorem RowEqualityAfterComposition:
+  for A, B, C, R, S being set st R c= cartesian_product(A,B) & S c= cartesian_product(B,C)
+  holds for x, y being object st x in A & y in A holds
+    ((for b being object holds (ordered_pair(x,b) in R iff ordered_pair(y,b) in R))
+     implies (for c being object holds
+       ((ex u being object st ordered_pair(x,u) in R & ordered_pair(u,c) in S) iff
+        (ex u being object st ordered_pair(y,u) in R & ordered_pair(u,c) in S)))) &
+    (((for b being object st b in B holds
+         (ex c being object st c in C & ordered_pair(b,c) in S)) &
+      (for b, c, e being object st ordered_pair(b,c) in S & ordered_pair(b,e) in S holds c = e) &
+      (for b, d, c being object st ordered_pair(b,c) in S & ordered_pair(d,c) in S holds b = d)) &
+     (for c being object holds
+       ((ex u being object st ordered_pair(x,u) in R & ordered_pair(u,c) in S) iff
+        (ex u being object st ordered_pair(y,u) in R & ordered_pair(u,c) in S)))
+     implies (for b being object holds (ordered_pair(x,b) in R iff ordered_pair(y,b) in R))) &
+    ((for b being object st b in B holds
+       (ex c being object st c in C & (ordered_pair(b,c) in S &
+         (for v, d being object st ordered_pair(v,c) in S & ordered_pair(d,c) in S holds v = d)))) &
+     (for c being object holds
+       ((ex u being object st ordered_pair(x,u) in R & ordered_pair(u,c) in S) iff
+        (ex u being object st ordered_pair(y,u) in R & ordered_pair(u,c) in S)))
+     implies (for b being object holds (ordered_pair(x,b) in R iff ordered_pair(y,b) in R)))
+proof
+  Result: (for A, B, C, R, S being set st R c= cartesian_product(A,B) & S c= cartesian_product(B,C)
+    holds for x, y being object st x in A & y in A holds
+      (same_row(x,y,R) implies same_after(x,y,R,S)) &
+      (total_injection(B,C,S) & same_after(x,y,R,S) implies same_row(x,y,R)) &
+      (separates_rows(B,C,S) & same_after(x,y,R,S) implies same_row(x,y,R)))
+  proof
+    let A, B, C, R, S be set;
+    assume Bounds: R c= cartesian_product(A,B) & S c= cartesian_product(B,C);
+
+    :: Keep the middle point when changing the starting row.
+    Transfer: (for a, t, c being object st same_row(a,t,R) & reaches(a,c,R,S)
+      holds reaches(t,c,R,S))
+    proof
+      let a, t, c be object;
+      assume Given: same_row(a,t,R) & reaches(a,c,R,S);
+      Path: (ex b being object st b in {b} & ordered_pair(a,b) in R & ordered_pair(b,c) in S)
+      proof
+        thus thesis by Given, PathDef;
+      end;
+      Each: (for b being object st b in {b} holds
+        (ordered_pair(a,b) in R & ordered_pair(b,c) in S implies reaches(t,c,R,S)))
+      proof
+        let b be object;
+        assume Point: b in {b};
+        assume Edges: ordered_pair(a,b) in R & ordered_pair(b,c) in S;
+        Match: (ordered_pair(a,b) in R iff ordered_pair(t,b) in R)
+        proof
+          thus thesis by Given, RowDef;
+        end;
+        OtherPath: (ex u being object st ordered_pair(t,u) in R & ordered_pair(u,c) in S)
+        proof
+          take b;
+          thus thesis by Edges, Match;
+        end;
+        thus thesis by OtherPath, PathDef;
+      end;
+      thus thesis by Path, Each;
+    end;
+
+    :: At a private output of b, reachability is equivalent to the first edge to b.
+    Read: (for a, b, c being object st ordered_pair(b,c) in S & unique_source(c,S)
+      holds (reaches(a,c,R,S) iff ordered_pair(a,b) in R))
+    proof
+      let a, b, c be object;
+      assume PrivateEdge: ordered_pair(b,c) in S & unique_source(c,S);
+      Enter: (ordered_pair(a,b) in R implies reaches(a,c,R,S))
+      proof
+        assume First: ordered_pair(a,b) in R;
+        Path: (ex u being object st ordered_pair(a,u) in R & ordered_pair(u,c) in S)
+        proof
+          take b;
+          thus thesis by First, PrivateEdge;
+        end;
+        thus thesis by Path, PathDef;
+      end;
+      Recover: (reaches(a,c,R,S) implies ordered_pair(a,b) in R)
+      proof
+        assume EndPoint: reaches(a,c,R,S);
+        Path: (ex d being object st d in {d} & ordered_pair(a,d) in R & ordered_pair(d,c) in S)
+        proof
+          thus thesis by EndPoint, PathDef;
+        end;
+        Each: (for d being object st d in {d} holds
+          (ordered_pair(a,d) in R & ordered_pair(d,c) in S implies ordered_pair(a,b) in R))
+        proof
+          let d be object;
+          assume Point: d in {d};
+          assume Edges: ordered_pair(a,d) in R & ordered_pair(d,c) in S;
+          Rule: (ordered_pair(b,c) in S & ordered_pair(d,c) in S implies b = d)
+          proof
+            thus thesis by PrivateEdge, SourceDef;
+          end;
+          Middle: (b = d)
+          proof
+            thus thesis by PrivateEdge, Edges, Rule;
+          end;
+          thus thesis by Edges, Middle;
+        end;
+        thus thesis by Path, Each;
+      end;
+      thus thesis by Enter, Recover;
+    end;
+
+    :: Every image of b under an injection is private to b.
+    Separate: (total_injection(B,C,S) implies separates_rows(B,C,S))
+    proof
+      assume Map: total_injection(B,C,S);
+      Total: (for b being object st b in B holds
+        (ex c being object st c in C & ordered_pair(b,c) in S))
+      proof
+        thus thesis by Map, InjectionDef;
+      end;
+      Unique: (for b, d, c being object st ordered_pair(b,c) in S & ordered_pair(d,c) in S
+        holds b = d)
+      proof
+        thus thesis by Map, InjectionDef;
+      end;
+      AllRows: (for b being object st b in B holds has_private_output(b,C,S))
+      proof
+        let b be object;
+        assume Index: b in B;
+        Output: (ex c being object st c in C & ordered_pair(b,c) in S)
+        proof
+          thus thesis by Index, Total;
+        end;
+        Each: (for c being object st c in C holds
+          (ordered_pair(b,c) in S implies has_private_output(b,C,S)))
+        proof
+          let c be object;
+          assume Column: c in C;
+          assume Edge: ordered_pair(b,c) in S;
+          Single: (for v, d being object st ordered_pair(v,c) in S & ordered_pair(d,c) in S
+            holds v = d)
+          proof
+            let v, d be object;
+            assume Both: ordered_pair(v,c) in S & ordered_pair(d,c) in S;
+            Rule: (ordered_pair(v,c) in S & ordered_pair(d,c) in S implies v = d)
+            proof
+              thus thesis by Unique;
+            end;
+            thus thesis by Both, Rule;
+          end;
+          Exclusive: (unique_source(c,S))
+          proof
+            thus thesis by Single, SourceDef;
+          end;
+          Witness: (ex z being object st z in C & (ordered_pair(b,z) in S & unique_source(z,S)))
+          proof
+            take c;
+            thus thesis by Column, Edge, Exclusive;
+          end;
+          thus thesis by Witness, OutputDef;
+        end;
+        thus thesis by Output, Each;
+      end;
+      thus thesis by AllRows, SeparationDef;
+    end;
+
+    Columns: (for a, b being object st ordered_pair(a,b) in R holds b in B)
+    proof
+      let a, b be object;
+      assume Edge: ordered_pair(a,b) in R;
+      Inclusion: (for p being object st p in R holds p in cartesian_product(A,B))
+      proof
+        thus thesis by Bounds, SubsetDef;
+      end;
+      Instance: (ordered_pair(a,b) in R implies ordered_pair(a,b) in cartesian_product(A,B))
+      proof
+        thus thesis by Inclusion;
+      end;
+      thus thesis by Edge, Instance, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    let x, y be object;
+    assume Sources: x in A & y in A;
+    Forward: (same_row(x,y,R) implies same_after(x,y,R,S))
+    proof
+      assume Rows: same_row(x,y,R);
+      ReverseTests: (for b being object holds (ordered_pair(y,b) in R iff ordered_pair(x,b) in R))
+      proof
+        let b be object;
+        Test: (ordered_pair(x,b) in R iff ordered_pair(y,b) in R)
+        proof
+          thus thesis by Rows, RowDef;
+        end;
+        thus thesis by Test;
+      end;
+      Swapped: (same_row(y,x,R))
+      proof
+        thus thesis by ReverseTests, RowDef;
+      end;
+      Paths: (for c being object holds (reaches(x,c,R,S) iff reaches(y,c,R,S)))
+      proof
+        let c be object;
+        Left: (same_row(x,y,R) & reaches(x,c,R,S) implies reaches(y,c,R,S))
+        proof
+          thus thesis by Transfer;
+        end;
+        Right: (same_row(y,x,R) & reaches(y,c,R,S) implies reaches(x,c,R,S))
+        proof
+          thus thesis by Transfer;
+        end;
+        thus thesis by Rows, Swapped, Left, Right;
+      end;
+      thus thesis by Paths, AfterDef;
+    end;
+
+    Reflect: (separates_rows(B,C,S) & same_after(x,y,R,S) implies same_row(x,y,R))
+    proof
+      assume Given: separates_rows(B,C,S) & same_after(x,y,R,S);
+      Available: (for b being object st b in B holds has_private_output(b,C,S))
+      proof
+        thus thesis by Given, SeparationDef;
+      end;
+      :: The witness c stays inside the proof for this one b.
+      Inside: (for b being object st b in B holds
+        (ordered_pair(x,b) in R iff ordered_pair(y,b) in R))
+      proof
+        let b be object;
+        assume Index: b in B;
+        Local: (has_private_output(b,C,S))
+        proof
+          thus thesis by Index, Available;
+        end;
+        Output: (ex c being object st c in C & (ordered_pair(b,c) in S & unique_source(c,S)))
+        proof
+          thus thesis by Local, OutputDef;
+        end;
+        Each: (for c being object st c in C holds
+          (ordered_pair(b,c) in S & unique_source(c,S) implies
+            (ordered_pair(x,b) in R iff ordered_pair(y,b) in R)))
+        proof
+          let c be object;
+          assume Column: c in C;
+          assume PrivateEdge: ordered_pair(b,c) in S & unique_source(c,S);
+          Left: (ordered_pair(b,c) in S & unique_source(c,S) implies
+            (reaches(x,c,R,S) iff ordered_pair(x,b) in R))
+          proof
+            thus thesis by Read;
+          end;
+          Right: (ordered_pair(b,c) in S & unique_source(c,S) implies
+            (reaches(y,c,R,S) iff ordered_pair(y,b) in R))
+          proof
+            thus thesis by Read;
+          end;
+          Match: (reaches(x,c,R,S) iff reaches(y,c,R,S))
+          proof
+            thus thesis by Given, AfterDef;
+          end;
+          thus thesis by PrivateEdge, Left, Right, Match;
+        end;
+        thus thesis by Output, Each;
+      end;
+      :: Off B both tests are false.
+      Everywhere: (for b being object holds (ordered_pair(x,b) in R iff ordered_pair(y,b) in R))
+      proof
+        let b be object;
+        Test: (b in B implies (ordered_pair(x,b) in R iff ordered_pair(y,b) in R))
+        proof
+          thus thesis by Inside;
+        end;
+        Left: (ordered_pair(x,b) in R implies b in B)
+        proof
+          thus thesis by Columns;
+        end;
+        Right: (ordered_pair(y,b) in R implies b in B)
+        proof
+          thus thesis by Columns;
+        end;
+        thus thesis by Test, Left, Right;
+      end;
+      thus thesis by Everywhere, RowDef;
+    end;
+    thus thesis by Forward, Separate, Reflect;
+  end;
+  thus thesis by Result, RowDef, PathDef, AfterDef, SourceDef, OutputDef, SeparationDef, InjectionDef;
+end;
