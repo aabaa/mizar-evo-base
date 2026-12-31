@@ -1,0 +1,567 @@
+:: B99. Original Base proof. The first factor acts first.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred LoopsDef: loops_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred SymmetryDef: symmetric_edges(R) means
+    for x, z being object st ordered_pair(x,z) in R holds ordered_pair(z,x) in R;
+end;
+
+definition
+  let R be set;
+  pred TransitivityDef: transitive_edges(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let A, R be set;
+  pred EquivalenceDef: equivalence_on(A,R) means
+    R c= cartesian_product(A,A) & loops_on(A,R) & symmetric_edges(R) & transitive_edges(R);
+end;
+
+definition
+  let x, z be object;
+  let A, R, S be set;
+  pred ViaDef: via_point(x,z,A,R,S) means
+    ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+definition
+  let A, R, S, P be set;
+  pred CompositeDef: square_composite(A,R,S,P) means
+    P c= cartesian_product(A,A) &
+    (for x, z being object holds (ordered_pair(x,z) in P iff
+      x in A & z in A & via_point(x,z,A,R,S)));
+end;
+
+:: Separate on A times A, independently of all equivalence laws.
+definition
+  let A, R, S be set;
+  func SquarePathDef: square_path(A,R,S) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,A) &
+      (ex x, z being object st p = ordered_pair(x,z) & via_point(x,z,A,R,S));
+end;
+
+theorem BoundedSquareComposition:
+  for A, R, S being set holds ex P being set st
+    P = square_path(A,R,S) & square_composite(A,R,S,P)
+proof
+  let A, R, S be set;
+  take square_path(A,R,S);
+  Bound: (square_path(A,R,S) c= cartesian_product(A,A))
+  proof
+    thus thesis by SquarePathDef, SubsetDef;
+  end;
+  Edges: (for x, z being object holds (ordered_pair(x,z) in square_path(A,R,S) iff
+    x in A & z in A & via_point(x,z,A,R,S)))
+  proof
+    let x, z be object;
+    Decode: (ordered_pair(x,z) in square_path(A,R,S) iff
+      ordered_pair(x,z) in cartesian_product(A,A) & via_point(x,z,A,R,S))
+    proof
+      thus thesis by SquarePathDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Grid: (ordered_pair(x,z) in cartesian_product(A,A) iff x in A & z in A)
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Decode, Grid;
+  end;
+  thus thesis by Bound, Edges, CompositeDef;
+end;
+
+theorem EquivalenceComposition:
+  for A, E, F, P, Q being set st
+    equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q)
+  holds
+    (symmetric_edges(P) iff P = Q) &
+    (P = Q iff equivalence_on(A,P)) &
+    (equivalence_on(A,P) iff transitive_edges(P))
+proof
+  let A, E, F, P, Q be set;
+  assume Data: equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q);
+  FirstFactor: (equivalence_on(A,E))
+  proof
+    thus thesis by Data;
+  end;
+  SecondFactor: (equivalence_on(A,F))
+  proof
+    thus thesis by Data;
+  end;
+  ELoop: (for x being object st x in A holds ordered_pair(x,x) in E)
+  proof
+    thus thesis by FirstFactor, EquivalenceDef, LoopsDef;
+  end;
+  FLoop: (for x being object st x in A holds ordered_pair(x,x) in F)
+  proof
+    thus thesis by SecondFactor, EquivalenceDef, LoopsDef;
+  end;
+  Reversals: (symmetric_edges(E) & symmetric_edges(F))
+  proof
+    First: (symmetric_edges(E))
+    proof
+      thus thesis by FirstFactor, EquivalenceDef;
+    end;
+    Second: (symmetric_edges(F))
+    proof
+      thus thesis by SecondFactor, EquivalenceDef;
+    end;
+    thus thesis by First, Second;
+  end;
+  ReadP: (for x, z being object holds (ordered_pair(x,z) in P iff
+    x in A & z in A & via_point(x,z,A,E,F)))
+  proof
+    thus thesis by Data, CompositeDef;
+  end;
+  ReadQ: (for x, z being object holds (ordered_pair(x,z) in Q iff
+    x in A & z in A & via_point(x,z,A,F,E)))
+  proof
+    thus thesis by Data, CompositeDef;
+  end;
+  Bound: (P c= cartesian_product(A,A))
+  proof
+    thus thesis by Data, CompositeDef;
+  end;
+  Join: (for x, m, z being object st x in A & m in A & z in A &
+    ordered_pair(x,m) in E & ordered_pair(m,z) in F holds ordered_pair(x,z) in P)
+  proof
+    let x, m, z be object;
+    assume Path: x in A & m in A & z in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F;
+    Hit: (ex t being object st t in A & ordered_pair(x,t) in E & ordered_pair(t,z) in F)
+    proof
+      take m;
+      thus thesis by Path;
+    end;
+    Link: (via_point(x,z,A,E,F))
+    proof
+      thus thesis by Hit, ViaDef;
+    end;
+    Ends: (x in A & z in A)
+    proof
+      thus thesis by Path;
+    end;
+    Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+    proof
+      thus thesis by ReadP;
+    end;
+    thus thesis by Ends, Link, Row;
+  end;
+  Reflexive: (loops_on(A,P))
+  proof
+    Diagonal: (for x being object st x in A holds ordered_pair(x,x) in P)
+    proof
+      let x be object;
+      assume Point: x in A;
+      Loops: (ordered_pair(x,x) in E & ordered_pair(x,x) in F)
+      proof
+        thus thesis by Point, ELoop, FLoop;
+      end;
+      Rule: (x in A & x in A & x in A & ordered_pair(x,x) in E & ordered_pair(x,x) in F
+        implies ordered_pair(x,x) in P)
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Point, Loops, Rule;
+    end;
+    thus thesis by Diagonal, LoopsDef;
+  end;
+
+  :: Reverse both edges through exactly the same middle point.
+  Flip: (for R, S being set holds for x, z being object st
+    symmetric_edges(R) & symmetric_edges(S) & via_point(x,z,A,R,S)
+    holds via_point(z,x,A,S,R))
+  proof
+    let R, S be set;
+    let x, z be object;
+    assume Given: symmetric_edges(R) & symmetric_edges(S) & via_point(x,z,A,R,S);
+    BackR: (for u, v being object st ordered_pair(u,v) in R holds ordered_pair(v,u) in R)
+    proof
+      thus thesis by Given, SymmetryDef;
+    end;
+    BackS: (for u, v being object st ordered_pair(u,v) in S holds ordered_pair(v,u) in S)
+    proof
+      thus thesis by Given, SymmetryDef;
+    end;
+    Hit: (ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S)
+    proof
+      thus thesis by Given, ViaDef;
+    end;
+    Each: (for m being object st m in A holds
+      (ordered_pair(x,m) in R & ordered_pair(m,z) in S implies via_point(z,x,A,S,R)))
+    proof
+      let m be object;
+      assume Middle: m in A;
+      assume Steps: ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+      Witness: (ex t being object st t in A & ordered_pair(z,t) in S & ordered_pair(t,x) in R)
+      proof
+        take m;
+        Left: (ordered_pair(m,z) in S implies ordered_pair(z,m) in S)
+        proof
+          thus thesis by BackS;
+        end;
+        Right: (ordered_pair(x,m) in R implies ordered_pair(m,x) in R)
+        proof
+          thus thesis by BackR;
+        end;
+        thus thesis by Middle, Steps, Left, Right;
+      end;
+      thus thesis by Witness, ViaDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+  Converse: (for x, z being object holds (ordered_pair(x,z) in P iff ordered_pair(z,x) in Q))
+  proof
+    let x, z be object;
+    Forward: (symmetric_edges(E) & symmetric_edges(F) & via_point(x,z,A,E,F)
+      implies via_point(z,x,A,F,E))
+    proof
+      thus thesis by Flip;
+    end;
+    Backward: (symmetric_edges(F) & symmetric_edges(E) & via_point(z,x,A,F,E)
+      implies via_point(x,z,A,E,F))
+    proof
+      thus thesis by Flip;
+    end;
+    Exchange: (via_point(x,z,A,E,F) iff via_point(z,x,A,F,E))
+    proof
+      thus thesis by Reversals, Forward, Backward;
+    end;
+    Left: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+    proof
+      thus thesis by ReadP;
+    end;
+    Right: (ordered_pair(z,x) in Q iff z in A & x in A & via_point(z,x,A,F,E))
+    proof
+      thus thesis by ReadQ;
+    end;
+    thus thesis by Exchange, Left, Right;
+  end;
+
+  Commute: (symmetric_edges(P) implies P = Q)
+  proof
+    assume Symmetric: symmetric_edges(P);
+    Reverse: (for x, z being object st ordered_pair(x,z) in P holds ordered_pair(z,x) in P)
+    proof
+      thus thesis by Symmetric, SymmetryDef;
+    end;
+    SamePairs: (for x, z being object holds (ordered_pair(x,z) in P iff ordered_pair(x,z) in Q))
+    proof
+      let x, z be object;
+      Forward: (ordered_pair(x,z) in P implies ordered_pair(z,x) in P)
+      proof
+        thus thesis by Reverse;
+      end;
+      Backward: (ordered_pair(z,x) in P implies ordered_pair(x,z) in P)
+      proof
+        thus thesis by Reverse;
+      end;
+      Swap: (ordered_pair(z,x) in P iff ordered_pair(x,z) in Q)
+      proof
+        thus thesis by Converse;
+      end;
+      thus thesis by Forward, Backward, Swap;
+    end;
+    :: Both graphs lie in the square, so agreement there suffices for equality.
+    SameMembers: (for p being object holds (p in P iff p in Q))
+    proof
+      let p be object;
+      Left: (p in P implies p in cartesian_product(A,A))
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Right: (p in Q implies p in cartesian_product(A,A))
+      proof
+        Limit: (for t being object st t in Q holds t in cartesian_product(A,A))
+        proof
+          thus thesis by Data, CompositeDef, SubsetDef;
+        end;
+        thus thesis by Limit;
+      end;
+      Inside: (p in cartesian_product(A,A) implies (p in P iff p in Q))
+      proof
+        assume InSquare: p in cartesian_product(A,A);
+        Coordinates: (ex x, z being object st x in A & z in A & p = ordered_pair(x,z))
+        proof
+          thus thesis by InSquare, CartesianProductDef;
+        end;
+        :: Substitute the pair for p before applying agreement at its coordinates.
+        thus thesis by Coordinates, SamePairs;
+      end;
+      thus thesis by Left, Right, Inside;
+    end;
+    thus thesis by SameMembers;
+  end;
+
+  :: If P is transitive, x F m E z is the chain x E x F m, m E z F z.
+  :: This gives Q contained in P without assuming any symmetry of P.
+  FromTransitive: (transitive_edges(P) implies symmetric_edges(P))
+  proof
+    assume Transitive: transitive_edges(P);
+    Chain: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P
+      holds ordered_pair(x,z) in P)
+    proof
+      thus thesis by Transitive, TransitivityDef;
+    end;
+    Include: (for x, z being object st ordered_pair(x,z) in Q holds ordered_pair(x,z) in P)
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in Q;
+      Row: (ordered_pair(x,z) in Q iff x in A & z in A & via_point(x,z,A,F,E))
+      proof
+        thus thesis by ReadQ;
+      end;
+      Ends: (x in A & z in A)
+      proof
+        thus thesis by Edge, Row;
+      end;
+      StartLoop: (ordered_pair(x,x) in E)
+      proof
+        thus thesis by Ends, ELoop;
+      end;
+      EndLoop: (ordered_pair(z,z) in F)
+      proof
+        thus thesis by Ends, FLoop;
+      end;
+      Path: (via_point(x,z,A,F,E))
+      proof
+        thus thesis by Edge, Row;
+      end;
+      Hit: (ex m being object st m in A & ordered_pair(x,m) in F & ordered_pair(m,z) in E)
+      proof
+        thus thesis by Path, ViaDef;
+      end;
+      Each: (for m being object st m in A holds
+        (ordered_pair(x,m) in F & ordered_pair(m,z) in E implies ordered_pair(x,z) in P))
+      proof
+        let m be object;
+        assume Middle: m in A;
+        assume Steps: ordered_pair(x,m) in F & ordered_pair(m,z) in E;
+        First: (ordered_pair(x,m) in P)
+        proof
+          Parts: (x in A & m in A & ordered_pair(x,x) in E & ordered_pair(x,m) in F)
+          proof
+            thus thesis by Ends, Middle, StartLoop, Steps;
+          end;
+          Rule: (x in A & x in A & m in A & ordered_pair(x,x) in E & ordered_pair(x,m) in F
+            implies ordered_pair(x,m) in P)
+          proof
+            thus thesis by Join;
+          end;
+          thus thesis by Parts, Rule;
+        end;
+        Last: (ordered_pair(m,z) in P)
+        proof
+          Parts: (m in A & z in A & ordered_pair(m,z) in E & ordered_pair(z,z) in F)
+          proof
+            thus thesis by Ends, Middle, EndLoop, Steps;
+          end;
+          Rule: (m in A & z in A & z in A & ordered_pair(m,z) in E & ordered_pair(z,z) in F
+            implies ordered_pair(m,z) in P)
+          proof
+            thus thesis by Join;
+          end;
+          thus thesis by Parts, Rule;
+        end;
+        Rule: (ordered_pair(x,m) in P & ordered_pair(m,z) in P implies ordered_pair(x,z) in P)
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by First, Last, Rule;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Reverse: (for x, z being object st ordered_pair(x,z) in P holds ordered_pair(z,x) in P)
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in P;
+      Swap: (ordered_pair(x,z) in P iff ordered_pair(z,x) in Q)
+      proof
+        thus thesis by Converse;
+      end;
+      Back: (ordered_pair(z,x) in Q implies ordered_pair(z,x) in P)
+      proof
+        thus thesis by Include;
+      end;
+      thus thesis by Edge, Swap, Back;
+    end;
+    thus thesis by Reverse, SymmetryDef;
+  end;
+
+  :: Switch the middle F,E segment of x E a F y E b F z.
+  FromEquality: (P = Q implies transitive_edges(P))
+  proof
+    assume Equal: P = Q;
+    EChain: (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E)
+    proof
+      thus thesis by FirstFactor, EquivalenceDef, TransitivityDef;
+    end;
+    FChain: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(y,z) in F
+      holds ordered_pair(x,z) in F)
+    proof
+      thus thesis by SecondFactor, EquivalenceDef, TransitivityDef;
+    end;
+    Switch: (for a, y, b being object st a in A & y in A & b in A &
+      ordered_pair(a,y) in F & ordered_pair(y,b) in E holds via_point(a,b,A,E,F))
+    proof
+      let a, y, b be object;
+      assume Segment: a in A & y in A & b in A & ordered_pair(a,y) in F & ordered_pair(y,b) in E;
+      Hit: (ex t being object st t in A & ordered_pair(a,t) in F & ordered_pair(t,b) in E)
+      proof
+        take y;
+        thus thesis by Segment;
+      end;
+      Link: (via_point(a,b,A,F,E))
+      proof
+        thus thesis by Hit, ViaDef;
+      end;
+      Ends: (a in A & b in A)
+      proof
+        thus thesis by Segment;
+      end;
+      Other: (ordered_pair(a,b) in Q)
+      proof
+        Row: (ordered_pair(a,b) in Q iff a in A & b in A & via_point(a,b,A,F,E))
+        proof
+          thus thesis by ReadQ;
+        end;
+        thus thesis by Ends, Link, Row;
+      end;
+      Edge: (ordered_pair(a,b) in P)
+      proof
+        thus thesis by Equal, Other;
+      end;
+      Row: (ordered_pair(a,b) in P iff a in A & b in A & via_point(a,b,A,E,F))
+      proof
+        thus thesis by ReadP;
+      end;
+      thus thesis by Edge, Row;
+    end;
+    Chain: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P
+      holds ordered_pair(x,z) in P)
+    proof
+      let x, y, z be object;
+      assume Edges: ordered_pair(x,y) in P & ordered_pair(y,z) in P;
+      Left: (ordered_pair(x,y) in P iff x in A & y in A & via_point(x,y,A,E,F))
+      proof
+        thus thesis by ReadP;
+      end;
+      Right: (ordered_pair(y,z) in P iff y in A & z in A & via_point(y,z,A,E,F))
+      proof
+        thus thesis by ReadP;
+      end;
+      Ends: (x in A & z in A)
+      proof
+        Start: (x in A)
+        proof
+          thus thesis by Edges, Left;
+        end;
+        Finish: (z in A)
+        proof
+          thus thesis by Edges, Right;
+        end;
+        thus thesis by Start, Finish;
+      end;
+      Center: (y in A)
+      proof
+        thus thesis by Edges, Left;
+      end;
+      First: (ex a being object st a in A & ordered_pair(x,a) in E & ordered_pair(a,y) in F)
+      proof
+        Link: (via_point(x,y,A,E,F))
+        proof
+          thus thesis by Edges, Left;
+        end;
+        thus thesis by Link, ViaDef;
+      end;
+      Last: (ex b being object st b in A & ordered_pair(y,b) in E & ordered_pair(b,z) in F)
+      proof
+        Link: (via_point(y,z,A,E,F))
+        proof
+          thus thesis by Edges, Right;
+        end;
+        thus thesis by Link, ViaDef;
+      end;
+      EachFirst: (for a being object st a in A holds
+        (ordered_pair(x,a) in E & ordered_pair(a,y) in F implies ordered_pair(x,z) in P))
+      proof
+        let a be object;
+        assume Start: a in A;
+        assume Front: ordered_pair(x,a) in E & ordered_pair(a,y) in F;
+        EachLast: (for b being object st b in A holds
+          (ordered_pair(y,b) in E & ordered_pair(b,z) in F implies ordered_pair(x,z) in P))
+        proof
+          let b be object;
+          assume Finish: b in A;
+          assume Back: ordered_pair(y,b) in E & ordered_pair(b,z) in F;
+          Inner: (ordered_pair(a,y) in F & ordered_pair(y,b) in E)
+          proof
+            thus thesis by Front, Back;
+          end;
+          Switched: (via_point(a,b,A,E,F))
+          proof
+            Rule: (a in A & y in A & b in A & ordered_pair(a,y) in F & ordered_pair(y,b) in E
+              implies via_point(a,b,A,E,F))
+            proof
+              thus thesis by Switch;
+            end;
+            thus thesis by Start, Center, Finish, Inner, Rule;
+          end;
+          Middle: (ex c being object st c in A & ordered_pair(a,c) in E & ordered_pair(c,b) in F)
+          proof
+            thus thesis by Switched, ViaDef;
+          end;
+          :: The new middle c also witnesses the entire composite edge.
+          EachMiddle: (for c being object st c in A holds
+            (ordered_pair(a,c) in E & ordered_pair(c,b) in F implies ordered_pair(x,z) in P))
+          proof
+            let c be object;
+            assume Point: c in A;
+            assume Steps: ordered_pair(a,c) in E & ordered_pair(c,b) in F;
+            Prefix: (ordered_pair(x,c) in E)
+            proof
+              Rule: (ordered_pair(x,a) in E & ordered_pair(a,c) in E implies ordered_pair(x,c) in E)
+              proof
+                thus thesis by EChain;
+              end;
+              thus thesis by Front, Steps, Rule;
+            end;
+            Suffix: (ordered_pair(c,z) in F)
+            proof
+              Rule: (ordered_pair(c,b) in F & ordered_pair(b,z) in F implies ordered_pair(c,z) in F)
+              proof
+                thus thesis by FChain;
+              end;
+              thus thesis by Steps, Back, Rule;
+            end;
+            Rule: (x in A & c in A & z in A & ordered_pair(x,c) in E & ordered_pair(c,z) in F
+              implies ordered_pair(x,z) in P)
+            proof
+              thus thesis by Join;
+            end;
+            thus thesis by Ends, Point, Prefix, Suffix, Rule;
+          end;
+          thus thesis by Middle, EachMiddle;
+        end;
+        thus thesis by Last, EachLast;
+      end;
+      thus thesis by First, EachFirst;
+    end;
+    thus thesis by Chain, TransitivityDef;
+  end;
+  Characterization: (equivalence_on(A,P) iff symmetric_edges(P) & transitive_edges(P))
+  proof
+    thus thesis by Bound, Reflexive, EquivalenceDef;
+  end;
+  thus thesis by Commute, FromEquality, FromTransitive, Characterization;
+end;
