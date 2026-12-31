@@ -1,0 +1,330 @@
+:: Original Base result B108. Local vocabulary follows B107.
+import .relations;
+import .subset;
+
+definition
+  let A, E be set;
+  pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let A, E, U be set;
+  pred ClosedDef: equivalence_closed(A,E,U) means
+    U c= A & (for x, y being object st x in U & y in A & ordered_pair(x,y) in E
+      holds y in U);
+end;
+
+definition
+  let A, E, U be set;
+  func UpperDef: upper_saturation(A,E,U) -> set means
+    for x being object holds x in it iff x in A &
+      (ex u being object st u in U & ordered_pair(x,u) in E);
+end;
+
+definition
+  let A, E, U be set;
+  func LowerDef: lower_saturation(A,E,U) -> set means
+    for x being object holds x in it iff x in A &
+      (for u being object st u in A & ordered_pair(x,u) in E holds u in U);
+end;
+
+:: RelativeComplement, with the left operand as the separation bound.
+definition
+  let S, T be set;
+  func DifferenceDef: difference_cut(S,T) -> set means
+    for x being object holds x in it iff x in S & not x in T;
+end;
+
+:: Both witnesses belong to the class of the same point x.
+definition
+  let x be object;
+  let A, E, U be set;
+  pred MixedDef: mixed_class(x,A,E,U) means
+    x in A &
+    (ex u being object st u in U & ordered_pair(x,u) in E) &
+    (ex v being object st (v in A & not v in U) & ordered_pair(x,v) in E);
+end;
+
+theorem EquivalenceBoundary:
+  for A, E, U being set st equivalence_on(A,E) & U c= A holds
+    lower_saturation(A,E,U) = difference_cut(A,upper_saturation(A,E,difference_cut(A,U))) &
+    (for x being object holds
+      (x in difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)) iff
+        mixed_class(x,A,E,U))) &
+    (difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)) c= {} iff
+      equivalence_closed(A,E,U)) &
+    (for x being object st A = {} or U = {} or U = A holds
+      not x in difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)))
+proof
+  let A, E, U be set;
+  assume Data: equivalence_on(A,E) & U c= A;
+  Domain: (U c= A)
+  proof
+    thus thesis by Data;
+  end;
+
+  :: Bounded preimage duality, specialized to the two saturation tests.
+  Pointwise: (for x being object holds
+    (x in lower_saturation(A,E,U) iff
+      x in difference_cut(A,upper_saturation(A,E,difference_cut(A,U)))))
+  proof
+    let x be object;
+    Bound: (x in lower_saturation(A,E,U) implies x in A)
+    proof
+      thus thesis by LowerDef;
+    end;
+    Clash: (x in lower_saturation(A,E,U) & x in upper_saturation(A,E,difference_cut(A,U))
+      implies x in {})
+    proof
+      assume Both: x in lower_saturation(A,E,U) & x in upper_saturation(A,E,difference_cut(A,U));
+      Class: (for v being object st v in A & ordered_pair(x,v) in E holds v in U)
+      proof
+        thus thesis by Both, LowerDef;
+      end;
+      Hit: (ex v being object st v in difference_cut(A,U) & ordered_pair(x,v) in E)
+      proof
+        thus thesis by Both, UpperDef;
+      end;
+      Avoid: (for v being object st v in difference_cut(A,U) holds not ordered_pair(x,v) in E)
+      proof
+        let v be object;
+        assume Outside: v in difference_cut(A,U);
+        Test: (v in A & ordered_pair(x,v) in E implies v in U)
+        proof
+          thus thesis by Class;
+        end;
+        thus thesis by Outside, DifferenceDef, Test;
+      end;
+      thus thesis by Hit, Avoid;
+    end;
+    Converse: (x in A & not x in upper_saturation(A,E,difference_cut(A,U))
+      implies x in lower_saturation(A,E,U))
+    proof
+      assume Miss: x in A & not x in upper_saturation(A,E,difference_cut(A,U));
+      Class: (for v being object st v in A & ordered_pair(x,v) in E holds v in U)
+      proof
+        let v be object;
+        assume Edge: v in A & ordered_pair(x,v) in E;
+        Leak: (not v in U implies x in upper_saturation(A,E,difference_cut(A,U)))
+        proof
+          assume Outside: not v in U;
+          Found: (ex w being object st w in difference_cut(A,U) & ordered_pair(x,w) in E)
+          proof
+            take v;
+            thus thesis by Edge, Outside, DifferenceDef;
+          end;
+          thus thesis by Miss, Found, UpperDef;
+        end;
+        thus thesis by Leak, Miss;
+      end;
+      thus thesis by Miss, Class, LowerDef;
+    end;
+    thus thesis by Bound, Clash, Converse, DifferenceDef;
+  end;
+  Dual: (lower_saturation(A,E,U) = difference_cut(A,upper_saturation(A,E,difference_cut(A,U))))
+  proof
+    thus thesis by Pointwise;
+  end;
+
+  Boundary: (for x being object holds
+    (x in difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)) iff
+      mixed_class(x,A,E,U)))
+  proof
+    let x be object;
+    Rule: (x in lower_saturation(A,E,U) iff
+      x in difference_cut(A,upper_saturation(A,E,difference_cut(A,U))))
+    proof
+      thus thesis by Pointwise;
+    end;
+    Bound: (x in upper_saturation(A,E,U) implies x in A)
+    proof
+      thus thesis by UpperDef;
+    end;
+    Both: (x in difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)) iff
+      x in upper_saturation(A,E,U) & x in upper_saturation(A,E,difference_cut(A,U)))
+    proof
+      thus thesis by Bound, Rule, DifferenceDef;
+    end;
+    Witnesses: (x in upper_saturation(A,E,U) & x in upper_saturation(A,E,difference_cut(A,U))
+      iff mixed_class(x,A,E,U))
+    proof
+      thus thesis by UpperDef, DifferenceDef, MixedDef;
+    end;
+    thus thesis by Both, Witnesses;
+  end;
+
+  :: A point of U witnesses its own class. An empty boundary then
+  :: forces every neighbor of that point into U.
+  Necessary: (difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)) c= {}
+    implies equivalence_closed(A,E,U))
+  proof
+    assume Empty: difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)) c= {};
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+    Spread: (for x, y being object st x in U & y in A & ordered_pair(x,y) in E
+      holds y in U)
+    proof
+      let x, y be object;
+      assume Step: x in U & y in A & ordered_pair(x,y) in E;
+      Point: (x in A)
+      proof
+        thus thesis by Step, Domain, SubsetDef;
+      end;
+      Hit: (ex u being object st u in U & ordered_pair(x,u) in E)
+      proof
+        take x;
+        thus thesis by Step, Point, Loops;
+      end;
+      Upper: (x in upper_saturation(A,E,U))
+      proof
+        thus thesis by Point, Hit, UpperDef;
+      end;
+      Absent: (not x in difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)))
+      proof
+        thus thesis by Empty, SubsetDef;
+      end;
+      Lower: (x in lower_saturation(A,E,U))
+      proof
+        thus thesis by Upper, Absent, DifferenceDef;
+      end;
+      Class: (for v being object st v in A & ordered_pair(x,v) in E holds v in U)
+      proof
+        thus thesis by Lower, LowerDef;
+      end;
+      Test: (y in A & ordered_pair(x,y) in E implies y in U)
+      proof
+        thus thesis by Class;
+      end;
+      thus thesis by Step, Test;
+    end;
+    thus thesis by Domain, Spread, ClosedDef;
+  end;
+
+  :: From x E u and x E v infer u E v. Closure at the inside witness
+  :: puts the entire class in U.
+  Sufficient: (equivalence_closed(A,E,U) implies
+    difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)) c= {})
+  proof
+    assume Closed: equivalence_closed(A,E,U);
+    Spread: (for u, v being object st u in U & v in A & ordered_pair(u,v) in E
+      holds v in U)
+    proof
+      thus thesis by Closed, ClosedDef;
+    end;
+    Reverse: (for x, u being object st ordered_pair(x,u) in E holds ordered_pair(u,x) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+    Chain: (for u, x, v being object st ordered_pair(u,x) in E & ordered_pair(x,v) in E
+      holds ordered_pair(u,v) in E)
+    proof
+      thus thesis by Data, EquivalenceDef;
+    end;
+    None: (for x being object holds
+      not x in difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)))
+    proof
+      let x be object;
+      Include: (x in upper_saturation(A,E,U) implies x in lower_saturation(A,E,U))
+      proof
+        assume Upper: x in upper_saturation(A,E,U);
+        Point: (x in A)
+        proof
+          thus thesis by Upper, UpperDef;
+        end;
+        Hit: (ex u being object st u in U & ordered_pair(x,u) in E)
+        proof
+          thus thesis by Upper, UpperDef;
+        end;
+        Each: (for u being object st u in U holds
+          (ordered_pair(x,u) in E implies x in lower_saturation(A,E,U)))
+        proof
+          let u be object;
+          assume Inside: u in U;
+          assume Edge: ordered_pair(x,u) in E;
+          Back: (ordered_pair(u,x) in E)
+          proof
+            Swap: (ordered_pair(x,u) in E implies ordered_pair(u,x) in E)
+            proof
+              thus thesis by Reverse;
+            end;
+            thus thesis by Edge, Swap;
+          end;
+          Class: (for v being object st v in A & ordered_pair(x,v) in E holds v in U)
+          proof
+            let v be object;
+            assume EndPoint: v in A & ordered_pair(x,v) in E;
+            Link: (ordered_pair(u,v) in E)
+            proof
+              Join: (ordered_pair(u,x) in E & ordered_pair(x,v) in E
+                implies ordered_pair(u,v) in E)
+              proof
+                thus thesis by Chain;
+              end;
+              thus thesis by Back, EndPoint, Join;
+            end;
+            Rule: (u in U & v in A & ordered_pair(u,v) in E implies v in U)
+            proof
+              thus thesis by Spread;
+            end;
+            thus thesis by Inside, EndPoint, Link, Rule;
+          end;
+          thus thesis by Point, Class, LowerDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Include, DifferenceDef;
+    end;
+    thus thesis by None, SubsetDef;
+  end;
+
+  Extremes: (for t being object st A = {} or U = {} or U = A holds
+    not t in difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)))
+  proof
+    let t be object;
+    assume Extreme: A = {} or U = {} or U = A;
+    Vacuous: (U c= {} implies equivalence_closed(A,E,U))
+    proof
+      assume Empty: U c= {};
+      Spread: (for x, y being object st x in U & y in A & ordered_pair(x,y) in E
+        holds y in U)
+      proof
+        let x, y be object;
+        Absent: (not x in U)
+        proof
+          thus thesis by Empty, SubsetDef;
+        end;
+        thus thesis by Absent;
+      end;
+      thus thesis by Domain, Spread, ClosedDef;
+    end;
+    NoPoints: (A = {} implies U c= {})
+    proof
+      thus thesis by Domain;
+    end;
+    NoMembers: (U = {} implies U c= {})
+    proof
+      thus thesis by SubsetDef;
+    end;
+    Full: (U = A implies equivalence_closed(A,E,U))
+    proof
+      thus thesis by ClosedDef, SubsetDef;
+    end;
+    Closed: (equivalence_closed(A,E,U))
+    proof
+      thus thesis by Extreme, NoPoints, NoMembers, Full, Vacuous;
+    end;
+    Clear: (difference_cut(upper_saturation(A,E,U),lower_saturation(A,E,U)) c= {})
+    proof
+      thus thesis by Closed, Sufficient;
+    end;
+    thus thesis by Clear, SubsetDef;
+  end;
+  thus thesis by Dual, Boundary, Necessary, Sufficient, Extremes;
+end;

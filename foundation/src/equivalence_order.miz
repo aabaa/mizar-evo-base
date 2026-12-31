@@ -1,0 +1,375 @@
+:: Original Base result B109. The bounded cuts follow B107.
+import .relations;
+import .subset;
+
+definition
+  let A, E be set;
+  pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let A, E, U be set;
+  func UpperDef: upper_saturation(A,E,U) -> set means
+    for x being object holds x in it iff x in A &
+      (ex u being object st u in U & ordered_pair(x,u) in E);
+end;
+
+definition
+  let A, E, U be set;
+  func LowerDef: lower_saturation(A,E,U) -> set means
+    for x being object holds x in it iff x in A &
+      (for u being object st u in A & ordered_pair(x,u) in E holds u in U);
+end;
+
+:: Name the three quantified tests locally so each can be used as a premise.
+definition
+  let A, E, F be set;
+  private pred PointsDef: singleton_test(A,E,F) means
+    for a being object st a in A holds
+      upper_saturation(A,E,unordered_pair(a,a)) c= upper_saturation(A,F,unordered_pair(a,a));
+  private pred UppersDef: upper_test(A,E,F) means
+    for U being set st U c= A holds upper_saturation(A,E,U) c= upper_saturation(A,F,U);
+  private pred LowersDef: lower_test(A,E,F) means
+    for U being set st U c= A holds lower_saturation(A,F,U) c= lower_saturation(A,E,U);
+end;
+
+theorem EquivalenceOrder:
+  for A, E, F being set st equivalence_on(A,E) & equivalence_on(A,F) holds
+    (E c= F iff (for a being object st a in A holds
+      upper_saturation(A,E,unordered_pair(a,a)) c= upper_saturation(A,F,unordered_pair(a,a)))) &
+    (E c= F iff (for U being set st U c= A holds
+      upper_saturation(A,E,U) c= upper_saturation(A,F,U))) &
+    (E c= F iff (for U being set st U c= A holds
+      lower_saturation(A,F,U) c= lower_saturation(A,E,U)))
+proof
+  Result: (for A, E, F being set st equivalence_on(A,E) & equivalence_on(A,F) holds
+    (E c= F iff singleton_test(A,E,F)) &
+    (E c= F iff upper_test(A,E,F)) &
+    (E c= F iff lower_test(A,E,F)))
+  proof
+    let A, E, F be set;
+    assume Data: equivalence_on(A,E) & equivalence_on(A,F);
+    Fine: (equivalence_on(A,E))
+    proof
+      thus thesis by Data;
+    end;
+    Coarse: (equivalence_on(A,F))
+    proof
+      thus thesis by Data;
+    end;
+
+    :: Keep the same witness in U. For the lower cut, restrict the
+    :: universal test from all F-neighbors to the E-neighbors.
+    Transport: (E c= F implies upper_test(A,E,F) & lower_test(A,E,F))
+    proof
+      assume Order: E c= F;
+      Transfer: (for p being object st p in E holds p in F)
+      proof
+        thus thesis by Order, SubsetDef;
+      end;
+      Upper: (for U being set st U c= A holds
+        upper_saturation(A,E,U) c= upper_saturation(A,F,U))
+      proof
+        let U be set;
+        assume Domain: U c= A;
+        Members: (for x being object st x in upper_saturation(A,E,U)
+          holds x in upper_saturation(A,F,U))
+        proof
+          let x be object;
+          assume Start: x in upper_saturation(A,E,U);
+          Point: (x in A)
+          proof
+            thus thesis by Start, UpperDef;
+          end;
+          Hit: (ex u being object st u in U & ordered_pair(x,u) in E)
+          proof
+            thus thesis by Start, UpperDef;
+          end;
+          Each: (for u being object st u in U holds
+            (ordered_pair(x,u) in E implies x in upper_saturation(A,F,U)))
+          proof
+            let u be object;
+            assume Member: u in U;
+            assume Edge: ordered_pair(x,u) in E;
+            Next: (ex v being object st v in U & ordered_pair(x,v) in F)
+            proof
+              take u;
+              Move: (ordered_pair(x,u) in E implies ordered_pair(x,u) in F)
+              proof
+                thus thesis by Transfer;
+              end;
+              thus thesis by Member, Edge, Move;
+            end;
+            thus thesis by Point, Next, UpperDef;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Members, SubsetDef;
+      end;
+      Lower: (for U being set st U c= A holds
+        lower_saturation(A,F,U) c= lower_saturation(A,E,U))
+      proof
+        let U be set;
+        assume Domain: U c= A;
+        Members: (for x being object st x in lower_saturation(A,F,U)
+          holds x in lower_saturation(A,E,U))
+        proof
+          let x be object;
+          assume Start: x in lower_saturation(A,F,U);
+          Point: (x in A)
+          proof
+            thus thesis by Start, LowerDef;
+          end;
+          Class: (for u being object st u in A & ordered_pair(x,u) in F holds u in U)
+          proof
+            thus thesis by Start, LowerDef;
+          end;
+          Restricted: (for u being object st u in A & ordered_pair(x,u) in E holds u in U)
+          proof
+            let u be object;
+            assume Neighbor: u in A & ordered_pair(x,u) in E;
+            Move: (ordered_pair(x,u) in E implies ordered_pair(x,u) in F)
+            proof
+              thus thesis by Transfer;
+            end;
+            Test: (u in A & ordered_pair(x,u) in F implies u in U)
+            proof
+              thus thesis by Class;
+            end;
+            thus thesis by Neighbor, Move, Test;
+          end;
+          thus thesis by Point, Restricted, LowerDef;
+        end;
+        thus thesis by Members, SubsetDef;
+      end;
+      thus thesis by Upper, Lower, UppersDef, LowersDef;
+    end;
+
+    Specialize: (upper_test(A,E,F) implies singleton_test(A,E,F))
+    proof
+      assume AllSets: upper_test(A,E,F);
+      Law: (for U being set st U c= A holds
+        upper_saturation(A,E,U) c= upper_saturation(A,F,U))
+      proof
+        thus thesis by AllSets, UppersDef;
+      end;
+      Points: (for a being object st a in A holds
+        upper_saturation(A,E,unordered_pair(a,a)) c= upper_saturation(A,F,unordered_pair(a,a)))
+      proof
+        let a be object;
+        assume Point: a in A;
+        Bound: (unordered_pair(a,a) c= A)
+        proof
+          Members: (for t being object st t in unordered_pair(a,a) holds t in A)
+          proof
+            let t be object;
+            assume Member: t in unordered_pair(a,a);
+            thus thesis by Member, Point, UnorderedPairDef;
+          end;
+          thus thesis by Members, SubsetDef;
+        end;
+        Apply: (unordered_pair(a,a) c= A implies
+          upper_saturation(A,E,unordered_pair(a,a)) c= upper_saturation(A,F,unordered_pair(a,a)))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Bound, Apply;
+      end;
+      thus thesis by Points, PointsDef;
+    end;
+
+    :: The only possible witness in {a} is a itself.
+    Column: (for R being set holds for x, a being object holds
+      (x in upper_saturation(A,R,unordered_pair(a,a)) iff x in A & ordered_pair(x,a) in R))
+    proof
+      let R be set;
+      let x, a be object;
+      thus thesis by UpperDef, UnorderedPairDef;
+    end;
+
+    :: For the reverse lower comparison use the F-class of a as U.
+    :: Symmetry turns its incoming edges into the outgoing edges tested at a.
+    ClassTest: (lower_test(A,E,F) implies singleton_test(A,E,F))
+    proof
+      assume AllSets: lower_test(A,E,F);
+      Law: (for U being set st U c= A holds
+        lower_saturation(A,F,U) c= lower_saturation(A,E,U))
+      proof
+        thus thesis by AllSets, LowersDef;
+      end;
+      SwapF: (for x, y being object st ordered_pair(x,y) in F holds ordered_pair(y,x) in F)
+      proof
+        thus thesis by Coarse, EquivalenceDef;
+      end;
+      SwapE: (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E)
+      proof
+        thus thesis by Fine, EquivalenceDef;
+      end;
+      Points: (for a being object st a in A holds
+        upper_saturation(A,E,unordered_pair(a,a)) c= upper_saturation(A,F,unordered_pair(a,a)))
+      proof
+        let a be object;
+        assume Point: a in A;
+        Bound: (upper_saturation(A,F,unordered_pair(a,a)) c= A)
+        proof
+          thus thesis by UpperDef, SubsetDef;
+        end;
+        Apply: (upper_saturation(A,F,unordered_pair(a,a)) c= A implies
+          lower_saturation(A,F,upper_saturation(A,F,unordered_pair(a,a))) c=
+          lower_saturation(A,E,upper_saturation(A,F,unordered_pair(a,a))))
+        proof
+          thus thesis by Law;
+        end;
+        Include: (lower_saturation(A,F,upper_saturation(A,F,unordered_pair(a,a))) c=
+          lower_saturation(A,E,upper_saturation(A,F,unordered_pair(a,a))))
+        proof
+          thus thesis by Bound, Apply;
+        end;
+        Inside: (a in lower_saturation(A,F,upper_saturation(A,F,unordered_pair(a,a))))
+        proof
+          Class: (for u being object st u in A & ordered_pair(a,u) in F
+            holds u in upper_saturation(A,F,unordered_pair(a,a)))
+          proof
+            let u be object;
+            assume Neighbor: u in A & ordered_pair(a,u) in F;
+            Reverse: (ordered_pair(a,u) in F implies ordered_pair(u,a) in F)
+            proof
+              thus thesis by SwapF;
+            end;
+            Identify: (u in upper_saturation(A,F,unordered_pair(a,a)) iff
+              u in A & ordered_pair(u,a) in F)
+            proof
+              thus thesis by Column;
+            end;
+            thus thesis by Neighbor, Reverse, Identify;
+          end;
+          thus thesis by Point, Class, LowerDef;
+        end;
+        Moved: (a in lower_saturation(A,E,upper_saturation(A,F,unordered_pair(a,a))))
+        proof
+          thus thesis by Inside, Include, SubsetDef;
+        end;
+        Neighbors: (for u being object st u in A & ordered_pair(a,u) in E
+          holds u in upper_saturation(A,F,unordered_pair(a,a)))
+        proof
+          thus thesis by Moved, LowerDef;
+        end;
+        Members: (for x being object st x in upper_saturation(A,E,unordered_pair(a,a))
+          holds x in upper_saturation(A,F,unordered_pair(a,a)))
+        proof
+          let x be object;
+          assume Start: x in upper_saturation(A,E,unordered_pair(a,a));
+          Identify: (x in upper_saturation(A,E,unordered_pair(a,a)) iff
+            x in A & ordered_pair(x,a) in E)
+          proof
+            thus thesis by Column;
+          end;
+          Reverse: (ordered_pair(x,a) in E implies ordered_pair(a,x) in E)
+          proof
+            thus thesis by SwapE;
+          end;
+          Test: (x in A & ordered_pair(a,x) in E implies
+            x in upper_saturation(A,F,unordered_pair(a,a)))
+          proof
+            thus thesis by Neighbors;
+          end;
+          thus thesis by Start, Identify, Reverse, Test;
+        end;
+        thus thesis by Members, SubsetDef;
+      end;
+      thus thesis by Points, PointsDef;
+    end;
+
+    :: Recover an arbitrary member of E by testing its second coordinate.
+    Recover: (singleton_test(A,E,F) implies E c= F)
+    proof
+      assume Tests: singleton_test(A,E,F);
+      Law: (for a being object st a in A holds
+        upper_saturation(A,E,unordered_pair(a,a)) c= upper_saturation(A,F,unordered_pair(a,a)))
+      proof
+        thus thesis by Tests, PointsDef;
+      end;
+      Bound: (E c= cartesian_product(A,A))
+      proof
+        thus thesis by Fine, EquivalenceDef;
+      end;
+      Rows: (for p being object st p in E holds p in cartesian_product(A,A))
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Pairs: (for x, a being object holds
+        (ordered_pair(x,a) in E iff ordered_pair(x,a) in E & ordered_pair(x,a) in F))
+      proof
+        let x, a be object;
+        Forward: (ordered_pair(x,a) in E implies ordered_pair(x,a) in F)
+        proof
+          assume Edge: ordered_pair(x,a) in E;
+          Ends: (x in A & a in A)
+          proof
+            Limit: (ordered_pair(x,a) in E implies ordered_pair(x,a) in cartesian_product(A,A))
+            proof
+              thus thesis by Rows;
+            end;
+            thus thesis by Edge, Limit, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Apply: (a in A implies
+            upper_saturation(A,E,unordered_pair(a,a)) c= upper_saturation(A,F,unordered_pair(a,a)))
+          proof
+            thus thesis by Law;
+          end;
+          Include: (upper_saturation(A,E,unordered_pair(a,a)) c=
+            upper_saturation(A,F,unordered_pair(a,a)))
+          proof
+            thus thesis by Ends, Apply;
+          end;
+          Start: (x in upper_saturation(A,E,unordered_pair(a,a)))
+          proof
+            Identify: (x in upper_saturation(A,E,unordered_pair(a,a)) iff
+              x in A & ordered_pair(x,a) in E)
+            proof
+              thus thesis by Column;
+            end;
+            thus thesis by Ends, Edge, Identify;
+          end;
+          Finish: (x in upper_saturation(A,F,unordered_pair(a,a)))
+          proof
+            thus thesis by Start, Include, SubsetDef;
+          end;
+          Identify: (x in upper_saturation(A,F,unordered_pair(a,a)) iff
+            x in A & ordered_pair(x,a) in F)
+          proof
+            thus thesis by Column;
+          end;
+          thus thesis by Finish, Identify;
+        end;
+        thus thesis by Forward;
+      end;
+      Members: (for p being object st p in E holds p in F)
+      proof
+        let p be object;
+        assume Member: p in E;
+        Inside: (p in cartesian_product(A,A))
+        proof
+          thus thesis by Member, Rows;
+        end;
+        Coordinates: (ex x, a being object st x in A & a in A & p = ordered_pair(x,a))
+        proof
+          thus thesis by Inside, CartesianProductDef;
+        end;
+        AtPair: (p in E iff p in E & p in F)
+        proof
+          thus thesis by Coordinates, Pairs;
+        end;
+        thus thesis by Member, AtPair;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    thus thesis by Transport, Specialize, ClassTest, Recover;
+  end;
+  thus thesis by Result, PointsDef, UppersDef, LowersDef;
+end;
