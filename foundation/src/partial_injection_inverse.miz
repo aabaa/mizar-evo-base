@@ -1,0 +1,209 @@
+:: B71. Original Base draft. A path traverses its factors from left to right.
+:: Local predicate definitions follow B67 (injections) and B48 (paths).
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred RowsDef: single_valued(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let P be set;
+  private pred ColumnsDef: unique_source(P) means
+    for y, x, z being object st ordered_pair(x,y) in P & ordered_pair(z,y) in P
+      holds x = z;
+end;
+
+definition
+  let P be set;
+  private pred InjectionDef: partial_injection(P) means
+    single_valued(P) & unique_source(P);
+end;
+
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let x, z be object;
+  let F, G be set;
+  private pred TripleDef: triple(x,z,F,G) means
+    ex u being object st ordered_pair(x,u) in F & via(u,z,G,F);
+end;
+
+definition
+  let F, G be set;
+  private pred RecoveryDef: recovers(F,G) means
+    for x, z being object holds (ordered_pair(x,z) in F iff triple(x,z,F,G));
+end;
+
+theorem PartialInjectionInverse:
+  for A, B, R, S being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,A) &
+    ((for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+        holds y = z) &
+     (for y, x, z being object st ordered_pair(x,y) in R & ordered_pair(z,y) in R
+        holds x = z)) &
+    ((for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S
+        holds y = z) &
+     (for y, x, z being object st ordered_pair(x,y) in S & ordered_pair(z,y) in S
+        holds x = z)) &
+    (for x, z being object holds (ordered_pair(x,z) in R iff
+      (ex u being object st ordered_pair(x,u) in R &
+        (ex y being object st ordered_pair(u,y) in S & ordered_pair(y,z) in R)))) &
+    (for x, z being object holds (ordered_pair(x,z) in S iff
+      (ex u being object st ordered_pair(x,u) in S &
+        (ex y being object st ordered_pair(u,y) in R & ordered_pair(y,z) in S))))
+  holds for a, b being object holds (ordered_pair(a,b) in R iff ordered_pair(b,a) in S)
+proof
+  :: Fix one edge. Every witnessing path a F u G v F b has u=b and v=a.
+  :: No hypothesis on G is needed for this direction.
+  Reverse: (for F, G being set holds for a, b being object st
+    partial_injection(F) & recovers(F,G) holds
+      (ordered_pair(a,b) in F implies ordered_pair(b,a) in G))
+  proof
+    let F, G be set;
+    let a, b be object;
+    assume Laws: partial_injection(F) & recovers(F,G);
+    assume Edge: ordered_pair(a,b) in F;
+    Unique: (single_valued(F) & unique_source(F))
+    proof
+      thus thesis by Laws, InjectionDef;
+    end;
+    Rows: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z)
+    proof
+      thus thesis by Unique, RowsDef;
+    end;
+    Columns: (for y, x, z being object st ordered_pair(x,y) in F & ordered_pair(z,y) in F
+      holds x = z)
+    proof
+      thus thesis by Unique, ColumnsDef;
+    end;
+    Paths: (for x, z being object holds (ordered_pair(x,z) in F iff triple(x,z,F,G)))
+    proof
+      thus thesis by Laws, RecoveryDef;
+    end;
+    AtEdge: (ordered_pair(a,b) in F iff triple(a,b,F,G))
+    proof
+      thus thesis by Paths;
+    end;
+    Path: (triple(a,b,F,G))
+    proof
+      thus thesis by Edge, AtEdge;
+    end;
+    First: (ex u being object st u in {u} & ordered_pair(a,u) in F & via(u,b,G,F))
+    proof
+      thus thesis by Path, TripleDef;
+    end;
+    EachFirst: (for u being object st u in {u} holds
+      (ordered_pair(a,u) in F & via(u,b,G,F) implies via(b,b,G,F)))
+    proof
+      let u be object;
+      assume Point: u in {u};
+      assume Start: ordered_pair(a,u) in F & via(u,b,G,F);
+      Row: (ordered_pair(a,b) in F & ordered_pair(a,u) in F implies b = u)
+      proof
+        thus thesis by Rows;
+      end;
+      Output: (b = u)
+      proof
+        thus thesis by Edge, Start, Row;
+      end;
+      Tail: (via(u,b,G,F))
+      proof
+        thus thesis by Start;
+      end;
+      Last: (ex v being object st v in {v} & ordered_pair(u,v) in G & ordered_pair(v,b) in F)
+      proof
+        thus thesis by Tail, PathDef;
+      end;
+      EachLast: (for v being object st v in {v} holds
+        (ordered_pair(u,v) in G & ordered_pair(v,b) in F implies via(b,b,G,F)))
+      proof
+        let v be object;
+        assume Other: v in {v};
+        assume Finish: ordered_pair(u,v) in G & ordered_pair(v,b) in F;
+        Return: (ordered_pair(b,v) in G)
+        proof
+          thus thesis by Finish, Output;
+        end;
+        Witness: (ex t being object st ordered_pair(b,t) in G & ordered_pair(t,b) in F)
+        proof
+          take v;
+          thus thesis by Return, Finish;
+        end;
+        thus thesis by Witness, PathDef;
+      end;
+      thus thesis by Last, EachLast;
+    end;
+    Loop: (via(b,b,G,F))
+    proof
+      thus thesis by First, EachFirst;
+    end;
+
+    :: Any such return to b has the same F source as the original edge.
+    Found: (ex t being object st t in {t} & ordered_pair(b,t) in G & ordered_pair(t,b) in F)
+    proof
+      thus thesis by Loop, PathDef;
+    end;
+    Each: (for t being object st t in {t} holds
+      (ordered_pair(b,t) in G & ordered_pair(t,b) in F implies ordered_pair(b,a) in G))
+    proof
+      let t be object;
+      assume Point: t in {t};
+      assume Steps: ordered_pair(b,t) in G & ordered_pair(t,b) in F;
+      Column: (ordered_pair(a,b) in F & ordered_pair(t,b) in F implies a = t)
+      proof
+        thus thesis by Columns;
+      end;
+      Input: (a = t)
+      proof
+        thus thesis by Edge, Steps, Column;
+      end;
+      thus thesis by Steps, Input;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Result: (for A, B, R, S being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,A) &
+    partial_injection(R) & partial_injection(S) & recovers(R,S) & recovers(S,R)
+    holds for a, b being object holds (ordered_pair(a,b) in R iff ordered_pair(b,a) in S))
+  proof
+    let A, B, R, S be set;
+    assume Given: R c= cartesian_product(A,B) & S c= cartesian_product(B,A) &
+      partial_injection(R) & partial_injection(S) & recovers(R,S) & recovers(S,R);
+    Left: (partial_injection(R) & recovers(R,S))
+    proof
+      thus thesis by Given;
+    end;
+    Right: (partial_injection(S) & recovers(S,R))
+    proof
+      thus thesis by Given;
+    end;
+    Edges: (for a, b being object holds (ordered_pair(a,b) in R iff ordered_pair(b,a) in S))
+    proof
+      let a, b be object;
+      Forward: (partial_injection(R) & recovers(R,S) implies
+        (ordered_pair(a,b) in R implies ordered_pair(b,a) in S))
+      proof
+        thus thesis by Reverse;
+      end;
+      Backward: (partial_injection(S) & recovers(S,R) implies
+        (ordered_pair(b,a) in S implies ordered_pair(a,b) in R))
+      proof
+        thus thesis by Reverse;
+      end;
+      thus thesis by Left, Right, Forward, Backward;
+    end;
+    thus thesis by Edges;
+  end;
+  thus thesis by Result, InjectionDef, RowsDef, ColumnsDef, RecoveryDef, TripleDef, PathDef;
+end;

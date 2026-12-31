@@ -1,0 +1,512 @@
+:: B76. Original Base draft. An occupied row is indexed by its source.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  private pred RectangleDef: rectangular(R) means
+    for x, y, z, w being object st
+      ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in R;
+end;
+
+definition
+  let x, z be object;
+  let B, R be set;
+  private pred AgreementDef: agree(x,z,B,R) means
+    for w being object st w in B holds
+      (ordered_pair(x,w) in R iff ordered_pair(z,w) in R);
+end;
+
+definition
+  let x, z be object;
+  let B, R be set;
+  private pred OverlapDef: overlap(x,z,B,R) means
+    ex y being object st y in B & (ordered_pair(x,y) in R & ordered_pair(z,y) in R);
+end;
+
+definition
+  let A, B, R be set;
+  private pred RowLawDef: row_law(A,B,R) means
+    for x, z being object st x in A & z in A holds
+      (agree(x,z,B,R) or not overlap(x,z,B,R));
+end;
+
+definition
+  let A, B, R be set;
+  private func DomainDef: occupied(A,B,R) -> set means
+    for x being object holds x in it iff x in A &
+      (ex y being object st y in B & ordered_pair(x,y) in R);
+end;
+
+definition
+  let R, I be set;
+  private pred ExchangeDef: exchanges(R,I) means
+    for x, y being object holds (ordered_pair(x,y) in R iff ordered_pair(y,x) in I);
+end;
+
+definition
+  let A, B, R be set;
+  private func ContactDef: contact(A,B,R) -> set means
+    for p being object holds p in it iff
+      p in cartesian_product(occupied(A,B,R),occupied(A,B,R)) &
+      (ex x, z being object st p = ordered_pair(x,z) & overlap(x,z,B,R));
+end;
+
+theorem RectangleRowEquivalence:
+  for A, B, R being set st R c= cartesian_product(A,B) holds
+    ((for x, y, z, w being object st
+       ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+       holds ordered_pair(x,w) in R) iff
+     (for x, z being object st x in A & z in A holds
+       ((for w being object st w in B holds
+          (ordered_pair(x,w) in R iff ordered_pair(z,w) in R)) or
+        not (ex y being object st y in B & (ordered_pair(x,y) in R & ordered_pair(z,y) in R))))) &
+    (for I being set st
+      (for x, y being object holds (ordered_pair(x,y) in R iff ordered_pair(y,x) in I)) &
+      (for x, y, z, w being object st
+        ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      holds (for x, y, z, w being object st
+        ordered_pair(x,y) in I & ordered_pair(z,y) in I & ordered_pair(z,w) in I
+        holds ordered_pair(x,w) in I)) &
+    (ex D, E being set st
+      D c= A &
+      (for x being object holds (x in D iff x in A &
+        (ex y being object st y in B & ordered_pair(x,y) in R))) &
+      E c= cartesian_product(D,D) &
+      (for x, z being object holds (ordered_pair(x,z) in E iff x in D & z in D &
+        (ex y being object st y in B & (ordered_pair(x,y) in R & ordered_pair(z,y) in R)))) &
+      (for x being object st x in D holds ordered_pair(x,x) in E) &
+      (for x, z being object st ordered_pair(x,z) in E holds ordered_pair(z,x) in E) &
+      (for x, z, t being object st
+        (for a, b, c, d being object st
+          ordered_pair(a,b) in R & ordered_pair(c,b) in R & ordered_pair(c,d) in R
+          holds ordered_pair(a,d) in R) &
+        ordered_pair(x,z) in E & ordered_pair(z,t) in E holds ordered_pair(x,t) in E))
+proof
+  Result: (for A, B, R being set st R c= cartesian_product(A,B) holds
+    (rectangular(R) iff row_law(A,B,R)) &
+    (for I being set st exchanges(R,I) & rectangular(R) holds rectangular(I)) &
+    (ex D, E being set st
+      D c= A &
+      (for x being object holds (x in D iff x in A &
+        (ex y being object st y in B & ordered_pair(x,y) in R))) &
+      E c= cartesian_product(D,D) &
+      (for x, z being object holds (ordered_pair(x,z) in E iff
+        x in D & z in D & overlap(x,z,B,R))) &
+      (for x being object st x in D holds ordered_pair(x,x) in E) &
+      (for x, z being object st ordered_pair(x,z) in E holds ordered_pair(z,x) in E) &
+      (for x, z, t being object st rectangular(R) &
+        ordered_pair(x,z) in E & ordered_pair(z,t) in E holds ordered_pair(x,t) in E)))
+  proof
+    let A, B, R be set;
+    assume Typed: R c= cartesian_product(A,B);
+    Ends: (for a, b being object st ordered_pair(a,b) in R holds a in A & b in B)
+    proof
+      let a, b be object;
+      assume Edge: ordered_pair(a,b) in R;
+      Inclusion: (for p being object st p in R holds p in cartesian_product(A,B))
+      proof
+        thus thesis by Typed, SubsetDef;
+      end;
+      Instance: (ordered_pair(a,b) in R implies ordered_pair(a,b) in cartesian_product(A,B))
+      proof
+        thus thesis by Inclusion;
+      end;
+      thus thesis by Edge, Instance, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    :: At a common column the two orientations give opposite inclusions.
+    Forward: (rectangular(R) implies row_law(A,B,R))
+    proof
+      assume Rule: rectangular(R);
+      Corners: (for x, y, z, w being object st
+        ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        thus thesis by Rule, RectangleDef;
+      end;
+      Rows: (for x, z being object st x in A & z in A holds
+        (agree(x,z,B,R) or not overlap(x,z,B,R)))
+      proof
+        let x, z be object;
+        assume Sources: x in A & z in A;
+        Shared: (overlap(x,z,B,R) implies agree(x,z,B,R))
+        proof
+          assume Common: overlap(x,z,B,R);
+          Column: (ex y being object st y in B &
+            (ordered_pair(x,y) in R & ordered_pair(z,y) in R))
+          proof
+            thus thesis by Common, OverlapDef;
+          end;
+          Each: (for y being object st y in B holds
+            (ordered_pair(x,y) in R & ordered_pair(z,y) in R implies agree(x,z,B,R)))
+          proof
+            let y be object;
+            assume Bound: y in B;
+            assume Both: ordered_pair(x,y) in R & ordered_pair(z,y) in R;
+            Match: (for w being object st w in B holds
+              (ordered_pair(x,w) in R iff ordered_pair(z,w) in R))
+            proof
+              let w be object;
+              assume Test: w in B;
+              Left: (ordered_pair(x,y) in R & ordered_pair(z,y) in R &
+                ordered_pair(z,w) in R implies ordered_pair(x,w) in R)
+              proof
+                thus thesis by Corners;
+              end;
+              Right: (ordered_pair(z,y) in R & ordered_pair(x,y) in R &
+                ordered_pair(x,w) in R implies ordered_pair(z,w) in R)
+              proof
+                thus thesis by Corners;
+              end;
+              thus thesis by Both, Left, Right;
+            end;
+            thus thesis by Match, AgreementDef;
+          end;
+          thus thesis by Column, Each;
+        end;
+        thus thesis by Shared;
+      end;
+      thus thesis by Rows, RowLawDef;
+    end;
+
+    Backward: (row_law(A,B,R) implies rectangular(R))
+    proof
+      assume Law: row_law(A,B,R);
+      Rows: (for x, z being object st x in A & z in A holds
+        (agree(x,z,B,R) or not overlap(x,z,B,R)))
+      proof
+        thus thesis by Law, RowLawDef;
+      end;
+      Corners: (for x, y, z, w being object st
+        ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        let x, y, z, w be object;
+        assume Three: ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R;
+        First: (ordered_pair(x,y) in R implies x in A & y in B)
+        proof
+          thus thesis by Ends;
+        end;
+        Last: (ordered_pair(z,w) in R implies z in A & w in B)
+        proof
+          thus thesis by Ends;
+        end;
+        TypedKeys: (ordered_pair(x,y) in R & ordered_pair(z,w) in R)
+        proof
+          thus thesis by Three;
+        end;
+        Keys: (x in A & z in A)
+        proof
+          thus thesis by First, Last, TypedKeys;
+        end;
+        Column: (ex b being object st b in B &
+          (ordered_pair(x,b) in R & ordered_pair(z,b) in R))
+        proof
+          take y;
+          thus thesis by Three, First;
+        end;
+        Common: (overlap(x,z,B,R))
+        proof
+          thus thesis by Column, OverlapDef;
+        end;
+        Choice: (x in A & z in A implies (agree(x,z,B,R) or not overlap(x,z,B,R)))
+        proof
+          thus thesis by Rows;
+        end;
+        Same: (agree(x,z,B,R))
+        proof
+          thus thesis by Keys, Common, Choice;
+        end;
+        AllTests: (for b being object st b in B holds
+          (ordered_pair(x,b) in R iff ordered_pair(z,b) in R))
+        proof
+          thus thesis by Same, AgreementDef;
+        end;
+        Test: (w in B implies (ordered_pair(x,w) in R iff ordered_pair(z,w) in R))
+        proof
+          thus thesis by AllTests;
+        end;
+        thus thesis by Three, Last, Test;
+      end;
+      thus thesis by Corners, RectangleDef;
+    end;
+
+    :: The missing inverse edge x I w is the missing original edge w R x.
+    Inverse: (for I being set st exchanges(R,I) & rectangular(R) holds rectangular(I))
+    proof
+      let I be set;
+      assume Given: exchanges(R,I) & rectangular(R);
+      Flip: (for a, b being object holds (ordered_pair(a,b) in R iff ordered_pair(b,a) in I))
+      proof
+        thus thesis by Given, ExchangeDef;
+      end;
+      Original: (for a, b, c, d being object st
+        ordered_pair(a,b) in R & ordered_pair(c,b) in R & ordered_pair(c,d) in R
+        holds ordered_pair(a,d) in R)
+      proof
+        thus thesis by Given, RectangleDef;
+      end;
+      Reversed: (for x, y, z, w being object st
+        ordered_pair(x,y) in I & ordered_pair(z,y) in I & ordered_pair(z,w) in I
+        holds ordered_pair(x,w) in I)
+      proof
+        let x, y, z, w be object;
+        assume Three: ordered_pair(x,y) in I & ordered_pair(z,y) in I & ordered_pair(z,w) in I;
+        First: (ordered_pair(w,z) in R iff ordered_pair(z,w) in I)
+        proof
+          thus thesis by Flip;
+        end;
+        Middle: (ordered_pair(y,z) in R iff ordered_pair(z,y) in I)
+        proof
+          thus thesis by Flip;
+        end;
+        Last: (ordered_pair(y,x) in R iff ordered_pair(x,y) in I)
+        proof
+          thus thesis by Flip;
+        end;
+        Edges: (ordered_pair(w,z) in R & ordered_pair(y,z) in R & ordered_pair(y,x) in R)
+        proof
+          thus thesis by Three, First, Middle, Last;
+        end;
+        Fill: (ordered_pair(w,z) in R & ordered_pair(y,z) in R &
+          ordered_pair(y,x) in R implies ordered_pair(w,x) in R)
+        proof
+          thus thesis by Original;
+        end;
+        Fourth: (ordered_pair(w,x) in R iff ordered_pair(x,w) in I)
+        proof
+          thus thesis by Flip;
+        end;
+        thus thesis by Edges, Fill, Fourth;
+      end;
+      thus thesis by Reversed, RectangleDef;
+    end;
+
+    :: Reuse the second shared column after transporting one edge.
+    Chain: (for x, z, t being object st row_law(A,B,R) & x in A & z in A &
+      overlap(x,z,B,R) & overlap(z,t,B,R) holds overlap(x,t,B,R))
+    proof
+      let x, z, t be object;
+      assume Data: row_law(A,B,R) & x in A & z in A & overlap(x,z,B,R) & overlap(z,t,B,R);
+      Rows: (for a, c being object st a in A & c in A holds
+        (agree(a,c,B,R) or not overlap(a,c,B,R)))
+      proof
+        thus thesis by Data, RowLawDef;
+      end;
+      Choice: (x in A & z in A implies (agree(x,z,B,R) or not overlap(x,z,B,R)))
+      proof
+        thus thesis by Rows;
+      end;
+      Same: (agree(x,z,B,R))
+      proof
+        thus thesis by Data, Choice;
+      end;
+      Tests: (for y being object st y in B holds
+        (ordered_pair(x,y) in R iff ordered_pair(z,y) in R))
+      proof
+        thus thesis by Same, AgreementDef;
+      end;
+      Second: (overlap(z,t,B,R))
+      proof
+        thus thesis by Data;
+      end;
+      Column: (ex y being object st y in B &
+        (ordered_pair(z,y) in R & ordered_pair(t,y) in R))
+      proof
+        thus thesis by Second, OverlapDef;
+      end;
+      Each: (for y being object st y in B holds
+        (ordered_pair(z,y) in R & ordered_pair(t,y) in R implies overlap(x,t,B,R)))
+      proof
+        let y be object;
+        assume Bound: y in B;
+        assume Both: ordered_pair(z,y) in R & ordered_pair(t,y) in R;
+        AtColumn: (y in B implies (ordered_pair(x,y) in R iff ordered_pair(z,y) in R))
+        proof
+          thus thesis by Tests;
+        end;
+        Witness: (ex b being object st b in B &
+          (ordered_pair(x,b) in R & ordered_pair(t,b) in R))
+        proof
+          take y;
+          thus thesis by Bound, Both, AtColumn;
+        end;
+        thus thesis by Witness, OverlapDef;
+      end;
+      thus thesis by Column, Each;
+    end;
+
+    :: Separation over A and the square of the occupied domain.
+    Construction: (ex D, E being set st
+      D c= A &
+      (for x being object holds (x in D iff x in A &
+        (ex y being object st y in B & ordered_pair(x,y) in R))) &
+      E c= cartesian_product(D,D) &
+      (for x, z being object holds (ordered_pair(x,z) in E iff
+        x in D & z in D & overlap(x,z,B,R))) &
+      (for x being object st x in D holds ordered_pair(x,x) in E) &
+      (for x, z being object st ordered_pair(x,z) in E holds ordered_pair(z,x) in E) &
+      (for x, z, t being object st rectangular(R) &
+        ordered_pair(x,z) in E & ordered_pair(z,t) in E holds ordered_pair(x,t) in E))
+    proof
+      DomainBound: (occupied(A,B,R) c= A)
+      proof
+        thus thesis by DomainDef, SubsetDef;
+      end;
+      Domain: (for x being object holds (x in occupied(A,B,R) iff x in A &
+        (ex y being object st y in B & ordered_pair(x,y) in R)))
+      proof
+        thus thesis by DomainDef;
+      end;
+      Square: (contact(A,B,R) c= cartesian_product(occupied(A,B,R),occupied(A,B,R)))
+      proof
+        thus thesis by ContactDef, SubsetDef;
+      end;
+      Read: (for x, z being object holds (ordered_pair(x,z) in contact(A,B,R) iff
+        x in occupied(A,B,R) & z in occupied(A,B,R) & overlap(x,z,B,R)))
+      proof
+        let x, z be object;
+        Filter: (ordered_pair(x,z) in contact(A,B,R) iff
+          ordered_pair(x,z) in cartesian_product(occupied(A,B,R),occupied(A,B,R)) &
+          overlap(x,z,B,R))
+        proof
+          thus thesis by ContactDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Carrier: (ordered_pair(x,z) in cartesian_product(occupied(A,B,R),occupied(A,B,R)) iff
+          x in occupied(A,B,R) & z in occupied(A,B,R))
+        proof
+          thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Filter, Carrier;
+      end;
+      Reflexive: (for x being object st x in occupied(A,B,R)
+        holds ordered_pair(x,x) in contact(A,B,R))
+      proof
+        let x be object;
+        assume Active: x in occupied(A,B,R);
+        Self: (overlap(x,x,B,R))
+        proof
+          thus thesis by Active, DomainDef, OverlapDef;
+        end;
+        Test: (ordered_pair(x,x) in contact(A,B,R) iff
+          x in occupied(A,B,R) & x in occupied(A,B,R) & overlap(x,x,B,R))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Active, Self, Test;
+      end;
+      Symmetric: (for x, z being object st ordered_pair(x,z) in contact(A,B,R)
+        holds ordered_pair(z,x) in contact(A,B,R))
+      proof
+        let x, z be object;
+        assume Edge: ordered_pair(x,z) in contact(A,B,R);
+        Direct: (ordered_pair(x,z) in contact(A,B,R) iff
+          x in occupied(A,B,R) & z in occupied(A,B,R) & overlap(x,z,B,R))
+        proof
+          thus thesis by Read;
+        end;
+        Common: (overlap(x,z,B,R))
+        proof
+          thus thesis by Edge, Direct;
+        end;
+        Column: (ex y being object st y in B &
+          (ordered_pair(x,y) in R & ordered_pair(z,y) in R))
+        proof
+          thus thesis by Common, OverlapDef;
+        end;
+        Each: (for y being object st y in B holds
+          (ordered_pair(x,y) in R & ordered_pair(z,y) in R implies overlap(z,x,B,R)))
+        proof
+          let y be object;
+          assume Bound: y in B;
+          assume Both: ordered_pair(x,y) in R & ordered_pair(z,y) in R;
+          Witness: (ex b being object st b in B &
+            (ordered_pair(z,b) in R & ordered_pair(x,b) in R))
+          proof
+            take y;
+            thus thesis by Bound, Both;
+          end;
+          thus thesis by Witness, OverlapDef;
+        end;
+        Swapped: (overlap(z,x,B,R))
+        proof
+          thus thesis by Column, Each;
+        end;
+        Reverse: (ordered_pair(z,x) in contact(A,B,R) iff
+          z in occupied(A,B,R) & x in occupied(A,B,R) & overlap(z,x,B,R))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Edge, Direct, Swapped, Reverse;
+      end;
+      Transitive: (for x, z, t being object st rectangular(R) &
+        ordered_pair(x,z) in contact(A,B,R) & ordered_pair(z,t) in contact(A,B,R)
+        holds ordered_pair(x,t) in contact(A,B,R))
+      proof
+        let x, z, t be object;
+        assume Path: rectangular(R) & ordered_pair(x,z) in contact(A,B,R) &
+          ordered_pair(z,t) in contact(A,B,R);
+        Law: (row_law(A,B,R))
+        proof
+          thus thesis by Path, Forward;
+        end;
+        First: (ordered_pair(x,z) in contact(A,B,R) iff
+          x in occupied(A,B,R) & z in occupied(A,B,R) & overlap(x,z,B,R))
+        proof
+          thus thesis by Read;
+        end;
+        Last: (ordered_pair(z,t) in contact(A,B,R) iff
+          z in occupied(A,B,R) & t in occupied(A,B,R) & overlap(z,t,B,R))
+        proof
+          thus thesis by Read;
+        end;
+        Left: (x in occupied(A,B,R) & z in occupied(A,B,R) & overlap(x,z,B,R))
+        proof
+          thus thesis by Path, First;
+        end;
+        Right: (t in occupied(A,B,R) & overlap(z,t,B,R))
+        proof
+          thus thesis by Path, Last;
+        end;
+        Sources: (for a being object st a in occupied(A,B,R) holds a in A)
+        proof
+          thus thesis by DomainBound, SubsetDef;
+        end;
+        Keys: (x in A & z in A)
+        proof
+          thus thesis by Left, Sources;
+        end;
+        Common: (overlap(x,z,B,R) & overlap(z,t,B,R))
+        proof
+          thus thesis by Left, Right;
+        end;
+        Link: (row_law(A,B,R) & x in A & z in A &
+          overlap(x,z,B,R) & overlap(z,t,B,R) implies overlap(x,t,B,R))
+        proof
+          thus thesis by Chain;
+        end;
+        Outer: (overlap(x,t,B,R))
+        proof
+          thus thesis by Law, Keys, Common, Link;
+        end;
+        EndsActive: (x in occupied(A,B,R) & t in occupied(A,B,R))
+        proof
+          thus thesis by Left, Right;
+        end;
+        Test: (ordered_pair(x,t) in contact(A,B,R) iff
+          x in occupied(A,B,R) & t in occupied(A,B,R) & overlap(x,t,B,R))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by EndsActive, Outer, Test;
+      end;
+      take occupied(A,B,R), contact(A,B,R);
+      thus thesis by DomainBound, Domain, Square, Read, Reflexive, Symmetric, Transitive;
+    end;
+    thus thesis by Forward, Backward, Inverse, Construction;
+  end;
+  thus thesis by Result, RectangleDef, RowLawDef, AgreementDef, OverlapDef, ExchangeDef;
+end;
