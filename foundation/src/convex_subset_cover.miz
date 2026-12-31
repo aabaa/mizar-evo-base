@@ -1,0 +1,383 @@
+:: Original Base result. The restricted relation is R intersected with C x C.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z));
+end;
+
+definition
+  let A, R, C be set;
+  pred ConvexDef: order_convex(A,R,C) means
+    C c= A &
+    (for a, x, b being object st a in C & b in C & x in A &
+      le(R,a,x) & le(R,x,b) holds x in C);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: lt(R,x,y) means le(R,x,y) & x <> y;
+end;
+
+definition
+  let R be set;
+  let a, x, b be object;
+  pred BetweenDef: strictly_between(R,a,x,b) means lt(R,a,x) & lt(R,x,b);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred MiddleDef: has_middle(A,R,a,b) means
+    ex x being object st x in A & strictly_between(R,a,x,b);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred CoverDef: is_cover(A,R,a,b) means lt(R,a,b) & not has_middle(A,R,a,b);
+end;
+
+definition
+  let A, R, C be set;
+  let a, b be object;
+  pred WitnessDef: outside_middle(A,R,C,a,b) means
+    ex x being object st x in A & strictly_between(R,a,x,b) & not x in C;
+end;
+
+definition
+  let A, R, C be set;
+  let a, b be object;
+  pred OutsideDef: all_outside(A,R,C,a,b) means
+    for x being object st x in A & strictly_between(R,a,x,b) holds not x in C;
+end;
+
+theorem ConvexSubsetCover:
+  for A, R, C, S being set st partial_order_on(A,R) & C c= A &
+    S = set_intersection(R,cartesian_product(C,C)) holds
+  for a, b being object st a in C & b in C holds
+    (is_cover(A,R,a,b) implies is_cover(C,S,a,b)) &
+    (order_convex(A,R,C) implies (is_cover(C,S,a,b) iff is_cover(A,R,a,b))) &
+    (is_cover(C,S,a,b) & not is_cover(A,R,a,b) iff
+      outside_middle(A,R,C,a,b) & all_outside(A,R,C,a,b))
+proof
+  let A, R, C, S be set;
+  assume Data: partial_order_on(A,R) & C c= A &
+    S = set_intersection(R,cartesian_product(C,C));
+  let a, b be object;
+  assume Ends: a in C & b in C;
+  Order: (partial_order_on(A,R))
+  proof
+    thus thesis by Data;
+  end;
+  Included: (for x being object st x in C holds x in A)
+  proof
+    thus thesis by Data, SubsetDef;
+  end;
+
+  :: Read the restriction on pairs before comparing strict intervals.
+  Edges: (for x, y being object holds (lt(S,x,y) iff lt(R,x,y) & x in C & y in C))
+  proof
+    let x, y be object;
+    Square: (ordered_pair(x,y) in cartesian_product(C,C) iff x in C & y in C)
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Cut: (S = set_intersection(R,cartesian_product(C,C)))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Cut, SetIntersectionDef, Square, LeDef, StrictDef;
+  end;
+  Endpoints: (lt(S,a,b) iff lt(R,a,b))
+  proof
+    Rule: (lt(S,a,b) iff lt(R,a,b) & a in C & b in C)
+    proof
+      thus thesis by Edges;
+    end;
+    thus thesis by Rule, Ends;
+  end;
+  Middle: (for x being object st x in C holds
+    (strictly_between(S,a,x,b) iff strictly_between(R,a,x,b)))
+  proof
+    let x be object;
+    assume Member: x in C;
+    Lower: (lt(S,a,x) iff lt(R,a,x))
+    proof
+      Rule: (lt(S,a,x) iff lt(R,a,x) & a in C & x in C)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Rule, Ends, Member;
+    end;
+    Upper: (lt(S,x,b) iff lt(R,x,b))
+    proof
+      Rule: (lt(S,x,b) iff lt(R,x,b) & x in C & b in C)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Rule, Ends, Member;
+    end;
+    thus thesis by Lower, Upper, BetweenDef;
+  end;
+
+  :: A restricted witness is an ambient witness that contradicts all_outside.
+  Lift: (has_middle(C,S,a,b) implies has_middle(A,R,a,b) & not all_outside(A,R,C,a,b))
+  proof
+    assume Present: has_middle(C,S,a,b);
+    Found: (ex x being object st x in C & strictly_between(S,a,x,b))
+    proof
+      thus thesis by Present, MiddleDef;
+    end;
+    Each: (for x being object st x in C holds
+      (strictly_between(S,a,x,b) implies has_middle(A,R,a,b) & not all_outside(A,R,C,a,b)))
+    proof
+      let x be object;
+      assume Member: x in C;
+      assume Inner: strictly_between(S,a,x,b);
+      InCarrier: (x in A)
+      proof
+        thus thesis by Member, Included;
+      end;
+      Transfer: (x in C implies (strictly_between(S,a,x,b) iff strictly_between(R,a,x,b)))
+      proof
+        thus thesis by Middle;
+      end;
+      Witness: (ex y being object st y in A & strictly_between(R,a,y,b))
+      proof
+        take x;
+        thus thesis by InCarrier, Transfer, Member, Inner;
+      end;
+      Ambient: (has_middle(A,R,a,b))
+      proof
+        thus thesis by Witness, MiddleDef;
+      end;
+      Exclusion: (all_outside(A,R,C,a,b) implies not x in C)
+      proof
+        assume Outside: all_outside(A,R,C,a,b);
+        Exclude: (for y being object st y in A & strictly_between(R,a,y,b) holds not y in C)
+        proof
+          thus thesis by Outside, OutsideDef;
+        end;
+        Rule: (x in A & strictly_between(R,a,x,b) implies not x in C)
+        proof
+          thus thesis by Exclude;
+        end;
+        thus thesis by InCarrier, Member, Inner, Transfer, Rule;
+      end;
+      thus thesis by Ambient, Exclusion, Member;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Preserve: (is_cover(A,R,a,b) implies is_cover(C,S,a,b))
+  proof
+    assume Original: is_cover(A,R,a,b);
+    thus thesis by Original, Endpoints, Lift, CoverDef;
+  end;
+
+  :: Conversely the very same ambient witness works whenever it belongs to C.
+  Keep: (for x being object st x in C holds
+    (strictly_between(R,a,x,b) implies has_middle(C,S,a,b)))
+  proof
+    let x be object;
+    assume Member: x in C;
+    assume Inner: strictly_between(R,a,x,b);
+    Transfer: (x in C implies (strictly_between(S,a,x,b) iff strictly_between(R,a,x,b)))
+    proof
+      thus thesis by Middle;
+    end;
+    Witness: (ex y being object st y in C & strictly_between(S,a,y,b))
+    proof
+      take x;
+      thus thesis by Member, Transfer, Inner;
+    end;
+    thus thesis by Witness, MiddleDef;
+  end;
+  ConvexCase: (order_convex(A,R,C) implies (is_cover(C,S,a,b) iff is_cover(A,R,a,b)))
+  proof
+    assume Convex: order_convex(A,R,C);
+    Interval: (for u, x, v being object st u in C & v in C & x in A &
+      le(R,u,x) & le(R,x,v) holds x in C)
+    proof
+      thus thesis by Convex, ConvexDef;
+    end;
+    Reflect: (is_cover(C,S,a,b) implies is_cover(A,R,a,b))
+    proof
+      assume Restricted: is_cover(C,S,a,b);
+      Retain: (has_middle(A,R,a,b) implies has_middle(C,S,a,b))
+      proof
+        assume Present: has_middle(A,R,a,b);
+        Found: (ex x being object st x in A & strictly_between(R,a,x,b))
+        proof
+          thus thesis by Present, MiddleDef;
+        end;
+        Each: (for x being object st x in A holds
+          (strictly_between(R,a,x,b) implies has_middle(C,S,a,b)))
+        proof
+          let x be object;
+          assume InCarrier: x in A;
+          assume Inner: strictly_between(R,a,x,b);
+          Legs: (le(R,a,x) & le(R,x,b))
+          proof
+            thus thesis by Inner, BetweenDef, StrictDef;
+          end;
+          Rule: (a in C & b in C & x in A & le(R,a,x) & le(R,x,b) implies x in C)
+          proof
+            thus thesis by Interval;
+          end;
+          Member: (x in C)
+          proof
+            thus thesis by Ends, InCarrier, Legs, Rule;
+          end;
+          UsePoint: (x in C implies (strictly_between(R,a,x,b) implies has_middle(C,S,a,b)))
+          proof
+            thus thesis by Keep;
+          end;
+          thus thesis by Member, Inner, UsePoint;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Restricted, Endpoints, Retain, CoverDef;
+    end;
+    thus thesis by Reflect, Preserve;
+  end;
+
+  :: A new cover loses every intermediate, and there was at least one.
+  Extra: (is_cover(C,S,a,b) & not is_cover(A,R,a,b) iff
+    outside_middle(A,R,C,a,b) & all_outside(A,R,C,a,b))
+  proof
+    Forward: (is_cover(C,S,a,b) & not is_cover(A,R,a,b) implies
+      outside_middle(A,R,C,a,b) & all_outside(A,R,C,a,b))
+    proof
+      assume NewCover: is_cover(C,S,a,b) & not is_cover(A,R,a,b);
+      Present: (has_middle(A,R,a,b))
+      proof
+        thus thesis by NewCover, Endpoints, CoverDef;
+      end;
+      Found: (ex x being object st x in A & strictly_between(R,a,x,b))
+      proof
+        thus thesis by Present, MiddleDef;
+      end;
+      Exclude: (for x being object st x in A & strictly_between(R,a,x,b) holds not x in C)
+      proof
+        let x be object;
+        assume Inner: x in A & strictly_between(R,a,x,b);
+        Missing: (not has_middle(C,S,a,b))
+        proof
+          thus thesis by NewCover, CoverDef;
+        end;
+        UsePoint: (x in C implies (strictly_between(R,a,x,b) implies has_middle(C,S,a,b)))
+        proof
+          thus thesis by Keep;
+        end;
+        thus thesis by Inner, Missing, UsePoint;
+      end;
+      Outside: (all_outside(A,R,C,a,b))
+      proof
+        thus thesis by Exclude, OutsideDef;
+      end;
+      Each: (for x being object st x in A holds
+        (strictly_between(R,a,x,b) implies outside_middle(A,R,C,a,b)))
+      proof
+        let x be object;
+        assume InCarrier: x in A;
+        assume Inner: strictly_between(R,a,x,b);
+        Rule: (x in A & strictly_between(R,a,x,b) implies not x in C)
+        proof
+          thus thesis by Exclude;
+        end;
+        Witness: (ex y being object st y in A & strictly_between(R,a,y,b) & not y in C)
+        proof
+          take x;
+          thus thesis by InCarrier, Inner, Rule;
+        end;
+        thus thesis by Witness, WitnessDef;
+      end;
+      Lost: (outside_middle(A,R,C,a,b))
+      proof
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Lost, Outside;
+    end;
+
+    :: One strict intermediate forces a < b, even without an endpoint premise.
+    Backward: (outside_middle(A,R,C,a,b) & all_outside(A,R,C,a,b) implies
+      is_cover(C,S,a,b) & not is_cover(A,R,a,b))
+    proof
+      assume Gap: outside_middle(A,R,C,a,b) & all_outside(A,R,C,a,b);
+      Found: (ex x being object st x in A & strictly_between(R,a,x,b) & not x in C)
+      proof
+        thus thesis by Gap, WitnessDef;
+      end;
+      Each: (for x being object st x in A holds
+        (strictly_between(R,a,x,b) implies lt(R,a,b) & has_middle(A,R,a,b)))
+      proof
+        let x be object;
+        assume InCarrier: x in A;
+        assume Inner: strictly_between(R,a,x,b);
+        Legs: (le(R,a,x) & le(R,x,b) & a <> x)
+        proof
+          thus thesis by Inner, BetweenDef, StrictDef;
+        end;
+        Chain: (for u, v, w being object st le(R,u,v) & le(R,v,w) holds le(R,u,w))
+        proof
+          thus thesis by Order, PartialOrderDef;
+        end;
+        Compare: (le(R,a,x) & le(R,x,b) implies le(R,a,b))
+        proof
+          thus thesis by Chain;
+        end;
+        Distinct: (a <> b)
+        proof
+          Anti: (for u, v being object st le(R,u,v) & le(R,v,u) holds u = v)
+          proof
+            thus thesis by Order, PartialOrderDef;
+          end;
+          Rule: (le(R,a,x) & le(R,x,a) implies a = x)
+          proof
+            thus thesis by Anti;
+          end;
+          Return: (a = b implies le(R,x,a))
+          proof
+            assume Equal: a = b;
+            thus thesis by Equal, Legs;
+          end;
+          thus thesis by Legs, Rule, Return;
+        end;
+        Strict: (lt(R,a,b))
+        proof
+          thus thesis by Legs, Compare, Distinct, StrictDef;
+        end;
+        Witness: (ex y being object st y in A & strictly_between(R,a,y,b))
+        proof
+          take x;
+          thus thesis by InCarrier, Inner;
+        end;
+        Present: (has_middle(A,R,a,b))
+        proof
+          thus thesis by Witness, MiddleDef;
+        end;
+        thus thesis by Strict, Present;
+      end;
+      Ambient: (lt(R,a,b) & has_middle(A,R,a,b))
+      proof
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Ambient, Endpoints, Lift, Gap, CoverDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+  thus thesis by Preserve, ConvexCase, Extra;
+end;
