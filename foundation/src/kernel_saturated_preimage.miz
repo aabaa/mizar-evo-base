@@ -1,0 +1,385 @@
+:: Original Base result. Classify all targets, including unused values of B.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  pred TotalFunctionDef: total_function(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds
+      ex y being object st y in B & ordered_pair(x,y) in F) &
+    (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z);
+end;
+
+:: For U contained in A, close U under sharing an output.
+definition
+  let A, F, U be set;
+  pred SaturatedDef: kernel_saturated(A,F,U) means
+    for u, x, y being object st u in U & x in A &
+      ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U;
+end;
+
+:: Bounded membership tests for direct and inverse image.
+definition
+  let B, F, U be set;
+  func ImageDef: image_in(B,F,U) -> set means
+    for y being object holds y in it iff y in B &
+      (ex u being object st u in U & ordered_pair(u,y) in F);
+end;
+
+definition
+  let A, F, V be set;
+  func InverseImageDef: inverse_image(A,F,V) -> set means
+    for x being object holds x in it iff x in A &
+      (ex y being object st y in V & ordered_pair(x,y) in F);
+end;
+
+definition
+  let R, V, W be set;
+  pred AgreementDef: agree_on(R,V,W) means
+    for y being object st y in R holds (y in V iff y in W);
+end;
+
+:: The singleton guard holds for every V and lets the proof use V locally.
+definition
+  let A, B, F, U be set;
+  pred RepresentableDef: representable(A,B,F,U) means
+    ex V being set st V in {V} & V c= B & U = inverse_image(A,F,V);
+end;
+
+theorem KernelSaturatedPreimage:
+  for A, B, F, U being set st total_function(A,B,F) & U c= A holds
+    (representable(A,B,F,U) iff kernel_saturated(A,F,U)) &
+    image_in(B,F,U) c= B &
+    (kernel_saturated(A,F,U) implies U = inverse_image(A,F,image_in(B,F,U))) &
+    (for V being set st V c= B holds
+      (U = inverse_image(A,F,V) iff
+        kernel_saturated(A,F,U) & agree_on(image_in(B,F,A),V,image_in(B,F,U))))
+proof
+  let A, B, F, U be set;
+  assume Data: total_function(A,B,F) & U c= A;
+  Total: (for x being object st x in A holds
+    ex y being object st y in B & ordered_pair(x,y) in F)
+  proof
+    thus thesis by Data, TotalFunctionDef;
+  end;
+  Single: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+    holds y = z)
+  proof
+    thus thesis by Data, TotalFunctionDef;
+  end;
+  Bound: (image_in(B,F,U) c= B)
+  proof
+    thus thesis by ImageDef, SubsetDef;
+  end;
+
+  Targets: (for V being set st V c= B holds
+    (U = inverse_image(A,F,V) iff
+      kernel_saturated(A,F,U) & agree_on(image_in(B,F,A),V,image_in(B,F,U))))
+  proof
+    let V be set;
+    assume Target: V c= B;
+    Forward: (U = inverse_image(A,F,V) implies
+      kernel_saturated(A,F,U) & agree_on(image_in(B,F,A),V,image_in(B,F,U)))
+    proof
+      assume Given: U = inverse_image(A,F,V);
+      :: The witness for u in the inverse image must be its given output y.
+      Selected: (for u, y being object st u in U & ordered_pair(u,y) in F holds y in V)
+      proof
+        let u, y be object;
+        assume Row: u in U & ordered_pair(u,y) in F;
+        Hit: (ex z being object st z in V & ordered_pair(u,z) in F)
+        proof
+          Preimage: (u in inverse_image(A,F,V))
+          proof
+            thus thesis by Row, Given;
+          end;
+          thus thesis by Preimage, InverseImageDef;
+        end;
+        Each: (for z being object st z in V holds (ordered_pair(u,z) in F implies y in V))
+        proof
+          let z be object;
+          assume Label: z in V;
+          assume Other: ordered_pair(u,z) in F;
+          Same: (y = z)
+          proof
+            Rule: (ordered_pair(u,y) in F & ordered_pair(u,z) in F implies y = z)
+            proof
+              thus thesis by Single;
+            end;
+            thus thesis by Row, Other, Rule;
+          end;
+          thus thesis by Label, Same;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      :: Every input over a selected value belongs to U.
+      Include: (for x, y being object st x in A & y in V & ordered_pair(x,y) in F
+        holds x in U)
+      proof
+        let x, y be object;
+        assume Row: x in A & y in V & ordered_pair(x,y) in F;
+        Hit: (ex z being object st z in V & ordered_pair(x,z) in F)
+        proof
+          take y;
+          thus thesis by Row;
+        end;
+        Preimage: (x in inverse_image(A,F,V))
+        proof
+          thus thesis by Row, Hit, InverseImageDef;
+        end;
+        thus thesis by Preimage, Given;
+      end;
+      Closed: (for u, x, y being object st u in U & x in A &
+        ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U)
+      proof
+        let u, x, y be object;
+        assume Shared: u in U & x in A & ordered_pair(u,y) in F & ordered_pair(x,y) in F;
+        First: (u in U & ordered_pair(u,y) in F implies y in V)
+        proof
+          thus thesis by Selected;
+        end;
+        Second: (x in A & y in V & ordered_pair(x,y) in F implies x in U)
+        proof
+          thus thesis by Include;
+        end;
+        thus thesis by Shared, First, Second;
+      end;
+
+      Trace: (for y being object st y in image_in(B,F,A) holds
+        (y in V iff y in image_in(B,F,U)))
+      proof
+        let y be object;
+        assume Used: y in image_in(B,F,A);
+        ToImage: (y in V implies y in image_in(B,F,U))
+        proof
+          assume Label: y in V;
+          Occupied: (ex x being object st x in A & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Used, ImageDef;
+          end;
+          Each: (for x being object st x in A holds
+            (ordered_pair(x,y) in F implies y in image_in(B,F,U)))
+          proof
+            let x be object;
+            assume Point: x in A;
+            assume Edge: ordered_pair(x,y) in F;
+            Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+            proof
+              take x;
+              Rule: (x in A & y in V & ordered_pair(x,y) in F implies x in U)
+              proof
+                thus thesis by Include;
+              end;
+              thus thesis by Point, Label, Edge, Rule;
+            end;
+            thus thesis by Used, Hit, ImageDef;
+          end;
+          thus thesis by Occupied, Each;
+        end;
+        ToTarget: (y in image_in(B,F,U) implies y in V)
+        proof
+          assume Value: y in image_in(B,F,U);
+          Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+          proof
+            thus thesis by Value, ImageDef;
+          end;
+          Each: (for u being object st u in U holds (ordered_pair(u,y) in F implies y in V))
+          proof
+            let u be object;
+            assume Member: u in U;
+            assume Edge: ordered_pair(u,y) in F;
+            Rule: (u in U & ordered_pair(u,y) in F implies y in V)
+            proof
+              thus thesis by Selected;
+            end;
+            thus thesis by Member, Edge, Rule;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by ToImage, ToTarget;
+      end;
+      thus thesis by Closed, SaturatedDef, Trace, AgreementDef;
+    end;
+
+    Backward: (kernel_saturated(A,F,U) & agree_on(image_in(B,F,A),V,image_in(B,F,U))
+      implies U = inverse_image(A,F,V))
+    proof
+      assume Conditions: kernel_saturated(A,F,U) & agree_on(image_in(B,F,A),V,image_in(B,F,U));
+      :: The edge itself puts y in the actual image, where agreement applies.
+      Read: (for x, y being object st x in A & y in B & ordered_pair(x,y) in F
+        holds (y in V iff y in image_in(B,F,U)))
+      proof
+        let x, y be object;
+        assume Row: x in A & y in B & ordered_pair(x,y) in F;
+        Used: (y in image_in(B,F,A))
+        proof
+          Hit: (ex u being object st u in A & ordered_pair(u,y) in F)
+          proof
+            take x;
+            thus thesis by Row;
+          end;
+          thus thesis by Row, Hit, ImageDef;
+        end;
+        Rule: (y in image_in(B,F,A) implies (y in V iff y in image_in(B,F,U)))
+        proof
+          Trace: (for z being object st z in image_in(B,F,A) holds
+            (z in V iff z in image_in(B,F,U)))
+          proof
+            thus thesis by Conditions, AgreementDef;
+          end;
+          thus thesis by Trace;
+        end;
+        thus thesis by Used, Rule;
+      end;
+      Members: (for x being object holds (x in U iff x in inverse_image(A,F,V)))
+      proof
+        let x be object;
+        Into: (x in U implies x in inverse_image(A,F,V))
+        proof
+          assume Member: x in U;
+          Point: (x in A)
+          proof
+            thus thesis by Member, Data, SubsetDef;
+          end;
+          Output: (ex y being object st y in B & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Point, Total;
+          end;
+          Each: (for y being object st y in B holds
+            (ordered_pair(x,y) in F implies x in inverse_image(A,F,V)))
+          proof
+            let y be object;
+            assume Value: y in B;
+            assume Edge: ordered_pair(x,y) in F;
+            Selected: (y in image_in(B,F,U))
+            proof
+              Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+              proof
+                take x;
+                thus thesis by Member, Edge;
+              end;
+              thus thesis by Value, Hit, ImageDef;
+            end;
+            Found: (ex z being object st z in V & ordered_pair(x,z) in F)
+            proof
+              take y;
+              Rule: (x in A & y in B & ordered_pair(x,y) in F implies
+                (y in V iff y in image_in(B,F,U)))
+              proof
+                thus thesis by Read;
+              end;
+              thus thesis by Point, Value, Edge, Rule, Selected;
+            end;
+            thus thesis by Point, Found, InverseImageDef;
+          end;
+          thus thesis by Output, Each;
+        end;
+        Back: (x in inverse_image(A,F,V) implies x in U)
+        proof
+          assume Inverse: x in inverse_image(A,F,V);
+          Point: (x in A)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Hit: (ex y being object st y in V & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Each: (for y being object st y in V holds (ordered_pair(x,y) in F implies x in U))
+          proof
+            let y be object;
+            assume Label: y in V;
+            assume Edge: ordered_pair(x,y) in F;
+            Selected: (y in image_in(B,F,U))
+            proof
+              Value: (y in B)
+              proof
+                thus thesis by Label, Target, SubsetDef;
+              end;
+              Rule: (x in A & y in B & ordered_pair(x,y) in F implies
+                (y in V iff y in image_in(B,F,U)))
+              proof
+                thus thesis by Read;
+              end;
+              thus thesis by Point, Value, Edge, Rule, Label;
+            end;
+            Origin: (ex u being object st u in U & ordered_pair(u,y) in F)
+            proof
+              thus thesis by Selected, ImageDef;
+            end;
+            Spread: (for u being object st u in U holds (ordered_pair(u,y) in F implies x in U))
+            proof
+              let u be object;
+              assume Member: u in U;
+              assume Other: ordered_pair(u,y) in F;
+              Rule: (u in U & x in A & ordered_pair(u,y) in F & ordered_pair(x,y) in F
+                implies x in U)
+              proof
+                Closed: (for a, b, c being object st a in U & b in A &
+                  ordered_pair(a,c) in F & ordered_pair(b,c) in F holds b in U)
+                proof
+                  thus thesis by Conditions, SaturatedDef;
+                end;
+                thus thesis by Closed;
+              end;
+              thus thesis by Member, Point, Other, Edge, Rule;
+            end;
+            thus thesis by Origin, Spread;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Into, Back;
+      end;
+      thus thesis by Members;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: The image of U agrees with itself on every occupied output.
+  Canonical: (kernel_saturated(A,F,U) implies U = inverse_image(A,F,image_in(B,F,U)))
+  proof
+    assume Closed: kernel_saturated(A,F,U);
+    Self: (agree_on(image_in(B,F,A),image_in(B,F,U),image_in(B,F,U)))
+    proof
+      thus thesis by AgreementDef;
+    end;
+    Test: (image_in(B,F,U) c= B implies
+      (U = inverse_image(A,F,image_in(B,F,U)) iff kernel_saturated(A,F,U) &
+        agree_on(image_in(B,F,A),image_in(B,F,U),image_in(B,F,U))))
+    proof
+      thus thesis by Targets;
+    end;
+    thus thesis by Bound, Test, Closed, Self;
+  end;
+  Sufficient: (kernel_saturated(A,F,U) implies representable(A,B,F,U))
+  proof
+    assume Closed: kernel_saturated(A,F,U);
+    Witness: (ex V being set st V in {V} & V c= B & U = inverse_image(A,F,V))
+    proof
+      take image_in(B,F,U);
+      thus thesis by Bound, Canonical, Closed;
+    end;
+    thus thesis by Witness, RepresentableDef;
+  end;
+  Necessary: (representable(A,B,F,U) implies kernel_saturated(A,F,U))
+  proof
+    assume ExistsTarget: representable(A,B,F,U);
+    Each: (for V being set st V in {V} holds
+      (V c= B & U = inverse_image(A,F,V) implies kernel_saturated(A,F,U)))
+    proof
+      let V be set;
+      assume Point: V in {V};
+      assume Solution: V c= B & U = inverse_image(A,F,V);
+      Test: (V c= B implies (U = inverse_image(A,F,V) iff
+        kernel_saturated(A,F,U) & agree_on(image_in(B,F,A),V,image_in(B,F,U))))
+      proof
+        thus thesis by Targets;
+      end;
+      thus thesis by Solution, Test;
+    end;
+    thus thesis by ExistsTarget, RepresentableDef, Each;
+  end;
+  thus thesis by Necessary, Sufficient, Bound, Canonical, Targets;
+end;

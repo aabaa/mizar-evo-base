@@ -1,0 +1,290 @@
+:: Original Base result. Both approximations use the E-class of x in A.
+import .relations;
+import .subset;
+
+definition
+  let A, E be set;
+  pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let A, E, C be set;
+  pred ClosedDef: equivalence_closed(A,E,C) means
+    C c= A & (for x, y being object st x in C & y in A & ordered_pair(x,y) in E
+      holds y in C);
+end;
+
+:: H(U) takes classes meeting U. L(U) takes classes contained in U.
+definition
+  let A, E, U be set;
+  func UpperDef: upper_saturation(A,E,U) -> set means
+    for x being object holds x in it iff x in A &
+      (ex u being object st u in U & ordered_pair(x,u) in E);
+end;
+
+definition
+  let A, E, U be set;
+  func LowerDef: lower_saturation(A,E,U) -> set means
+    for x being object holds x in it iff x in A &
+      (for u being object st u in A & ordered_pair(x,u) in E holds u in U);
+end;
+
+theorem EquivalenceSaturation:
+  for A, E, U being set st equivalence_on(A,E) & U c= A holds
+    U c= upper_saturation(A,E,U) &
+    equivalence_closed(A,E,upper_saturation(A,E,U)) &
+    (for C being set st equivalence_closed(A,E,C) & U c= C
+      holds upper_saturation(A,E,U) c= C) &
+    lower_saturation(A,E,U) c= U &
+    equivalence_closed(A,E,lower_saturation(A,E,U)) &
+    (for C being set st equivalence_closed(A,E,C) & C c= U
+      holds C c= lower_saturation(A,E,U))
+proof
+  let A, E, U be set;
+  assume Data: equivalence_on(A,E) & U c= A;
+  Loops: (for x being object st x in A holds ordered_pair(x,x) in E)
+  proof
+    thus thesis by Data, EquivalenceDef;
+  end;
+  Reverse: (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E)
+  proof
+    thus thesis by Data, EquivalenceDef;
+  end;
+  Chain: (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+    holds ordered_pair(x,z) in E)
+  proof
+    thus thesis by Data, EquivalenceDef;
+  end;
+
+  Above: (U c= upper_saturation(A,E,U))
+  proof
+    Include: (for x being object st x in U holds x in upper_saturation(A,E,U))
+    proof
+      let x be object;
+      assume Member: x in U;
+      Point: (x in A)
+      proof
+        thus thesis by Member, Data, SubsetDef;
+      end;
+      Hit: (ex u being object st u in U & ordered_pair(x,u) in E)
+      proof
+        take x;
+        thus thesis by Member, Point, Loops;
+      end;
+      thus thesis by Point, Hit, UpperDef;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+
+  :: If x E y and x E u, then y E x E u gives the same witness u for y.
+  UpperClosed: (equivalence_closed(A,E,upper_saturation(A,E,U)))
+  proof
+    Bound: (upper_saturation(A,E,U) c= A)
+    proof
+      thus thesis by UpperDef, SubsetDef;
+    end;
+    Spread: (for x, y being object st x in upper_saturation(A,E,U) &
+      y in A & ordered_pair(x,y) in E holds y in upper_saturation(A,E,U))
+    proof
+      let x, y be object;
+      assume Step: x in upper_saturation(A,E,U) & y in A & ordered_pair(x,y) in E;
+      Back: (ordered_pair(y,x) in E)
+      proof
+        Swap: (ordered_pair(x,y) in E implies ordered_pair(y,x) in E)
+        proof
+          thus thesis by Reverse;
+        end;
+        thus thesis by Step, Swap;
+      end;
+      Hit: (ex u being object st u in U & ordered_pair(x,u) in E)
+      proof
+        thus thesis by Step, UpperDef;
+      end;
+      Each: (for u being object st u in U holds
+        (ordered_pair(x,u) in E implies y in upper_saturation(A,E,U)))
+      proof
+        let u be object;
+        assume Member: u in U;
+        assume Edge: ordered_pair(x,u) in E;
+        Next: (ex v being object st v in U & ordered_pair(y,v) in E)
+        proof
+          take u;
+          Join: (ordered_pair(y,x) in E & ordered_pair(x,u) in E
+            implies ordered_pair(y,u) in E)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Member, Back, Edge, Join;
+        end;
+        thus thesis by Step, Next, UpperDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Bound, Spread, ClosedDef;
+  end;
+
+  Least: (for C being set st equivalence_closed(A,E,C) & U c= C
+    holds upper_saturation(A,E,U) c= C)
+  proof
+    let C be set;
+    assume Cover: equivalence_closed(A,E,C) & U c= C;
+    Spread: (for x, y being object st x in C & y in A & ordered_pair(x,y) in E
+      holds y in C)
+    proof
+      thus thesis by Cover, ClosedDef;
+    end;
+    Include: (for x being object st x in upper_saturation(A,E,U) holds x in C)
+    proof
+      let x be object;
+      assume Upper: x in upper_saturation(A,E,U);
+      Point: (x in A)
+      proof
+        thus thesis by Upper, UpperDef;
+      end;
+      Hit: (ex u being object st u in U & ordered_pair(x,u) in E)
+      proof
+        thus thesis by Upper, UpperDef;
+      end;
+      Each: (for u being object st u in U holds (ordered_pair(x,u) in E implies x in C))
+      proof
+        let u be object;
+        assume Member: u in U;
+        assume Edge: ordered_pair(x,u) in E;
+        Start: (u in C)
+        proof
+          thus thesis by Member, Cover, SubsetDef;
+        end;
+        Back: (ordered_pair(u,x) in E)
+        proof
+          Swap: (ordered_pair(x,u) in E implies ordered_pair(u,x) in E)
+          proof
+            thus thesis by Reverse;
+          end;
+          thus thesis by Edge, Swap;
+        end;
+        Rule: (u in C & x in A & ordered_pair(u,x) in E implies x in C)
+        proof
+          thus thesis by Spread;
+        end;
+        thus thesis by Start, Point, Back, Rule;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+
+  :: Test the universal condition at x itself.
+  Below: (lower_saturation(A,E,U) c= U)
+  proof
+    Include: (for x being object st x in lower_saturation(A,E,U) holds x in U)
+    proof
+      let x be object;
+      assume Lower: x in lower_saturation(A,E,U);
+      Point: (x in A)
+      proof
+        thus thesis by Lower, LowerDef;
+      end;
+      Loop: (ordered_pair(x,x) in E)
+      proof
+        thus thesis by Point, Loops;
+      end;
+      Class: (for u being object st u in A & ordered_pair(x,u) in E holds u in U)
+      proof
+        thus thesis by Lower, LowerDef;
+      end;
+      Test: (x in A & ordered_pair(x,x) in E implies x in U)
+      proof
+        thus thesis by Class;
+      end;
+      thus thesis by Point, Loop, Test;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+
+  :: Every point reached from y is already reached from x.
+  LowerClosed: (equivalence_closed(A,E,lower_saturation(A,E,U)))
+  proof
+    Bound: (lower_saturation(A,E,U) c= A)
+    proof
+      thus thesis by LowerDef, SubsetDef;
+    end;
+    Spread: (for x, y being object st x in lower_saturation(A,E,U) &
+      y in A & ordered_pair(x,y) in E holds y in lower_saturation(A,E,U))
+    proof
+      let x, y be object;
+      assume Step: x in lower_saturation(A,E,U) & y in A & ordered_pair(x,y) in E;
+      Class: (for u being object st u in A & ordered_pair(x,u) in E holds u in U)
+      proof
+        thus thesis by Step, LowerDef;
+      end;
+      Next: (for u being object st u in A & ordered_pair(y,u) in E holds u in U)
+      proof
+        let u be object;
+        assume EndPoint: u in A & ordered_pair(y,u) in E;
+        Link: (ordered_pair(x,u) in E)
+        proof
+          Join: (ordered_pair(x,y) in E & ordered_pair(y,u) in E
+            implies ordered_pair(x,u) in E)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Step, EndPoint, Join;
+        end;
+        Test: (u in A & ordered_pair(x,u) in E implies u in U)
+        proof
+          thus thesis by Class;
+        end;
+        thus thesis by EndPoint, Link, Test;
+      end;
+      thus thesis by Step, Next, LowerDef;
+    end;
+    thus thesis by Bound, Spread, ClosedDef;
+  end;
+
+  Greatest: (for C being set st equivalence_closed(A,E,C) & C c= U
+    holds C c= lower_saturation(A,E,U))
+  proof
+    let C be set;
+    assume Inner: equivalence_closed(A,E,C) & C c= U;
+    Bound: (C c= A)
+    proof
+      thus thesis by Inner, ClosedDef;
+    end;
+    Spread: (for x, y being object st x in C & y in A & ordered_pair(x,y) in E
+      holds y in C)
+    proof
+      thus thesis by Inner, ClosedDef;
+    end;
+    Include: (for x being object st x in C holds x in lower_saturation(A,E,U))
+    proof
+      let x be object;
+      assume Start: x in C;
+      Point: (x in A)
+      proof
+        thus thesis by Start, Bound, SubsetDef;
+      end;
+      Class: (for u being object st u in A & ordered_pair(x,u) in E holds u in U)
+      proof
+        let u be object;
+        assume EndPoint: u in A & ordered_pair(x,u) in E;
+        Member: (u in C)
+        proof
+          Rule: (x in C & u in A & ordered_pair(x,u) in E implies u in C)
+          proof
+            thus thesis by Spread;
+          end;
+          thus thesis by Start, EndPoint, Rule;
+        end;
+        thus thesis by Member, Inner, SubsetDef;
+      end;
+      thus thesis by Point, Class, LowerDef;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+  thus thesis by Above, UpperClosed, Least, Below, LowerClosed, Greatest;
+end;
