@@ -1,0 +1,232 @@
+:: B91. Original Base result. Composition follows R first, then X.
+import .relations;
+import .subset;
+
+definition
+  let b, c be object;
+  let R, T be set;
+  pred ColumnTestDef: column_test(b,c,R,T) means
+    for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in T;
+end;
+
+definition
+  let B, C, R, T, Q be set;
+  pred ResidualLawDef: residual_law(B,C,R,T,Q) means
+    for b, c being object holds (ordered_pair(b,c) in Q iff
+      b in B & c in C & column_test(b,c,R,T));
+end;
+
+definition
+  let a, c be object;
+  let B, R, X be set;
+  pred PathDef: has_path(a,c,B,R,X) means
+    ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in X;
+end;
+
+:: The product bound on T rules out nonpair members.
+definition
+  let B, R, X, T be set;
+  pred ExactDef: exact_composite(B,R,X,T) means
+    for a, c being object holds (ordered_pair(a,c) in T iff has_path(a,c,B,R,X));
+end;
+
+definition
+  let B, R, Q, T be set;
+  pred CoverageDef: covers_target(B,R,Q,T) means
+    for a, c being object st ordered_pair(a,c) in T holds has_path(a,c,B,R,Q);
+end;
+
+:: The singleton guard lets the proof open X locally. Every set belongs
+:: to its own singleton, so the only restriction on X is its product bound.
+definition
+  let B, C, R, T be set;
+  pred SolvableDef: exactly_solvable(B,C,R,T) means
+    ex X being set st X in {X} & X c= cartesian_product(B,C) &
+      exact_composite(B,R,X,T);
+end;
+
+theorem RelationalExactSolvability:
+  for A, B, C, R, T being set st
+    R c= cartesian_product(A,B) & T c= cartesian_product(A,C)
+  holds for Q being set st Q c= cartesian_product(B,C) & residual_law(B,C,R,T,Q)
+  holds
+    (exactly_solvable(B,C,R,T) iff exact_composite(B,R,Q,T)) &
+    (exact_composite(B,R,Q,T) iff covers_target(B,R,Q,T))
+proof
+  let A, B, C, R, T be set;
+  assume Typed: R c= cartesian_product(A,B) & T c= cartesian_product(A,C);
+  let Q be set;
+  assume Supplied: Q c= cartesian_product(B,C) & residual_law(B,C,R,T,Q);
+  Read: (for b, c being object holds (ordered_pair(b,c) in Q iff
+    b in B & c in C & column_test(b,c,R,T)))
+  proof
+    thus thesis by Supplied, ResidualLawDef;
+  end;
+
+  :: A solution supplies a middle point for each target edge. Keep that
+  :: point and test its other incoming edges using the same solution.
+  EachSolution: (for X being set st X in {X} holds
+    (X c= cartesian_product(B,C) & exact_composite(B,R,X,T)
+      implies covers_target(B,R,Q,T)))
+  proof
+    let X be set;
+    assume Point: X in {X};
+    assume Solution: X c= cartesian_product(B,C) & exact_composite(B,R,X,T);
+    Equation: (for a, c being object holds (ordered_pair(a,c) in T iff has_path(a,c,B,R,X)))
+    proof
+      thus thesis by Solution, ExactDef;
+    end;
+    Grid: (for p being object st p in X holds p in cartesian_product(B,C))
+    proof
+      thus thesis by Solution, SubsetDef;
+    end;
+    Cover: (for a, c being object st ordered_pair(a,c) in T holds has_path(a,c,B,R,Q))
+    proof
+      let a, c be object;
+      assume Edge: ordered_pair(a,c) in T;
+      Test: (ordered_pair(a,c) in T iff has_path(a,c,B,R,X))
+      proof
+        thus thesis by Equation;
+      end;
+      Path: (has_path(a,c,B,R,X))
+      proof
+        thus thesis by Edge, Test;
+      end;
+      Steps: (ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in X)
+      proof
+        thus thesis by Path, PathDef;
+      end;
+      Lift: (for b being object st b in B holds
+        (ordered_pair(a,b) in R & ordered_pair(b,c) in X implies has_path(a,c,B,R,Q)))
+      proof
+        let b be object;
+        assume Middle: b in B;
+        assume Both: ordered_pair(a,b) in R & ordered_pair(b,c) in X;
+        Bound: (ordered_pair(b,c) in X implies ordered_pair(b,c) in cartesian_product(B,C))
+        proof
+          thus thesis by Grid;
+        end;
+        Target: (c in C)
+        proof
+          thus thesis by Both, Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Column: (for z being object st ordered_pair(z,b) in R holds ordered_pair(z,c) in T)
+        proof
+          let z be object;
+          assume Incoming: ordered_pair(z,b) in R;
+          Route: (ex u being object st u in B & ordered_pair(z,u) in R & ordered_pair(u,c) in X)
+          proof
+            take b;
+            thus thesis by Middle, Incoming, Both;
+          end;
+          Joined: (has_path(z,c,B,R,X))
+          proof
+            thus thesis by Route, PathDef;
+          end;
+          Link: (ordered_pair(z,c) in T iff has_path(z,c,B,R,X))
+          proof
+            thus thesis by Equation;
+          end;
+          thus thesis by Joined, Link;
+        end;
+        Fits: (column_test(b,c,R,T))
+        proof
+          thus thesis by Column, ColumnTestDef;
+        end;
+        Criterion: (ordered_pair(b,c) in Q iff b in B & c in C & column_test(b,c,R,T))
+        proof
+          thus thesis by Read;
+        end;
+        Second: (ordered_pair(b,c) in Q)
+        proof
+          thus thesis by Middle, Target, Fits, Criterion;
+        end;
+        Witness: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,c) in Q)
+        proof
+          take b;
+          thus thesis by Middle, Both, Second;
+        end;
+        thus thesis by Witness, PathDef;
+      end;
+      thus thesis by Steps, Lift;
+    end;
+    thus thesis by Cover, CoverageDef;
+  end;
+  Necessary: (exactly_solvable(B,C,R,T) implies covers_target(B,R,Q,T))
+  proof
+    assume Solvable: exactly_solvable(B,C,R,T);
+    Found: (ex X being set st X in {X} & X c= cartesian_product(B,C) &
+      exact_composite(B,R,X,T))
+    proof
+      thus thesis by Solvable, SolvableDef;
+    end;
+    thus thesis by Found, EachSolution;
+  end;
+
+  :: Coverage gives one direction of the equation. In the other direction
+  :: apply the supplied column test at the start of the path.
+  Sufficient: (covers_target(B,R,Q,T) implies exact_composite(B,R,Q,T))
+  proof
+    assume Covered: covers_target(B,R,Q,T);
+    Cover: (for a, c being object st ordered_pair(a,c) in T holds has_path(a,c,B,R,Q))
+    proof
+      thus thesis by Covered, CoverageDef;
+    end;
+    Equation: (for a, c being object holds (ordered_pair(a,c) in T iff has_path(a,c,B,R,Q)))
+    proof
+      let a, c be object;
+      Forward: (ordered_pair(a,c) in T implies has_path(a,c,B,R,Q))
+      proof
+        thus thesis by Cover;
+      end;
+      Back: (has_path(a,c,B,R,Q) implies ordered_pair(a,c) in T)
+      proof
+        assume Path: has_path(a,c,B,R,Q);
+        Steps: (ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in Q)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for b being object st b in B holds
+          (ordered_pair(a,b) in R & ordered_pair(b,c) in Q implies ordered_pair(a,c) in T))
+        proof
+          let b be object;
+          assume Middle: b in B;
+          assume Both: ordered_pair(a,b) in R & ordered_pair(b,c) in Q;
+          Criterion: (ordered_pair(b,c) in Q iff b in B & c in C & column_test(b,c,R,T))
+          proof
+            thus thesis by Read;
+          end;
+          Fits: (column_test(b,c,R,T))
+          proof
+            thus thesis by Both, Criterion;
+          end;
+          Column: (for z being object st ordered_pair(z,b) in R holds ordered_pair(z,c) in T)
+          proof
+            thus thesis by Fits, ColumnTestDef;
+          end;
+          Transfer: (ordered_pair(a,b) in R implies ordered_pair(a,c) in T)
+          proof
+            thus thesis by Column;
+          end;
+          thus thesis by Both, Transfer;
+        end;
+        thus thesis by Steps, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Equation, ExactDef;
+  end;
+
+  Realize: (exact_composite(B,R,Q,T) implies exactly_solvable(B,C,R,T))
+  proof
+    assume Exact: exact_composite(B,R,Q,T);
+    Solution: (ex X being set st X in {X} & X c= cartesian_product(B,C) &
+      exact_composite(B,R,X,T))
+    proof
+      take Q;
+      thus thesis by Supplied, Exact;
+    end;
+    thus thesis by Solution, SolvableDef;
+  end;
+  thus thesis by Necessary, Sufficient, Realize;
+end;

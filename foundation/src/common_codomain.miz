@@ -1,0 +1,552 @@
+:: B83. Original Base draft. F and G are the supplied graphs.
+import .relations;
+import .subset;
+
+definition
+  let A, C, F be set;
+  pred MapGraphDef: map_graph(A,C,F) means
+    F c= cartesian_product(A,C) &
+    (for x being object st x in A holds ex c being object st ordered_pair(x,c) in F) &
+    (for x, c, d being object st ordered_pair(x,c) in F & ordered_pair(x,d) in F
+      holds c = d);
+end;
+
+definition
+  let x, y be object;
+  let C, F, G be set;
+  pred CommonValueDef: common_value(x,y,C,F,G) means
+    ex c being object st c in C & ordered_pair(x,c) in F & ordered_pair(y,c) in G;
+end;
+
+definition
+  let A, B, C, F, G be set;
+  func MatchingPairsDef: matching_pairs(A,B,C,F,G) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,B) &
+      (ex x, y being object st p = ordered_pair(x,y) & common_value(x,y,C,F,G));
+end;
+
+definition
+  let C, F, G, R be set;
+  pred PairLawDef: pair_law(C,F,G,R) means
+    for x, y being object holds (ordered_pair(x,y) in R iff common_value(x,y,C,F,G));
+end;
+
+definition
+  let R be set;
+  func SourceSetDef: source_set(R) -> set means
+    for x being object holds x in it iff ex y being object st ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, F, T be set;
+  func InverseImageDef: inverse_image(A,F,T) -> set means
+    for x being object holds x in it iff x in A &
+      (ex c being object st c in T & ordered_pair(x,c) in F);
+end;
+
+definition
+  let x, z be object;
+  let R be set;
+  pred EqualRowsDef: equal_rows(x,z,R) means
+    for y being object holds (ordered_pair(x,y) in R iff ordered_pair(z,y) in R);
+end;
+
+definition
+  let A, F, G, R be set;
+  pred MatchingLawsDef: matching_laws(A,F,G,R) means
+    (for x, y, u, v being object st ordered_pair(x,u) in F & ordered_pair(y,v) in G
+      holds (ordered_pair(x,y) in R iff u = v)) &
+    (for x, y, z, w being object st
+      ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in R) &
+    source_set(R) = inverse_image(A,F,graph_range(G)) &
+    (for x, z, u, v being object st x in source_set(R) & z in source_set(R) &
+      ordered_pair(x,u) in F & ordered_pair(z,v) in F holds (equal_rows(x,z,R) iff u = v));
+end;
+
+theorem CommonCodomainRectangle:
+  for A, B, C, F, G being set st map_graph(A,C,F) & map_graph(B,C,G)
+  holds ex R being set st
+    R c= cartesian_product(A,B) &
+    (for x, y being object holds (ordered_pair(x,y) in R iff common_value(x,y,C,F,G))) &
+    (for x, y, u, v being object st ordered_pair(x,u) in F & ordered_pair(y,v) in G
+      holds (ordered_pair(x,y) in R iff u = v)) &
+    (for x, y, z, w being object st
+      ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in R) &
+    source_set(R) = inverse_image(A,F,graph_range(G)) &
+    (for x, z, u, v being object st x in source_set(R) & z in source_set(R) &
+      ordered_pair(x,u) in F & ordered_pair(z,v) in F holds (equal_rows(x,z,R) iff u = v))
+proof
+  let A, B, C, F, G be set;
+  assume Maps: map_graph(A,C,F) & map_graph(B,C,G);
+  SingleF: (for x, c, d being object st ordered_pair(x,c) in F & ordered_pair(x,d) in F
+    holds c = d)
+  proof
+    thus thesis by Maps, MapGraphDef;
+  end;
+  SingleG: (for y, c, d being object st ordered_pair(y,c) in G & ordered_pair(y,d) in G
+    holds c = d)
+  proof
+    thus thesis by Maps, MapGraphDef;
+  end;
+  Left: (for x, c being object st ordered_pair(x,c) in F holds x in A & c in C)
+  proof
+    let x, c be object;
+    assume Edge: ordered_pair(x,c) in F;
+    Grid: (for p being object st p in F holds p in cartesian_product(A,C))
+    proof
+      thus thesis by Maps, MapGraphDef, SubsetDef;
+    end;
+    Limit: (ordered_pair(x,c) in F implies ordered_pair(x,c) in cartesian_product(A,C))
+    proof
+      thus thesis by Grid;
+    end;
+    thus thesis by Edge, Limit, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Right: (for y, c being object st ordered_pair(y,c) in G holds y in B & c in C)
+  proof
+    let y, c be object;
+    assume Edge: ordered_pair(y,c) in G;
+    Grid: (for p being object st p in G holds p in cartesian_product(B,C))
+    proof
+      thus thesis by Maps, MapGraphDef, SubsetDef;
+    end;
+    Limit: (ordered_pair(y,c) in G implies ordered_pair(y,c) in cartesian_product(B,C))
+    proof
+      thus thesis by Grid;
+    end;
+    thus thesis by Edge, Limit, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Separation discards no matching pair, since both keys are already typed.
+  Bound: (matching_pairs(A,B,C,F,G) c= cartesian_product(A,B))
+  proof
+    thus thesis by MatchingPairsDef, SubsetDef;
+  end;
+  Read: (for x, y being object holds
+    (ordered_pair(x,y) in matching_pairs(A,B,C,F,G) iff common_value(x,y,C,F,G)))
+  proof
+    let x, y be object;
+    Cut: (ordered_pair(x,y) in matching_pairs(A,B,C,F,G) iff
+      ordered_pair(x,y) in cartesian_product(A,B) & common_value(x,y,C,F,G))
+    proof
+      thus thesis by MatchingPairsDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Inside: (common_value(x,y,C,F,G) implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      assume Match: common_value(x,y,C,F,G);
+      Hit: (ex c being object st c in C & ordered_pair(x,c) in F & ordered_pair(y,c) in G)
+      proof
+        thus thesis by Match, CommonValueDef;
+      end;
+      Each: (for c being object st c in C holds
+        (ordered_pair(x,c) in F & ordered_pair(y,c) in G implies
+          ordered_pair(x,y) in cartesian_product(A,B)))
+      proof
+        let c be object;
+        assume Value: c in C;
+        assume Both: ordered_pair(x,c) in F & ordered_pair(y,c) in G;
+        First: (ordered_pair(x,c) in F implies x in A & c in C)
+        proof
+          thus thesis by Left;
+        end;
+        Second: (ordered_pair(y,c) in G implies y in B & c in C)
+        proof
+          thus thesis by Right;
+        end;
+        Keys: (x in A & y in B)
+        proof
+          thus thesis by Both, First, Second;
+        end;
+        thus thesis by Keys, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Cut, Inside;
+  end;
+
+  :: Work with the pair law alone from here on.
+  Laws: (for R being set st pair_law(C,F,G,R) holds matching_laws(A,F,G,R))
+  proof
+    let R be set;
+    assume Spec: pair_law(C,F,G,R);
+    Pairs: (for x, y being object holds (ordered_pair(x,y) in R iff common_value(x,y,C,F,G)))
+    proof
+      thus thesis by Spec, PairLawDef;
+    end;
+
+    :: The row at x is the entire G-fiber of the value at x.
+    Fiber: (for x, y, c being object st ordered_pair(x,c) in F holds
+      (ordered_pair(x,y) in R iff ordered_pair(y,c) in G))
+    proof
+      let x, y, c be object;
+      assume Value: ordered_pair(x,c) in F;
+      Test: (ordered_pair(x,y) in R iff common_value(x,y,C,F,G))
+      proof
+        thus thesis by Pairs;
+      end;
+      Forward: (ordered_pair(x,y) in R implies ordered_pair(y,c) in G)
+      proof
+        assume Edge: ordered_pair(x,y) in R;
+        Match: (common_value(x,y,C,F,G))
+        proof
+          thus thesis by Edge, Test;
+        end;
+        Hit: (ex d being object st d in C & ordered_pair(x,d) in F & ordered_pair(y,d) in G)
+        proof
+          thus thesis by Match, CommonValueDef;
+        end;
+        Each: (for d being object st d in C holds
+          (ordered_pair(x,d) in F & ordered_pair(y,d) in G implies ordered_pair(y,c) in G))
+        proof
+          let d be object;
+          assume Other: d in C;
+          assume Both: ordered_pair(x,d) in F & ordered_pair(y,d) in G;
+          Unique: (ordered_pair(x,c) in F & ordered_pair(x,d) in F implies c = d)
+          proof
+            thus thesis by SingleF;
+          end;
+          Same: (c = d)
+          proof
+            thus thesis by Value, Both, Unique;
+          end;
+          thus thesis by Both, Same;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Back: (ordered_pair(y,c) in G implies ordered_pair(x,y) in R)
+      proof
+        assume Other: ordered_pair(y,c) in G;
+        TypeF: (ordered_pair(x,c) in F implies x in A & c in C)
+        proof
+          thus thesis by Left;
+        end;
+        Hit: (ex d being object st d in C & ordered_pair(x,d) in F & ordered_pair(y,d) in G)
+        proof
+          take c;
+          thus thesis by Value, Other, TypeF;
+        end;
+        Match: (common_value(x,y,C,F,G))
+        proof
+          thus thesis by Hit, CommonValueDef;
+        end;
+        thus thesis by Match, Test;
+      end;
+      thus thesis by Forward, Back;
+    end;
+
+    Values: (for x, y, u, v being object st ordered_pair(x,u) in F & ordered_pair(y,v) in G
+      holds (ordered_pair(x,y) in R iff u = v))
+    proof
+      let x, y, u, v be object;
+      assume Outputs: ordered_pair(x,u) in F & ordered_pair(y,v) in G;
+      Row: (ordered_pair(x,u) in F implies (ordered_pair(x,y) in R iff ordered_pair(y,u) in G))
+      proof
+        thus thesis by Fiber;
+      end;
+      Unique: (ordered_pair(y,u) in G & ordered_pair(y,v) in G implies u = v)
+      proof
+        thus thesis by SingleG;
+      end;
+      Equal: (u = v implies ordered_pair(y,u) in G)
+      proof
+        assume Same: u = v;
+        thus thesis by Same, Outputs;
+      end;
+      thus thesis by Outputs, Row, Unique, Equal;
+    end;
+
+    :: A column fixes the output of every source incident with it.
+    Column: (for x, y, c being object st ordered_pair(x,y) in R & ordered_pair(y,c) in G
+      holds ordered_pair(x,c) in F)
+    proof
+      let x, y, c be object;
+      assume Edges: ordered_pair(x,y) in R & ordered_pair(y,c) in G;
+      Test: (ordered_pair(x,y) in R iff common_value(x,y,C,F,G))
+      proof
+        thus thesis by Pairs;
+      end;
+      Match: (common_value(x,y,C,F,G))
+      proof
+        thus thesis by Edges, Test;
+      end;
+      Hit: (ex d being object st d in C & ordered_pair(x,d) in F & ordered_pair(y,d) in G)
+      proof
+        thus thesis by Match, CommonValueDef;
+      end;
+      Each: (for d being object st d in C holds
+        (ordered_pair(x,d) in F & ordered_pair(y,d) in G implies ordered_pair(x,c) in F))
+      proof
+        let d be object;
+        assume Other: d in C;
+        assume Both: ordered_pair(x,d) in F & ordered_pair(y,d) in G;
+        Unique: (ordered_pair(y,c) in G & ordered_pair(y,d) in G implies c = d)
+        proof
+          thus thesis by SingleG;
+        end;
+        Same: (c = d)
+        proof
+          thus thesis by Edges, Both, Unique;
+        end;
+        thus thesis by Both, Same;
+      end;
+      thus thesis by Hit, Each;
+    end;
+
+    :: Follow the middle edge's value to both ends of the three-edge path.
+    Corners: (for x, y, z, w being object st
+      ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in R)
+    proof
+      let x, y, z, w be object;
+      assume Three: ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R;
+      Test: (ordered_pair(z,y) in R iff common_value(z,y,C,F,G))
+      proof
+        thus thesis by Pairs;
+      end;
+      Match: (common_value(z,y,C,F,G))
+      proof
+        thus thesis by Three, Test;
+      end;
+      Hit: (ex c being object st c in C & ordered_pair(z,c) in F & ordered_pair(y,c) in G)
+      proof
+        thus thesis by Match, CommonValueDef;
+      end;
+      Each: (for c being object st c in C holds
+        (ordered_pair(z,c) in F & ordered_pair(y,c) in G implies ordered_pair(x,w) in R))
+      proof
+        let c be object;
+        assume Value: c in C;
+        assume Both: ordered_pair(z,c) in F & ordered_pair(y,c) in G;
+        Across: (ordered_pair(x,y) in R & ordered_pair(y,c) in G implies ordered_pair(x,c) in F)
+        proof
+          thus thesis by Column;
+        end;
+        Along: (ordered_pair(z,c) in F implies
+          (ordered_pair(z,w) in R iff ordered_pair(w,c) in G))
+        proof
+          thus thesis by Fiber;
+        end;
+        Start: (ordered_pair(x,c) in F)
+        proof
+          thus thesis by Three, Both, Across;
+        end;
+        Finish: (ordered_pair(w,c) in G)
+        proof
+          thus thesis by Three, Both, Along;
+        end;
+        Complete: (ordered_pair(x,c) in F implies
+          (ordered_pair(x,w) in R iff ordered_pair(w,c) in G))
+        proof
+          thus thesis by Fiber;
+        end;
+        thus thesis by Start, Finish, Complete;
+      end;
+      thus thesis by Hit, Each;
+    end;
+
+    :: Project the matching pairs. In reverse, use the actual witness from the range.
+    Members: (for x being object holds
+      (x in source_set(R) iff x in inverse_image(A,F,graph_range(G))))
+    proof
+      let x be object;
+      Forward: (x in source_set(R) implies x in inverse_image(A,F,graph_range(G)))
+      proof
+        assume Active: x in source_set(R);
+        Partner: (ex y being object st y in {y} & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Active, SourceSetDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in R implies x in inverse_image(A,F,graph_range(G))))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in R;
+          Test: (ordered_pair(x,y) in R iff common_value(x,y,C,F,G))
+          proof
+            thus thesis by Pairs;
+          end;
+          Match: (common_value(x,y,C,F,G))
+          proof
+            thus thesis by Edge, Test;
+          end;
+          Hit: (ex c being object st c in C & ordered_pair(x,c) in F & ordered_pair(y,c) in G)
+          proof
+            thus thesis by Match, CommonValueDef;
+          end;
+          Every: (for c being object st c in C holds
+            (ordered_pair(x,c) in F & ordered_pair(y,c) in G implies
+              x in inverse_image(A,F,graph_range(G))))
+          proof
+            let c be object;
+            assume Value: c in C;
+            assume Both: ordered_pair(x,c) in F & ordered_pair(y,c) in G;
+            TypeF: (ordered_pair(x,c) in F implies x in A & c in C)
+            proof
+              thus thesis by Left;
+            end;
+            Key: (x in A)
+            proof
+              thus thesis by Both, TypeF;
+            end;
+            Owner: (ex b being object st ordered_pair(b,c) in G)
+            proof
+              take y;
+              thus thesis by Both;
+            end;
+            Image: (c in graph_range(G))
+            proof
+              thus thesis by Owner, GraphRangeDef;
+            end;
+            Reached: (ex d being object st d in graph_range(G) & ordered_pair(x,d) in F)
+            proof
+              take c;
+              thus thesis by Both, Image;
+            end;
+            thus thesis by Key, Reached, InverseImageDef;
+          end;
+          thus thesis by Hit, Every;
+        end;
+        thus thesis by Partner, Each;
+      end;
+      Back: (x in inverse_image(A,F,graph_range(G)) implies x in source_set(R))
+      proof
+        assume Preimage: x in inverse_image(A,F,graph_range(G));
+        Hit: (ex c being object st c in graph_range(G) & ordered_pair(x,c) in F)
+        proof
+          thus thesis by Preimage, InverseImageDef;
+        end;
+        Each: (for c being object st c in graph_range(G) holds
+          (ordered_pair(x,c) in F implies x in source_set(R)))
+        proof
+          let c be object;
+          assume Image: c in graph_range(G);
+          assume Value: ordered_pair(x,c) in F;
+          Owner: (ex y being object st y in {y} & ordered_pair(y,c) in G)
+          proof
+            thus thesis by Image, GraphRangeDef;
+          end;
+          Every: (for y being object st y in {y} holds
+            (ordered_pair(y,c) in G implies x in source_set(R)))
+          proof
+            let y be object;
+            assume Point: y in {y};
+            assume Other: ordered_pair(y,c) in G;
+            Row: (ordered_pair(x,c) in F implies
+              (ordered_pair(x,y) in R iff ordered_pair(y,c) in G))
+            proof
+              thus thesis by Fiber;
+            end;
+            Partner: (ex b being object st ordered_pair(x,b) in R)
+            proof
+              take y;
+              thus thesis by Value, Other, Row;
+            end;
+            thus thesis by Partner, SourceSetDef;
+          end;
+          thus thesis by Owner, Every;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Domain: (source_set(R) = inverse_image(A,F,graph_range(G)))
+    proof
+      thus thesis by Members;
+    end;
+
+    :: Only the forward implication needs a column. It comes from the domain.
+    Rows: (for x, z, u, v being object st x in source_set(R) & z in source_set(R) &
+      ordered_pair(x,u) in F & ordered_pair(z,v) in F holds (equal_rows(x,z,R) iff u = v))
+    proof
+      let x, z, u, v be object;
+      assume Data: x in source_set(R) & z in source_set(R) &
+        ordered_pair(x,u) in F & ordered_pair(z,v) in F;
+      Outputs: (ordered_pair(x,u) in F & ordered_pair(z,v) in F)
+      proof
+        thus thesis by Data;
+      end;
+      Reflect: (equal_rows(x,z,R) implies u = v)
+      proof
+        assume Same: equal_rows(x,z,R);
+        Agree: (for y being object holds (ordered_pair(x,y) in R iff ordered_pair(z,y) in R))
+        proof
+          thus thesis by Same, EqualRowsDef;
+        end;
+        Partner: (ex y being object st y in {y} & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Data, SourceSetDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in R implies u = v))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in R;
+          AtY: (ordered_pair(x,y) in R iff ordered_pair(z,y) in R)
+          proof
+            thus thesis by Agree;
+          end;
+          First: (ordered_pair(x,u) in F implies
+            (ordered_pair(x,y) in R iff ordered_pair(y,u) in G))
+          proof
+            thus thesis by Fiber;
+          end;
+          Second: (ordered_pair(z,v) in F implies
+            (ordered_pair(z,y) in R iff ordered_pair(y,v) in G))
+          proof
+            thus thesis by Fiber;
+          end;
+          Both: (ordered_pair(y,u) in G & ordered_pair(y,v) in G)
+          proof
+            thus thesis by Outputs, Edge, AtY, First, Second;
+          end;
+          Unique: (ordered_pair(y,u) in G & ordered_pair(y,v) in G implies u = v)
+          proof
+            thus thesis by SingleG;
+          end;
+          thus thesis by Both, Unique;
+        end;
+        thus thesis by Partner, Each;
+      end;
+      Preserve: (u = v implies equal_rows(x,z,R))
+      proof
+        assume Same: u = v;
+        Agree: (for y being object holds (ordered_pair(x,y) in R iff ordered_pair(z,y) in R))
+        proof
+          let y be object;
+          First: (ordered_pair(x,u) in F implies
+            (ordered_pair(x,y) in R iff ordered_pair(y,u) in G))
+          proof
+            thus thesis by Fiber;
+          end;
+          Second: (ordered_pair(z,v) in F implies
+            (ordered_pair(z,y) in R iff ordered_pair(y,v) in G))
+          proof
+            thus thesis by Fiber;
+          end;
+          thus thesis by Same, Outputs, First, Second;
+        end;
+        thus thesis by Agree, EqualRowsDef;
+      end;
+      thus thesis by Reflect, Preserve;
+    end;
+    thus thesis by Values, Corners, Domain, Rows, MatchingLawsDef;
+  end;
+  Built: (pair_law(C,F,G,matching_pairs(A,B,C,F,G)))
+  proof
+    thus thesis by Read, PairLawDef;
+  end;
+  Apply: (pair_law(C,F,G,matching_pairs(A,B,C,F,G)) implies
+    matching_laws(A,F,G,matching_pairs(A,B,C,F,G)))
+  proof
+    thus thesis by Laws;
+  end;
+  Result: (matching_laws(A,F,G,matching_pairs(A,B,C,F,G)))
+  proof
+    thus thesis by Built, Apply;
+  end;
+  take matching_pairs(A,B,C,F,G);
+  thus thesis by Bound, Read, Result, MatchingLawsDef;
+end;
