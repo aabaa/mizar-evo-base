@@ -1,0 +1,541 @@
+:: Original Base result. P is supplied and compares both coordinates.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z));
+end;
+
+definition
+  let A, R, B, S, P be set;
+  pred ProductOrderDef: product_order_on(A,R,B,S,P) means
+    P c= cartesian_product(cartesian_product(A,B),cartesian_product(A,B)) &
+    (for x, y, z, w being object holds
+      (le(P,ordered_pair(x,y),ordered_pair(z,w)) iff le(R,x,z) & le(S,y,w)));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  func IntervalDef: closed_interval(A,R,a,b) -> set means
+    for x being object holds x in it iff x in A & le(R,a,x) & le(R,x,b);
+end;
+
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+definition
+  let I, J be set;
+  pred EmptyFactorDef: empty_factor(I,J) means I = {} or J = {};
+end;
+
+theorem ProductOrderIntervals:
+  for A, R, B, S, P being set st partial_order_on(A,R) & partial_order_on(B,S) &
+    product_order_on(A,R,B,S,P) holds
+  for a, u, b, v being object st a in A & u in B & b in A & v in B holds
+    closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) =
+      cartesian_product(closed_interval(A,R,a,b),closed_interval(B,S,u,v)) &
+    (closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) = {}
+      iff empty_factor(closed_interval(A,R,a,b),closed_interval(B,S,u,v))) &
+    (closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) <> {}
+      iff le(P,ordered_pair(a,u),ordered_pair(b,v))) &
+    (le(P,ordered_pair(a,u),ordered_pair(b,v)) iff le(R,a,b) & le(S,u,v))
+proof
+  let A, R, B, S, P be set;
+  assume Orders: partial_order_on(A,R) & partial_order_on(B,S) & product_order_on(A,R,B,S,P);
+  let a, u, b, v be object;
+  assume Ends: a in A & u in B & b in A & v in B;
+  Compare: (for x, y, z, w being object holds
+    (le(P,ordered_pair(x,y),ordered_pair(z,w)) iff le(R,x,z) & le(S,y,w)))
+  proof
+    thus thesis by Orders, ProductOrderDef;
+  end;
+  Endpoints: (le(P,ordered_pair(a,u),ordered_pair(b,v)) iff le(R,a,b) & le(S,u,v))
+  proof
+    thus thesis by Compare;
+  end;
+  Product: (for X, Y being set holds for x, y being object holds
+    (ordered_pair(x,y) in cartesian_product(X,Y) iff x in X & y in Y))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Name the three cuts locally. No interval law is a premise of the theorem.
+  Cuts: (for I, J, K being set st I = closed_interval(A,R,a,b) &
+    J = closed_interval(B,S,u,v) &
+    K = closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v))
+    holds K = cartesian_product(I,J))
+  proof
+    let I, J, K be set;
+    assume Names: I = closed_interval(A,R,a,b) & J = closed_interval(B,S,u,v) &
+      K = closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v));
+    First: (for x being object holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+    proof
+      thus thesis by Names, IntervalDef;
+    end;
+    Second: (for y being object holds (y in J iff y in B & le(S,u,y) & le(S,y,v)))
+    proof
+      thus thesis by Names, IntervalDef;
+    end;
+    Both: (for p being object holds (p in K iff p in cartesian_product(A,B) &
+      le(P,ordered_pair(a,u),p) & le(P,p,ordered_pair(b,v))))
+    proof
+      thus thesis by Names, IntervalDef;
+    end;
+
+    :: Split the two comparisons separately before reassembling each factor.
+    Pairs: (for x, y being object holds
+      (ordered_pair(x,y) in K iff ordered_pair(x,y) in cartesian_product(I,J)))
+    proof
+      let x, y be object;
+      Grid: (ordered_pair(x,y) in cartesian_product(A,B) iff x in A & y in B)
+      proof
+        thus thesis by Product;
+      end;
+      Box: (ordered_pair(x,y) in cartesian_product(I,J) iff x in I & y in J)
+      proof
+        thus thesis by Product;
+      end;
+      Left: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+      proof
+        thus thesis by First;
+      end;
+      Right: (y in J iff y in B & le(S,u,y) & le(S,y,v))
+      proof
+        thus thesis by Second;
+      end;
+      Between: (ordered_pair(x,y) in K iff ordered_pair(x,y) in cartesian_product(A,B) &
+        le(P,ordered_pair(a,u),ordered_pair(x,y)) & le(P,ordered_pair(x,y),ordered_pair(b,v)))
+      proof
+        thus thesis by Both;
+      end;
+      Lower: (le(P,ordered_pair(a,u),ordered_pair(x,y)) iff le(R,a,x) & le(S,u,y))
+      proof
+        thus thesis by Compare;
+      end;
+      Upper: (le(P,ordered_pair(x,y),ordered_pair(b,v)) iff le(R,x,b) & le(S,y,v))
+      proof
+        thus thesis by Compare;
+      end;
+      Split: (ordered_pair(x,y) in K implies ordered_pair(x,y) in cartesian_product(I,J))
+      proof
+        assume Hit: ordered_pair(x,y) in K;
+        Point: (x in A & y in B)
+        proof
+          thus thesis by Hit, Between, Grid;
+        end;
+        Above: (le(R,a,x) & le(S,u,y))
+        proof
+          thus thesis by Hit, Between, Lower;
+        end;
+        Below: (le(R,x,b) & le(S,y,v))
+        proof
+          thus thesis by Hit, Between, Upper;
+        end;
+        InFirst: (x in I)
+        proof
+          Bounds: (le(R,a,x) & le(R,x,b))
+          proof
+            thus thesis by Above, Below;
+          end;
+          thus thesis by Point, Bounds, Left;
+        end;
+        InSecond: (y in J)
+        proof
+          Bounds: (le(S,u,y) & le(S,y,v))
+          proof
+            thus thesis by Above, Below;
+          end;
+          thus thesis by Point, Bounds, Right;
+        end;
+        thus thesis by InFirst, InSecond, Box;
+      end;
+      Assemble: (ordered_pair(x,y) in cartesian_product(I,J) implies ordered_pair(x,y) in K)
+      proof
+        assume Hit: ordered_pair(x,y) in cartesian_product(I,J);
+        InFirst: (x in I)
+        proof
+          thus thesis by Hit, Box;
+        end;
+        InSecond: (y in J)
+        proof
+          thus thesis by Hit, Box;
+        end;
+        X: (x in A & le(R,a,x) & le(R,x,b))
+        proof
+          thus thesis by InFirst, Left;
+        end;
+        Y: (y in B & le(S,u,y) & le(S,y,v))
+        proof
+          thus thesis by InSecond, Right;
+        end;
+        Point: (ordered_pair(x,y) in cartesian_product(A,B))
+        proof
+          Carriers: (x in A & y in B)
+          proof
+            thus thesis by X, Y;
+          end;
+          thus thesis by Carriers, Grid;
+        end;
+        Above: (le(P,ordered_pair(a,u),ordered_pair(x,y)))
+        proof
+          Bounds: (le(R,a,x) & le(S,u,y))
+          proof
+            thus thesis by X, Y;
+          end;
+          thus thesis by Bounds, Lower;
+        end;
+        Below: (le(P,ordered_pair(x,y),ordered_pair(b,v)))
+        proof
+          Bounds: (le(R,x,b) & le(S,y,v))
+          proof
+            thus thesis by X, Y;
+          end;
+          thus thesis by Bounds, Upper;
+        end;
+        thus thesis by Point, Above, Below, Between;
+      end;
+      thus thesis by Split, Assemble;
+    end;
+
+    :: Decode an arbitrary member on the side where it is known to lie.
+    Members: (for p being object holds (p in K iff p in cartesian_product(I,J)))
+    proof
+      let p be object;
+      Forward: (p in K implies p in cartesian_product(I,J))
+      proof
+        assume Hit: p in K;
+        Test: (p in K iff p in cartesian_product(A,B) &
+          le(P,ordered_pair(a,u),p) & le(P,p,ordered_pair(b,v)))
+        proof
+          thus thesis by Both;
+        end;
+        Point: (p in cartesian_product(A,B))
+        proof
+          thus thesis by Hit, Test;
+        end;
+        Found: (ex x, y being object st x in A & y in B & p = ordered_pair(x,y))
+        proof
+          thus thesis by Point, CartesianProductDef;
+        end;
+        Each: (for x being object st x in A holds for y being object st y in B holds
+          (p = ordered_pair(x,y) implies p in cartesian_product(I,J)))
+        proof
+          let x be object;
+          assume FirstPoint: x in A;
+          let y be object;
+          assume SecondPoint: y in B;
+          assume Code: p = ordered_pair(x,y);
+          Rule: (ordered_pair(x,y) in K iff ordered_pair(x,y) in cartesian_product(I,J))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Code, Hit, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Backward: (p in cartesian_product(I,J) implies p in K)
+      proof
+        assume Hit: p in cartesian_product(I,J);
+        Found: (ex x, y being object st x in I & y in J & p = ordered_pair(x,y))
+        proof
+          thus thesis by Hit, CartesianProductDef;
+        end;
+        Each: (for x being object st x in I holds for y being object st y in J holds
+          (p = ordered_pair(x,y) implies p in K))
+        proof
+          let x be object;
+          assume FirstPoint: x in I;
+          let y be object;
+          assume SecondPoint: y in J;
+          assume Code: p = ordered_pair(x,y);
+          Rule: (ordered_pair(x,y) in K iff ordered_pair(x,y) in cartesian_product(I,J))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Code, Hit, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Members;
+  end;
+  Rectangle: (closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) =
+    cartesian_product(closed_interval(A,R,a,b),closed_interval(B,S,u,v)))
+  proof
+    Apply: (closed_interval(A,R,a,b) = closed_interval(A,R,a,b) &
+      closed_interval(B,S,u,v) = closed_interval(B,S,u,v) &
+      closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) =
+        closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) implies
+      closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) =
+        cartesian_product(closed_interval(A,R,a,b),closed_interval(B,S,u,v)))
+    proof
+      thus thesis by Cuts;
+    end;
+    thus thesis by Apply;
+  end;
+
+  :: Relate absence of a witness to equality with the empty set.
+  Void: (for X being set holds (X = {} iff not has_point(X)))
+  proof
+    let X be set;
+    Forward: (X = {} implies not has_point(X))
+    proof
+      assume Empty: X = {};
+      thus thesis by Empty, HasPointDef;
+    end;
+    Backward: (not has_point(X) implies X = {})
+    proof
+      assume Missing: not has_point(X);
+      Members: (for x being object holds (x in X iff x in {}))
+      proof
+        let x be object;
+        Present: (x in X implies has_point(X))
+        proof
+          assume Hit: x in X;
+          Witness: (ex y being object st y in X)
+          proof
+            take x;
+            thus thesis by Hit;
+          end;
+          thus thesis by Witness, HasPointDef;
+        end;
+        thus thesis by Present, Missing;
+      end;
+      thus thesis by Members;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: A rectangle has a point exactly when each side supplies one.
+  BoxTest: (for X, Y, Z being set st Z = cartesian_product(X,Y) holds
+    (has_point(Z) iff has_point(X) & has_point(Y)))
+  proof
+    let X, Y, Z be set;
+    assume Shape: Z = cartesian_product(X,Y);
+    Forward: (has_point(Z) implies has_point(X) & has_point(Y))
+    proof
+      assume Present: has_point(Z);
+      Member: (ex p being object st p in Z)
+      proof
+        thus thesis by Present, HasPointDef;
+      end;
+      Each: (for p being object st p in Z holds has_point(X) & has_point(Y))
+      proof
+        let p be object;
+        assume Hit: p in Z;
+        Point: (p in cartesian_product(X,Y))
+        proof
+          thus thesis by Shape, Hit;
+        end;
+        Found: (ex x, y being object st x in X & y in Y & p = ordered_pair(x,y))
+        proof
+          thus thesis by Point, CartesianProductDef;
+        end;
+        Project: (for x being object st x in X holds for y being object st y in Y holds
+          (p = ordered_pair(x,y) implies has_point(X) & has_point(Y)))
+        proof
+          let x be object;
+          assume Left: x in X;
+          let y be object;
+          assume Right: y in Y;
+          assume Code: p = ordered_pair(x,y);
+          First: (ex t being object st t in X)
+          proof
+            take x;
+            thus thesis by Left;
+          end;
+          Second: (ex t being object st t in Y)
+          proof
+            take y;
+            thus thesis by Right;
+          end;
+          thus thesis by First, Second, HasPointDef;
+        end;
+        thus thesis by Found, Project;
+      end;
+      thus thesis by Member, Each;
+    end;
+    Backward: (has_point(X) & has_point(Y) implies has_point(Z))
+    proof
+      assume Points: has_point(X) & has_point(Y);
+      First: (ex x being object st x in X)
+      proof
+        thus thesis by Points, HasPointDef;
+      end;
+      Second: (ex y being object st y in Y)
+      proof
+        thus thesis by Points, HasPointDef;
+      end;
+      EachFirst: (for x being object st x in X holds has_point(Z))
+      proof
+        let x be object;
+        assume Left: x in X;
+        EachSecond: (for y being object st y in Y holds has_point(Z))
+        proof
+          let y be object;
+          assume Right: y in Y;
+          Rule: (ordered_pair(x,y) in cartesian_product(X,Y) iff x in X & y in Y)
+          proof
+            thus thesis by Product;
+          end;
+          Witness: (ex p being object st p in Z)
+          proof
+            take ordered_pair(x,y);
+            thus thesis by Left, Right, Rule, Shape;
+          end;
+          thus thesis by Witness, HasPointDef;
+        end;
+        thus thesis by Second, EachSecond;
+      end;
+      thus thesis by First, EachFirst;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: In either factor, chain through a member or take the lower endpoint.
+  SideTest: (for C, D being set holds for l, r being object st
+    partial_order_on(C,D) & l in C & r in C holds
+    (has_point(closed_interval(C,D,l,r)) iff le(D,l,r)))
+  proof
+    let C, D be set;
+    let l, r be object;
+    assume Data: partial_order_on(C,D) & l in C & r in C;
+    Order: (partial_order_on(C,D))
+    proof
+      thus thesis by Data;
+    end;
+    Forward: (has_point(closed_interval(C,D,l,r)) implies le(D,l,r))
+    proof
+      assume Present: has_point(closed_interval(C,D,l,r));
+      Chain: (for x, y, z being object st le(D,x,y) & le(D,y,z) holds le(D,x,z))
+      proof
+        thus thesis by Order, PartialOrderDef;
+      end;
+      Each: (for x being object st x in closed_interval(C,D,l,r) holds le(D,l,r))
+      proof
+        let x be object;
+        assume Inside: x in closed_interval(C,D,l,r);
+        Rule: (le(D,l,x) & le(D,x,r) implies le(D,l,r))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Inside, IntervalDef, Rule;
+      end;
+      thus thesis by Present, HasPointDef, Each;
+    end;
+    Backward: (le(D,l,r) implies has_point(closed_interval(C,D,l,r)))
+    proof
+      assume Edge: le(D,l,r);
+      Loops: (for x being object st x in C holds le(D,x,x))
+      proof
+        thus thesis by Order, PartialOrderDef;
+      end;
+      Rule: (l in C implies le(D,l,l))
+      proof
+        thus thesis by Loops;
+      end;
+      Left: (l in C)
+      proof
+        thus thesis by Data;
+      end;
+      Witness: (ex x being object st x in closed_interval(C,D,l,r))
+      proof
+        take l;
+        thus thesis by Left, Rule, Edge, IntervalDef;
+      end;
+      thus thesis by Witness, HasPointDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  Occupied: (has_point(closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)))
+    iff has_point(closed_interval(A,R,a,b)) & has_point(closed_interval(B,S,u,v)))
+  proof
+    Apply: (closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) =
+      cartesian_product(closed_interval(A,R,a,b),closed_interval(B,S,u,v)) implies
+      (has_point(closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)))
+        iff has_point(closed_interval(A,R,a,b)) & has_point(closed_interval(B,S,u,v))))
+    proof
+      thus thesis by BoxTest;
+    end;
+    thus thesis by Rectangle, Apply;
+  end;
+  EmptyTest: (closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) = {}
+    iff not has_point(closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v))))
+  proof
+    thus thesis by Void;
+  end;
+  EmptyRectangle: (closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) = {}
+    iff empty_factor(closed_interval(A,R,a,b),closed_interval(B,S,u,v)))
+  proof
+    First: (closed_interval(A,R,a,b) = {} iff not has_point(closed_interval(A,R,a,b)))
+    proof
+      thus thesis by Void;
+    end;
+    Second: (closed_interval(B,S,u,v) = {} iff not has_point(closed_interval(B,S,u,v)))
+    proof
+      thus thesis by Void;
+    end;
+    thus thesis by EmptyTest, Occupied, First, Second, EmptyFactorDef;
+  end;
+  Nonempty: (closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) <> {}
+    iff le(P,ordered_pair(a,u),ordered_pair(b,v)))
+  proof
+    First: (has_point(closed_interval(A,R,a,b)) iff le(R,a,b))
+    proof
+      Data: (partial_order_on(A,R) & a in A & b in A)
+      proof
+        Left: (a in A & b in A)
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Orders, Left;
+      end;
+      Apply: (partial_order_on(A,R) & a in A & b in A implies
+        (has_point(closed_interval(A,R,a,b)) iff le(R,a,b)))
+      proof
+        thus thesis by SideTest;
+      end;
+      thus thesis by Apply, Data;
+    end;
+    Second: (has_point(closed_interval(B,S,u,v)) iff le(S,u,v))
+    proof
+      Data: (partial_order_on(B,S) & u in B & v in B)
+      proof
+        Right: (u in B & v in B)
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Orders, Right;
+      end;
+      Apply: (partial_order_on(B,S) & u in B & v in B implies
+        (has_point(closed_interval(B,S,u,v)) iff le(S,u,v)))
+      proof
+        thus thesis by SideTest;
+      end;
+      thus thesis by Apply, Data;
+    end;
+    Coordinates: (has_point(closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)))
+      iff le(R,a,b) & le(S,u,v))
+    proof
+      thus thesis by Occupied, First, Second;
+    end;
+    thus thesis by EmptyTest, Coordinates, Endpoints;
+  end;
+  thus thesis by Rectangle, EmptyRectangle, Nonempty, Endpoints;
+end;

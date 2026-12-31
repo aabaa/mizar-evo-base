@@ -1,0 +1,1029 @@
+:: Original Base result. All three order graphs are inputs.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z));
+end;
+
+definition
+  let A, B be set;
+  let x, u be object;
+  pred PointDef: point_in(A,B,x,u) means x in A & u in B;
+end;
+
+:: The bound excludes stray edges. The comparison law is only needed on the grid.
+definition
+  let A, B, R, S, P be set;
+  pred ProductOrderDef: product_order(A,B,R,S,P) means
+    P c= cartesian_product(cartesian_product(A,B),cartesian_product(A,B)) &
+    (for x, r, y, s being object st point_in(A,B,x,r) & point_in(A,B,y,s)
+      holds (le(P,ordered_pair(x,r),ordered_pair(y,s)) iff le(R,x,y) & le(S,r,s)));
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: lt(R,x,y) means le(R,x,y) & x <> y;
+end;
+
+definition
+  let R be set;
+  let x, z, y be object;
+  pred BetweenDef: between(R,x,z,y) means le(R,x,z) & le(R,z,y);
+end;
+
+definition
+  let x, z, y be object;
+  pred EndpointDef: endpoint(x,z,y) means z = x or z = y;
+end;
+
+:: y covers x. The strict edge places both endpoints in the bounded graph.
+definition
+  let A, R be set;
+  let x, y be object;
+  pred CoverDef: cover_step(A,R,x,y) means lt(R,x,y) &
+    (for z being object st z in A & between(R,x,z,y) holds endpoint(x,z,y));
+end;
+
+:: Extremality excludes strict comparisons in just one direction.
+definition
+  let A, R be set;
+  let x be object;
+  pred MinimalDef: minimal_in(A,R,x) means x in A &
+    (for z being object st z in A holds not lt(R,z,x));
+end;
+
+definition
+  let A, R be set;
+  let x be object;
+  pred MaximalDef: maximal_in(A,R,x) means x in A &
+    (for z being object st z in A holds not lt(R,x,z));
+end;
+
+definition
+  let A be set;
+  pred HasPointDef: has_point(A) means ex x being object st x in A;
+end;
+
+:: M14. Exactly one coordinate moves, by a cover in its own order.
+theorem ProductCover:
+  for A, B, R, S, P being set st partial_order_on(A,R) & partial_order_on(B,S) &
+    product_order(A,B,R,S,P)
+  holds for a, u being object st a in A & u in B holds
+    for b, v being object st b in A & v in B holds
+      (cover_step(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)) iff
+        (cover_step(A,R,a,b) & u = v) or (a = b & cover_step(B,S,u,v)))
+proof
+  let A, B, R, S, P be set;
+  assume Orders: partial_order_on(A,R) & partial_order_on(B,S) & product_order(A,B,R,S,P);
+  let a, u be object;
+  assume BasePoint: a in A & u in B;
+  First: (partial_order_on(A,R))
+  proof
+    thus thesis by Orders;
+  end;
+  Second: (partial_order_on(B,S))
+  proof
+    thus thesis by Orders;
+  end;
+  LoopA: (le(R,a,a))
+  proof
+    Law: (for x being object st x in A holds le(R,x,x))
+    proof
+      thus thesis by First, PartialOrderDef;
+    end;
+    Rule: (a in A implies le(R,a,a))
+    proof
+      thus thesis by Law;
+    end;
+    thus thesis by BasePoint, Rule;
+  end;
+  LoopB: (le(S,u,u))
+  proof
+    Law: (for x being object st x in B holds le(S,x,x))
+    proof
+      thus thesis by Second, PartialOrderDef;
+    end;
+    Rule: (u in B implies le(S,u,u))
+    proof
+      thus thesis by Law;
+    end;
+    thus thesis by BasePoint, Rule;
+  end;
+  AntiA: (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y)
+  proof
+    thus thesis by First, PartialOrderDef;
+  end;
+  AntiB: (for x, y being object st le(S,x,y) & le(S,y,x) holds x = y)
+  proof
+    thus thesis by Second, PartialOrderDef;
+  end;
+  Grid: (for x, r being object holds (ordered_pair(x,r) in cartesian_product(A,B) iff
+    x in A & r in B))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Start: (point_in(A,B,a,u))
+  proof
+    thus thesis by BasePoint, PointDef;
+  end;
+  Compare: (for x, r, y, s being object st point_in(A,B,x,r) & point_in(A,B,y,s)
+    holds (le(P,ordered_pair(x,r),ordered_pair(y,s)) iff le(R,x,y) & le(S,r,s)))
+  proof
+    thus thesis by Orders, ProductOrderDef;
+  end;
+
+  let b, v be object;
+  assume Target: b in A & v in B;
+  Finish: (point_in(A,B,b,v))
+  proof
+    thus thesis by Target, PointDef;
+  end;
+  Across: (le(P,ordered_pair(a,u),ordered_pair(b,v)) iff le(R,a,b) & le(S,u,v))
+  proof
+    Rule: (point_in(A,B,a,u) & point_in(A,B,b,v) implies
+      (le(P,ordered_pair(a,u),ordered_pair(b,v)) iff le(R,a,b) & le(S,u,v)))
+    proof
+      thus thesis by Compare;
+    end;
+    thus thesis by Start, Finish, Rule;
+  end;
+  Strict: (lt(P,ordered_pair(a,u),ordered_pair(b,v)) iff
+    le(R,a,b) & le(S,u,v) & (a <> b or u <> v))
+  proof
+    Distinct: (ordered_pair(a,u) <> ordered_pair(b,v) iff a <> b or u <> v)
+    proof
+      thus thesis by OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Across, StrictDef, Distinct;
+  end;
+  Split: (for c, w being object st point_in(A,B,c,w) holds
+    (between(P,ordered_pair(a,u),ordered_pair(c,w),ordered_pair(b,v)) iff
+      between(R,a,c,b) & between(S,u,w,v)))
+  proof
+    let c, w be object;
+    assume Point: point_in(A,B,c,w);
+    Left: (le(P,ordered_pair(a,u),ordered_pair(c,w)) iff le(R,a,c) & le(S,u,w))
+    proof
+      Rule: (point_in(A,B,a,u) & point_in(A,B,c,w) implies
+        (le(P,ordered_pair(a,u),ordered_pair(c,w)) iff le(R,a,c) & le(S,u,w)))
+      proof
+        thus thesis by Compare;
+      end;
+      thus thesis by Start, Point, Rule;
+    end;
+    Right: (le(P,ordered_pair(c,w),ordered_pair(b,v)) iff le(R,c,b) & le(S,w,v))
+    proof
+      Rule: (point_in(A,B,c,w) & point_in(A,B,b,v) implies
+        (le(P,ordered_pair(c,w),ordered_pair(b,v)) iff le(R,c,b) & le(S,w,v)))
+      proof
+        thus thesis by Compare;
+      end;
+      thus thesis by Point, Finish, Rule;
+    end;
+    thus thesis by Left, Right, BetweenDef;
+  end;
+
+  :: Move in the first coordinate, then in the second.
+  Corner: (ordered_pair(b,u) in cartesian_product(A,B))
+  proof
+    Rule: (ordered_pair(b,u) in cartesian_product(A,B) iff b in A & u in B)
+    proof
+      thus thesis by Grid;
+    end;
+    thus thesis by Target, BasePoint, Rule;
+  end;
+  Middle: (lt(R,a,b) & lt(S,u,v) implies
+    ex z being object st z = ordered_pair(b,u) & z in cartesian_product(A,B) &
+      lt(P,ordered_pair(a,u),z) & lt(P,z,ordered_pair(b,v)))
+  proof
+    assume Both: lt(R,a,b) & lt(S,u,v);
+    take ordered_pair(b,u);
+    Point: (point_in(A,B,b,u))
+    proof
+      thus thesis by BasePoint, Target, PointDef;
+    end;
+    Up: (lt(P,ordered_pair(a,u),ordered_pair(b,u)))
+    proof
+      Rule: (point_in(A,B,a,u) & point_in(A,B,b,u) implies
+        (le(P,ordered_pair(a,u),ordered_pair(b,u)) iff le(R,a,b) & le(S,u,u)))
+      proof
+        thus thesis by Compare;
+      end;
+      Edge: (le(P,ordered_pair(a,u),ordered_pair(b,u)))
+      proof
+        Move: (le(R,a,b))
+        proof
+          thus thesis by Both, StrictDef;
+        end;
+        thus thesis by Start, Point, Rule, LoopB, Move;
+      end;
+      Change: (a <> b)
+      proof
+        thus thesis by Both, StrictDef;
+      end;
+      thus thesis by Edge, Change, StrictDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    AcrossTop: (lt(P,ordered_pair(b,u),ordered_pair(b,v)))
+    proof
+      Loop: (le(R,b,b))
+      proof
+        Law: (for x being object st x in A holds le(R,x,x))
+        proof
+          thus thesis by First, PartialOrderDef;
+        end;
+        Rule: (b in A implies le(R,b,b))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Target, Rule;
+      end;
+      Rule: (point_in(A,B,b,u) & point_in(A,B,b,v) implies
+        (le(P,ordered_pair(b,u),ordered_pair(b,v)) iff le(R,b,b) & le(S,u,v)))
+      proof
+        thus thesis by Compare;
+      end;
+      Edge: (le(P,ordered_pair(b,u),ordered_pair(b,v)))
+      proof
+        Move: (le(S,u,v))
+        proof
+          thus thesis by Both, StrictDef;
+        end;
+        thus thesis by Point, Finish, Rule, Loop, Move;
+      end;
+      Change: (u <> v)
+      proof
+        thus thesis by Both, StrictDef;
+      end;
+      thus thesis by Edge, Change, StrictDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Corner, Up, AcrossTop;
+  end;
+
+  Necessary: (cover_step(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v))
+    implies ((cover_step(A,R,a,b) & u = v) or (a = b & cover_step(B,S,u,v))))
+  proof
+    assume Step: cover_step(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v));
+    Moves: (le(R,a,b) & le(S,u,v) & (a <> b or u <> v))
+    proof
+      thus thesis by Step, CoverDef, Strict;
+    end;
+    OnlyEnds: (for z being object st z in cartesian_product(A,B) &
+      between(P,ordered_pair(a,u),z,ordered_pair(b,v))
+      holds endpoint(ordered_pair(a,u),z,ordered_pair(b,v)))
+    proof
+      thus thesis by Step, CoverDef;
+    end;
+    :: The constructed corner would have to be an endpoint.
+    NoDiagonal: (not (lt(R,a,b) & lt(S,u,v)))
+    proof
+      Test: (ordered_pair(b,u) in cartesian_product(A,B) &
+        between(P,ordered_pair(a,u),ordered_pair(b,u),ordered_pair(b,v))
+        implies endpoint(ordered_pair(a,u),ordered_pair(b,u),ordered_pair(b,v)))
+      proof
+        thus thesis by OnlyEnds;
+      end;
+      Blocked: (not (lt(P,ordered_pair(a,u),ordered_pair(b,u)) &
+        lt(P,ordered_pair(b,u),ordered_pair(b,v))))
+      proof
+        thus thesis by Test, Corner, BetweenDef, EndpointDef, StrictDef;
+      end;
+      thus thesis by Blocked, Middle;
+    end;
+    Tie: (a = b or u = v)
+    proof
+      thus thesis by Moves, NoDiagonal, StrictDef;
+    end;
+
+    :: Lift each candidate in the moving factor with the other coordinate fixed.
+    Horizontal: (u = v implies cover_step(A,R,a,b))
+    proof
+      assume Fixed: u = v;
+      Changes: (lt(R,a,b))
+      proof
+        thus thesis by Fixed, Moves, StrictDef;
+      end;
+      Tiny: (for c being object st c in A & between(R,a,c,b) holds endpoint(a,c,b))
+      proof
+        let c be object;
+        assume Candidate: c in A & between(R,a,c,b);
+        Inside: (ordered_pair(c,u) in cartesian_product(A,B))
+        proof
+          Rule: (ordered_pair(c,u) in cartesian_product(A,B) iff c in A & u in B)
+          proof
+            thus thesis by Grid;
+          end;
+          thus thesis by Candidate, BasePoint, Rule;
+        end;
+        Lift: (between(P,ordered_pair(a,u),ordered_pair(c,u),ordered_pair(b,v)))
+        proof
+          Rule: (point_in(A,B,c,u) implies
+            (between(P,ordered_pair(a,u),ordered_pair(c,u),ordered_pair(b,v)) iff
+              between(R,a,c,b) & between(S,u,u,v)))
+          proof
+            thus thesis by Split;
+          end;
+          Point: (point_in(A,B,c,u))
+          proof
+            thus thesis by Candidate, BasePoint, PointDef;
+          end;
+          Stationary: (between(S,u,u,v))
+          proof
+            thus thesis by Fixed, LoopB, BetweenDef;
+          end;
+          thus thesis by Candidate, Point, Stationary, Rule;
+        end;
+        Test: (ordered_pair(c,u) in cartesian_product(A,B) &
+          between(P,ordered_pair(a,u),ordered_pair(c,u),ordered_pair(b,v))
+          implies endpoint(ordered_pair(a,u),ordered_pair(c,u),ordered_pair(b,v)))
+        proof
+          thus thesis by OnlyEnds;
+        end;
+        LiftedEnd: (endpoint(ordered_pair(a,u),ordered_pair(c,u),ordered_pair(b,v)))
+        proof
+          thus thesis by Inside, Lift, Test;
+        end;
+        thus thesis by LiftedEnd, EndpointDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Changes, Tiny, CoverDef;
+    end;
+    Vertical: (a = b implies cover_step(B,S,u,v))
+    proof
+      assume Fixed: a = b;
+      Changes: (lt(S,u,v))
+      proof
+        thus thesis by Fixed, Moves, StrictDef;
+      end;
+      Tiny: (for w being object st w in B & between(S,u,w,v) holds endpoint(u,w,v))
+      proof
+        let w be object;
+        assume Candidate: w in B & between(S,u,w,v);
+        Inside: (ordered_pair(a,w) in cartesian_product(A,B))
+        proof
+          Rule: (ordered_pair(a,w) in cartesian_product(A,B) iff a in A & w in B)
+          proof
+            thus thesis by Grid;
+          end;
+          thus thesis by Candidate, BasePoint, Rule;
+        end;
+        Lift: (between(P,ordered_pair(a,u),ordered_pair(a,w),ordered_pair(b,v)))
+        proof
+          Rule: (point_in(A,B,a,w) implies
+            (between(P,ordered_pair(a,u),ordered_pair(a,w),ordered_pair(b,v)) iff
+              between(R,a,a,b) & between(S,u,w,v)))
+          proof
+            thus thesis by Split;
+          end;
+          Point: (point_in(A,B,a,w))
+          proof
+            thus thesis by Candidate, BasePoint, PointDef;
+          end;
+          Stationary: (between(R,a,a,b))
+          proof
+            thus thesis by Fixed, LoopA, BetweenDef;
+          end;
+          thus thesis by Candidate, Point, Stationary, Rule;
+        end;
+        Test: (ordered_pair(a,w) in cartesian_product(A,B) &
+          between(P,ordered_pair(a,u),ordered_pair(a,w),ordered_pair(b,v))
+          implies endpoint(ordered_pair(a,u),ordered_pair(a,w),ordered_pair(b,v)))
+        proof
+          thus thesis by OnlyEnds;
+        end;
+        LiftedEnd: (endpoint(ordered_pair(a,u),ordered_pair(a,w),ordered_pair(b,v)))
+        proof
+          thus thesis by Inside, Lift, Test;
+        end;
+        thus thesis by LiftedEnd, EndpointDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Changes, Tiny, CoverDef;
+    end;
+    thus thesis by Tie, Horizontal, Vertical;
+  end;
+
+  Sufficient: (((cover_step(A,R,a,b) & u = v) or (a = b & cover_step(B,S,u,v)))
+    implies cover_step(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v)))
+  proof
+    assume Cases: (cover_step(A,R,a,b) & u = v) or (a = b & cover_step(B,S,u,v));
+    Moves: (lt(P,ordered_pair(a,u),ordered_pair(b,v)))
+    proof
+      Horizontal: (cover_step(A,R,a,b) & u = v implies
+        lt(P,ordered_pair(a,u),ordered_pair(b,v)))
+      proof
+        assume Data: cover_step(A,R,a,b) & u = v;
+        Step: (lt(R,a,b))
+        proof
+          thus thesis by Data, CoverDef;
+        end;
+        Same: (u = v)
+        proof
+          thus thesis by Data;
+        end;
+        thus thesis by Step, Same, LoopB, Strict, StrictDef;
+      end;
+      Vertical: (cover_step(B,S,u,v) & a = b implies
+        lt(P,ordered_pair(a,u),ordered_pair(b,v)))
+      proof
+        assume Data: cover_step(B,S,u,v) & a = b;
+        Step: (lt(S,u,v))
+        proof
+          thus thesis by Data, CoverDef;
+        end;
+        Same: (a = b)
+        proof
+          thus thesis by Data;
+        end;
+        thus thesis by Step, Same, LoopA, Strict, StrictDef;
+      end;
+      thus thesis by Cases, Horizontal, Vertical;
+    end;
+
+    :: Decode an arbitrary product member before arguing about its coordinates.
+    OnlyEnds: (for z being object st z in cartesian_product(A,B) &
+      between(P,ordered_pair(a,u),z,ordered_pair(b,v))
+      holds endpoint(ordered_pair(a,u),z,ordered_pair(b,v)))
+    proof
+      let z be object;
+      assume Candidate: z in cartesian_product(A,B) &
+        between(P,ordered_pair(a,u),z,ordered_pair(b,v));
+      Found: (ex c, w being object st c in A & w in B & z = ordered_pair(c,w))
+      proof
+        thus thesis by Candidate, CartesianProductDef;
+      end;
+      Each: (for c being object st c in A holds for w being object st w in B holds
+        (z = ordered_pair(c,w) implies endpoint(ordered_pair(a,u),z,ordered_pair(b,v))))
+      proof
+        let c be object;
+        assume InA: c in A;
+        let w be object;
+        assume InB: w in B;
+        assume Code: z = ordered_pair(c,w);
+        Sides: (between(R,a,c,b) & between(S,u,w,v))
+        proof
+          Rule: (point_in(A,B,c,w) implies
+            (between(P,ordered_pair(a,u),ordered_pair(c,w),ordered_pair(b,v)) iff
+              between(R,a,c,b) & between(S,u,w,v)))
+          proof
+            thus thesis by Split;
+          end;
+          Through: (between(P,ordered_pair(a,u),ordered_pair(c,w),ordered_pair(b,v)))
+          proof
+            thus thesis by Candidate, Code;
+          end;
+          thus thesis by InA, InB, PointDef, Rule, Through;
+        end;
+        :: Antisymmetry fixes one coordinate. The factor cover controls the other.
+        Horizontal: (cover_step(A,R,a,b) & u = v implies
+          endpoint(ordered_pair(a,u),z,ordered_pair(b,v)))
+        proof
+          assume Data: cover_step(A,R,a,b) & u = v;
+          Fixed: (u = v & u = w)
+          proof
+            Rule: (le(S,u,w) & le(S,w,u) implies u = w)
+            proof
+              thus thesis by AntiB;
+            end;
+            thus thesis by Sides, BetweenDef, Data, Rule;
+          end;
+          Ends: (endpoint(a,c,b))
+          proof
+            Law: (for q being object st q in A & between(R,a,q,b) holds endpoint(a,q,b))
+            proof
+              thus thesis by Data, CoverDef;
+            end;
+            Rule: (c in A & between(R,a,c,b) implies endpoint(a,c,b))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by InA, Sides, Rule;
+          end;
+          thus thesis by Fixed, Ends, Code, EndpointDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Vertical: (cover_step(B,S,u,v) & a = b implies
+          endpoint(ordered_pair(a,u),z,ordered_pair(b,v)))
+        proof
+          assume Data: cover_step(B,S,u,v) & a = b;
+          Fixed: (a = b & a = c)
+          proof
+            Rule: (le(R,a,c) & le(R,c,a) implies a = c)
+            proof
+              thus thesis by AntiA;
+            end;
+            thus thesis by Sides, BetweenDef, Data, Rule;
+          end;
+          Ends: (endpoint(u,w,v))
+          proof
+            Law: (for q being object st q in B & between(S,u,q,v) holds endpoint(u,q,v))
+            proof
+              thus thesis by Data, CoverDef;
+            end;
+            Rule: (w in B & between(S,u,w,v) implies endpoint(u,w,v))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by InB, Sides, Rule;
+          end;
+          thus thesis by Fixed, Ends, Code, EndpointDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Cases, Horizontal, Vertical;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Moves, OnlyEnds, CoverDef;
+  end;
+  thus thesis by Necessary, Sufficient;
+end;
+
+:: M15. No point of either carrier is selected without a membership witness.
+theorem ProductExtrema:
+  for A, B, R, S, P being set st partial_order_on(A,R) & partial_order_on(B,S) &
+    product_order(A,B,R,S,P)
+  holds (has_point(cartesian_product(A,B)) iff has_point(A) & has_point(B)) &
+    (for a, u being object st a in A & u in B holds
+      (minimal_in(cartesian_product(A,B),P,ordered_pair(a,u)) iff
+        minimal_in(A,R,a) & minimal_in(B,S,u)) &
+      (maximal_in(cartesian_product(A,B),P,ordered_pair(a,u)) iff
+        maximal_in(A,R,a) & maximal_in(B,S,u)))
+proof
+  let A, B, R, S, P be set;
+  assume Orders: partial_order_on(A,R) & partial_order_on(B,S) & product_order(A,B,R,S,P);
+  Grid: (for x, r being object holds (ordered_pair(x,r) in cartesian_product(A,B) iff
+    x in A & r in B))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Compare: (for x, r, y, s being object st point_in(A,B,x,r) & point_in(A,B,y,s)
+    holds (le(P,ordered_pair(x,r),ordered_pair(y,s)) iff le(R,x,y) & le(S,r,s)))
+  proof
+    thus thesis by Orders, ProductOrderDef;
+  end;
+
+  Nonempty: (has_point(cartesian_product(A,B)) iff has_point(A) & has_point(B))
+  proof
+    Forward: (has_point(cartesian_product(A,B)) implies has_point(A) & has_point(B))
+    proof
+      assume Inhabited: has_point(cartesian_product(A,B));
+      Project: (for z being object st z in cartesian_product(A,B) holds
+        has_point(A) & has_point(B))
+      proof
+        let z be object;
+        assume Inside: z in cartesian_product(A,B);
+        Found: (ex c, w being object st c in A & w in B & z = ordered_pair(c,w))
+        proof
+          thus thesis by Inside, CartesianProductDef;
+        end;
+        Each: (for c being object st c in A holds for w being object st w in B holds
+          (z = ordered_pair(c,w) implies has_point(A) & has_point(B)))
+        proof
+          let c be object;
+          assume InA: c in A;
+          let w be object;
+          assume InB: w in B;
+          assume Code: z = ordered_pair(c,w);
+          Left: (ex x being object st x in A)
+          proof
+            take c;
+            thus thesis by InA;
+          end;
+          Right: (ex x being object st x in B)
+          proof
+            take w;
+            thus thesis by InB;
+          end;
+          thus thesis by Left, Right, HasPointDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Inhabited, HasPointDef, Project;
+    end;
+    Backward: (has_point(A) & has_point(B) implies has_point(cartesian_product(A,B)))
+    proof
+      assume Factors: has_point(A) & has_point(B);
+      FromA: (for c being object st c in A holds has_point(cartesian_product(A,B)))
+      proof
+        let c be object;
+        assume InA: c in A;
+        FromB: (for w being object st w in B holds has_point(cartesian_product(A,B)))
+        proof
+          let w be object;
+          assume InB: w in B;
+          Witness: (ex z being object st z in cartesian_product(A,B))
+          proof
+            take ordered_pair(c,w);
+            Rule: (ordered_pair(c,w) in cartesian_product(A,B) iff c in A & w in B)
+            proof
+              thus thesis by Grid;
+            end;
+            thus thesis by InA, InB, Rule;
+          end;
+          thus thesis by Witness, HasPointDef;
+        end;
+        Right: (has_point(B))
+        proof
+          thus thesis by Factors;
+        end;
+        thus thesis by Right, HasPointDef, FromB;
+      end;
+      Left: (has_point(A))
+      proof
+        thus thesis by Factors;
+      end;
+      thus thesis by Left, HasPointDef, FromA;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  Pointwise: (for a, u being object st a in A & u in B holds
+    (minimal_in(cartesian_product(A,B),P,ordered_pair(a,u)) iff
+      minimal_in(A,R,a) & minimal_in(B,S,u)) &
+    (maximal_in(cartesian_product(A,B),P,ordered_pair(a,u)) iff
+      maximal_in(A,R,a) & maximal_in(B,S,u)))
+  proof
+    let a, u be object;
+    assume BasePoint: a in A & u in B;
+    First: (partial_order_on(A,R))
+    proof
+      thus thesis by Orders;
+    end;
+    Second: (partial_order_on(B,S))
+    proof
+      thus thesis by Orders;
+    end;
+    LoopA: (le(R,a,a))
+    proof
+      Law: (for x being object st x in A holds le(R,x,x))
+      proof
+        thus thesis by First, PartialOrderDef;
+      end;
+      Rule: (a in A implies le(R,a,a))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by BasePoint, Rule;
+    end;
+    LoopB: (le(S,u,u))
+    proof
+      Law: (for x being object st x in B holds le(S,x,x))
+      proof
+        thus thesis by Second, PartialOrderDef;
+      end;
+      Rule: (u in B implies le(S,u,u))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by BasePoint, Rule;
+    end;
+    Start: (point_in(A,B,a,u))
+    proof
+      thus thesis by BasePoint, PointDef;
+    end;
+    Member: (ordered_pair(a,u) in cartesian_product(A,B))
+    proof
+      Rule: (ordered_pair(a,u) in cartesian_product(A,B) iff a in A & u in B)
+      proof
+        thus thesis by Grid;
+      end;
+      thus thesis by BasePoint, Rule;
+    end;
+
+    :: In each direction fix the coordinate already supplied by the point.
+    Minimal: (minimal_in(cartesian_product(A,B),P,ordered_pair(a,u)) iff
+      minimal_in(A,R,a) & minimal_in(B,S,u))
+    proof
+      Reflect: (minimal_in(cartesian_product(A,B),P,ordered_pair(a,u)) implies
+        minimal_in(A,R,a) & minimal_in(B,S,u))
+      proof
+        assume Extreme: minimal_in(cartesian_product(A,B),P,ordered_pair(a,u));
+        Law: (for z being object st z in cartesian_product(A,B) holds
+          not lt(P,z,ordered_pair(a,u)))
+        proof
+          thus thesis by Extreme, MinimalDef;
+        end;
+        Horizontal: (minimal_in(A,R,a))
+        proof
+          Exclude: (for c being object st c in A holds not lt(R,c,a))
+          proof
+            let c be object;
+            assume Input: c in A;
+            Test: (ordered_pair(c,u) in cartesian_product(A,B) implies
+              not lt(P,ordered_pair(c,u),ordered_pair(a,u)))
+            proof
+              thus thesis by Law;
+            end;
+            Inside: (ordered_pair(c,u) in cartesian_product(A,B))
+            proof
+              Rule: (ordered_pair(c,u) in cartesian_product(A,B) iff c in A & u in B)
+              proof
+                thus thesis by Grid;
+              end;
+              thus thesis by Input, BasePoint, Rule;
+            end;
+            Slice: (le(P,ordered_pair(c,u),ordered_pair(a,u)) iff le(R,c,a))
+            proof
+              Point: (point_in(A,B,c,u))
+              proof
+                thus thesis by Input, BasePoint, PointDef;
+              end;
+              Rule: (point_in(A,B,c,u) & point_in(A,B,a,u) implies
+                  (le(P,ordered_pair(c,u),ordered_pair(a,u)) iff le(R,c,a) & le(S,u,u)))
+              proof
+                thus thesis by Compare;
+              end;
+              thus thesis by Start, Point, Rule, LoopB;
+            end;
+            thus thesis by Inside, Test, Slice, StrictDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          thus thesis by BasePoint, Exclude, MinimalDef;
+        end;
+        Vertical: (minimal_in(B,S,u))
+        proof
+          Exclude: (for w being object st w in B holds not lt(S,w,u))
+          proof
+            let w be object;
+            assume Input: w in B;
+            Test: (ordered_pair(a,w) in cartesian_product(A,B) implies
+              not lt(P,ordered_pair(a,w),ordered_pair(a,u)))
+            proof
+              thus thesis by Law;
+            end;
+            Inside: (ordered_pair(a,w) in cartesian_product(A,B))
+            proof
+              Rule: (ordered_pair(a,w) in cartesian_product(A,B) iff a in A & w in B)
+              proof
+                thus thesis by Grid;
+              end;
+              thus thesis by Input, BasePoint, Rule;
+            end;
+            Slice: (le(P,ordered_pair(a,w),ordered_pair(a,u)) iff le(S,w,u))
+            proof
+              Point: (point_in(A,B,a,w))
+              proof
+                thus thesis by Input, BasePoint, PointDef;
+              end;
+              Rule: (point_in(A,B,a,w) & point_in(A,B,a,u) implies
+                  (le(P,ordered_pair(a,w),ordered_pair(a,u)) iff le(R,a,a) & le(S,w,u)))
+              proof
+                thus thesis by Compare;
+              end;
+              thus thesis by Start, Point, Rule, LoopA;
+            end;
+            thus thesis by Inside, Test, Slice, StrictDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          thus thesis by BasePoint, Exclude, MinimalDef;
+        end;
+        thus thesis by Horizontal, Vertical;
+      end;
+      Preserve: (minimal_in(A,R,a) & minimal_in(B,S,u) implies
+        minimal_in(cartesian_product(A,B),P,ordered_pair(a,u)))
+      proof
+        assume Factors: minimal_in(A,R,a) & minimal_in(B,S,u);
+        Exclude: (for z being object st z in cartesian_product(A,B) holds
+          not lt(P,z,ordered_pair(a,u)))
+        proof
+          let z be object;
+          assume Inside: z in cartesian_product(A,B);
+          Found: (ex c, w being object st c in A & w in B & z = ordered_pair(c,w))
+          proof
+            thus thesis by Inside, CartesianProductDef;
+          end;
+          Each: (for c being object st c in A holds for w being object st w in B holds
+            (z = ordered_pair(c,w) implies not lt(P,z,ordered_pair(a,u))))
+          proof
+            let c be object;
+            assume InA: c in A;
+            let w be object;
+            assume InB: w in B;
+            assume Code: z = ordered_pair(c,w);
+            Horizontal: (not lt(R,c,a))
+            proof
+              Law: (for q being object st q in A holds not lt(R,q,a))
+              proof
+                thus thesis by Factors, MinimalDef;
+              end;
+              Rule: (c in A implies not lt(R,c,a))
+              proof
+                thus thesis by Law;
+              end;
+              thus thesis by InA, Rule;
+            end;
+            Vertical: (not lt(S,w,u))
+            proof
+              Law: (for q being object st q in B holds not lt(S,q,u))
+              proof
+                thus thesis by Factors, MinimalDef;
+              end;
+              Rule: (w in B implies not lt(S,w,u))
+              proof
+                thus thesis by Law;
+              end;
+              thus thesis by InB, Rule;
+            end;
+            Edges: (le(P,ordered_pair(c,w),ordered_pair(a,u)) iff
+              le(R,c,a) & le(S,w,u))
+            proof
+              Point: (point_in(A,B,c,w))
+              proof
+                thus thesis by InA, InB, PointDef;
+              end;
+              Rule: (point_in(A,B,c,w) & point_in(A,B,a,u) implies
+                  (le(P,ordered_pair(c,w),ordered_pair(a,u)) iff le(R,c,a) & le(S,w,u)))
+              proof
+                thus thesis by Compare;
+              end;
+              thus thesis by Point, Start, Rule;
+            end;
+            NoChange: (not lt(P,ordered_pair(c,w),ordered_pair(a,u)))
+            proof
+              Equal: (ordered_pair(a,u) = ordered_pair(c,w) iff a = c & u = w)
+              proof
+                thus thesis by OrderedPairDef, UnorderedPairDef;
+              end;
+              thus thesis by Horizontal, Vertical, Edges, Equal, StrictDef;
+            end;
+            thus thesis by Code, NoChange;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by Member, Exclude, MinimalDef;
+      end;
+      thus thesis by Reflect, Preserve;
+    end;
+
+    Maximal: (maximal_in(cartesian_product(A,B),P,ordered_pair(a,u)) iff
+      maximal_in(A,R,a) & maximal_in(B,S,u))
+    proof
+      Reflect: (maximal_in(cartesian_product(A,B),P,ordered_pair(a,u)) implies
+        maximal_in(A,R,a) & maximal_in(B,S,u))
+      proof
+        assume Extreme: maximal_in(cartesian_product(A,B),P,ordered_pair(a,u));
+        Law: (for z being object st z in cartesian_product(A,B) holds
+          not lt(P,ordered_pair(a,u),z))
+        proof
+          thus thesis by Extreme, MaximalDef;
+        end;
+        Horizontal: (maximal_in(A,R,a))
+        proof
+          Exclude: (for c being object st c in A holds not lt(R,a,c))
+          proof
+            let c be object;
+            assume Input: c in A;
+            Test: (ordered_pair(c,u) in cartesian_product(A,B) implies
+              not lt(P,ordered_pair(a,u),ordered_pair(c,u)))
+            proof
+              thus thesis by Law;
+            end;
+            Inside: (ordered_pair(c,u) in cartesian_product(A,B))
+            proof
+              Rule: (ordered_pair(c,u) in cartesian_product(A,B) iff c in A & u in B)
+              proof
+                thus thesis by Grid;
+              end;
+              thus thesis by Input, BasePoint, Rule;
+            end;
+            Slice: (le(P,ordered_pair(a,u),ordered_pair(c,u)) iff le(R,a,c))
+            proof
+              Point: (point_in(A,B,c,u))
+              proof
+                thus thesis by Input, BasePoint, PointDef;
+              end;
+              Rule: (point_in(A,B,a,u) & point_in(A,B,c,u) implies
+                  (le(P,ordered_pair(a,u),ordered_pair(c,u)) iff le(R,a,c) & le(S,u,u)))
+              proof
+                thus thesis by Compare;
+              end;
+              thus thesis by Start, Point, Rule, LoopB;
+            end;
+            thus thesis by Inside, Test, Slice, StrictDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          thus thesis by BasePoint, Exclude, MaximalDef;
+        end;
+        Vertical: (maximal_in(B,S,u))
+        proof
+          Exclude: (for w being object st w in B holds not lt(S,u,w))
+          proof
+            let w be object;
+            assume Input: w in B;
+            Test: (ordered_pair(a,w) in cartesian_product(A,B) implies
+              not lt(P,ordered_pair(a,u),ordered_pair(a,w)))
+            proof
+              thus thesis by Law;
+            end;
+            Inside: (ordered_pair(a,w) in cartesian_product(A,B))
+            proof
+              Rule: (ordered_pair(a,w) in cartesian_product(A,B) iff a in A & w in B)
+              proof
+                thus thesis by Grid;
+              end;
+              thus thesis by Input, BasePoint, Rule;
+            end;
+            Slice: (le(P,ordered_pair(a,u),ordered_pair(a,w)) iff le(S,u,w))
+            proof
+              Point: (point_in(A,B,a,w))
+              proof
+                thus thesis by Input, BasePoint, PointDef;
+              end;
+              Rule: (point_in(A,B,a,u) & point_in(A,B,a,w) implies
+                  (le(P,ordered_pair(a,u),ordered_pair(a,w)) iff le(R,a,a) & le(S,u,w)))
+              proof
+                thus thesis by Compare;
+              end;
+              thus thesis by Start, Point, Rule, LoopA;
+            end;
+            thus thesis by Inside, Test, Slice, StrictDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          thus thesis by BasePoint, Exclude, MaximalDef;
+        end;
+        thus thesis by Horizontal, Vertical;
+      end;
+      Preserve: (maximal_in(A,R,a) & maximal_in(B,S,u) implies
+        maximal_in(cartesian_product(A,B),P,ordered_pair(a,u)))
+      proof
+        assume Factors: maximal_in(A,R,a) & maximal_in(B,S,u);
+        Exclude: (for z being object st z in cartesian_product(A,B) holds
+          not lt(P,ordered_pair(a,u),z))
+        proof
+          let z be object;
+          assume Inside: z in cartesian_product(A,B);
+          Found: (ex c, w being object st c in A & w in B & z = ordered_pair(c,w))
+          proof
+            thus thesis by Inside, CartesianProductDef;
+          end;
+          Each: (for c being object st c in A holds for w being object st w in B holds
+            (z = ordered_pair(c,w) implies not lt(P,ordered_pair(a,u),z)))
+          proof
+            let c be object;
+            assume InA: c in A;
+            let w be object;
+            assume InB: w in B;
+            assume Code: z = ordered_pair(c,w);
+            Horizontal: (not lt(R,a,c))
+            proof
+              Law: (for q being object st q in A holds not lt(R,a,q))
+              proof
+                thus thesis by Factors, MaximalDef;
+              end;
+              Rule: (c in A implies not lt(R,a,c))
+              proof
+                thus thesis by Law;
+              end;
+              thus thesis by InA, Rule;
+            end;
+            Vertical: (not lt(S,u,w))
+            proof
+              Law: (for q being object st q in B holds not lt(S,u,q))
+              proof
+                thus thesis by Factors, MaximalDef;
+              end;
+              Rule: (w in B implies not lt(S,u,w))
+              proof
+                thus thesis by Law;
+              end;
+              thus thesis by InB, Rule;
+            end;
+            Edges: (le(P,ordered_pair(a,u),ordered_pair(c,w)) iff
+              le(R,a,c) & le(S,u,w))
+            proof
+              Point: (point_in(A,B,c,w))
+              proof
+                thus thesis by InA, InB, PointDef;
+              end;
+              Rule: (point_in(A,B,a,u) & point_in(A,B,c,w) implies
+                  (le(P,ordered_pair(a,u),ordered_pair(c,w)) iff le(R,a,c) & le(S,u,w)))
+              proof
+                thus thesis by Compare;
+              end;
+              thus thesis by Point, Start, Rule;
+            end;
+            NoChange: (not lt(P,ordered_pair(a,u),ordered_pair(c,w)))
+            proof
+              Equal: (ordered_pair(a,u) = ordered_pair(c,w) iff a = c & u = w)
+              proof
+                thus thesis by OrderedPairDef, UnorderedPairDef;
+              end;
+              thus thesis by Horizontal, Vertical, Edges, Equal, StrictDef;
+            end;
+            thus thesis by Code, NoChange;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by Member, Exclude, MaximalDef;
+      end;
+      thus thesis by Reflect, Preserve;
+    end;
+
+    thus thesis by Minimal, Maximal;
+  end;
+  thus thesis by Nonempty, Pointwise;
+end;
