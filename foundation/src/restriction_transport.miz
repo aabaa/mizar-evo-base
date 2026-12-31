@@ -1,0 +1,1221 @@
+:: Original B59. I is the first inverse supplied by B55.
+:: F and G cut the two sources at U and its image respectively.
+import .relations;
+import .subset;
+
+:: Local definitions from Base B55.
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred ValueDef: has_value(x,F) means
+    ex y being object st ordered_pair(x,y) in F;
+end;
+
+definition
+  let A, B, F be set;
+  private pred PartialDef: partial_graph(A,B,F) means
+    F c= cartesian_product(A,B) & functional_graph(F);
+end;
+
+definition
+  let F be set;
+  private pred ColumnDef: unique_inputs(F) means
+    for x, y, z being object st ordered_pair(y,x) in F & ordered_pair(z,x) in F
+      holds y = z;
+end;
+
+definition
+  let A, B, F be set;
+  private pred InjectionDef: partial_injection(A,B,F) means
+    partial_graph(A,B,F) & unique_inputs(F);
+end;
+
+definition
+  let F, I be set;
+  private pred FlipDef: flips(F,I) means
+    for x, y being object holds (ordered_pair(x,y) in F iff ordered_pair(y,x) in I);
+end;
+
+definition
+  let F, I be set;
+  private pred SourceDef: source_law(F,I) means
+    for x being object holds (x in graph_range(I) iff has_value(x,F));
+end;
+
+definition
+  let A, B, F, I be set;
+  private pred InverseDef: inverse_graph(A,B,F,I) means
+    partial_injection(B,A,I) & flips(F,I) & source_law(F,I);
+end;
+
+:: Local definitions from Base B38.
+definition
+  let y be object;
+  let F, S be set;
+  private pred ImageDef: selected_at(y,F,S) means
+    ex u being object st u in S & ordered_pair(u,y) in F;
+end;
+
+:: Local definitions from Base B43.
+definition
+  let A, B be set;
+  private func DifferenceCutDef: difference_cut(A,B) -> set means
+    for x being object holds x in it iff x in A & not x in B;
+end;
+
+definition
+  let A, B, U be set;
+  private pred DifferenceLawDef: difference_law(A,B,U) means
+    for x being object holds (x in U iff (x in A & not x in B));
+end;
+
+definition
+  let R, U, F be set;
+  private pred RowsDef: keeps_rows(R,U,F) means
+    for x, y being object holds
+      (ordered_pair(x,y) in F iff x in U & ordered_pair(x,y) in R);
+end;
+
+definition
+  let B, R, U, W be set;
+  private pred RangeDef: image_set(B,R,U,W) means
+    W c= B & (for y being object holds (y in W iff selected_at(y,R,U)));
+end;
+
+:: On an actual edge, membership can be read at either end.
+definition
+  let R, U, W be set;
+  private pred ReadDef: reads_image(R,U,W) means
+    for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in W);
+end;
+
+definition
+  let F, G, D be set;
+  private pred ReturnDef: returns_on(F,G,D) means
+    for x, z being object holds (via(x,z,F,G) iff x = z & x in D);
+end;
+
+definition
+  let A, B, R, I, U, W, F, G be set;
+  private pred PairDef: restricted_pair(A,B,R,I,U,W,F,G) means
+    F = set_intersection(R,cartesian_product(U,B)) &
+    G = set_intersection(I,cartesian_product(W,A)) & flips(F,G) &
+    image_set(A,I,W,set_intersection(U,graph_range(I))) &
+    returns_on(F,G,set_intersection(U,graph_range(I))) & returns_on(G,F,W);
+end;
+
+definition
+  let W, Z, L be set;
+  private pred MeetDef: meet_law(W,Z,L) means
+    for y being object holds (y in L iff (y in W & y in Z));
+end;
+
+definition
+  let I, U, V, W, Z be set;
+  private pred OrderDef: reflects_order(I,U,V,W,Z) means
+    U c= graph_range(I) & V c= graph_range(I) implies (U c= V iff W c= Z);
+end;
+
+definition
+  let B, R, U, V, W, Z, E, L, N be set;
+  private pred ImagesDef: four_images(B,R,U,V,W,Z,E,L,N) means
+    image_set(B,R,U,W) & image_set(B,R,V,Z) &
+    image_set(B,R,set_intersection(U,V),L) & image_set(B,R,E,N);
+end;
+
+definition
+  let y be object;
+  let W, Z, L, N be set;
+  private pred PointDef: two_tests(y,W,Z,L,N) means
+    (y in L iff (y in W & y in Z)) & (y in N iff (y in W & not y in Z));
+end;
+
+theorem RestrictionTransport:
+  for A, B, R, I being set st
+    ((R c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R holds y = z)) &
+      (for x, y, z being object st ordered_pair(y,x) in R & ordered_pair(z,x) in R holds y = z)) &
+    (((I c= cartesian_product(B,A) &
+      (for x, y, z being object st ordered_pair(x,y) in I & ordered_pair(x,z) in I holds y = z)) &
+      (for x, y, z being object st ordered_pair(y,x) in I & ordered_pair(z,x) in I holds y = z)) &
+      (for x, y being object holds (ordered_pair(x,y) in R iff ordered_pair(y,x) in I)) &
+      (for x being object holds (x in graph_range(I) iff
+        (ex y being object st ordered_pair(x,y) in R))))
+  holds for U, V being set st U c= A & V c= A holds
+    ex F, G, W, Z, E, L, N being set st
+      (F = set_intersection(R,cartesian_product(U,B)) &
+       G = set_intersection(I,cartesian_product(W,A)) &
+       (for x, y being object holds (ordered_pair(x,y) in F iff ordered_pair(y,x) in G)) &
+       (set_intersection(U,graph_range(I)) c= A &
+         (for y being object holds (y in set_intersection(U,graph_range(I)) iff
+           (ex u being object st u in W & ordered_pair(u,y) in I)))) &
+       (for x, z being object holds
+         ((ex y being object st ordered_pair(x,y) in F & ordered_pair(y,z) in G) iff
+           x = z & x in set_intersection(U,graph_range(I)))) &
+       (for x, z being object holds
+         ((ex y being object st ordered_pair(x,y) in G & ordered_pair(y,z) in F) iff
+           x = z & x in W))) &
+      ((W c= B & (for y being object holds (y in W iff
+         (ex u being object st u in U & ordered_pair(u,y) in R)))) &
+       (Z c= B & (for y being object holds (y in Z iff
+         (ex u being object st u in V & ordered_pair(u,y) in R)))) &
+       (L c= B & (for y being object holds (y in L iff
+         (ex u being object st u in set_intersection(U,V) & ordered_pair(u,y) in R)))) &
+       (N c= B & (for y being object holds (y in N iff
+         (ex u being object st u in E & ordered_pair(u,y) in R))))) &
+      (for x being object holds (x in E iff (x in U & not x in V))) &
+      (for y being object holds (y in L iff (y in W & y in Z))) &
+      (for x being object holds (x in N iff (x in W & not x in Z))) &
+      (U c= graph_range(I) & V c= graph_range(I) implies (U c= V iff W c= Z))
+proof
+  :: Restriction loses no target information inside the given rectangle.
+  Cut: (for A, B, R, U being set st R c= cartesian_product(A,B) holds
+    keeps_rows(R,U,set_intersection(R,cartesian_product(U,B))))
+  proof
+    let A, B, R, U be set;
+    assume Bound: R c= cartesian_product(A,B);
+    Rows: (for x, y being object holds
+      (ordered_pair(x,y) in set_intersection(R,cartesian_product(U,B)) iff
+        x in U & ordered_pair(x,y) in R))
+    proof
+      let x, y be object;
+      Inside: (ordered_pair(x,y) in R implies y in B)
+      proof
+        assume Edge: ordered_pair(x,y) in R;
+        Grid: (for p being object st p in R holds p in cartesian_product(A,B))
+        proof
+          thus thesis by Bound, SubsetDef;
+        end;
+        Lift: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+        proof
+          thus thesis by Grid;
+        end;
+        thus thesis by Edge, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Inside, SetIntersectionDef, CartesianProductDef, OrderedPairDef,
+        UnorderedPairDef;
+    end;
+    thus thesis by Rows, RowsDef;
+  end;
+
+  Select: (for R, U being set holds for x, y being object st x in U & ordered_pair(x,y) in R
+    holds selected_at(y,R,U))
+  proof
+    let R, U be set;
+    let x, y be object;
+    assume Data: x in U & ordered_pair(x,y) in R;
+    Witness: (ex u being object st u in U & ordered_pair(u,y) in R)
+    proof
+      take x;
+      thus thesis by Data;
+    end;
+    thus thesis by Witness, ImageDef;
+  end;
+
+  :: Compute the image as the public range of the restricted graph.
+  Range: (for B, R, U, F being set st keeps_rows(R,U,F) & F c= cartesian_product(U,B)
+    holds image_set(B,R,U,graph_range(F)))
+  proof
+    let B, R, U, F be set;
+    assume Data: keeps_rows(R,U,F) & F c= cartesian_product(U,B);
+    Grid: (for p being object st p in F holds p in cartesian_product(U,B))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    FromRange: (for y being object st y in graph_range(F) holds y in B & selected_at(y,R,U))
+    proof
+      let y be object;
+      assume Member: y in graph_range(F);
+      Found: (ex x being object st x in {x} & ordered_pair(x,y) in F)
+      proof
+        thus thesis by Member, GraphRangeDef;
+      end;
+      Each: (for x being object st x in {x} holds
+        (ordered_pair(x,y) in F implies y in B & selected_at(y,R,U)))
+      proof
+        let x be object;
+        assume Point: x in {x};
+        assume Edge: ordered_pair(x,y) in F;
+        Lift: (ordered_pair(x,y) in F implies ordered_pair(x,y) in cartesian_product(U,B))
+        proof
+          thus thesis by Grid;
+        end;
+        Target: (y in B)
+        proof
+          thus thesis by Edge, Lift, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Test: (ordered_pair(x,y) in F iff x in U & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Data, RowsDef;
+        end;
+        Rule: (x in U & ordered_pair(x,y) in R implies selected_at(y,R,U))
+        proof
+          thus thesis by Select;
+        end;
+        thus thesis by Target, Edge, Test, Rule;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Bound: (graph_range(F) c= B)
+    proof
+      Members: (for y being object st y in graph_range(F) holds y in B)
+      proof
+        let y be object;
+        assume Member: y in graph_range(F);
+        Rule: (y in graph_range(F) implies y in B & selected_at(y,R,U))
+        proof
+          thus thesis by FromRange;
+        end;
+        thus thesis by Rule, Member;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    Law: (for y being object holds (y in graph_range(F) iff selected_at(y,R,U)))
+    proof
+      let y be object;
+      Forward: (y in graph_range(F) implies y in B & selected_at(y,R,U))
+      proof
+        thus thesis by FromRange;
+      end;
+      Back: (selected_at(y,R,U) implies y in graph_range(F))
+      proof
+        assume Hit: selected_at(y,R,U);
+        Found: (ex x being object st x in U & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, ImageDef;
+        end;
+        Each: (for x being object st x in U holds
+          (ordered_pair(x,y) in R implies y in graph_range(F)))
+        proof
+          let x be object;
+          assume Source: x in U;
+          assume Edge: ordered_pair(x,y) in R;
+          Test: (ordered_pair(x,y) in F iff x in U & ordered_pair(x,y) in R)
+          proof
+            thus thesis by Data, RowsDef;
+          end;
+          Incoming: (ex t being object st ordered_pair(t,y) in F)
+          proof
+            take x;
+            thus thesis by Source, Edge, Test;
+          end;
+          thus thesis by Incoming, GraphRangeDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Bound, Law, RangeDef;
+  end;
+
+  :: An image witness at y must be the input of any given edge ending at y.
+  Read: (for B, R, U, W being set st unique_inputs(R) & image_set(B,R,U,W)
+    holds reads_image(R,U,W))
+  proof
+    let B, R, U, W be set;
+    assume Data: unique_inputs(R) & image_set(B,R,U,W);
+    Single: (for x, y, z being object st ordered_pair(y,x) in R & ordered_pair(z,x) in R
+      holds y = z)
+    proof
+      thus thesis by Data, ColumnDef;
+    end;
+    Along: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in W))
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Test: (y in W iff selected_at(y,R,U))
+      proof
+        thus thesis by Data, RangeDef;
+      end;
+      Forward: (x in U & ordered_pair(x,y) in R implies selected_at(y,R,U))
+      proof
+        thus thesis by Select;
+      end;
+      Back: (selected_at(y,R,U) implies x in U)
+      proof
+        assume Hit: selected_at(y,R,U);
+        Found: (ex u being object st u in U & ordered_pair(u,y) in R)
+        proof
+          thus thesis by Hit, ImageDef;
+        end;
+        Each: (for u being object st u in U holds (ordered_pair(u,y) in R implies x in U))
+        proof
+          let u be object;
+          assume Member: u in U;
+          assume Other: ordered_pair(u,y) in R;
+          Compare: (ordered_pair(x,y) in R & ordered_pair(u,y) in R implies x = u)
+          proof
+            thus thesis by Single;
+          end;
+          Same: (x = u)
+          proof
+            thus thesis by Edge, Other, Compare;
+          end;
+          thus thesis by Same, Member;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Edge, Forward, Back, Test;
+    end;
+    thus thesis by Along, ReadDef;
+  end;
+
+  :: The image under I is exactly the occupied part of U.
+  Recover: (for A, R, I, U, W being set st U c= A & flips(R,I) &
+    reads_image(R,U,W) holds image_set(A,I,W,set_intersection(U,graph_range(I))))
+  proof
+    let A, R, I, U, W be set;
+    assume Data: U c= A & flips(R,I) & reads_image(R,U,W);
+    Along: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in W))
+    proof
+      thus thesis by Data, ReadDef;
+    end;
+    Bound: (set_intersection(U,graph_range(I)) c= A)
+    proof
+      Inside: (for x being object st x in set_intersection(U,graph_range(I)) holds x in A)
+      proof
+        let x be object;
+        assume Member: x in set_intersection(U,graph_range(I));
+        Rule: (x in U implies x in A)
+        proof
+          thus thesis by Data, SubsetDef;
+        end;
+        thus thesis by Member, Rule, SetIntersectionDef;
+      end;
+      thus thesis by Inside, SubsetDef;
+    end;
+    Law: (for x being object holds
+      (x in set_intersection(U,graph_range(I)) iff selected_at(x,I,W)))
+    proof
+      let x be object;
+      Forward: (x in set_intersection(U,graph_range(I)) implies selected_at(x,I,W))
+      proof
+        assume Member: x in set_intersection(U,graph_range(I));
+        Parts: (x in U & x in graph_range(I))
+        proof
+          thus thesis by Member, SetIntersectionDef;
+        end;
+        Found: (ex y being object st y in {y} & ordered_pair(y,x) in I)
+        proof
+          thus thesis by Parts, GraphRangeDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(y,x) in I implies selected_at(x,I,W)))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Back: ordered_pair(y,x) in I;
+          Exchange: (ordered_pair(x,y) in R iff ordered_pair(y,x) in I)
+          proof
+            thus thesis by Data, FlipDef;
+          end;
+          Test: (ordered_pair(x,y) in R implies (x in U iff y in W))
+          proof
+            thus thesis by Along;
+          end;
+          Target: (y in W)
+          proof
+            thus thesis by Parts, Back, Exchange, Test;
+          end;
+          Rule: (y in W & ordered_pair(y,x) in I implies selected_at(x,I,W))
+          proof
+            thus thesis by Select;
+          end;
+          thus thesis by Target, Back, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Reverse: (selected_at(x,I,W) implies x in set_intersection(U,graph_range(I)))
+      proof
+        assume Hit: selected_at(x,I,W);
+        Found: (ex y being object st y in W & ordered_pair(y,x) in I)
+        proof
+          thus thesis by Hit, ImageDef;
+        end;
+        Each: (for y being object st y in W holds
+          (ordered_pair(y,x) in I implies x in set_intersection(U,graph_range(I))))
+        proof
+          let y be object;
+          assume Target: y in W;
+          assume Back: ordered_pair(y,x) in I;
+          Exchange: (ordered_pair(x,y) in R iff ordered_pair(y,x) in I)
+          proof
+            thus thesis by Data, FlipDef;
+          end;
+          Test: (ordered_pair(x,y) in R implies (x in U iff y in W))
+          proof
+            thus thesis by Along;
+          end;
+          Source: (x in U)
+          proof
+            thus thesis by Target, Back, Exchange, Test;
+          end;
+          Witness: (ex t being object st ordered_pair(t,x) in I)
+          proof
+            take y;
+            thus thesis by Back;
+          end;
+          Domain: (x in graph_range(I))
+          proof
+            thus thesis by Witness, GraphRangeDef;
+          end;
+          thus thesis by Source, Domain, SetIntersectionDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    thus thesis by Bound, Law, RangeDef;
+  end;
+
+  :: The two row filters agree on reversed edges.
+  Match: (for R, I, U, W, F, G being set st flips(R,I) & reads_image(R,U,W) &
+    keeps_rows(R,U,F) & keeps_rows(I,W,G) holds flips(F,G) & flips(G,F))
+  proof
+    let R, I, U, W, F, G be set;
+    assume Data: flips(R,I) & reads_image(R,U,W) & keeps_rows(R,U,F) & keeps_rows(I,W,G);
+    Along: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in W))
+    proof
+      thus thesis by Data, ReadDef;
+    end;
+    Both: (for x, y being object holds (ordered_pair(x,y) in F iff ordered_pair(y,x) in G))
+    proof
+      let x, y be object;
+      Left: (ordered_pair(x,y) in F iff x in U & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Data, RowsDef;
+      end;
+      Right: (ordered_pair(y,x) in G iff y in W & ordered_pair(y,x) in I)
+      proof
+        thus thesis by Data, RowsDef;
+      end;
+      Exchange: (ordered_pair(x,y) in R iff ordered_pair(y,x) in I)
+      proof
+        thus thesis by Data, FlipDef;
+      end;
+      Test: (ordered_pair(x,y) in R implies (x in U iff y in W))
+      proof
+        thus thesis by Along;
+      end;
+      thus thesis by Left, Right, Exchange, Test;
+    end;
+    Reverse: (for x, y being object holds (ordered_pair(x,y) in G iff ordered_pair(y,x) in F))
+    proof
+      let x, y be object;
+      Test: (ordered_pair(y,x) in F iff ordered_pair(x,y) in G)
+      proof
+        thus thesis by Both;
+      end;
+      thus thesis by Test;
+    end;
+    thus thesis by Both, Reverse, FlipDef;
+  end;
+
+  :: A path must return to its start. For the converse, use the input
+  :: witnessing membership in the image of the second row filter.
+  Return: (for B, T, S, D, F, G being set st functional_graph(T) & keeps_rows(T,S,G) &
+    flips(F,G) & image_set(B,T,S,D) holds returns_on(F,G,D))
+  proof
+    let B, T, S, D, F, G be set;
+    assume Data: functional_graph(T) & keeps_rows(T,S,G) & flips(F,G) & image_set(B,T,S,D);
+    Single: (for x, y, z being object st ordered_pair(x,y) in T & ordered_pair(x,z) in T
+      holds y = z)
+    proof
+      thus thesis by Data, UniqueDef;
+    end;
+    Members: (for x being object holds (x in D iff selected_at(x,T,S)))
+    proof
+      thus thesis by Data, RangeDef;
+    end;
+    Paths: (for x, z being object holds (via(x,z,F,G) iff x = z & x in D))
+    proof
+      let x, z be object;
+      Test: (x in D iff selected_at(x,T,S))
+      proof
+        thus thesis by Members;
+      end;
+      Only: (via(x,z,F,G) implies x = z & x in D)
+      proof
+        assume Route: via(x,z,F,G);
+        Found: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Route, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in F & ordered_pair(y,z) in G implies x = z & x in D))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Steps: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Exchange: (ordered_pair(x,y) in F iff ordered_pair(y,x) in G)
+          proof
+            thus thesis by Data, FlipDef;
+          end;
+          First: (ordered_pair(y,x) in G iff y in S & ordered_pair(y,x) in T)
+          proof
+            thus thesis by Data, RowsDef;
+          end;
+          Second: (ordered_pair(y,z) in G iff y in S & ordered_pair(y,z) in T)
+          proof
+            thus thesis by Data, RowsDef;
+          end;
+          Pair: (y in S & ordered_pair(y,x) in T & ordered_pair(y,z) in T)
+          proof
+            thus thesis by Steps, Exchange, First, Second;
+          end;
+          Compare: (ordered_pair(y,x) in T & ordered_pair(y,z) in T implies x = z)
+          proof
+            thus thesis by Single;
+          end;
+          Rule: (y in S & ordered_pair(y,x) in T implies selected_at(x,T,S))
+          proof
+            thus thesis by Select;
+          end;
+          thus thesis by Pair, Compare, Rule, Test;
+        end;
+        thus thesis by Found, Each;
+      end;
+      All: (x = z & x in D implies via(x,z,F,G))
+      proof
+        assume Active: x = z & x in D;
+        Hit: (selected_at(x,T,S))
+        proof
+          thus thesis by Active, Test;
+        end;
+        Found: (ex y being object st y in S & ordered_pair(y,x) in T)
+        proof
+          thus thesis by Hit, ImageDef;
+        end;
+        Each: (for y being object st y in S holds (ordered_pair(y,x) in T implies via(x,z,F,G)))
+        proof
+          let y be object;
+          assume Member: y in S;
+          assume Edge: ordered_pair(y,x) in T;
+          Keep: (ordered_pair(y,x) in G iff y in S & ordered_pair(y,x) in T)
+          proof
+            thus thesis by Data, RowsDef;
+          end;
+          Exchange: (ordered_pair(x,y) in F iff ordered_pair(y,x) in G)
+          proof
+            thus thesis by Data, FlipDef;
+          end;
+          Steps: (ordered_pair(x,y) in F & ordered_pair(y,x) in G)
+          proof
+            thus thesis by Member, Edge, Keep, Exchange;
+          end;
+          Connection: (ex t being object st ordered_pair(x,t) in F & ordered_pair(t,z) in G)
+          proof
+            take y;
+            thus thesis by Steps, Active;
+          end;
+          thus thesis by Connection, PathDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Only, All;
+    end;
+    thus thesis by Paths, ReturnDef;
+  end;
+
+  PairCuts: (for A, B, R, I, U, W being set st partial_injection(A,B,R) &
+    inverse_graph(A,B,R,I) & U c= A & image_set(B,R,U,W) holds
+    restricted_pair(A,B,R,I,U,W,set_intersection(R,cartesian_product(U,B)),
+      set_intersection(I,cartesian_product(W,A))))
+  proof
+    let A, B, R, I, U, W be set;
+    assume Data: partial_injection(A,B,R) & inverse_graph(A,B,R,I) & U c= A & image_set(B,R,U,W);
+    Original: (R c= cartesian_product(A,B) & functional_graph(R) & unique_inputs(R))
+    proof
+      Injection: (partial_injection(A,B,R))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Injection, InjectionDef, PartialDef;
+    end;
+    Inverse: (I c= cartesian_product(B,A) & functional_graph(I) & flips(R,I))
+    proof
+      Details: (inverse_graph(A,B,R,I))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Details, InverseDef, InjectionDef, PartialDef;
+    end;
+    Image: (image_set(B,R,U,W))
+    proof
+      thus thesis by Data;
+    end;
+    Along: (reads_image(R,U,W))
+    proof
+      Rule: (unique_inputs(R) & image_set(B,R,U,W) implies reads_image(R,U,W))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Original, Image, Rule;
+    end;
+    Left: (keeps_rows(R,U,set_intersection(R,cartesian_product(U,B))))
+    proof
+      Rule: (R c= cartesian_product(A,B) implies keeps_rows(R,U,set_intersection(R,
+        cartesian_product(U,B))))
+      proof
+        thus thesis by Cut;
+      end;
+      thus thesis by Original, Rule;
+    end;
+    Right: (keeps_rows(I,W,set_intersection(I,cartesian_product(W,A))))
+    proof
+      Rule: (I c= cartesian_product(B,A) implies keeps_rows(I,W,set_intersection(I,
+        cartesian_product(W,A))))
+      proof
+        thus thesis by Cut;
+      end;
+      thus thesis by Inverse, Rule;
+    end;
+    Swap: (flips(R,I))
+    proof
+      thus thesis by Inverse;
+    end;
+    Exchange: (flips(set_intersection(R,cartesian_product(U,B)),set_intersection(I,
+      cartesian_product(W,A))) & flips(set_intersection(I,cartesian_product(W,A)),
+      set_intersection(R,cartesian_product(U,B))))
+    proof
+      Rule: (flips(R,I) & reads_image(R,U,W) & keeps_rows(R,U,set_intersection(R,
+        cartesian_product(U,B))) & keeps_rows(I,W,set_intersection(I,cartesian_product(W,A)))
+        implies flips(set_intersection(R,cartesian_product(U,B)),set_intersection(I,
+          cartesian_product(W,A))) & flips(set_intersection(I,cartesian_product(W,A)),
+          set_intersection(R,cartesian_product(U,B))))
+      proof
+        thus thesis by Match;
+      end;
+      thus thesis by Swap, Along, Left, Right, Rule;
+    end;
+    Domain: (image_set(A,I,W,set_intersection(U,graph_range(I))))
+    proof
+      Bound: (U c= A)
+      proof
+        thus thesis by Data;
+      end;
+      Rule: (U c= A & flips(R,I) & reads_image(R,U,W) implies
+        image_set(A,I,W,set_intersection(U,graph_range(I))))
+      proof
+        thus thesis by Recover;
+      end;
+      thus thesis by Bound, Swap, Along, Rule;
+    end;
+    SourceTrip: (returns_on(set_intersection(R,cartesian_product(U,B)),set_intersection(I,
+      cartesian_product(W,A)),set_intersection(U,graph_range(I))))
+    proof
+      Single: (functional_graph(I))
+      proof
+        thus thesis by Inverse;
+      end;
+      Rule: (functional_graph(I) & keeps_rows(I,W,set_intersection(I,cartesian_product(W,A))) &
+        flips(set_intersection(R,cartesian_product(U,B)),set_intersection(I,cartesian_product(W,A))) &
+        image_set(A,I,W,set_intersection(U,graph_range(I))) implies
+        returns_on(set_intersection(R,cartesian_product(U,B)),set_intersection(I,
+          cartesian_product(W,A)),set_intersection(U,graph_range(I))))
+      proof
+        thus thesis by Return;
+      end;
+      thus thesis by Single, Right, Exchange, Domain, Rule;
+    end;
+    TargetTrip: (returns_on(set_intersection(I,cartesian_product(W,A)),set_intersection(R,
+      cartesian_product(U,B)),W))
+    proof
+      Single: (functional_graph(R))
+      proof
+        thus thesis by Original;
+      end;
+      Rule: (functional_graph(R) & keeps_rows(R,U,set_intersection(R,cartesian_product(U,B))) &
+        flips(set_intersection(I,cartesian_product(W,A)),set_intersection(R,cartesian_product(U,B))) &
+        image_set(B,R,U,W) implies returns_on(set_intersection(I,cartesian_product(W,A)),
+          set_intersection(R,cartesian_product(U,B)),W))
+      proof
+        thus thesis by Return;
+      end;
+      thus thesis by Single, Left, Exchange, Image, Rule;
+    end;
+    thus thesis by Exchange, Domain, SourceTrip, TargetTrip, PairDef;
+  end;
+
+  :: An inclusion of images can be read back at every occupied input.
+  Order: (for B, R, I, U, V, W, Z being set st source_law(R,I) & image_set(B,R,U,W) &
+    reads_image(R,U,W) & reads_image(R,V,Z) holds reflects_order(I,U,V,W,Z))
+  proof
+    let B, R, I, U, V, W, Z be set;
+    assume Data: source_law(R,I) & image_set(B,R,U,W) & reads_image(R,U,W) & reads_image(R,V,Z);
+    AlongU: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in W))
+    proof
+      thus thesis by Data, ReadDef;
+    end;
+    AlongV: (for x, y being object st ordered_pair(x,y) in R holds (x in V iff y in Z))
+    proof
+      thus thesis by Data, ReadDef;
+    end;
+    Preserve: (U c= V implies W c= Z)
+    proof
+      assume Inclusion: U c= V;
+      Members: (for y being object st y in W holds y in Z)
+      proof
+        let y be object;
+        assume Member: y in W;
+        Test: (y in W iff selected_at(y,R,U))
+        proof
+          thus thesis by Data, RangeDef;
+        end;
+        Hit: (selected_at(y,R,U))
+        proof
+          thus thesis by Member, Test;
+        end;
+        Found: (ex x being object st x in U & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, ImageDef;
+        end;
+        Each: (for x being object st x in U holds (ordered_pair(x,y) in R implies y in Z))
+        proof
+          let x be object;
+          assume Source: x in U;
+          assume Edge: ordered_pair(x,y) in R;
+          Lift: (x in U implies x in V)
+          proof
+            thus thesis by Inclusion, SubsetDef;
+          end;
+          ReadV: (ordered_pair(x,y) in R implies (x in V iff y in Z))
+          proof
+            thus thesis by AlongV;
+          end;
+          thus thesis by Source, Lift, Edge, ReadV;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    Reflect: (U c= graph_range(I) & W c= Z implies U c= V)
+    proof
+      assume Inclusion: U c= graph_range(I) & W c= Z;
+      Members: (for x being object st x in U holds x in V)
+      proof
+        let x be object;
+        assume Source: x in U;
+        Lift: (x in U implies x in graph_range(I))
+        proof
+          thus thesis by Inclusion, SubsetDef;
+        end;
+        Occupied: (x in graph_range(I) iff has_value(x,R))
+        proof
+          thus thesis by Data, SourceDef;
+        end;
+        Active: (has_value(x,R))
+        proof
+          thus thesis by Source, Lift, Occupied;
+        end;
+        Found: (ex y being object st y in {y} & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Active, ValueDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in R implies x in V))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in R;
+          ReadU: (ordered_pair(x,y) in R implies (x in U iff y in W))
+          proof
+            thus thesis by AlongU;
+          end;
+          ReadV: (ordered_pair(x,y) in R implies (x in V iff y in Z))
+          proof
+            thus thesis by AlongV;
+          end;
+          Across: (y in W implies y in Z)
+          proof
+            thus thesis by Inclusion, SubsetDef;
+          end;
+          thus thesis by Source, Edge, ReadU, Across, ReadV;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    thus thesis by Preserve, Reflect, OrderDef;
+  end;
+
+  :: Outside the range all four images are empty at the point in question.
+  Covered: (for B, R, U, W being set holds for y being object st
+    image_set(B,R,U,W) & y in W holds y in graph_range(R))
+  proof
+    let B, R, U, W be set;
+    let y be object;
+    assume Data: image_set(B,R,U,W) & y in W;
+    Test: (y in W iff selected_at(y,R,U))
+    proof
+      thus thesis by Data, RangeDef;
+    end;
+    Hit: (selected_at(y,R,U))
+    proof
+      thus thesis by Data, Test;
+    end;
+    Found: (ex x being object st x in U & ordered_pair(x,y) in R)
+    proof
+      thus thesis by Hit, ImageDef;
+    end;
+    Each: (for x being object st x in U holds (ordered_pair(x,y) in R implies y in graph_range(R)))
+    proof
+      let x be object;
+      assume Source: x in U;
+      assume Edge: ordered_pair(x,y) in R;
+      Witness: (ex t being object st ordered_pair(t,y) in R)
+      proof
+        take x;
+        thus thesis by Edge;
+      end;
+      thus thesis by Witness, GraphRangeDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Operations: (for B, R, U, V, W, Z, E, L, N being set st unique_inputs(R) &
+    four_images(B,R,U,V,W,Z,E,L,N) & difference_law(U,V,E) holds
+    meet_law(W,Z,L) & difference_law(W,Z,N))
+  proof
+    let B, R, U, V, W, Z, E, L, N be set;
+    assume Data: unique_inputs(R) & four_images(B,R,U,V,W,Z,E,L,N) & difference_law(U,V,E);
+    Images: (image_set(B,R,U,W) & image_set(B,R,V,Z) &
+      image_set(B,R,set_intersection(U,V),L) & image_set(B,R,E,N))
+    proof
+      thus thesis by Data, ImagesDef;
+    end;
+    Single: (unique_inputs(R))
+    proof
+      thus thesis by Data;
+    end;
+    ReadU: (reads_image(R,U,W))
+    proof
+      Rule: (unique_inputs(R) & image_set(B,R,U,W) implies reads_image(R,U,W))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Single, Images, Rule;
+    end;
+    ReadV: (reads_image(R,V,Z))
+    proof
+      Rule: (unique_inputs(R) & image_set(B,R,V,Z) implies reads_image(R,V,Z))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Single, Images, Rule;
+    end;
+    ReadMeet: (reads_image(R,set_intersection(U,V),L))
+    proof
+      Rule: (unique_inputs(R) & image_set(B,R,set_intersection(U,V),L) implies
+        reads_image(R,set_intersection(U,V),L))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Single, Images, Rule;
+    end;
+    ReadMinus: (reads_image(R,E,N))
+    proof
+      Rule: (unique_inputs(R) & image_set(B,R,E,N) implies reads_image(R,E,N))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Single, Images, Rule;
+    end;
+
+    AlongU: (for x, y being object st ordered_pair(x,y) in R holds (x in U iff y in W))
+    proof
+      thus thesis by ReadU, ReadDef;
+    end;
+    AlongV: (for x, y being object st ordered_pair(x,y) in R holds (x in V iff y in Z))
+    proof
+      thus thesis by ReadV, ReadDef;
+    end;
+    AlongMeet: (for x, y being object st ordered_pair(x,y) in R holds (x in set_intersection(U,V)
+      iff y in L))
+    proof
+      thus thesis by ReadMeet, ReadDef;
+    end;
+    AlongMinus: (for x, y being object st ordered_pair(x,y) in R holds (x in E iff y in N))
+    proof
+      thus thesis by ReadMinus, ReadDef;
+    end;
+    :: One occupied column supplies the same input for all membership tests.
+    Tests: (for y being object holds two_tests(y,W,Z,L,N))
+    proof
+      let y be object;
+      Inside: (y in graph_range(R) implies two_tests(y,W,Z,L,N))
+      proof
+        assume Member: y in graph_range(R);
+        Found: (ex x being object st x in {x} & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Member, GraphRangeDef;
+        end;
+        Each: (for x being object st x in {x} holds
+          (ordered_pair(x,y) in R implies two_tests(y,W,Z,L,N)))
+        proof
+          let x be object;
+          assume Point: x in {x};
+          assume Edge: ordered_pair(x,y) in R;
+          Left: (x in U iff y in W)
+          proof
+            Rule: (ordered_pair(x,y) in R implies (x in U iff y in W))
+            proof
+              thus thesis by AlongU;
+            end;
+            thus thesis by Edge, Rule;
+          end;
+          Right: (x in V iff y in Z)
+          proof
+            Rule: (ordered_pair(x,y) in R implies (x in V iff y in Z))
+            proof
+              thus thesis by AlongV;
+            end;
+            thus thesis by Edge, Rule;
+          end;
+          Meet: (y in L iff (y in W & y in Z))
+          proof
+            Rule: (ordered_pair(x,y) in R implies (x in set_intersection(U,V) iff y in L))
+            proof
+              thus thesis by AlongMeet;
+            end;
+            thus thesis by Edge, Left, Right, Rule, SetIntersectionDef;
+          end;
+          Minus: (y in N iff (y in W & not y in Z))
+          proof
+            Rule: (ordered_pair(x,y) in R implies (x in E iff y in N))
+            proof
+              thus thesis by AlongMinus;
+            end;
+            Value: (x in E iff y in N)
+            proof
+              thus thesis by Edge, Rule;
+            end;
+            Source: (x in E iff (x in U & not x in V))
+            proof
+              thus thesis by Data, DifferenceLawDef;
+            end;
+            thus thesis by Left, Right, Value, Source;
+          end;
+          thus thesis by Meet, Minus, PointDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Outside: (not y in graph_range(R) implies two_tests(y,W,Z,L,N))
+      proof
+        assume Missing: not y in graph_range(R);
+        Left: (not y in W)
+        proof
+          Rule: (image_set(B,R,U,W) & y in W implies y in graph_range(R))
+          proof
+            thus thesis by Covered;
+          end;
+          thus thesis by Images, Missing, Rule;
+        end;
+        Meet: (not y in L)
+        proof
+          Rule: (image_set(B,R,set_intersection(U,V),L) & y in L implies y in graph_range(R))
+          proof
+            thus thesis by Covered;
+          end;
+          thus thesis by Images, Missing, Rule;
+        end;
+        Minus: (not y in N)
+        proof
+          Rule: (image_set(B,R,E,N) & y in N implies y in graph_range(R))
+          proof
+            thus thesis by Covered;
+          end;
+          thus thesis by Images, Missing, Rule;
+        end;
+        thus thesis by Left, Meet, Minus, PointDef;
+      end;
+      thus thesis by Inside, Outside;
+    end;
+    Intersection: (for y being object holds (y in L iff (y in W & y in Z)))
+    proof
+      let y be object;
+      Both: (two_tests(y,W,Z,L,N))
+      proof
+        thus thesis by Tests;
+      end;
+      thus thesis by Both, PointDef;
+    end;
+    Difference: (for y being object holds (y in N iff (y in W & not y in Z)))
+    proof
+      let y be object;
+      Both: (two_tests(y,W,Z,L,N))
+      proof
+        thus thesis by Tests;
+      end;
+      thus thesis by Both, PointDef;
+    end;
+    thus thesis by Intersection, Difference, MeetDef, DifferenceLawDef;
+  end;
+
+  Result: (for A, B, R, I being set st partial_injection(A,B,R) & inverse_graph(A,B,R,I)
+    holds for U, V being set st U c= A & V c= A holds
+      ex F, G, W, Z, E, L, N being set st
+        restricted_pair(A,B,R,I,U,W,F,G) & four_images(B,R,U,V,W,Z,E,L,N) &
+        difference_law(U,V,E) & meet_law(W,Z,L) & difference_law(W,Z,N) &
+        reflects_order(I,U,V,W,Z))
+  proof
+    let A, B, R, I be set;
+    assume Data: partial_injection(A,B,R) & inverse_graph(A,B,R,I);
+    let U, V be set;
+    assume Bounds: U c= A & V c= A;
+    Rectangle: (R c= cartesian_product(A,B))
+    proof
+      thus thesis by Data, InjectionDef, PartialDef;
+    end;
+    Single: (unique_inputs(R))
+    proof
+      thus thesis by Data, InjectionDef;
+    end;
+    Source: (source_law(R,I))
+    proof
+      thus thesis by Data, InverseDef;
+    end;
+    AllImages: (for T being set holds image_set(B,R,T,graph_range(set_intersection(R,
+      cartesian_product(T,B)))))
+    proof
+      let T be set;
+      Rows: (keeps_rows(R,T,set_intersection(R,cartesian_product(T,B))))
+      proof
+        Rule: (R c= cartesian_product(A,B) implies keeps_rows(R,T,set_intersection(R,
+          cartesian_product(T,B))))
+        proof
+          thus thesis by Cut;
+        end;
+        thus thesis by Rectangle, Rule;
+      end;
+      Grid: (set_intersection(R,cartesian_product(T,B)) c= cartesian_product(T,B))
+      proof
+        thus thesis by SetIntersectionDef, SubsetDef;
+      end;
+      Instance: (keeps_rows(R,T,set_intersection(R,cartesian_product(T,B))) &
+        set_intersection(R,cartesian_product(T,B)) c= cartesian_product(T,B) implies
+        image_set(B,R,T,graph_range(set_intersection(R,cartesian_product(T,B)))))
+      proof
+        thus thesis by Range;
+      end;
+      thus thesis by Rows, Grid, Instance;
+    end;
+    AllReads: (for T being set holds reads_image(R,T,graph_range(set_intersection(R,
+      cartesian_product(T,B)))))
+    proof
+      let T be set;
+      Image: (image_set(B,R,T,graph_range(set_intersection(R,cartesian_product(T,B)))))
+      proof
+        thus thesis by AllImages;
+      end;
+      Rule: (unique_inputs(R) & image_set(B,R,T,graph_range(set_intersection(R,cartesian_product(T,
+        B)))) implies reads_image(R,T,graph_range(set_intersection(R,cartesian_product(T,B)))))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Single, Image, Rule;
+    end;
+    First: (image_set(B,R,U,graph_range(set_intersection(R,cartesian_product(U,B)))))
+    proof
+      thus thesis by AllImages;
+    end;
+    Cuts: (restricted_pair(A,B,R,I,U,graph_range(set_intersection(R,cartesian_product(U,B))),
+      set_intersection(R,cartesian_product(U,B)),set_intersection(I,
+      cartesian_product(graph_range(set_intersection(R,cartesian_product(U,B))),A))))
+    proof
+      Bound: (U c= A)
+      proof
+        thus thesis by Bounds;
+      end;
+      Rule: (partial_injection(A,B,R) & inverse_graph(A,B,R,I) & U c= A &
+        image_set(B,R,U,graph_range(set_intersection(R,cartesian_product(U,B))))
+        implies restricted_pair(A,B,R,I,U,graph_range(set_intersection(R,cartesian_product(U,B))),
+          set_intersection(R,cartesian_product(U,B)),set_intersection(I,
+          cartesian_product(graph_range(set_intersection(R,cartesian_product(U,B))),A))))
+      proof
+        thus thesis by PairCuts;
+      end;
+      thus thesis by Data, Bound, First, Rule;
+    end;
+    Images: (four_images(B,R,U,V,graph_range(set_intersection(R,cartesian_product(U,B))),
+      graph_range(set_intersection(R,cartesian_product(V,B))),difference_cut(U,V),
+      graph_range(set_intersection(R,cartesian_product(set_intersection(U,V),B))),
+      graph_range(set_intersection(R,cartesian_product(difference_cut(U,V),B)))))
+    proof
+      thus thesis by AllImages, ImagesDef;
+    end;
+    Minus: (difference_law(U,V,difference_cut(U,V)))
+    proof
+      thus thesis by DifferenceCutDef, DifferenceLawDef;
+    end;
+    Laws: (meet_law(graph_range(set_intersection(R,cartesian_product(U,B))),
+      graph_range(set_intersection(R,cartesian_product(V,B))),graph_range(set_intersection(R,
+      cartesian_product(set_intersection(U,V),B)))) &
+      difference_law(graph_range(set_intersection(R,cartesian_product(U,B))),
+      graph_range(set_intersection(R,cartesian_product(V,B))),graph_range(set_intersection(R,
+      cartesian_product(difference_cut(U,V),B)))))
+    proof
+      Rule: (unique_inputs(R) & four_images(B,R,U,V,graph_range(set_intersection(R,
+        cartesian_product(U,B))),graph_range(set_intersection(R,cartesian_product(V,B))),
+        difference_cut(U,V),graph_range(set_intersection(R,cartesian_product(set_intersection(U,V),
+        B))),graph_range(set_intersection(R,cartesian_product(difference_cut(U,V),B)))) &
+        difference_law(U,V,difference_cut(U,V))
+        implies meet_law(graph_range(set_intersection(R,cartesian_product(U,B))),
+          graph_range(set_intersection(R,cartesian_product(V,B))),graph_range(set_intersection(R,
+          cartesian_product(set_intersection(U,V),B)))) &
+          difference_law(graph_range(set_intersection(R,cartesian_product(U,B))),
+          graph_range(set_intersection(R,cartesian_product(V,B))),graph_range(set_intersection(R,
+          cartesian_product(difference_cut(U,V),B)))))
+      proof
+        thus thesis by Operations;
+      end;
+      thus thesis by Single, Images, Minus, Rule;
+    end;
+    Inclusion: (reflects_order(I,U,V,graph_range(set_intersection(R,cartesian_product(U,B))),
+      graph_range(set_intersection(R,cartesian_product(V,B)))))
+    proof
+      Left: (reads_image(R,U,graph_range(set_intersection(R,cartesian_product(U,B)))))
+      proof
+        thus thesis by AllReads;
+      end;
+      Right: (reads_image(R,V,graph_range(set_intersection(R,cartesian_product(V,B)))))
+      proof
+        thus thesis by AllReads;
+      end;
+      Rule: (source_law(R,I) & image_set(B,R,U,graph_range(set_intersection(R,cartesian_product(U,
+        B)))) & reads_image(R,U,graph_range(set_intersection(R,cartesian_product(U,B)))) &
+        reads_image(R,V,graph_range(set_intersection(R,cartesian_product(V,B)))) implies
+          reflects_order(I,U,V,graph_range(set_intersection(R,cartesian_product(U,B))),
+          graph_range(set_intersection(R,cartesian_product(V,B)))))
+      proof
+        thus thesis by Order;
+      end;
+      thus thesis by Source, First, Left, Right, Rule;
+    end;
+    :: F, G, R[U], R[V], U minus V, and the two transported sets.
+    take set_intersection(R,cartesian_product(U,B)),
+      set_intersection(I,cartesian_product(graph_range(set_intersection(R,cartesian_product(U,B))),A)),
+      graph_range(set_intersection(R,cartesian_product(U,B))),
+      graph_range(set_intersection(R,cartesian_product(V,B))),
+      difference_cut(U,V),
+      graph_range(set_intersection(R,cartesian_product(set_intersection(U,V),B))),
+      graph_range(set_intersection(R,cartesian_product(difference_cut(U,V),B)));
+    thus thesis by Cuts, Images, Minus, Laws, Inclusion;
+  end;
+  thus thesis by Result, InjectionDef, PartialDef, UniqueDef, ColumnDef, InverseDef,
+    FlipDef, SourceDef, ValueDef, PairDef, RangeDef, ImageDef, ReturnDef, PathDef,
+    ImagesDef, DifferenceLawDef, MeetDef, OrderDef;
+end;

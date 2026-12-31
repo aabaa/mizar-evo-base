@@ -1,0 +1,847 @@
+:: Original Base B54. Compare rows before and after a partial injection.
+:: Local graph vocabulary follows B49, B50 and B55.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let A, B, F be set;
+  private pred PartialDef: partial_graph(A,B,F) means
+    F c= cartesian_product(A,B) & functional_graph(F);
+end;
+
+definition
+  let F be set;
+  private pred ColumnDef: unique_inputs(F) means
+    for x, y, z being object st ordered_pair(y,x) in F & ordered_pair(z,x) in F
+      holds y = z;
+end;
+
+definition
+  let A, B, F be set;
+  private pred InjectionDef: partial_injection(A,B,F) means
+    partial_graph(A,B,F) & unique_inputs(F);
+end;
+
+definition
+  let F, G, T be set;
+  private pred CancelDef: cancellation_data(F,G,T) means
+    functional_graph(F) & functional_graph(G) & unique_inputs(T);
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred ValueDef: has_value(x,F) means
+    ex y being object st ordered_pair(x,y) in F;
+end;
+
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let x be object;
+  let F, G be set;
+  private pred RowDef: same_row(x,F,G) means
+    for z being object holds (ordered_pair(x,z) in F iff ordered_pair(x,z) in G);
+end;
+
+definition
+  let x be object;
+  let F, G, T be set;
+  private pred AfterDef: same_after(x,F,G,T) means
+    for z being object holds (via(x,z,F,T) iff via(x,z,G,T));
+end;
+
+definition
+  let x be object;
+  let F, T be set;
+  private pred LiveDef: survives(x,F,T) means
+    ex b being object st ordered_pair(x,b) in F & has_value(b,T);
+end;
+
+definition
+  let F, T be set;
+  private pred CoverDef: covers_image(F,T) means
+    for b being object st b in graph_range(F) holds has_value(b,T);
+end;
+
+definition
+  let A, R, S be set;
+  private func BeforeCutDef: before_cut(A,R,S) -> set means
+    for x being object holds x in it iff x in A & same_row(x,R,S);
+end;
+
+definition
+  let A, R, S, T be set;
+  private func AfterCutDef: after_cut(A,R,S,T) -> set means
+    for x being object holds x in it iff x in A & same_after(x,R,S,T);
+end;
+
+definition
+  let A, R, S, E be set;
+  private pred BeforeSetDef: before_set(A,R,S,E) means
+    for x being object holds (x in E iff x in A & same_row(x,R,S));
+end;
+
+definition
+  let A, R, S, T, D be set;
+  private pred AfterSetDef: after_set(A,R,S,T,D) means
+    for x being object holds (x in D iff x in A & same_after(x,R,S,T));
+end;
+
+definition
+  let A, R, S, T, E, D be set;
+  private pred LossDef: exact_loss(A,R,S,T,E,D) means
+    for x being object holds (x in D iff (x in E or
+      (x in A & not x in E & not survives(x,R,T) & not survives(x,S,T))));
+  private pred MixedDef: mixed_loss(A,R,S,T,E,D) means
+    for x, b being object st x in A & not has_value(x,R) &
+      ordered_pair(x,b) in S & not has_value(b,T) holds x in D & not x in E;
+end;
+
+definition
+  let R, S, T, E, D be set;
+  private pred ReflectDef: reflects(R,S,T,E,D) means
+    covers_image(R,T) & covers_image(S,T) implies D = E;
+end;
+
+theorem PostcompositionInformationLoss:
+  for A, B, C, R, S, T being set st
+    (R c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R holds y = z)) &
+    (S c= cartesian_product(A,B) &
+      (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S holds y = z)) &
+    ((T c= cartesian_product(B,C) &
+      (for x, y, z being object st ordered_pair(x,y) in T & ordered_pair(x,z) in T holds y = z)) &
+      (for x, y, z being object st ordered_pair(y,x) in T & ordered_pair(z,x) in T holds y = z))
+  holds ex E, D being set st
+    (for x being object holds (x in E iff x in A &
+      (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(x,z) in S)))) &
+    (for x being object holds (x in D iff x in A &
+      (for z being object holds (
+        (ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in T) iff
+        (ex y being object st ordered_pair(x,y) in S & ordered_pair(y,z) in T))))) &
+    (for x being object holds (x in D iff (x in E or
+      (x in A & not x in E &
+       not (ex b being object st ordered_pair(x,b) in R & (ex y being object st ordered_pair(b,y) in T)) &
+       not (ex b being object st ordered_pair(x,b) in S & (ex y being object st ordered_pair(b,y) in T)))))) &
+    (for x, b being object st x in A & not (ex y being object st ordered_pair(x,y) in R) &
+      ordered_pair(x,b) in S & not (ex y being object st ordered_pair(b,y) in T)
+      holds x in D & not x in E) &
+    ((for b being object st b in graph_range(R) holds (ex y being object st ordered_pair(b,y) in T)) &
+     (for b being object st b in graph_range(S) holds (ex y being object st ordered_pair(b,y) in T))
+      implies D = E)
+proof
+  :: Name the middle point, the tail output and the first input explicitly.
+  Join: (for F, T being set holds for x, b, z being object st
+    ordered_pair(x,b) in F & ordered_pair(b,z) in T holds via(x,z,F,T))
+  proof
+    let F, T be set;
+    let x, b, z be object;
+    assume Edges: ordered_pair(x,b) in F & ordered_pair(b,z) in T;
+    Path: (ex y being object st ordered_pair(x,y) in F & ordered_pair(y,z) in T)
+    proof
+      take b;
+      thus thesis by Edges;
+    end;
+    thus thesis by Path, PathDef;
+  end;
+
+  Value: (for F being set holds for x, b being object st ordered_pair(x,b) in F
+    holds has_value(x,F))
+  proof
+    let F be set;
+    let x, b be object;
+    assume Edge: ordered_pair(x,b) in F;
+    Output: (ex y being object st ordered_pair(x,y) in F)
+    proof
+      take b;
+      thus thesis by Edge;
+    end;
+    thus thesis by Output, ValueDef;
+  end;
+
+  Live: (for F, T being set holds for x, b being object st
+    ordered_pair(x,b) in F & has_value(b,T) holds survives(x,F,T))
+  proof
+    let F, T be set;
+    let x, b be object;
+    assume Given: ordered_pair(x,b) in F & has_value(b,T);
+    Middle: (ex y being object st ordered_pair(x,y) in F & has_value(y,T))
+    proof
+      take b;
+      thus thesis by Given;
+    end;
+    thus thesis by Middle, LiveDef;
+  end;
+
+  :: A covered first edge always survives, even if the tail is partial elsewhere.
+  Covered: (for F, T being set holds for x, b being object st
+    covers_image(F,T) & ordered_pair(x,b) in F holds survives(x,F,T))
+  proof
+    let F, T be set;
+    let x, b be object;
+    assume Given: covers_image(F,T) & ordered_pair(x,b) in F;
+    Incoming: (ex a being object st ordered_pair(a,b) in F)
+    proof
+      take x;
+      thus thesis by Given;
+    end;
+    Reached: (b in graph_range(F))
+    proof
+      thus thesis by Incoming, GraphRangeDef;
+    end;
+    Total: (for y being object st y in graph_range(F) holds has_value(y,T))
+    proof
+      thus thesis by Given, CoverDef;
+    end;
+    Rule: (b in graph_range(F) implies has_value(b,T))
+    proof
+      thus thesis by Total;
+    end;
+    Step: (ordered_pair(x,b) in F & has_value(b,T) implies survives(x,F,T))
+    proof
+      thus thesis by Live;
+    end;
+    thus thesis by Given, Reached, Rule, Step;
+  end;
+
+  PathLive: (for F, T being set holds for x, z being object st via(x,z,F,T)
+    holds survives(x,F,T))
+  proof
+    let F, T be set;
+    let x, z be object;
+    assume Path: via(x,z,F,T);
+    Found: (ex b being object st b in {b} & ordered_pair(x,b) in F & ordered_pair(b,z) in T)
+    proof
+      thus thesis by Path, PathDef;
+    end;
+    Each: (for b being object st b in {b} holds
+      (ordered_pair(x,b) in F & ordered_pair(b,z) in T implies survives(x,F,T)))
+    proof
+      let b be object;
+      assume Point: b in {b};
+      assume Steps: ordered_pair(x,b) in F & ordered_pair(b,z) in T;
+      Tail: (ordered_pair(b,z) in T implies has_value(b,T))
+      proof
+        thus thesis by Value;
+      end;
+      Rule: (ordered_pair(x,b) in F & has_value(b,T) implies survives(x,F,T))
+      proof
+        thus thesis by Live;
+      end;
+      thus thesis by Steps, Tail, Rule;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: Move a path across equal first rows without changing its middle.
+  Carry: (for F, G, T being set holds for x, z being object st
+    same_row(x,F,G) & via(x,z,F,T) holds via(x,z,G,T))
+  proof
+    let F, G, T be set;
+    let x, z be object;
+    assume Given: same_row(x,F,G) & via(x,z,F,T);
+    Found: (ex b being object st b in {b} & ordered_pair(x,b) in F & ordered_pair(b,z) in T)
+    proof
+      thus thesis by Given, PathDef;
+    end;
+    Each: (for b being object st b in {b} holds
+      (ordered_pair(x,b) in F & ordered_pair(b,z) in T implies via(x,z,G,T)))
+    proof
+      let b be object;
+      assume Point: b in {b};
+      assume Steps: ordered_pair(x,b) in F & ordered_pair(b,z) in T;
+      Read: (ordered_pair(x,b) in F iff ordered_pair(x,b) in G)
+      proof
+        thus thesis by Given, RowDef;
+      end;
+      Rule: (ordered_pair(x,b) in G & ordered_pair(b,z) in T implies via(x,z,G,T))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Steps, Read, Rule;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Swap: (for F, G being set holds for x being object st same_row(x,F,G) holds same_row(x,G,F))
+  proof
+    let F, G be set;
+    let x be object;
+    assume Equal: same_row(x,F,G);
+    Rows: (for b being object holds (ordered_pair(x,b) in G iff ordered_pair(x,b) in F))
+    proof
+      let b be object;
+      Read: (ordered_pair(x,b) in F iff ordered_pair(x,b) in G)
+      proof
+        thus thesis by Equal, RowDef;
+      end;
+      thus thesis by Read;
+    end;
+    thus thesis by Rows, RowDef;
+  end;
+
+  Preserve: (for F, G, T being set holds for x being object st
+    same_row(x,F,G) or (not survives(x,F,T) & not survives(x,G,T)) holds same_after(x,F,G,T))
+  proof
+    let F, G, T be set;
+    let x be object;
+    assume Cases: same_row(x,F,G) or (not survives(x,F,T) & not survives(x,G,T));
+    Flip: (same_row(x,F,G) implies same_row(x,G,F))
+    proof
+      thus thesis by Swap;
+    end;
+    Rows: (for z being object holds (via(x,z,F,T) iff via(x,z,G,T)))
+    proof
+      let z be object;
+      Forward: (same_row(x,F,G) & via(x,z,F,T) implies via(x,z,G,T))
+      proof
+        thus thesis by Carry;
+      end;
+      Backward: (same_row(x,G,F) & via(x,z,G,T) implies via(x,z,F,T))
+      proof
+        thus thesis by Carry;
+      end;
+      Left: (via(x,z,F,T) implies survives(x,F,T))
+      proof
+        thus thesis by PathLive;
+      end;
+      Right: (via(x,z,G,T) implies survives(x,G,T))
+      proof
+        thus thesis by PathLive;
+      end;
+      thus thesis by Cases, Flip, Forward, Backward, Left, Right;
+    end;
+    thus thesis by Rows, AfterDef;
+  end;
+
+  :: The output z fixes the middle b by column uniqueness of T.
+  Recover: (for G, T being set holds for x, b, z being object st
+    unique_inputs(T) & ordered_pair(b,z) in T & via(x,z,G,T) holds ordered_pair(x,b) in G)
+  proof
+    let G, T be set;
+    let x, b, z be object;
+    assume Given: unique_inputs(T) & ordered_pair(b,z) in T & via(x,z,G,T);
+    Columns: (for u, v, w being object st ordered_pair(v,u) in T & ordered_pair(w,u) in T
+      holds v = w)
+    proof
+      thus thesis by Given, ColumnDef;
+    end;
+    Found: (ex c being object st c in {c} & ordered_pair(x,c) in G & ordered_pair(c,z) in T)
+    proof
+      thus thesis by Given, PathDef;
+    end;
+    Each: (for c being object st c in {c} holds
+      (ordered_pair(x,c) in G & ordered_pair(c,z) in T implies ordered_pair(x,b) in G))
+    proof
+      let c be object;
+      assume Point: c in {c};
+      assume Steps: ordered_pair(x,c) in G & ordered_pair(c,z) in T;
+      Rule: (ordered_pair(b,z) in T & ordered_pair(c,z) in T implies b = c)
+      proof
+        thus thesis by Columns;
+      end;
+      Equal: (b = c)
+      proof
+        thus thesis by Given, Steps, Rule;
+      end;
+      thus thesis by Steps, Equal;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  MatchEdge: (for F, G, T being set holds for x, b being object st
+    unique_inputs(T) & same_after(x,F,G,T) & ordered_pair(x,b) in F & has_value(b,T)
+    holds ordered_pair(x,b) in G)
+  proof
+    let F, G, T be set;
+    let x, b be object;
+    assume Given: unique_inputs(T) & same_after(x,F,G,T) & ordered_pair(x,b) in F & has_value(b,T);
+    Found: (ex z being object st z in {z} & ordered_pair(b,z) in T)
+    proof
+      thus thesis by Given, ValueDef;
+    end;
+    Each: (for z being object st z in {z} holds
+      (ordered_pair(b,z) in T implies ordered_pair(x,b) in G))
+    proof
+      let z be object;
+      assume Point: z in {z};
+      assume Tail: ordered_pair(b,z) in T;
+      Connect: (ordered_pair(x,b) in F & ordered_pair(b,z) in T implies via(x,z,F,T))
+      proof
+        thus thesis by Join;
+      end;
+      First: (via(x,z,F,T))
+      proof
+        thus thesis by Given, Tail, Connect;
+      end;
+      Read: (via(x,z,F,T) iff via(x,z,G,T))
+      proof
+        thus thesis by Given, AfterDef;
+      end;
+      Second: (via(x,z,G,T))
+      proof
+        thus thesis by First, Read;
+      end;
+      Column: (unique_inputs(T))
+      proof
+        thus thesis by Given;
+      end;
+      Rule: (unique_inputs(T) & ordered_pair(b,z) in T & via(x,z,G,T)
+        implies ordered_pair(x,b) in G)
+      proof
+        thus thesis by Recover;
+      end;
+      thus thesis by Column, Tail, Second, Rule;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: At a known edge the entire first row is determined.
+  AtEdge: (for F being set holds for x, b, c being object st
+    functional_graph(F) & ordered_pair(x,b) in F holds (ordered_pair(x,c) in F iff b = c))
+  proof
+    let F be set;
+    let x, b, c be object;
+    assume Given: functional_graph(F) & ordered_pair(x,b) in F;
+    Rows: (for u, v, w being object st ordered_pair(u,v) in F & ordered_pair(u,w) in F
+      holds v = w)
+    proof
+      thus thesis by Given, UniqueDef;
+    end;
+    Only: (ordered_pair(x,b) in F & ordered_pair(x,c) in F implies b = c)
+    proof
+      thus thesis by Rows;
+    end;
+    Back: (b = c implies ordered_pair(x,c) in F)
+    proof
+      assume Equal: b = c;
+      thus thesis by Given, Equal;
+    end;
+    thus thesis by Given, Only, Back;
+  end;
+
+  Shared: (for F, G being set holds for x, b being object st
+    functional_graph(F) & functional_graph(G) & ordered_pair(x,b) in F & ordered_pair(x,b) in G
+    holds same_row(x,F,G))
+  proof
+    let F, G be set;
+    let x, b be object;
+    assume Given: functional_graph(F) & functional_graph(G) &
+      ordered_pair(x,b) in F & ordered_pair(x,b) in G;
+    Rows: (for c being object holds (ordered_pair(x,c) in F iff ordered_pair(x,c) in G))
+    proof
+      let c be object;
+      Left: (functional_graph(F) & ordered_pair(x,b) in F implies (ordered_pair(x,c) in F iff b = c))
+      proof
+        thus thesis by AtEdge;
+      end;
+      Right: (functional_graph(G) & ordered_pair(x,b) in G implies (ordered_pair(x,c) in G iff b = c))
+      proof
+        thus thesis by AtEdge;
+      end;
+      First: (ordered_pair(x,c) in F iff b = c)
+      proof
+        thus thesis by Given, Left;
+      end;
+      Second: (ordered_pair(x,c) in G iff b = c)
+      proof
+        thus thesis by Given, Right;
+      end;
+      thus thesis by First, Second;
+    end;
+    thus thesis by Rows, RowDef;
+  end;
+
+  :: With even one live row, no distinction can have been lost.
+  Cancel: (for F, G, T being set holds for x being object st
+    functional_graph(F) & functional_graph(G) & unique_inputs(T) &
+    same_after(x,F,G,T) & survives(x,F,T) holds same_row(x,F,G))
+  proof
+    let F, G, T be set;
+    let x be object;
+    assume Given: functional_graph(F) & functional_graph(G) & unique_inputs(T) &
+      same_after(x,F,G,T) & survives(x,F,T);
+    Functions: (functional_graph(F) & functional_graph(G))
+    proof
+      thus thesis by Given;
+    end;
+    Test: (unique_inputs(T) & same_after(x,F,G,T))
+    proof
+      thus thesis by Given;
+    end;
+    Alive: (survives(x,F,T))
+    proof
+      thus thesis by Given;
+    end;
+    Found: (ex b being object st b in {b} & ordered_pair(x,b) in F & has_value(b,T))
+    proof
+      thus thesis by Alive, LiveDef;
+    end;
+    Each: (for b being object st b in {b} holds
+      (ordered_pair(x,b) in F & has_value(b,T) implies same_row(x,F,G)))
+    proof
+      let b be object;
+      assume Point: b in {b};
+      assume Steps: ordered_pair(x,b) in F & has_value(b,T);
+      Rule: (unique_inputs(T) & same_after(x,F,G,T) & ordered_pair(x,b) in F &
+        has_value(b,T) implies ordered_pair(x,b) in G)
+      proof
+        thus thesis by MatchEdge;
+      end;
+      Both: (ordered_pair(x,b) in F & ordered_pair(x,b) in G)
+      proof
+        thus thesis by Test, Steps, Rule;
+      end;
+      Equal: (functional_graph(F) & functional_graph(G) &
+        ordered_pair(x,b) in F & ordered_pair(x,b) in G implies same_row(x,F,G))
+      proof
+        thus thesis by Shared;
+      end;
+      thus thesis by Functions, Both, Equal;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Classify: (for F, G, T being set holds for x being object st
+    cancellation_data(F,G,T) holds
+    (same_after(x,F,G,T) iff (same_row(x,F,G) or (not survives(x,F,T) & not survives(x,G,T)))))
+  proof
+    let F, G, T be set;
+    let x be object;
+    assume Data: cancellation_data(F,G,T);
+    Maps: (functional_graph(F) & functional_graph(G) & unique_inputs(T))
+    proof
+      thus thesis by Data, CancelDef;
+    end;
+    Forward: (same_after(x,F,G,T) implies
+      (same_row(x,F,G) or (not survives(x,F,T) & not survives(x,G,T))))
+    proof
+      assume Post: same_after(x,F,G,T);
+      Rows: (for z being object holds (via(x,z,G,T) iff via(x,z,F,T)))
+      proof
+        let z be object;
+        Read: (via(x,z,F,T) iff via(x,z,G,T))
+        proof
+          thus thesis by Post, AfterDef;
+        end;
+        thus thesis by Read;
+      end;
+      Reverse: (same_after(x,G,F,T))
+      proof
+        thus thesis by Rows, AfterDef;
+      end;
+      Left: (functional_graph(F) & functional_graph(G) & unique_inputs(T) &
+        same_after(x,F,G,T) & survives(x,F,T) implies same_row(x,F,G))
+      proof
+        thus thesis by Cancel;
+      end;
+      Right: (functional_graph(G) & functional_graph(F) & unique_inputs(T) &
+        same_after(x,G,F,T) & survives(x,G,T) implies same_row(x,G,F))
+      proof
+        thus thesis by Cancel;
+      end;
+      First: (survives(x,F,T) implies same_row(x,F,G))
+      proof
+        thus thesis by Maps, Post, Left;
+      end;
+      Second: (survives(x,G,T) implies same_row(x,G,F))
+      proof
+        thus thesis by Maps, Reverse, Right;
+      end;
+      Flip: (same_row(x,G,F) implies same_row(x,F,G))
+      proof
+        thus thesis by Swap;
+      end;
+      thus thesis by First, Second, Flip;
+    end;
+    Backward: (same_row(x,F,G) or (not survives(x,F,T) & not survives(x,G,T))
+      implies same_after(x,F,G,T))
+    proof
+      thus thesis by Preserve;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: Distinguish a missing first edge from a missing second edge.
+  Starts: (for F, T being set holds for x being object st survives(x,F,T) holds has_value(x,F))
+  proof
+    let F, T be set;
+    let x be object;
+    assume Active: survives(x,F,T);
+    Found: (ex b being object st b in {b} & ordered_pair(x,b) in F & has_value(b,T))
+    proof
+      thus thesis by Active, LiveDef;
+    end;
+    Each: (for b being object st b in {b} holds
+      (ordered_pair(x,b) in F & has_value(b,T) implies has_value(x,F)))
+    proof
+      let b be object;
+      assume Point: b in {b};
+      assume Steps: ordered_pair(x,b) in F & has_value(b,T);
+      Rule: (ordered_pair(x,b) in F implies has_value(x,F))
+      proof
+        thus thesis by Value;
+      end;
+      thus thesis by Steps, Rule;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Continues: (for F, T being set holds for x, b being object st
+    functional_graph(F) & ordered_pair(x,b) in F & survives(x,F,T) holds has_value(b,T))
+  proof
+    let F, T be set;
+    let x, b be object;
+    assume Given: functional_graph(F) & ordered_pair(x,b) in F & survives(x,F,T);
+    Found: (ex c being object st c in {c} & ordered_pair(x,c) in F & has_value(c,T))
+    proof
+      thus thesis by Given, LiveDef;
+    end;
+    Each: (for c being object st c in {c} holds
+      (ordered_pair(x,c) in F & has_value(c,T) implies has_value(b,T)))
+    proof
+      let c be object;
+      assume Point: c in {c};
+      assume Steps: ordered_pair(x,c) in F & has_value(c,T);
+      Rule: (functional_graph(F) & ordered_pair(x,b) in F implies (ordered_pair(x,c) in F iff b = c))
+      proof
+        thus thesis by AtEdge;
+      end;
+      Equal: (b = c)
+      proof
+        thus thesis by Given, Steps, Rule;
+      end;
+      thus thesis by Steps, Equal;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: Under image coverage two failed paths force two empty original rows.
+  Empty: (for F, G, T being set holds for x being object st
+    covers_image(F,T) & covers_image(G,T) & not survives(x,F,T) & not survives(x,G,T)
+    holds same_row(x,F,G))
+  proof
+    let F, G, T be set;
+    let x be object;
+    assume Given: covers_image(F,T) & covers_image(G,T) & not survives(x,F,T) & not survives(x,G,T);
+    Rows: (for b being object holds (ordered_pair(x,b) in F iff ordered_pair(x,b) in G))
+    proof
+      let b be object;
+      Left: (covers_image(F,T) & ordered_pair(x,b) in F implies survives(x,F,T))
+      proof
+        thus thesis by Covered;
+      end;
+      Right: (covers_image(G,T) & ordered_pair(x,b) in G implies survives(x,G,T))
+      proof
+        thus thesis by Covered;
+      end;
+      thus thesis by Given, Left, Right;
+    end;
+    thus thesis by Rows, RowDef;
+  end;
+
+  Result: (for A, B, C, R, S, T being set st
+    partial_graph(A,B,R) & partial_graph(A,B,S) & partial_injection(B,C,T)
+    holds ex E, D being set st before_set(A,R,S,E) & after_set(A,R,S,T,D) &
+      exact_loss(A,R,S,T,E,D) & mixed_loss(A,R,S,T,E,D) & reflects(R,S,T,E,D))
+  proof
+    let A, B, C, R, S, T be set;
+    assume Maps: partial_graph(A,B,R) & partial_graph(A,B,S) & partial_injection(B,C,T);
+    Functions: (functional_graph(R) & functional_graph(S) & unique_inputs(T))
+    proof
+      Inputs: (partial_graph(A,B,R) & partial_graph(A,B,S))
+      proof
+        thus thesis by Maps;
+      end;
+      Pair: (functional_graph(R) & functional_graph(S))
+      proof
+        thus thesis by Inputs, PartialDef;
+      end;
+      Column: (unique_inputs(T))
+      proof
+        thus thesis by Maps, InjectionDef;
+      end;
+      thus thesis by Pair, Column;
+    end;
+    Ready: (cancellation_data(R,S,T))
+    proof
+      thus thesis by Functions, CancelDef;
+    end;
+    Before: (for x being object holds (x in before_cut(A,R,S) iff x in A & same_row(x,R,S)))
+    proof
+      let x be object;
+      thus thesis by BeforeCutDef;
+    end;
+    After: (for x being object holds (x in after_cut(A,R,S,T) iff x in A & same_after(x,R,S,T)))
+    proof
+      let x be object;
+      thus thesis by AfterCutDef;
+    end;
+    First: (before_set(A,R,S,before_cut(A,R,S)))
+    proof
+      thus thesis by Before, BeforeSetDef;
+    end;
+    Second: (after_set(A,R,S,T,after_cut(A,R,S,T)))
+    proof
+      thus thesis by After, AfterSetDef;
+    end;
+
+    :: The extra part is disjoint from the original equality set.
+    Partition: (for x being object holds (x in after_cut(A,R,S,T) iff
+      (x in before_cut(A,R,S) or (x in A & not x in before_cut(A,R,S) &
+        not survives(x,R,T) & not survives(x,S,T)))))
+    proof
+      let x be object;
+      Rule: (cancellation_data(R,S,T) implies
+        (same_after(x,R,S,T) iff (same_row(x,R,S) or (not survives(x,R,T) & not survives(x,S,T)))))
+      proof
+        thus thesis by Classify;
+      end;
+      Cases: (same_after(x,R,S,T) iff
+        (same_row(x,R,S) or (not survives(x,R,T) & not survives(x,S,T))))
+      proof
+        thus thesis by Ready, Rule;
+      end;
+      Post: (x in after_cut(A,R,S,T) iff x in A & same_after(x,R,S,T))
+      proof
+        thus thesis by After;
+      end;
+      Expanded: (x in after_cut(A,R,S,T) iff x in A &
+        (same_row(x,R,S) or (not survives(x,R,T) & not survives(x,S,T))))
+      proof
+        thus thesis by Post, Cases;
+      end;
+      Prior: (x in before_cut(A,R,S) iff x in A & same_row(x,R,S))
+      proof
+        thus thesis by Before;
+      end;
+      thus thesis by Expanded, Prior;
+    end;
+    Loss: (exact_loss(A,R,S,T,before_cut(A,R,S),after_cut(A,R,S,T)))
+    proof
+      thus thesis by Partition, LossDef;
+    end;
+
+    Mixed: (mixed_loss(A,R,S,T,before_cut(A,R,S),after_cut(A,R,S,T)))
+    proof
+      Test: (for x, b being object st x in A & not has_value(x,R) &
+        ordered_pair(x,b) in S & not has_value(b,T)
+        holds x in after_cut(A,R,S,T) & not x in before_cut(A,R,S))
+      proof
+        let x, b be object;
+        assume Given: x in A & not has_value(x,R) & ordered_pair(x,b) in S & not has_value(b,T);
+        Source: (x in A)
+        proof
+          thus thesis by Given;
+        end;
+        Miss: (not has_value(x,R) & ordered_pair(x,b) in S)
+        proof
+          thus thesis by Given;
+        end;
+        Blocked: (ordered_pair(x,b) in S & not has_value(b,T))
+        proof
+          thus thesis by Given;
+        end;
+        Compare: (same_row(x,R,S) implies (ordered_pair(x,b) in R iff ordered_pair(x,b) in S))
+        proof
+          assume Equal: same_row(x,R,S);
+          thus thesis by Equal, RowDef;
+        end;
+        Input: (ordered_pair(x,b) in R implies has_value(x,R))
+        proof
+          thus thesis by Value;
+        end;
+        Different: (not same_row(x,R,S))
+        proof
+          thus thesis by Miss, Compare, Input;
+        end;
+        Prior: (x in before_cut(A,R,S) iff x in A & same_row(x,R,S))
+        proof
+          thus thesis by Before;
+        end;
+        Outside: (not x in before_cut(A,R,S))
+        proof
+          thus thesis by Prior, Different;
+        end;
+        Start: (survives(x,R,T) implies has_value(x,R))
+        proof
+          thus thesis by Starts;
+        end;
+        Left: (not survives(x,R,T))
+        proof
+          thus thesis by Miss, Start;
+        end;
+        Single: (functional_graph(S))
+        proof
+          thus thesis by Functions;
+        end;
+        Tail: (functional_graph(S) & ordered_pair(x,b) in S & survives(x,S,T) implies has_value(b,T))
+        proof
+          thus thesis by Continues;
+        end;
+        Right: (not survives(x,S,T))
+        proof
+          thus thesis by Single, Blocked, Tail;
+        end;
+        Read: (x in after_cut(A,R,S,T) iff (x in before_cut(A,R,S) or
+          (x in A & not x in before_cut(A,R,S) & not survives(x,R,T) & not survives(x,S,T))))
+        proof
+          thus thesis by Partition;
+        end;
+        thus thesis by Source, Outside, Left, Right, Read;
+      end;
+      thus thesis by Test, MixedDef;
+    end;
+
+    Reflection: (reflects(R,S,T,before_cut(A,R,S),after_cut(A,R,S,T)))
+    proof
+      Criterion: (covers_image(R,T) & covers_image(S,T) implies
+        after_cut(A,R,S,T) = before_cut(A,R,S))
+      proof
+        assume Both: covers_image(R,T) & covers_image(S,T);
+        Members: (for x being object holds (x in after_cut(A,R,S,T) iff x in before_cut(A,R,S)))
+        proof
+          let x be object;
+          Rule: (covers_image(R,T) & covers_image(S,T) &
+            not survives(x,R,T) & not survives(x,S,T) implies same_row(x,R,S))
+          proof
+            thus thesis by Empty;
+          end;
+          Vacant: (not survives(x,R,T) & not survives(x,S,T) implies same_row(x,R,S))
+          proof
+            thus thesis by Both, Rule;
+          end;
+          Prior: (x in before_cut(A,R,S) iff x in A & same_row(x,R,S))
+          proof
+            thus thesis by Before;
+          end;
+          Read: (x in after_cut(A,R,S,T) iff (x in before_cut(A,R,S) or
+            (x in A & not x in before_cut(A,R,S) & not survives(x,R,T) & not survives(x,S,T))))
+          proof
+            thus thesis by Partition;
+          end;
+          thus thesis by Vacant, Prior, Read;
+        end;
+        thus thesis by Members;
+      end;
+      thus thesis by Criterion, ReflectDef;
+    end;
+    take before_cut(A,R,S), after_cut(A,R,S,T);
+    thus thesis by First, Second, Loss, Mixed, Reflection;
+  end;
+  thus thesis by Result, PartialDef, UniqueDef, InjectionDef, ColumnDef, BeforeSetDef, RowDef,
+    AfterSetDef, AfterDef, PathDef, LossDef, LiveDef, ValueDef, MixedDef, ReflectDef, CoverDef;
+end;

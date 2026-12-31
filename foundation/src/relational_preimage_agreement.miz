@@ -1,0 +1,271 @@
+:: Original B51. Compare both membership tests on the same target.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let R, V be set;
+  private pred HitDef: hits(x,R,V) means
+    ex y being object st y in V & ordered_pair(x,y) in R;
+end;
+
+definition
+  let x be object;
+  let R, V be set;
+  private pred InsideDef: row_inside(x,R,V) means
+    for y being object st ordered_pair(x,y) in R holds y in V;
+end;
+
+definition
+  let A, B, R be set;
+  private pred AgreementDef: agree_on_targets(A,B,R) means
+    for x being object holds for U being set st U c= B holds
+      (hits(x,R,U) iff (x in A & row_inside(x,R,U)));
+end;
+
+definition
+  let A, B, R be set;
+  private pred TotalDef: covers_source(A,B,R) means
+    for x being object st x in A holds hits(x,R,B);
+end;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+theorem RelationalPreimageAgreement:
+  for A, B, R being set st R c= cartesian_product(A,B) holds
+    ((for x being object holds for U being set st U c= B holds
+       ((ex y being object st y in U & ordered_pair(x,y) in R) iff
+        (x in A & (for y being object st ordered_pair(x,y) in R holds y in U))))
+     iff
+     ((for x being object st x in A holds
+         (ex y being object st y in B & ordered_pair(x,y) in R)) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+         holds y = z)))
+proof
+  Result: (for A, B, R being set st R c= cartesian_product(A,B) holds
+    (agree_on_targets(A,B,R) iff (covers_source(A,B,R) & functional_graph(R))))
+  proof
+    let A, B, R be set;
+    assume Rectangle: R c= cartesian_product(A,B);
+    Bounds: (for x, y being object st ordered_pair(x,y) in R
+      holds x in A & y in B)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Lift: (for p being object st p in R holds p in cartesian_product(A,B))
+      proof
+        thus thesis by Rectangle, SubsetDef;
+      end;
+      AtPair: (ordered_pair(x,y) in R implies
+        ordered_pair(x,y) in cartesian_product(A,B))
+      proof
+        thus thesis by Lift;
+      end;
+      InProduct: ordered_pair(x,y) in cartesian_product(A,B)
+      proof
+        thus thesis by Edge, AtPair;
+      end;
+      thus thesis by InProduct, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    Necessity: (agree_on_targets(A,B,R) implies
+      (covers_source(A,B,R) & functional_graph(R)))
+    proof
+      assume Agreement: agree_on_targets(A,B,R);
+      Tests: (for x being object holds for U being set st U c= B holds
+        (hits(x,R,U) iff (x in A & row_inside(x,R,U))))
+      proof
+        thus thesis by Agreement, AgreementDef;
+      end;
+
+      :: B works even if it has no singleton.
+      Total: (for x being object st x in A holds hits(x,R,B))
+      proof
+        let x be object;
+        assume Source: x in A;
+        Whole: B c= B
+        proof
+          thus thesis by SubsetDef;
+        end;
+        Within: (for y being object st ordered_pair(x,y) in R holds y in B)
+        proof
+          let y be object;
+          assume Edge: ordered_pair(x,y) in R;
+          AtEdge: (ordered_pair(x,y) in R implies x in A & y in B)
+          proof
+            thus thesis by Bounds;
+          end;
+          thus thesis by AtEdge, Edge;
+        end;
+        AllIn: row_inside(x,R,B)
+        proof
+          thus thesis by Within, InsideDef;
+        end;
+        Test: (B c= B implies (hits(x,R,B) iff (x in A & row_inside(x,R,B))))
+        proof
+          thus thesis by Tests;
+        end;
+        thus thesis by Test, Whole, Source, AllIn;
+      end;
+
+      :: One edge chooses the target. The other must land in it.
+      Unique: (for x, y, z being object st
+        ordered_pair(x,y) in R & ordered_pair(x,z) in R holds y = z)
+      proof
+        let x, y, z be object;
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(x,z) in R;
+        AtFirst: (ordered_pair(x,y) in R implies x in A & y in B)
+        proof
+          thus thesis by Bounds;
+        end;
+        Target: y in B
+        proof
+          thus thesis by AtFirst, Edges;
+        end;
+        Small: unordered_pair(y,y) c= B
+        proof
+          thus thesis by Target, UnorderedPairDef, SubsetDef;
+        end;
+        Witness: (ex t being object st t in unordered_pair(y,y) &
+          ordered_pair(x,t) in R)
+        proof
+          take y;
+          thus thesis by Edges, UnorderedPairDef;
+        end;
+        Hit: hits(x,R,unordered_pair(y,y))
+        proof
+          thus thesis by Witness, HitDef;
+        end;
+        Test: (unordered_pair(y,y) c= B implies
+          (hits(x,R,unordered_pair(y,y)) iff
+            (x in A & row_inside(x,R,unordered_pair(y,y)))))
+        proof
+          thus thesis by Tests;
+        end;
+        Inside: row_inside(x,R,unordered_pair(y,y))
+        proof
+          thus thesis by Test, Small, Hit;
+        end;
+        AllIn: (for t being object st ordered_pair(x,t) in R
+          holds t in unordered_pair(y,y))
+        proof
+          thus thesis by Inside, InsideDef;
+        end;
+        AtSecond: (ordered_pair(x,z) in R implies z in unordered_pair(y,y))
+        proof
+          thus thesis by AllIn;
+        end;
+        thus thesis by Edges, AtSecond, UnorderedPairDef;
+      end;
+      thus thesis by Total, Unique, TotalDef, UniqueDef;
+    end;
+
+    Sufficiency: ((covers_source(A,B,R) & functional_graph(R)) implies
+      agree_on_targets(A,B,R))
+    proof
+      assume Map: covers_source(A,B,R) & functional_graph(R);
+      Total: (for x being object st x in A holds hits(x,R,B))
+      proof
+        thus thesis by Map, TotalDef;
+      end;
+      Unique: (for x, y, z being object st
+        ordered_pair(x,y) in R & ordered_pair(x,z) in R holds y = z)
+      proof
+        thus thesis by Map, UniqueDef;
+      end;
+      Tests: (for x being object holds for U being set st U c= B holds
+        (hits(x,R,U) iff (x in A & row_inside(x,R,U))))
+      proof
+        let x be object;
+        let U be set;
+        assume Subset: U c= B;
+        :: Any hit fixes the value of every edge in the row.
+        FromHit: (hits(x,R,U) implies (x in A & row_inside(x,R,U)))
+        proof
+          assume Hit: hits(x,R,U);
+          Read: (for y being object st y in U holds
+            (ordered_pair(x,y) in R implies (x in A & row_inside(x,R,U))))
+          proof
+            let y be object;
+            assume Value: y in U;
+            assume Edge: ordered_pair(x,y) in R;
+            AtEdge: (ordered_pair(x,y) in R implies x in A & y in B)
+            proof
+              thus thesis by Bounds;
+            end;
+            Source: x in A
+            proof
+              thus thesis by AtEdge, Edge;
+            end;
+            AllIn: (for z being object st ordered_pair(x,z) in R holds z in U)
+            proof
+              let z be object;
+              assume Other: ordered_pair(x,z) in R;
+              Compare: (ordered_pair(x,y) in R & ordered_pair(x,z) in R
+                implies y = z)
+              proof
+                thus thesis by Unique;
+              end;
+              Same: y = z
+              proof
+                thus thesis by Compare, Edge, Other;
+              end;
+              thus thesis by Same, Value;
+            end;
+            thus thesis by Source, AllIn, InsideDef;
+          end;
+          thus thesis by Hit, Read, HitDef;
+        end;
+
+        :: Totality supplies the actual edge to use as a hit.
+        ToHit: ((x in A & row_inside(x,R,U)) implies hits(x,R,U))
+        proof
+          assume Contained: x in A & row_inside(x,R,U);
+          AtSource: (x in A implies hits(x,R,B))
+          proof
+            thus thesis by Total;
+          end;
+          Live: hits(x,R,B)
+          proof
+            thus thesis by Contained, AtSource;
+          end;
+          Output: (ex y being object st y in B & ordered_pair(x,y) in R)
+          proof
+            thus thesis by Live, HitDef;
+          end;
+          AllIn: (for y being object st ordered_pair(x,y) in R holds y in U)
+          proof
+            thus thesis by Contained, InsideDef;
+          end;
+          Read: (for y being object st y in B holds
+            (ordered_pair(x,y) in R implies hits(x,R,U)))
+          proof
+            let y be object;
+            assume Target: y in B;
+            assume Edge: ordered_pair(x,y) in R;
+            AtEdge: (ordered_pair(x,y) in R implies y in U)
+            proof
+              thus thesis by AllIn;
+            end;
+            Witness: (ex t being object st t in U & ordered_pair(x,t) in R)
+            proof
+              take y;
+              thus thesis by Edge, AtEdge;
+            end;
+            thus thesis by Witness, HitDef;
+          end;
+          thus thesis by Output, Read;
+        end;
+        thus thesis by FromHit, ToHit;
+      end;
+      thus thesis by Tests, AgreementDef;
+    end;
+    thus thesis by Necessity, Sufficiency;
+  end;
+  thus thesis by Result, AgreementDef, TotalDef, UniqueDef, HitDef, InsideDef;
+end;
