@@ -1,0 +1,1375 @@
+:: Original Base result. All values are points of the supplied order.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred EndsDef: endpoints(A,R,a,b) means a in A & b in A & le(R,a,b);
+end;
+
+definition
+  let A, R be set;
+  let a, b, x be object;
+  pred InsideDef: inside(A,R,a,b,x) means x in A & le(R,a,x) & le(R,x,b);
+end;
+
+:: On a total order the outside tests say x < a and b < x, respectively.
+definition
+  let A, R be set;
+  let a, b, x, y be object;
+  pred ClampDef: clamp(A,R,a,b,x,y) means
+    y in A &
+    ((not le(R,a,x) & y = a) or
+     (le(R,a,x) & le(R,x,b) & y = x) or
+     (not le(R,x,b) & y = b));
+end;
+
+definition
+  let A, R be set;
+  let a, b, x be object;
+  pred HasClampDef: has_clamp(A,R,a,b,x) means
+    ex y being object st clamp(A,R,a,b,x,y);
+end;
+
+definition
+  let A, R be set;
+  let a, b, c, d, x, y, z be object;
+  pred TwiceDef: twice(A,R,a,b,c,d,x,y,z) means
+    clamp(A,R,a,b,x,y) & clamp(A,R,c,d,y,z);
+end;
+
+:: Record all lower comparisons of a point, including at the point itself.
+definition
+  let R be set;
+  let a, b, x, y, t be object;
+  pred TestDef: threshold_at(R,a,b,x,y,t) means
+    le(R,t,y) iff le(R,t,b) & (le(R,t,a) or le(R,t,x));
+end;
+
+definition
+  let A, R be set;
+  let a, b, x, y be object;
+  pred ThresholdsDef: thresholds(A,R,a,b,x,y) means
+    y in A & (for t being object holds
+      (le(R,t,y) iff le(R,t,b) & (le(R,t,a) or le(R,t,x))));
+end;
+
+definition
+  let A, R be set;
+  let a, c, p be object;
+  pred LargerDef: larger(A,R,a,c,p) means
+    p in A & le(R,a,p) & le(R,c,p) & (p = a or p = c);
+end;
+
+definition
+  let A, R be set;
+  let b, d, q be object;
+  pred SmallerDef: smaller(A,R,b,d,q) means
+    q in A & le(R,q,b) & le(R,q,d) & (q = b or q = d);
+end;
+
+definition
+  let A, R be set;
+  let a, c be object;
+  pred HasLargerDef: has_larger(A,R,a,c) means
+    ex p being object st larger(A,R,a,c,p);
+end;
+
+definition
+  let A, R be set;
+  let b, d be object;
+  pred HasSmallerDef: has_smaller(A,R,b,d) means
+    ex q being object st smaller(A,R,b,d,q);
+end;
+
+definition
+  let A, R be set;
+  let a, b, c, d be object;
+  pred OverlapDef: overlap(A,R,a,b,c,d) means
+    ex t being object st t in A & inside(A,R,a,b,t) & inside(A,R,c,d,t);
+end;
+
+definition
+  let A, R be set;
+  let a, b, c, d, p, q be object;
+  pred CommonEndsDef: common_ends(A,R,a,b,c,d,p,q) means
+    larger(A,R,a,c,p) & smaller(A,R,b,d,q) & le(R,p,q);
+end;
+
+definition
+  let A, R be set;
+  let a, b, x be object;
+  pred UniqueClampDef: unique_clamp(A,R,a,b,x) means
+    has_clamp(A,R,a,b,x) &
+    (for y, z being object st clamp(A,R,a,b,x,y) & clamp(A,R,a,b,x,z) holds y = z);
+end;
+
+definition
+  let R be set;
+  let a, b, c, d be object;
+  pred GapDef: separated(R,a,b,c,d) means not le(R,c,b) or not le(R,a,d);
+end;
+
+theorem IntervalClipping:
+  for A, R being set st total_order_on(A,R) holds
+    (for a, b, x being object st endpoints(A,R,a,b) & x in A holds
+      unique_clamp(A,R,a,b,x) &
+      (for u, y, v being object st u in A & le(R,x,u) &
+        clamp(A,R,a,b,x,y) & clamp(A,R,a,b,u,v) holds le(R,y,v)) &
+      (clamp(A,R,a,b,x,x) iff inside(A,R,a,b,x))) &
+    (for a, b, c, d being object st endpoints(A,R,a,b) & endpoints(A,R,c,d) holds
+      has_larger(A,R,a,c) & has_smaller(A,R,b,d) &
+      (not overlap(A,R,a,b,c,d) iff separated(R,a,b,c,d)) &
+      (for p, q being object st larger(A,R,a,c,p) & smaller(A,R,b,d,q) holds
+        (for t being object holds
+          (inside(A,R,p,q,t) iff inside(A,R,a,b,t) & inside(A,R,c,d,t))) &
+        (overlap(A,R,a,b,c,d) iff endpoints(A,R,p,q)) &
+        (for x, y, z, u, v, w being object st overlap(A,R,a,b,c,d) & x in A &
+          twice(A,R,a,b,c,d,x,y,z) & twice(A,R,c,d,a,b,x,u,v) & clamp(A,R,p,q,x,w)
+          holds z = w & v = w))) &
+    (for a, b, c, d, x, y, z, u, v being object st
+      endpoints(A,R,a,b) & endpoints(A,R,c,d) & not le(R,c,b) & x in A &
+      twice(A,R,a,b,c,d,x,y,z) & twice(A,R,c,d,a,b,x,u,v)
+      holds z = c & v = b & z <> v)
+proof
+  let A, R be set;
+  assume Order: total_order_on(A,R);
+  Loops: (for x being object st x in A holds le(R,x,x))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+  Chain: (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+  Anti: (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y)
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+  Compare: (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+
+  :: The three branches give the same threshold formula.
+  Read: (for a, b, x, y being object st endpoints(A,R,a,b) & x in A &
+    clamp(A,R,a,b,x,y) holds thresholds(A,R,a,b,x,y))
+  proof
+    let a, b, x, y be object;
+    assume Data: endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,y);
+    Ends: (endpoints(A,R,a,b))
+    proof
+      thus thesis by Data;
+    end;
+    Input: (x in A)
+    proof
+      thus thesis by Data;
+    end;
+    Value: (clamp(A,R,a,b,x,y))
+    proof
+      thus thesis by Data;
+    end;
+    Point: (y in A)
+    proof
+      thus thesis by Value, ClampDef;
+    end;
+    Tests: (for t being object holds
+      (le(R,t,y) iff le(R,t,b) & (le(R,t,a) or le(R,t,x))))
+    proof
+      let t be object;
+      Low: (not le(R,a,x) & y = a implies threshold_at(R,a,b,x,y,t))
+      proof
+        assume Branch: not le(R,a,x) & y = a;
+        Left: (le(R,x,a))
+        proof
+          Rule: (a in A & x in A implies (le(R,a,x) or le(R,x,a)))
+          proof
+            thus thesis by Compare;
+          end;
+          Start: (a in A)
+          proof
+            thus thesis by Ends, EndsDef;
+          end;
+          thus thesis by Start, Input, Rule, Branch;
+        end;
+        First: (le(R,t,x) & le(R,x,a) implies le(R,t,a))
+        proof
+          thus thesis by Chain;
+        end;
+        Second: (le(R,t,a) & le(R,a,b) implies le(R,t,b))
+        proof
+          thus thesis by Chain;
+        end;
+        Edge: (le(R,a,b))
+        proof
+          thus thesis by Ends, EndsDef;
+        end;
+        thus thesis by Branch, Left, First, Second, Edge, TestDef;
+      end;
+      Middle: (le(R,a,x) & le(R,x,b) & y = x implies threshold_at(R,a,b,x,y,t))
+      proof
+        assume Branch: le(R,a,x) & le(R,x,b) & y = x;
+        First: (le(R,t,a) & le(R,a,x) implies le(R,t,x))
+        proof
+          thus thesis by Chain;
+        end;
+        Second: (le(R,t,x) & le(R,x,b) implies le(R,t,b))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Branch, First, Second, TestDef;
+      end;
+      High: (not le(R,x,b) & y = b implies threshold_at(R,a,b,x,y,t))
+      proof
+        assume Branch: not le(R,x,b) & y = b;
+        Right: (le(R,b,x))
+        proof
+          Rule: (x in A & b in A implies (le(R,x,b) or le(R,b,x)))
+          proof
+            thus thesis by Compare;
+          end;
+          Finish: (b in A)
+          proof
+            thus thesis by Ends, EndsDef;
+          end;
+          thus thesis by Finish, Input, Rule, Branch;
+        end;
+        Step: (le(R,t,b) & le(R,b,x) implies le(R,t,x))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Branch, Right, Step, TestDef;
+      end;
+      Result: (threshold_at(R,a,b,x,y,t))
+      proof
+        Cases: ((not le(R,a,x) & y = a) or
+          (le(R,a,x) & le(R,x,b) & y = x) or (not le(R,x,b) & y = b))
+        proof
+          thus thesis by Value, ClampDef;
+        end;
+        thus thesis by Cases, Low, Middle, High;
+      end;
+      thus thesis by Result, TestDef;
+    end;
+    thus thesis by Point, Tests, ThresholdsDef;
+  end;
+
+  :: Use the first output itself as the threshold for both outputs.
+  Increasing: (for a, b, x, u, y, v being object st le(R,x,u) &
+    thresholds(A,R,a,b,x,y) & thresholds(A,R,a,b,u,v) holds le(R,y,v))
+  proof
+    let a, b, x, u, y, v be object;
+    assume Data: le(R,x,u) & thresholds(A,R,a,b,x,y) & thresholds(A,R,a,b,u,v);
+    Edge: (le(R,x,u))
+    proof
+      thus thesis by Data;
+    end;
+    First: (thresholds(A,R,a,b,x,y))
+    proof
+      thus thesis by Data;
+    end;
+    Second: (thresholds(A,R,a,b,u,v))
+    proof
+      thus thesis by Data;
+    end;
+    Loop: (le(R,y,y))
+    proof
+      Point: (y in A)
+      proof
+        thus thesis by First, ThresholdsDef;
+      end;
+      Rule: (y in A implies le(R,y,y))
+      proof
+        thus thesis by Loops;
+      end;
+      thus thesis by Point, Rule;
+    end;
+    Bound: (le(R,y,b) & (le(R,y,a) or le(R,y,x)))
+    proof
+      AtY: (le(R,y,y) iff le(R,y,b) & (le(R,y,a) or le(R,y,x)))
+      proof
+        thus thesis by First, ThresholdsDef;
+      end;
+      thus thesis by Loop, AtY;
+    end;
+    AtV: (le(R,y,v) iff le(R,y,b) & (le(R,y,a) or le(R,y,u)))
+    proof
+      thus thesis by Second, ThresholdsDef;
+    end;
+    Step: (le(R,y,x) & le(R,x,u) implies le(R,y,u))
+    proof
+      thus thesis by Chain;
+    end;
+    thus thesis by Bound, Edge, Step, AtV;
+  end;
+  Unique: (for a, b, x, y, z being object st x in A &
+    thresholds(A,R,a,b,x,y) & thresholds(A,R,a,b,x,z) holds y = z)
+  proof
+    let a, b, x, y, z be object;
+    assume Data: x in A & thresholds(A,R,a,b,x,y) & thresholds(A,R,a,b,x,z);
+    Loop: (le(R,x,x))
+    proof
+      Rule: (x in A implies le(R,x,x))
+      proof
+        thus thesis by Loops;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    Forward: (le(R,x,x) & thresholds(A,R,a,b,x,y) & thresholds(A,R,a,b,x,z)
+      implies le(R,y,z))
+    proof
+      thus thesis by Increasing;
+    end;
+    Backward: (le(R,x,x) & thresholds(A,R,a,b,x,z) & thresholds(A,R,a,b,x,y)
+      implies le(R,z,y))
+    proof
+      thus thesis by Increasing;
+    end;
+    Both: (le(R,y,z) & le(R,z,y))
+    proof
+      thus thesis by Data, Loop, Forward, Backward;
+    end;
+    Rule: (le(R,y,z) & le(R,z,y) implies y = z)
+    proof
+      thus thesis by Anti;
+    end;
+    thus thesis by Both, Rule;
+  end;
+  Range: (for a, b, x, y being object st endpoints(A,R,a,b) & x in A &
+    clamp(A,R,a,b,x,y) holds inside(A,R,a,b,y))
+  proof
+    let a, b, x, y be object;
+    assume Data: endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,y);
+    Tests: (thresholds(A,R,a,b,x,y))
+    proof
+      Rule: (endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,y)
+        implies thresholds(A,R,a,b,x,y))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    Point: (y in A)
+    proof
+      thus thesis by Tests, ThresholdsDef;
+    end;
+    Lower: (le(R,a,y))
+    proof
+      Start: (a in A & le(R,a,b))
+      proof
+        thus thesis by Data, EndsDef;
+      end;
+      Loop: (a in A implies le(R,a,a))
+      proof
+        thus thesis by Loops;
+      end;
+      AtA: (le(R,a,y) iff le(R,a,b) & (le(R,a,a) or le(R,a,x)))
+      proof
+        thus thesis by Tests, ThresholdsDef;
+      end;
+      thus thesis by Start, Loop, AtA;
+    end;
+    Upper: (le(R,y,b))
+    proof
+      Loop: (y in A implies le(R,y,y))
+      proof
+        thus thesis by Loops;
+      end;
+      AtY: (le(R,y,y) iff le(R,y,b) & (le(R,y,a) or le(R,y,x)))
+      proof
+        thus thesis by Tests, ThresholdsDef;
+      end;
+      thus thesis by Point, Loop, AtY;
+    end;
+    thus thesis by Point, Lower, Upper, InsideDef;
+  end;
+
+  Basic: (for a, b, x being object st endpoints(A,R,a,b) & x in A holds
+    unique_clamp(A,R,a,b,x) &
+    (for u, y, v being object st u in A & le(R,x,u) &
+      clamp(A,R,a,b,x,y) & clamp(A,R,a,b,u,v) holds le(R,y,v)) &
+    (clamp(A,R,a,b,x,x) iff inside(A,R,a,b,x)))
+  proof
+    let a, b, x be object;
+    assume Data: endpoints(A,R,a,b) & x in A;
+    Exists: (has_clamp(A,R,a,b,x))
+    proof
+      Low: (not le(R,a,x) implies has_clamp(A,R,a,b,x))
+      proof
+        assume Below: not le(R,a,x);
+        Witness: (ex y being object st clamp(A,R,a,b,x,y))
+        proof
+          take a;
+          Start: (a in A)
+          proof
+            thus thesis by Data, EndsDef;
+          end;
+          thus thesis by Start, Below, ClampDef;
+        end;
+        thus thesis by Witness, HasClampDef;
+      end;
+      Middle: (le(R,a,x) & le(R,x,b) implies has_clamp(A,R,a,b,x))
+      proof
+        assume Between: le(R,a,x) & le(R,x,b);
+        Witness: (ex y being object st clamp(A,R,a,b,x,y))
+        proof
+          take x;
+          thus thesis by Data, Between, ClampDef;
+        end;
+        thus thesis by Witness, HasClampDef;
+      end;
+      High: (not le(R,x,b) implies has_clamp(A,R,a,b,x))
+      proof
+        assume Above: not le(R,x,b);
+        Witness: (ex y being object st clamp(A,R,a,b,x,y))
+        proof
+          take b;
+          Finish: (b in A)
+          proof
+            thus thesis by Data, EndsDef;
+          end;
+          thus thesis by Finish, Above, ClampDef;
+        end;
+        thus thesis by Witness, HasClampDef;
+      end;
+      thus thesis by Low, Middle, High;
+    end;
+    Single: (for y, z being object st clamp(A,R,a,b,x,y) & clamp(A,R,a,b,x,z) holds y = z)
+    proof
+      let y, z be object;
+      assume Values: clamp(A,R,a,b,x,y) & clamp(A,R,a,b,x,z);
+      First: (endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,y)
+        implies thresholds(A,R,a,b,x,y))
+      proof
+        thus thesis by Read;
+      end;
+      Second: (endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,z)
+        implies thresholds(A,R,a,b,x,z))
+      proof
+        thus thesis by Read;
+      end;
+      Tests: (thresholds(A,R,a,b,x,y) & thresholds(A,R,a,b,x,z))
+      proof
+        thus thesis by Data, Values, First, Second;
+      end;
+      Rule: (x in A & thresholds(A,R,a,b,x,y) & thresholds(A,R,a,b,x,z) implies y = z)
+      proof
+        thus thesis by Unique;
+      end;
+      thus thesis by Data, Tests, Rule;
+    end;
+    Monotone: (for u, y, v being object st u in A & le(R,x,u) &
+      clamp(A,R,a,b,x,y) & clamp(A,R,a,b,u,v) holds le(R,y,v))
+    proof
+      let u, y, v be object;
+      assume Values: u in A & le(R,x,u) & clamp(A,R,a,b,x,y) & clamp(A,R,a,b,u,v);
+      First: (thresholds(A,R,a,b,x,y))
+      proof
+        AtX: (clamp(A,R,a,b,x,y))
+        proof
+          thus thesis by Values;
+        end;
+        Rule: (endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,y)
+          implies thresholds(A,R,a,b,x,y))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Data, AtX, Rule;
+      end;
+      Second: (thresholds(A,R,a,b,u,v))
+      proof
+        Ends: (endpoints(A,R,a,b))
+        proof
+          thus thesis by Data;
+        end;
+        Rule: (endpoints(A,R,a,b) & u in A & clamp(A,R,a,b,u,v)
+          implies thresholds(A,R,a,b,u,v))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Ends, Values, Rule;
+      end;
+      Edge: (le(R,x,u))
+      proof
+        thus thesis by Values;
+      end;
+      Rule: (le(R,x,u) & thresholds(A,R,a,b,x,y) & thresholds(A,R,a,b,u,v)
+        implies le(R,y,v))
+      proof
+        thus thesis by Increasing;
+      end;
+      thus thesis by Edge, First, Second, Rule;
+    end;
+    Fixed: (clamp(A,R,a,b,x,x) iff inside(A,R,a,b,x))
+    proof
+      Forward: (endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,x)
+        implies inside(A,R,a,b,x))
+      proof
+        thus thesis by Range;
+      end;
+      Backward: (inside(A,R,a,b,x) implies clamp(A,R,a,b,x,x))
+      proof
+        thus thesis by InsideDef, ClampDef;
+      end;
+      thus thesis by Data, Forward, Backward;
+    end;
+    ExactlyOne: (unique_clamp(A,R,a,b,x))
+    proof
+      thus thesis by Exists, Single, UniqueClampDef;
+    end;
+    thus thesis by ExactlyOne, Monotone, Fixed;
+  end;
+
+  Choices: (for a, c being object st a in A & c in A holds
+    has_larger(A,R,a,c) & has_smaller(A,R,a,c))
+  proof
+    let a, c be object;
+    assume Points: a in A & c in A;
+    Either: (le(R,a,c) or le(R,c,a))
+    proof
+      Rule: (a in A & c in A implies (le(R,a,c) or le(R,c,a)))
+      proof
+        thus thesis by Compare;
+      end;
+      thus thesis by Points, Rule;
+    end;
+    AtA: (a in A & le(R,a,a))
+    proof
+      Rule: (a in A implies le(R,a,a))
+      proof
+        thus thesis by Loops;
+      end;
+      thus thesis by Points, Rule;
+    end;
+    AtC: (c in A & le(R,c,c))
+    proof
+      Rule: (c in A implies le(R,c,c))
+      proof
+        thus thesis by Loops;
+      end;
+      thus thesis by Points, Rule;
+    end;
+    Forward: (le(R,a,c) implies has_larger(A,R,a,c) & has_smaller(A,R,a,c))
+    proof
+      assume Edge: le(R,a,c);
+      Max: (ex p being object st larger(A,R,a,c,p))
+      proof
+        take c;
+        thus thesis by AtC, Edge, LargerDef;
+      end;
+      Min: (ex q being object st smaller(A,R,a,c,q))
+      proof
+        take a;
+        thus thesis by AtA, Edge, SmallerDef;
+      end;
+      thus thesis by Max, Min, HasLargerDef, HasSmallerDef;
+    end;
+    Backward: (le(R,c,a) implies has_larger(A,R,a,c) & has_smaller(A,R,a,c))
+    proof
+      assume Edge: le(R,c,a);
+      Max: (ex p being object st larger(A,R,a,c,p))
+      proof
+        take a;
+        thus thesis by AtA, Edge, LargerDef;
+      end;
+      Min: (ex q being object st smaller(A,R,a,c,q))
+      proof
+        take c;
+        thus thesis by AtC, Edge, SmallerDef;
+      end;
+      thus thesis by Max, Min, HasLargerDef, HasSmallerDef;
+    end;
+    thus thesis by Either, Forward, Backward;
+  end;
+
+  :: These two tests use the fact that each extremum is an endpoint.
+  MaxTest: (for a, c, p, t being object st larger(A,R,a,c,p)
+    holds (le(R,t,p) iff (le(R,t,a) or le(R,t,c))))
+  proof
+    let a, c, p, t be object;
+    assume Max: larger(A,R,a,c,p);
+    Edges: (le(R,a,p) & le(R,c,p))
+    proof
+      thus thesis by Max, LargerDef;
+    end;
+    Choice: (p = a or p = c)
+    proof
+      thus thesis by Max, LargerDef;
+    end;
+    First: (le(R,t,a) & le(R,a,p) implies le(R,t,p))
+    proof
+      thus thesis by Chain;
+    end;
+    Second: (le(R,t,c) & le(R,c,p) implies le(R,t,p))
+    proof
+      thus thesis by Chain;
+    end;
+    Forward: (le(R,t,p) implies (le(R,t,a) or le(R,t,c)))
+    proof
+      Left: (p = a implies (le(R,t,p) iff le(R,t,a)))
+      proof
+        assume Equal: p = a;
+        thus thesis by Equal;
+      end;
+      Right: (p = c implies (le(R,t,p) iff le(R,t,c)))
+      proof
+        assume Equal: p = c;
+        thus thesis by Equal;
+      end;
+      thus thesis by Choice, Left, Right;
+    end;
+    thus thesis by Edges, First, Second, Forward;
+  end;
+  MinTest: (for b, d, q, t being object st smaller(A,R,b,d,q)
+    holds (le(R,t,q) iff le(R,t,b) & le(R,t,d)))
+  proof
+    let b, d, q, t be object;
+    assume Min: smaller(A,R,b,d,q);
+    Edges: (le(R,q,b) & le(R,q,d))
+    proof
+      thus thesis by Min, SmallerDef;
+    end;
+    Choice: (q = b or q = d)
+    proof
+      thus thesis by Min, SmallerDef;
+    end;
+    First: (le(R,t,q) & le(R,q,b) implies le(R,t,b))
+    proof
+      thus thesis by Chain;
+    end;
+    Second: (le(R,t,q) & le(R,q,d) implies le(R,t,d))
+    proof
+      thus thesis by Chain;
+    end;
+    Backward: (le(R,t,b) & le(R,t,d) implies le(R,t,q))
+    proof
+      Left: (q = b implies (le(R,t,q) iff le(R,t,b)))
+      proof
+        assume Equal: q = b;
+        thus thesis by Equal;
+      end;
+      Right: (q = d implies (le(R,t,q) iff le(R,t,d)))
+      proof
+        assume Equal: q = d;
+        thus thesis by Equal;
+      end;
+      thus thesis by Choice, Left, Right;
+    end;
+    thus thesis by Edges, First, Second, Backward;
+  end;
+
+  :: Compose once in arbitrary order. A surviving threshold t satisfies t <= q.
+  Combine: (for a, b, c, d, p, q, x, y, z being object st
+    larger(A,R,a,c,p) & smaller(A,R,b,d,q) & le(R,p,q) &
+    thresholds(A,R,a,b,x,y) & thresholds(A,R,c,d,y,z)
+    holds thresholds(A,R,p,q,x,z))
+  proof
+    let a, b, c, d, p, q, x, y, z be object;
+    assume Data: larger(A,R,a,c,p) & smaller(A,R,b,d,q) & le(R,p,q) &
+      thresholds(A,R,a,b,x,y) & thresholds(A,R,c,d,y,z);
+    Max: (larger(A,R,a,c,p))
+    proof
+      thus thesis by Data;
+    end;
+    Min: (smaller(A,R,b,d,q))
+    proof
+      thus thesis by Data;
+    end;
+    Inner: (thresholds(A,R,a,b,x,y))
+    proof
+      thus thesis by Data;
+    end;
+    Outer: (thresholds(A,R,c,d,y,z))
+    proof
+      thus thesis by Data;
+    end;
+    Point: (z in A)
+    proof
+      thus thesis by Outer, ThresholdsDef;
+    end;
+    Cross: (le(R,c,q))
+    proof
+      Start: (le(R,c,p))
+      proof
+        thus thesis by Max, LargerDef;
+      end;
+      Step: (le(R,p,q))
+      proof
+        thus thesis by Data;
+      end;
+      Rule: (le(R,c,p) & le(R,p,q) implies le(R,c,q))
+      proof
+        thus thesis by Chain;
+      end;
+      thus thesis by Start, Step, Rule;
+    end;
+    Tests: (for t being object holds
+      (le(R,t,z) iff le(R,t,q) & (le(R,t,p) or le(R,t,x))))
+    proof
+      let t be object;
+      AtP: (le(R,t,p) iff (le(R,t,a) or le(R,t,c)))
+      proof
+        Rule: (larger(A,R,a,c,p) implies (le(R,t,p) iff (le(R,t,a) or le(R,t,c))))
+        proof
+          thus thesis by MaxTest;
+        end;
+        thus thesis by Max, Rule;
+      end;
+      AtQ: (le(R,t,q) iff le(R,t,b) & le(R,t,d))
+      proof
+        Rule: (smaller(A,R,b,d,q) implies (le(R,t,q) iff le(R,t,b) & le(R,t,d)))
+        proof
+          thus thesis by MinTest;
+        end;
+        thus thesis by Min, Rule;
+      end;
+      AtY: (le(R,t,y) iff le(R,t,b) & (le(R,t,a) or le(R,t,x)))
+      proof
+        thus thesis by Inner, ThresholdsDef;
+      end;
+      AtZ: (le(R,t,z) iff le(R,t,d) & (le(R,t,c) or le(R,t,y)))
+      proof
+        thus thesis by Outer, ThresholdsDef;
+      end;
+      Bound: (le(R,t,z) implies le(R,t,q))
+      proof
+        Below: (le(R,t,c) implies le(R,t,q))
+        proof
+          Rule: (le(R,t,c) & le(R,c,q) implies le(R,t,q))
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Cross, Rule;
+        end;
+        Upper: (le(R,t,y) implies le(R,t,b))
+        proof
+          thus thesis by AtY;
+        end;
+        thus thesis by Below, Upper, AtQ, AtZ;
+      end;
+      Within: (le(R,t,q) implies (le(R,t,z) iff (le(R,t,p) or le(R,t,x))))
+      proof
+        assume Pass: le(R,t,q);
+        First: (le(R,t,y) iff (le(R,t,a) or le(R,t,x)))
+        proof
+          thus thesis by Pass, AtQ, AtY;
+        end;
+        Second: (le(R,t,z) iff (le(R,t,c) or le(R,t,y)))
+        proof
+          thus thesis by Pass, AtQ, AtZ;
+        end;
+        thus thesis by First, Second, AtP;
+      end;
+      thus thesis by Bound, Within;
+    end;
+    thus thesis by Point, Tests, ThresholdsDef;
+  end;
+
+  Double: (for a, b, c, d, p, q, x, y, z being object st
+    endpoints(A,R,a,b) & endpoints(A,R,c,d) & common_ends(A,R,a,b,c,d,p,q) &
+    x in A & twice(A,R,a,b,c,d,x,y,z) holds thresholds(A,R,p,q,x,z))
+  proof
+    let a, b, c, d, p, q, x, y, z be object;
+    assume Data: endpoints(A,R,a,b) & endpoints(A,R,c,d) & common_ends(A,R,a,b,c,d,p,q) &
+      x in A & twice(A,R,a,b,c,d,x,y,z);
+    Both: (twice(A,R,a,b,c,d,x,y,z))
+    proof
+      thus thesis by Data;
+    end;
+    Inner: (thresholds(A,R,a,b,x,y))
+    proof
+      Start: (endpoints(A,R,a,b) & x in A)
+      proof
+        thus thesis by Data;
+      end;
+      Rule: (endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,y)
+        implies thresholds(A,R,a,b,x,y))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Start, Both, TwiceDef, Rule;
+    end;
+    Outer: (thresholds(A,R,c,d,y,z))
+    proof
+      Start: (endpoints(A,R,c,d))
+      proof
+        thus thesis by Data;
+      end;
+      Point: (y in A)
+      proof
+        thus thesis by Inner, ThresholdsDef;
+      end;
+      Rule: (endpoints(A,R,c,d) & y in A & clamp(A,R,c,d,y,z)
+        implies thresholds(A,R,c,d,y,z))
+      proof
+        thus thesis by Read;
+      end;
+      thus thesis by Start, Point, Both, TwiceDef, Rule;
+    end;
+    Ends: (common_ends(A,R,a,b,c,d,p,q))
+    proof
+      thus thesis by Data;
+    end;
+    Rule: (larger(A,R,a,c,p) & smaller(A,R,b,d,q) & le(R,p,q) &
+      thresholds(A,R,a,b,x,y) & thresholds(A,R,c,d,y,z) implies thresholds(A,R,p,q,x,z))
+    proof
+      thus thesis by Combine;
+    end;
+    thus thesis by Ends, CommonEndsDef, Inner, Outer, Rule;
+  end;
+
+  :: A common point exists precisely when neither strict gap occurs.
+  Intersection: (for a, b, c, d being object st endpoints(A,R,a,b) & endpoints(A,R,c,d) holds
+    has_larger(A,R,a,c) & has_smaller(A,R,b,d) &
+    (not overlap(A,R,a,b,c,d) iff separated(R,a,b,c,d)) &
+    (for p, q being object st larger(A,R,a,c,p) & smaller(A,R,b,d,q) holds
+      (for t being object holds
+        (inside(A,R,p,q,t) iff inside(A,R,a,b,t) & inside(A,R,c,d,t))) &
+      (overlap(A,R,a,b,c,d) iff endpoints(A,R,p,q)) &
+      (for x, y, z, u, v, w being object st overlap(A,R,a,b,c,d) & x in A &
+        twice(A,R,a,b,c,d,x,y,z) & twice(A,R,c,d,a,b,x,u,v) & clamp(A,R,p,q,x,w)
+        holds z = w & v = w)))
+  proof
+    let a, b, c, d be object;
+    assume Data: endpoints(A,R,a,b) & endpoints(A,R,c,d);
+    LowerChoice: (has_larger(A,R,a,c))
+    proof
+      Points: (a in A & c in A)
+      proof
+        thus thesis by Data, EndsDef;
+      end;
+      Rule: (a in A & c in A implies has_larger(A,R,a,c) & has_smaller(A,R,a,c))
+      proof
+        thus thesis by Choices;
+      end;
+      thus thesis by Points, Rule;
+    end;
+    UpperChoice: (has_smaller(A,R,b,d))
+    proof
+      Points: (b in A & d in A)
+      proof
+        thus thesis by Data, EndsDef;
+      end;
+      Rule: (b in A & d in A implies has_larger(A,R,b,d) & has_smaller(A,R,b,d))
+      proof
+        thus thesis by Choices;
+      end;
+      thus thesis by Points, Rule;
+    end;
+    Gaps: (not overlap(A,R,a,b,c,d) iff separated(R,a,b,c,d))
+    proof
+      Cross: (overlap(A,R,a,b,c,d) implies le(R,c,b) & le(R,a,d))
+      proof
+        assume Common: overlap(A,R,a,b,c,d);
+        Each: (for t being object st t in A holds
+          (inside(A,R,a,b,t) & inside(A,R,c,d,t) implies le(R,c,b) & le(R,a,d)))
+        proof
+          let t be object;
+          assume Point: t in A;
+          assume Hit: inside(A,R,a,b,t) & inside(A,R,c,d,t);
+          First: (le(R,c,b))
+          proof
+            Rule: (le(R,c,t) & le(R,t,b) implies le(R,c,b))
+            proof
+              thus thesis by Chain;
+            end;
+            thus thesis by Hit, InsideDef, Rule;
+          end;
+          Second: (le(R,a,d))
+          proof
+            Rule: (le(R,a,t) & le(R,t,d) implies le(R,a,d))
+            proof
+              thus thesis by Chain;
+            end;
+            thus thesis by Hit, InsideDef, Rule;
+          end;
+          thus thesis by First, Second;
+        end;
+        thus thesis by Common, OverlapDef, Each;
+      end;
+      Converse: (le(R,c,b) & le(R,a,d) implies overlap(A,R,a,b,c,d))
+      proof
+        assume Edges: le(R,c,b) & le(R,a,d);
+        Either: (le(R,a,c) or le(R,c,a))
+        proof
+          Points: (a in A & c in A)
+          proof
+            thus thesis by Data, EndsDef;
+          end;
+          Rule: (a in A & c in A implies (le(R,a,c) or le(R,c,a)))
+          proof
+            thus thesis by Compare;
+          end;
+          thus thesis by Points, Rule;
+        end;
+        AtC: (le(R,a,c) implies overlap(A,R,a,b,c,d))
+        proof
+          assume Step: le(R,a,c);
+          Witness: (ex t being object st t in A & inside(A,R,a,b,t) & inside(A,R,c,d,t))
+          proof
+            take c;
+            Start: (c in A & le(R,c,d))
+            proof
+              thus thesis by Data, EndsDef;
+            end;
+            Loop: (c in A implies le(R,c,c))
+            proof
+              thus thesis by Loops;
+            end;
+            thus thesis by Step, Start, Edges, Loop, InsideDef;
+          end;
+          thus thesis by Witness, OverlapDef;
+        end;
+        AtA: (le(R,c,a) implies overlap(A,R,a,b,c,d))
+        proof
+          assume Step: le(R,c,a);
+          Witness: (ex t being object st t in A & inside(A,R,a,b,t) & inside(A,R,c,d,t))
+          proof
+            take a;
+            Start: (a in A & le(R,a,b))
+            proof
+              thus thesis by Data, EndsDef;
+            end;
+            Loop: (a in A implies le(R,a,a))
+            proof
+              thus thesis by Loops;
+            end;
+            thus thesis by Step, Start, Edges, Loop, InsideDef;
+          end;
+          thus thesis by Witness, OverlapDef;
+        end;
+        thus thesis by Either, AtC, AtA;
+      end;
+      thus thesis by Cross, Converse, GapDef;
+    end;
+    Selected: (for p, q being object st larger(A,R,a,c,p) & smaller(A,R,b,d,q) holds
+      (for t being object holds
+        (inside(A,R,p,q,t) iff inside(A,R,a,b,t) & inside(A,R,c,d,t))) &
+      (overlap(A,R,a,b,c,d) iff endpoints(A,R,p,q)) &
+      (for x, y, z, u, v, w being object st overlap(A,R,a,b,c,d) & x in A &
+        twice(A,R,a,b,c,d,x,y,z) & twice(A,R,c,d,a,b,x,u,v) & clamp(A,R,p,q,x,w)
+        holds z = w & v = w))
+    proof
+      let p, q be object;
+      assume Bounds: larger(A,R,a,c,p) & smaller(A,R,b,d,q);
+      Max: (larger(A,R,a,c,p))
+      proof
+        thus thesis by Bounds;
+      end;
+      Min: (smaller(A,R,b,d,q))
+      proof
+        thus thesis by Bounds;
+      end;
+      Members: (for t being object holds
+        (inside(A,R,p,q,t) iff inside(A,R,a,b,t) & inside(A,R,c,d,t)))
+      proof
+        let t be object;
+        Lower: (le(R,p,t) iff le(R,a,t) & le(R,c,t))
+        proof
+          Edges: (le(R,a,p) & le(R,c,p))
+          proof
+            thus thesis by Max, LargerDef;
+          end;
+          First: (le(R,a,p) & le(R,p,t) implies le(R,a,t))
+          proof
+            thus thesis by Chain;
+          end;
+          Second: (le(R,c,p) & le(R,p,t) implies le(R,c,t))
+          proof
+            thus thesis by Chain;
+          end;
+          Backward: (le(R,a,t) & le(R,c,t) implies le(R,p,t))
+          proof
+            Choice: (p = a or p = c)
+            proof
+              thus thesis by Max, LargerDef;
+            end;
+            Left: (p = a implies (le(R,p,t) iff le(R,a,t)))
+            proof
+              assume Equal: p = a;
+              thus thesis by Equal;
+            end;
+            Right: (p = c implies (le(R,p,t) iff le(R,c,t)))
+            proof
+              assume Equal: p = c;
+              thus thesis by Equal;
+            end;
+            thus thesis by Choice, Left, Right;
+          end;
+          thus thesis by Edges, First, Second, Backward;
+        end;
+        Upper: (le(R,t,q) iff le(R,t,b) & le(R,t,d))
+        proof
+          Rule: (smaller(A,R,b,d,q) implies (le(R,t,q) iff le(R,t,b) & le(R,t,d)))
+          proof
+            thus thesis by MinTest;
+          end;
+          thus thesis by Min, Rule;
+        end;
+        Forward: (inside(A,R,p,q,t) implies inside(A,R,a,b,t) & inside(A,R,c,d,t))
+        proof
+          assume Hit: inside(A,R,p,q,t);
+          Above: (le(R,a,t) & le(R,c,t))
+          proof
+            thus thesis by Hit, InsideDef, Lower;
+          end;
+          Below: (le(R,t,b) & le(R,t,d))
+          proof
+            thus thesis by Hit, InsideDef, Upper;
+          end;
+          Point: (t in A)
+          proof
+            thus thesis by Hit, InsideDef;
+          end;
+          thus thesis by Point, Above, Below, InsideDef;
+        end;
+        Backward: (inside(A,R,a,b,t) & inside(A,R,c,d,t) implies inside(A,R,p,q,t))
+        proof
+          assume Hit: inside(A,R,a,b,t) & inside(A,R,c,d,t);
+          Above: (le(R,p,t))
+          proof
+            thus thesis by Hit, InsideDef, Lower;
+          end;
+          Below: (le(R,t,q))
+          proof
+            thus thesis by Hit, InsideDef, Upper;
+          end;
+          Point: (t in A)
+          proof
+            thus thesis by Hit, InsideDef;
+          end;
+          thus thesis by Point, Above, Below, InsideDef;
+        end;
+        thus thesis by Forward, Backward;
+      end;
+      Meet: (overlap(A,R,a,b,c,d) iff endpoints(A,R,p,q))
+      proof
+        Forward: (overlap(A,R,a,b,c,d) implies endpoints(A,R,p,q))
+        proof
+          assume Common: overlap(A,R,a,b,c,d);
+          First: (p in A)
+          proof
+            thus thesis by Max, LargerDef;
+          end;
+          Last: (q in A)
+          proof
+            thus thesis by Min, SmallerDef;
+          end;
+          Edge: (le(R,p,q))
+          proof
+            Each: (for t being object st t in A holds
+              (inside(A,R,a,b,t) & inside(A,R,c,d,t) implies le(R,p,q)))
+            proof
+              let t be object;
+              assume Point: t in A;
+              assume Hit: inside(A,R,a,b,t) & inside(A,R,c,d,t);
+              Between: (inside(A,R,p,q,t))
+              proof
+                AtT: (inside(A,R,p,q,t) iff inside(A,R,a,b,t) & inside(A,R,c,d,t))
+                proof
+                  thus thesis by Members;
+                end;
+                thus thesis by Hit, AtT;
+              end;
+              Rule: (le(R,p,t) & le(R,t,q) implies le(R,p,q))
+              proof
+                thus thesis by Chain;
+              end;
+              thus thesis by Between, InsideDef, Rule;
+            end;
+            thus thesis by Common, OverlapDef, Each;
+          end;
+          thus thesis by First, Last, Edge, EndsDef;
+        end;
+        Backward: (endpoints(A,R,p,q) implies overlap(A,R,a,b,c,d))
+        proof
+          assume Valid: endpoints(A,R,p,q);
+          Witness: (ex t being object st t in A & inside(A,R,a,b,t) & inside(A,R,c,d,t))
+          proof
+            take p;
+            Start: (inside(A,R,p,q,p))
+            proof
+              Loop: (p in A implies le(R,p,p))
+              proof
+                thus thesis by Loops;
+              end;
+              thus thesis by Valid, EndsDef, Loop, InsideDef;
+            end;
+            AtP: (inside(A,R,p,q,p) iff inside(A,R,a,b,p) & inside(A,R,c,d,p))
+            proof
+              thus thesis by Members;
+            end;
+            Point: (p in A)
+            proof
+              thus thesis by Valid, EndsDef;
+            end;
+            thus thesis by Point, Start, AtP;
+          end;
+          thus thesis by Witness, OverlapDef;
+        end;
+        thus thesis by Forward, Backward;
+      end;
+      :: Both orders reproduce the tests of the direct value w.
+      Compositions: (for x, y, z, u, v, w being object st overlap(A,R,a,b,c,d) & x in A &
+        twice(A,R,a,b,c,d,x,y,z) & twice(A,R,c,d,a,b,x,u,v) & clamp(A,R,p,q,x,w)
+        holds z = w & v = w)
+      proof
+        let x, y, z, u, v, w be object;
+        assume Values: overlap(A,R,a,b,c,d) & x in A &
+          twice(A,R,a,b,c,d,x,y,z) & twice(A,R,c,d,a,b,x,u,v) & clamp(A,R,p,q,x,w);
+        Valid: (endpoints(A,R,p,q))
+        proof
+          thus thesis by Values, Meet;
+        end;
+        Edge: (le(R,p,q))
+        proof
+          thus thesis by Valid, EndsDef;
+        end;
+        Input: (x in A)
+        proof
+          thus thesis by Values;
+        end;
+        Ends: (endpoints(A,R,a,b) & endpoints(A,R,c,d))
+        proof
+          thus thesis by Data;
+        end;
+        Direct: (thresholds(A,R,p,q,x,w))
+        proof
+          Value: (clamp(A,R,p,q,x,w))
+          proof
+            thus thesis by Values;
+          end;
+          Rule: (endpoints(A,R,p,q) & x in A & clamp(A,R,p,q,x,w)
+            implies thresholds(A,R,p,q,x,w))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Valid, Input, Value, Rule;
+        end;
+        Forward: (z = w)
+        proof
+          Tests: (thresholds(A,R,p,q,x,z))
+          proof
+            CommonEnds: (common_ends(A,R,a,b,c,d,p,q))
+            proof
+              thus thesis by Max, Min, Edge, CommonEndsDef;
+            end;
+            Path: (twice(A,R,a,b,c,d,x,y,z))
+            proof
+              thus thesis by Values;
+            end;
+            Apply: (endpoints(A,R,a,b) & endpoints(A,R,c,d) & common_ends(A,R,a,b,c,d,p,q) &
+              x in A & twice(A,R,a,b,c,d,x,y,z) implies thresholds(A,R,p,q,x,z))
+            proof
+              thus thesis by Double;
+            end;
+            thus thesis by Ends, CommonEnds, Input, Path, Apply;
+          end;
+          Rule: (x in A & thresholds(A,R,p,q,x,z) & thresholds(A,R,p,q,x,w) implies z = w)
+          proof
+            thus thesis by Unique;
+          end;
+          thus thesis by Input, Tests, Direct, Rule;
+        end;
+        Backward: (v = w)
+        proof
+          Tests: (thresholds(A,R,p,q,x,v))
+          proof
+            CommonEnds: (common_ends(A,R,c,d,a,b,p,q))
+            proof
+              SwapMax: (larger(A,R,c,a,p))
+              proof
+                thus thesis by Max, LargerDef;
+              end;
+              SwapMin: (smaller(A,R,d,b,q))
+              proof
+                thus thesis by Min, SmallerDef;
+              end;
+              thus thesis by SwapMax, SwapMin, Edge, CommonEndsDef;
+            end;
+            Path: (twice(A,R,c,d,a,b,x,u,v))
+            proof
+              thus thesis by Values;
+            end;
+            Apply: (endpoints(A,R,c,d) & endpoints(A,R,a,b) & common_ends(A,R,c,d,a,b,p,q) &
+              x in A & twice(A,R,c,d,a,b,x,u,v) implies thresholds(A,R,p,q,x,v))
+            proof
+              thus thesis by Double;
+            end;
+            thus thesis by Ends, CommonEnds, Input, Path, Apply;
+          end;
+          Rule: (x in A & thresholds(A,R,p,q,x,v) & thresholds(A,R,p,q,x,w) implies v = w)
+          proof
+            thus thesis by Unique;
+          end;
+          thus thesis by Input, Tests, Direct, Rule;
+        end;
+        thus thesis by Forward, Backward;
+      end;
+      thus thesis by Members, Meet, Compositions;
+    end;
+    thus thesis by LowerChoice, UpperChoice, Gaps, Selected;
+  end;
+
+  :: Orient the gap with [a,b] on the left. Interchange the intervals
+  :: for the other orientation.
+  Separate: (for a, b, c, d, x, y, z, u, v being object st
+    endpoints(A,R,a,b) & endpoints(A,R,c,d) & not le(R,c,b) & x in A &
+    twice(A,R,a,b,c,d,x,y,z) & twice(A,R,c,d,a,b,x,u,v)
+    holds z = c & v = b & z <> v)
+  proof
+    let a, b, c, d, x, y, z, u, v be object;
+    assume Data: endpoints(A,R,a,b) & endpoints(A,R,c,d) & not le(R,c,b) & x in A &
+      twice(A,R,a,b,c,d,x,y,z) & twice(A,R,c,d,a,b,x,u,v);
+    Left: (endpoints(A,R,a,b))
+    proof
+      thus thesis by Data;
+    end;
+    Right: (endpoints(A,R,c,d))
+    proof
+      thus thesis by Data;
+    end;
+    Gap: (not le(R,c,b))
+    proof
+      thus thesis by Data;
+    end;
+    Input: (x in A)
+    proof
+      thus thesis by Data;
+    end;
+    Forward: (z = c)
+    proof
+      Path: (twice(A,R,a,b,c,d,x,y,z))
+      proof
+        thus thesis by Data;
+      end;
+      Within: (inside(A,R,a,b,y))
+      proof
+        Rule: (endpoints(A,R,a,b) & x in A & clamp(A,R,a,b,x,y)
+          implies inside(A,R,a,b,y))
+        proof
+          thus thesis by Range;
+        end;
+        thus thesis by Left, Input, Path, TwiceDef, Rule;
+      end;
+      Low: (not le(R,c,y))
+      proof
+        Rule: (le(R,c,y) & le(R,y,b) implies le(R,c,b))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Gap, Within, InsideDef, Rule;
+      end;
+      Upper: (le(R,y,d))
+      proof
+        CompareY: (le(R,c,y) or le(R,y,c))
+        proof
+          Points: (c in A & y in A)
+          proof
+            thus thesis by Right, EndsDef, Within, InsideDef;
+          end;
+          Rule: (c in A & y in A implies (le(R,c,y) or le(R,y,c)))
+          proof
+            thus thesis by Compare;
+          end;
+          thus thesis by Points, Rule;
+        end;
+        Rule: (le(R,y,c) & le(R,c,d) implies le(R,y,d))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by CompareY, Low, Right, EndsDef, Rule;
+      end;
+      Value: (clamp(A,R,c,d,y,z))
+      proof
+        thus thesis by Path, TwiceDef;
+      end;
+      thus thesis by Value, Low, Upper, ClampDef;
+    end;
+    Backward: (v = b)
+    proof
+      Path: (twice(A,R,c,d,a,b,x,u,v))
+      proof
+        thus thesis by Data;
+      end;
+      Within: (inside(A,R,c,d,u))
+      proof
+        Rule: (endpoints(A,R,c,d) & x in A & clamp(A,R,c,d,x,u)
+          implies inside(A,R,c,d,u))
+        proof
+          thus thesis by Range;
+        end;
+        thus thesis by Right, Input, Path, TwiceDef, Rule;
+      end;
+      High: (not le(R,u,b))
+      proof
+        Rule: (le(R,c,u) & le(R,u,b) implies le(R,c,b))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Gap, Within, InsideDef, Rule;
+      end;
+      Lower: (le(R,a,u))
+      proof
+        CompareU: (le(R,u,b) or le(R,b,u))
+        proof
+          Points: (u in A & b in A)
+          proof
+            thus thesis by Left, EndsDef, Within, InsideDef;
+          end;
+          Rule: (u in A & b in A implies (le(R,u,b) or le(R,b,u)))
+          proof
+            thus thesis by Compare;
+          end;
+          thus thesis by Points, Rule;
+        end;
+        Rule: (le(R,a,b) & le(R,b,u) implies le(R,a,u))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by CompareU, High, Left, EndsDef, Rule;
+      end;
+      Value: (clamp(A,R,a,b,u,v))
+      proof
+        thus thesis by Path, TwiceDef;
+      end;
+      thus thesis by Value, High, Lower, ClampDef;
+    end;
+    Distinct: (c <> b)
+    proof
+      Loop: (le(R,b,b))
+      proof
+        Rule: (b in A implies le(R,b,b))
+        proof
+          thus thesis by Loops;
+        end;
+        thus thesis by Left, EndsDef, Rule;
+      end;
+      Equal: (c = b implies le(R,c,b))
+      proof
+        assume Same: c = b;
+        thus thesis by Same, Loop;
+      end;
+      thus thesis by Equal, Gap;
+    end;
+    thus thesis by Forward, Backward, Distinct;
+  end;
+  thus thesis by Basic, Intersection, Separate;
+end;
