@@ -1,0 +1,648 @@
+:: B62. Original Base draft for a partial endomap.
+:: Local row and two-edge arguments follow B21 and B30/B35.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let x be object;
+  let P be set;
+  private pred RowDef: occupied(x,P) means
+    ex y being object st ordered_pair(x,y) in P;
+end;
+
+definition
+  let A, P be set;
+  private func DomainDef: row_set(A,P) -> set means
+    for x being object holds x in it iff x in A & occupied(x,P);
+end;
+
+definition
+  let P, D be set;
+  private pred RowsDef: exact_rows(P,D) means
+    for x being object holds (x in D iff occupied(x,P));
+end;
+
+definition
+  let x, z be object;
+  let P be set;
+  private pred PathDef: two_steps(x,z,P) means
+    ex y being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P;
+end;
+
+definition
+  let P be set;
+  private pred SquareDef: square_law(P) means
+    for x, z being object holds (ordered_pair(x,z) in P iff two_steps(x,z,P));
+end;
+
+definition
+  let P be set;
+  private pred LoopsDef: fixes_image(P) means
+    for y being object st y in graph_range(P) holds ordered_pair(y,y) in P;
+end;
+
+:: This test alone allows a missing second edge.
+definition
+  let P be set;
+  private pred StationaryDef: stationary_rows(P) means
+    for y, z being object st y in graph_range(P) & ordered_pair(y,z) in P holds y = z;
+end;
+
+definition
+  let p be object;
+  let A be set;
+  private pred EntryDef: diagonal_entry(p,A) means
+    ex x being object st x in A & p = ordered_pair(x,x);
+end;
+
+definition
+  let A, P be set;
+  private func LoopCutDef: loop_graph(A,P) -> set means
+    for p being object holds p in it iff p in P & diagonal_entry(p,A);
+end;
+
+definition
+  let H, A be set;
+  private pred PartialDef: partial_identity(H,A) means
+    for p being object st p in H holds diagonal_entry(p,A);
+end;
+
+definition
+  let A, P, H be set;
+  private pred MaximumDef: greatest_identity(A,P,H) means
+    H c= P & partial_identity(H,A) &
+    (for J being set st J c= P & partial_identity(J,A) holds J c= H);
+end;
+
+definition
+  let H, I be set;
+  private pred IdentityDef: identity_graph(H,I) means
+    for p being object holds (p in H iff diagonal_entry(p,I));
+end;
+
+definition
+  let P, D be set;
+  private pred CriterionDef: image_criterion(P,D) means
+    square_law(P) iff graph_range(P) c= D & stationary_rows(P);
+end;
+
+definition
+  let P, H be set;
+  private pred ImageDef: image_identity(P,H) means
+    square_law(P) implies identity_graph(H,graph_range(P));
+end;
+
+theorem PartialMapIdempotence:
+  for A, P being set st P c= cartesian_product(A,A) &
+    (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z)
+  holds ex D, H being set st D c= A &
+    (for x being object holds (x in D iff (ex y being object st ordered_pair(x,y) in P))) &
+    graph_range(P) c= A &
+    ((for x, z being object holds (ordered_pair(x,z) in P iff
+       (ex y being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P))) iff
+      graph_range(P) c= D &
+      (for y, z being object st y in graph_range(P) & ordered_pair(y,z) in P holds y = z)) &
+    (H c= P &
+     (for p being object st p in H holds (ex x being object st x in A & p = ordered_pair(x,x))) &
+     (for J being set st J c= P &
+       (for p being object st p in J holds (ex x being object st x in A & p = ordered_pair(x,x)))
+       holds J c= H)) &
+    ((for x, z being object holds (ordered_pair(x,z) in P iff
+       (ex y being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P))) implies
+      (for p being object holds (p in H iff
+        (ex x being object st x in graph_range(P) & p = ordered_pair(x,x)))))
+proof
+  Ends: (for A, P being set holds for x, y being object st
+    P c= cartesian_product(A,A) & ordered_pair(x,y) in P holds x in A & y in A)
+  proof
+    let A, P be set;
+    let x, y be object;
+    assume Given: P c= cartesian_product(A,A) & ordered_pair(x,y) in P;
+    Rows: (for t being object st t in P holds t in cartesian_product(A,A))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,y) in P implies ordered_pair(x,y) in cartesian_product(A,A))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Supports: (for A, P being set st P c= cartesian_product(A,A) holds
+    row_set(A,P) c= A & exact_rows(P,row_set(A,P)) & graph_range(P) c= A)
+  proof
+    let A, P be set;
+    assume Bound: P c= cartesian_product(A,A);
+    Within: (row_set(A,P) c= A)
+    proof
+      thus thesis by DomainDef, SubsetDef;
+    end;
+    Domain: (for x being object holds (x in row_set(A,P) iff occupied(x,P)))
+    proof
+      let x be object;
+      Covered: (occupied(x,P) implies x in A)
+      proof
+        assume Hit: occupied(x,P);
+        Witness: (ex y being object st y in {y} & ordered_pair(x,y) in P)
+        proof
+          thus thesis by Hit, RowDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in P implies x in A))
+        proof
+          let y be object;
+          assume Guard: y in {y};
+          assume Edge: ordered_pair(x,y) in P;
+          Rule: (P c= cartesian_product(A,A) & ordered_pair(x,y) in P implies x in A & y in A)
+          proof
+            thus thesis by Ends;
+          end;
+          thus thesis by Bound, Edge, Rule;
+        end;
+        thus thesis by Witness, Each;
+      end;
+      thus thesis by Covered, DomainDef;
+    end;
+    Image: (for y being object st y in graph_range(P) holds y in A)
+    proof
+      let y be object;
+      assume Hit: y in graph_range(P);
+      Witness: (ex x being object st x in {x} & ordered_pair(x,y) in P)
+      proof
+        thus thesis by Hit, GraphRangeDef;
+      end;
+      Each: (for x being object st x in {x} holds (ordered_pair(x,y) in P implies y in A))
+      proof
+        let x be object;
+        assume Guard: x in {x};
+        assume Edge: ordered_pair(x,y) in P;
+        Rule: (P c= cartesian_product(A,A) & ordered_pair(x,y) in P implies x in A & y in A)
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Bound, Edge, Rule;
+      end;
+      thus thesis by Witness, Each;
+    end;
+    thus thesis by Within, Domain, Image, RowsDef, SubsetDef;
+  end;
+
+  Value: (for P being set holds for x, y being object st ordered_pair(x,y) in P
+    holds y in graph_range(P))
+  proof
+    let P be set;
+    let x, y be object;
+    assume Edge: ordered_pair(x,y) in P;
+    Witness: (ex u being object st ordered_pair(u,y) in P)
+    proof
+      take x;
+      thus thesis by Edge;
+    end;
+    thus thesis by Witness, GraphRangeDef;
+  end;
+
+  :: An edge x -> y must factor through its own value, even if x is
+  :: the only occupied row. The second edge then has to be y -> y.
+  Factor: (for P being set st functional_graph(P) & square_law(P) holds fixes_image(P))
+  proof
+    let P be set;
+    assume Given: functional_graph(P) & square_law(P);
+    Unique: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z)
+    proof
+      thus thesis by Given, UniqueDef;
+    end;
+    Square: (for x, z being object holds (ordered_pair(x,z) in P iff two_steps(x,z,P)))
+    proof
+      thus thesis by Given, SquareDef;
+    end;
+    Loops: (for y being object st y in graph_range(P) holds ordered_pair(y,y) in P)
+    proof
+      let y be object;
+      assume Hit: y in graph_range(P);
+      Incoming: (ex x being object st x in {x} & ordered_pair(x,y) in P)
+      proof
+        thus thesis by Hit, GraphRangeDef;
+      end;
+      Each: (for x being object st x in {x} holds
+        (ordered_pair(x,y) in P implies ordered_pair(y,y) in P))
+      proof
+        let x be object;
+        assume Key: x in {x};
+        assume Edge: ordered_pair(x,y) in P;
+        Expand: (ordered_pair(x,y) in P iff two_steps(x,y,P))
+        proof
+          thus thesis by Square;
+        end;
+        Path: (two_steps(x,y,P))
+        proof
+          thus thesis by Edge, Expand;
+        end;
+        Middle: (ex u being object st u in {u} & ordered_pair(x,u) in P & ordered_pair(u,y) in P)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Identify: (for u being object st u in {u} holds
+          (ordered_pair(x,u) in P & ordered_pair(u,y) in P implies ordered_pair(y,y) in P))
+        proof
+          let u be object;
+          assume Point: u in {u};
+          assume Steps: ordered_pair(x,u) in P & ordered_pair(u,y) in P;
+          Compare: (ordered_pair(x,y) in P & ordered_pair(x,u) in P implies y = u)
+          proof
+            thus thesis by Unique;
+          end;
+          Equal: (y = u)
+          proof
+            thus thesis by Edge, Steps, Compare;
+          end;
+          thus thesis by Steps, Equal;
+        end;
+        thus thesis by Middle, Identify;
+      end;
+      thus thesis by Incoming, Each;
+    end;
+    thus thesis by Loops, LoopsDef;
+  end;
+
+  :: Split the loop condition into existence and the value constraint.
+  Necessary: (for P, D being set st functional_graph(P) & exact_rows(P,D) & fixes_image(P)
+    holds graph_range(P) c= D & stationary_rows(P))
+  proof
+    let P, D be set;
+    assume Given: functional_graph(P) & exact_rows(P,D) & fixes_image(P);
+    Rows: (for x being object holds (x in D iff occupied(x,P)))
+    proof
+      thus thesis by Given, RowsDef;
+    end;
+    Loops: (for y being object st y in graph_range(P) holds ordered_pair(y,y) in P)
+    proof
+      thus thesis by Given, LoopsDef;
+    end;
+    Defined: (for y being object st y in graph_range(P) holds y in D)
+    proof
+      let y be object;
+      assume Hit: y in graph_range(P);
+      Loop: (ordered_pair(y,y) in P)
+      proof
+        thus thesis by Hit, Loops;
+      end;
+      Witness: (ex u being object st ordered_pair(y,u) in P)
+      proof
+        take y;
+        thus thesis by Loop;
+      end;
+      Test: (y in D iff occupied(y,P))
+      proof
+        thus thesis by Rows;
+      end;
+      Present: (occupied(y,P))
+      proof
+        thus thesis by Witness, RowDef;
+      end;
+      thus thesis by Test, Present;
+    end;
+    Stable: (for y, z being object st y in graph_range(P) & ordered_pair(y,z) in P holds y = z)
+    proof
+      let y, z be object;
+      assume Data: y in graph_range(P) & ordered_pair(y,z) in P;
+      Loop: (ordered_pair(y,y) in P)
+      proof
+        thus thesis by Data, Loops;
+      end;
+      Unique: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+        holds y = z)
+      proof
+        thus thesis by Given, UniqueDef;
+      end;
+      Compare: (ordered_pair(y,y) in P & ordered_pair(y,z) in P implies y = z)
+      proof
+        thus thesis by Unique;
+      end;
+      thus thesis by Data, Loop, Compare;
+    end;
+    thus thesis by Defined, Stable, SubsetDef, StationaryDef;
+  end;
+
+  Sufficient: (for P, D being set st exact_rows(P,D) & graph_range(P) c= D & stationary_rows(P)
+    holds square_law(P))
+  proof
+    let P, D be set;
+    assume Given: exact_rows(P,D) & graph_range(P) c= D & stationary_rows(P);
+    Rows: (for x being object holds (x in D iff occupied(x,P)))
+    proof
+      thus thesis by Given, RowsDef;
+    end;
+    Defined: (for y being object st y in graph_range(P) holds y in D)
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Stable: (for y, z being object st y in graph_range(P) & ordered_pair(y,z) in P holds y = z)
+    proof
+      thus thesis by Given, StationaryDef;
+    end;
+    Collapse: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P
+      holds ordered_pair(x,z) in P)
+    proof
+      let x, y, z be object;
+      assume Steps: ordered_pair(x,y) in P & ordered_pair(y,z) in P;
+      RangeRule: (ordered_pair(x,y) in P implies y in graph_range(P))
+      proof
+        thus thesis by Value;
+      end;
+      Rule: (y in graph_range(P) & ordered_pair(y,z) in P implies y = z)
+      proof
+        thus thesis by Stable;
+      end;
+      Equal: (y = z)
+      proof
+        thus thesis by Steps, RangeRule, Rule;
+      end;
+      thus thesis by Steps, Equal;
+    end;
+    Square: (for x, z being object holds (ordered_pair(x,z) in P iff two_steps(x,z,P)))
+    proof
+      let x, z be object;
+      Extend: (ordered_pair(x,z) in P implies two_steps(x,z,P))
+      proof
+        assume Edge: ordered_pair(x,z) in P;
+        RangeRule: (ordered_pair(x,z) in P implies z in graph_range(P))
+        proof
+          thus thesis by Value;
+        end;
+        Hit: (z in graph_range(P))
+        proof
+          thus thesis by Edge, RangeRule;
+        end;
+        Key: (z in D)
+        proof
+          thus thesis by Hit, Defined;
+        end;
+        Test: (z in D iff occupied(z,P))
+        proof
+          thus thesis by Rows;
+        end;
+        Present: (occupied(z,P))
+        proof
+          thus thesis by Key, Test;
+        end;
+        Next: (ex u being object st u in {u} & ordered_pair(z,u) in P)
+        proof
+          thus thesis by Present, RowDef;
+        end;
+        Each: (for u being object st u in {u} holds
+          (ordered_pair(z,u) in P implies ordered_pair(z,z) in P))
+        proof
+          let u be object;
+          assume Point: u in {u};
+          assume Step: ordered_pair(z,u) in P;
+          Rule: (z in graph_range(P) & ordered_pair(z,u) in P implies z = u)
+          proof
+            thus thesis by Stable;
+          end;
+          Equal: (z = u)
+          proof
+            thus thesis by Hit, Step, Rule;
+          end;
+          thus thesis by Step, Equal;
+        end;
+        Loop: (ordered_pair(z,z) in P)
+        proof
+          thus thesis by Next, Each;
+        end;
+        Path: (ex y being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P)
+        proof
+          take z;
+          thus thesis by Edge, Loop;
+        end;
+        thus thesis by Path, PathDef;
+      end;
+      Contract: (two_steps(x,z,P) implies ordered_pair(x,z) in P)
+      proof
+        assume Path: two_steps(x,z,P);
+        Middle: (ex y being object st y in {y} & ordered_pair(x,y) in P & ordered_pair(y,z) in P)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds
+          (ordered_pair(x,y) in P & ordered_pair(y,z) in P implies ordered_pair(x,z) in P))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          thus thesis by Collapse;
+        end;
+        thus thesis by Middle, Each;
+      end;
+      thus thesis by Extend, Contract;
+    end;
+    thus thesis by Square, SquareDef;
+  end;
+
+  :: Compare graphs by actual inclusion, before assuming the square law.
+  Maximum: (for A, P being set holds greatest_identity(A,P,loop_graph(A,P)))
+  proof
+    let A, P be set;
+    Below: (loop_graph(A,P) c= P)
+    proof
+      thus thesis by LoopCutDef, SubsetDef;
+    end;
+    Diagonal: (partial_identity(loop_graph(A,P),A))
+    proof
+      thus thesis by LoopCutDef, PartialDef;
+    end;
+    Greatest: (for J being set st J c= P & partial_identity(J,A) holds J c= loop_graph(A,P))
+    proof
+      let J be set;
+      assume Given: J c= P & partial_identity(J,A);
+      Edges: (for p being object st p in J holds p in P)
+      proof
+        thus thesis by Given, SubsetDef;
+      end;
+      Entries: (for p being object st p in J holds diagonal_entry(p,A))
+      proof
+        thus thesis by Given, PartialDef;
+      end;
+      Include: (for p being object st p in J holds p in loop_graph(A,P))
+      proof
+        let p be object;
+        assume Member: p in J;
+        Edge: (p in P)
+        proof
+          thus thesis by Member, Edges;
+        end;
+        Entry: (diagonal_entry(p,A))
+        proof
+          thus thesis by Member, Entries;
+        end;
+        thus thesis by Edge, Entry, LoopCutDef;
+      end;
+      thus thesis by Include, SubsetDef;
+    end;
+    thus thesis by Below, Diagonal, Greatest, MaximumDef;
+  end;
+
+  IdentifyMaximum: (for A, P being set st graph_range(P) c= A & fixes_image(P)
+    holds identity_graph(loop_graph(A,P),graph_range(P)))
+  proof
+    let A, P be set;
+    assume Given: graph_range(P) c= A & fixes_image(P);
+    Inside: (for x being object st x in graph_range(P) holds x in A)
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Loops: (for x being object st x in graph_range(P) holds ordered_pair(x,x) in P)
+    proof
+      thus thesis by Given, LoopsDef;
+    end;
+    Law: (for p being object holds (p in loop_graph(A,P) iff diagonal_entry(p,graph_range(P))))
+    proof
+      let p be object;
+      Forward: (p in loop_graph(A,P) implies diagonal_entry(p,graph_range(P)))
+      proof
+        assume Member: p in loop_graph(A,P);
+        Edge: (p in P)
+        proof
+          thus thesis by Member, LoopCutDef;
+        end;
+        Hit: (ex x being object st x in A & p = ordered_pair(x,x))
+        proof
+          thus thesis by Member, LoopCutDef, EntryDef;
+        end;
+        Each: (for x being object st x in A holds
+          (p = ordered_pair(x,x) implies diagonal_entry(p,graph_range(P))))
+        proof
+          let x be object;
+          assume Key: x in A;
+          assume Pair: p = ordered_pair(x,x);
+          Loop: (ordered_pair(x,x) in P)
+          proof
+            thus thesis by Edge, Pair;
+          end;
+          Rule: (ordered_pair(x,x) in P implies x in graph_range(P))
+          proof
+            thus thesis by Value;
+          end;
+          Witness: (ex u being object st u in graph_range(P) & p = ordered_pair(u,u))
+          proof
+            take x;
+            thus thesis by Loop, Rule, Pair;
+          end;
+          thus thesis by Witness, EntryDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Backward: (diagonal_entry(p,graph_range(P)) implies p in loop_graph(A,P))
+      proof
+        assume Member: diagonal_entry(p,graph_range(P));
+        Hit: (ex x being object st x in graph_range(P) & p = ordered_pair(x,x))
+        proof
+          thus thesis by Member, EntryDef;
+        end;
+        Each: (for x being object st x in graph_range(P) holds
+          (p = ordered_pair(x,x) implies p in loop_graph(A,P)))
+        proof
+          let x be object;
+          assume Key: x in graph_range(P);
+          assume Pair: p = ordered_pair(x,x);
+          Loop: (ordered_pair(x,x) in P)
+          proof
+            thus thesis by Key, Loops;
+          end;
+          Point: (x in A)
+          proof
+            thus thesis by Key, Inside;
+          end;
+          Witness: (ex u being object st u in A & p = ordered_pair(u,u))
+          proof
+            take x;
+            thus thesis by Point, Pair;
+          end;
+          Entry: (diagonal_entry(p,A))
+          proof
+            thus thesis by Witness, EntryDef;
+          end;
+          Edge: (p in P)
+          proof
+            thus thesis by Loop, Pair;
+          end;
+          thus thesis by Edge, Entry, LoopCutDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Law, IdentityDef;
+  end;
+
+  Result: (for A, P being set st P c= cartesian_product(A,A) & functional_graph(P)
+    holds ex D, H being set st D c= A & exact_rows(P,D) & graph_range(P) c= A &
+      image_criterion(P,D) & greatest_identity(A,P,H) & image_identity(P,H))
+  proof
+    let A, P be set;
+    assume Data: P c= cartesian_product(A,A) & functional_graph(P);
+    BoundsRule: (P c= cartesian_product(A,A) implies
+      row_set(A,P) c= A & exact_rows(P,row_set(A,P)) & graph_range(P) c= A)
+    proof
+      thus thesis by Supports;
+    end;
+    Bounds: (row_set(A,P) c= A & exact_rows(P,row_set(A,P)) & graph_range(P) c= A)
+    proof
+      thus thesis by Data, BoundsRule;
+    end;
+    Rows: (exact_rows(P,row_set(A,P)))
+    proof
+      thus thesis by Bounds;
+    end;
+    Fix: (square_law(P) implies fixes_image(P))
+    proof
+      Rule: (functional_graph(P) & square_law(P) implies fixes_image(P))
+      proof
+        thus thesis by Factor;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    Criterion: (image_criterion(P,row_set(A,P)))
+    proof
+      Forward: (functional_graph(P) & exact_rows(P,row_set(A,P)) & fixes_image(P) implies
+        graph_range(P) c= row_set(A,P) & stationary_rows(P))
+      proof
+        thus thesis by Necessary;
+      end;
+      Backward: (exact_rows(P,row_set(A,P)) & graph_range(P) c= row_set(A,P) & stationary_rows(P)
+        implies square_law(P))
+      proof
+        thus thesis by Sufficient;
+      end;
+      Unique: (functional_graph(P))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Unique, Rows, Fix, Forward, Backward, CriterionDef;
+    end;
+    Best: (greatest_identity(A,P,loop_graph(A,P)))
+    proof
+      thus thesis by Maximum;
+    end;
+    Identity: (image_identity(P,loop_graph(A,P)))
+    proof
+      Rule: (graph_range(P) c= A & fixes_image(P) implies
+        identity_graph(loop_graph(A,P),graph_range(P)))
+      proof
+        thus thesis by IdentifyMaximum;
+      end;
+      thus thesis by Bounds, Fix, Rule, ImageDef;
+    end;
+    take row_set(A,P), loop_graph(A,P);
+    thus thesis by Bounds, Criterion, Best, Identity;
+  end;
+  thus thesis by Result, UniqueDef, RowsDef, RowDef, SquareDef, PathDef, StationaryDef,
+    MaximumDef, PartialDef, EntryDef, IdentityDef, CriterionDef, ImageDef;
+end;

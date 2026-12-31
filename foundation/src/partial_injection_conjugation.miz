@@ -1,0 +1,1905 @@
+:: B60. Transfer both endpoints of a relation by a partial injection.
+:: Paths follow the first relation and then the second.
+import .relations;
+import .subset;
+
+definition
+  let x be object;
+  let R be set;
+  private pred ActiveDef: has_value(x,R) means
+    ex u being object st ordered_pair(x,u) in R;
+end;
+
+definition
+  let R be set;
+  private pred RowsDef: single_valued(R) means
+    for x, u, v being object st ordered_pair(x,u) in R & ordered_pair(x,v) in R holds u = v;
+end;
+
+definition
+  let R be set;
+  private pred ColumnsDef: unique_source(R) means
+    for u, x, z being object st ordered_pair(x,u) in R & ordered_pair(z,u) in R holds x = z;
+end;
+
+definition
+  let A, B, R be set;
+  private pred InjectionDef: injection_graph(A,B,R) means
+    R c= cartesian_product(A,B) & single_valued(R) & unique_source(R);
+end;
+
+definition
+  let R, I be set;
+  private pred FlipDef: flips(R,I) means
+    for x, u being object holds (ordered_pair(x,u) in R iff ordered_pair(u,x) in I);
+end;
+
+definition
+  let R, I be set;
+  private pred OppositeDef: opposite(R,I) means
+    flips(R,I) & flips(I,R);
+end;
+
+definition
+  let A, B, R, I be set;
+  private pred InverseDef: inverse_graph(A,B,R,I) means
+    injection_graph(B,A,I) & flips(R,I) & (for x being object holds (x in graph_range(I) iff
+      has_value(x,R)));
+end;
+
+definition
+  let R, P be set;
+  private pred InsideDef: inside(R,P) means
+    P c= cartesian_product(graph_range(R),graph_range(R));
+end;
+
+definition
+  let x, v be object;
+  let R, P be set;
+  private pred LastDef: last_end(x,v,R,P) means
+    ex z being object st ordered_pair(z,v) in R & ordered_pair(x,z) in P;
+end;
+
+definition
+  let u, v be object;
+  let R, P be set;
+  private pred SpanDef: span_edge(u,v,R,P) means
+    ex x being object st ordered_pair(x,u) in R & last_end(x,v,R,P);
+end;
+
+definition
+  let R, P, U be set;
+  private pred TransferDef: transfer(R,P,U) means
+    inside(R,U) & (for u, v being object holds (ordered_pair(u,v) in U iff span_edge(u,v,R,P)));
+end;
+
+definition
+  let R, P, U be set;
+  private pred SendDef: sends(R,P,U) means
+    for x, z, u, v being object st ordered_pair(x,u) in R & ordered_pair(z,v) in R &
+      ordered_pair(x,z) in P holds ordered_pair(u,v) in U;
+end;
+
+definition
+  let R, I, P, U be set;
+  private pred LinkDef: linked(R,I,P,U) means
+    sends(R,P,U) & sends(I,U,P);
+end;
+
+definition
+  let x, z be object;
+  let P, Q be set;
+  private pred PathDef: via(x,z,P,Q) means
+    ex y being object st ordered_pair(x,y) in P & ordered_pair(y,z) in Q;
+end;
+
+definition
+  let P, Q, H be set;
+  private pred ComposeDef: composes(P,Q,H) means
+    for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,P,Q));
+end;
+
+definition
+  let R, P, Q, H be set;
+  private pred ProductDef: product_graph(R,P,Q,H) means
+    inside(R,H) & composes(P,Q,H);
+end;
+
+definition
+  let R, P, L be set;
+  private pred ConverseDef: converse_graph(R,P,L) means
+    inside(R,L) & flips(P,L);
+end;
+
+definition
+  let R, I, P, Q, U, V be set;
+  private pred StepDef: step_data(R,I,P,Q,U,V) means
+    flips(I,R) & inside(I,P) & sends(R,P,U) & sends(R,Q,V);
+end;
+
+definition
+  let R, I, P, Q, U, V be set;
+  private pred SetupDef: transfer_data(R,I,P,Q,U,V) means
+    opposite(R,I) & inside(I,P) & inside(R,U) & linked(R,I,P,U) & linked(R,I,Q,V);
+end;
+
+definition
+  let I, P, Q be set;
+  private pred SourcePairDef: supported_pair(I,P,Q) means
+    inside(I,P) & inside(I,Q);
+end;
+
+definition
+  let R, I, P, Q, U, V be set;
+  private pred TargetPairDef: image_pair(R,I,P,Q,U,V) means
+    inside(R,U) & inside(R,V) & linked(R,I,P,U) & linked(R,I,Q,V);
+end;
+
+definition
+  let R, I, P, U be set;
+  private pred ReversalDef: reversal_law(R,I,P,U) means
+    ex L, N being set st converse_graph(I,P,L) & converse_graph(R,U,N) & transfer(R,L,N);
+end;
+
+definition
+  let R, I, P, Q, U, V be set;
+  private pred MultiplicationDef: composition_law(R,I,P,Q,U,V) means
+    ex H, K being set st product_graph(I,P,Q,H) & product_graph(R,U,V,K) & transfer(R,H,K);
+end;
+
+definition
+  let R, I, P, Q, U, V be set;
+  private pred LawsDef: preserved(R,I,P,Q,U,V) means
+    supported_pair(I,P,Q) implies (composition_law(R,I,P,Q,U,V) & reversal_law(R,I,P,U) &
+      reversal_law(R,I,Q,V));
+end;
+
+definition
+  let R, I, P, U be set;
+  private pred RecoverDef: recovery(R,I,P,U) means
+    transfer(R,P,U) &
+      transfer(I,U,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))) &
+      (inside(I,P) implies transfer(I,U,P));
+end;
+
+definition
+  let R, I, P, Q be set;
+  private pred PairDef: pair_laws(R,I,P,Q) means
+    ex U, V being set st recovery(R,I,P,U) & recovery(R,I,Q,V) & preserved(R,I,P,Q,U,V);
+end;
+
+definition
+  let R, I be set;
+  private pred FamilyDef: all_pairs(R,I) means
+    for P, Q being set holds pair_laws(R,I,P,Q);
+end;
+
+definition
+  let p be object;
+  let P be set;
+  private pred ReverseDef: reverse_edge(p,P) means
+    ex x, z being object st ordered_pair(x,z) in P & p = ordered_pair(z,x);
+end;
+
+definition
+  let G, P be set;
+  private func ReverseCutDef: reverse_cut(G,P) -> set means
+    for p being object holds p in it iff p in G & reverse_edge(p,P);
+end;
+
+definition
+  let D, P, Q be set;
+  private func PathSetDef: path_set(D,P,Q) -> set means
+    for p being object holds p in it iff p in cartesian_product(D,D) & (ex x, z being object st
+      via(x,z,P,Q) & p = ordered_pair(x,z));
+end;
+
+definition
+  let R, P be set;
+  private func ImageDef: edge_image(R,P) -> set means
+    for p being object holds p in it iff p in cartesian_product(graph_range(R),graph_range(R)) & (ex
+      u, v being object st span_edge(u,v,R,P) & p = ordered_pair(u,v));
+end;
+
+theorem PartialInjectionConjugation:
+  for A, B, R being set st (R c= cartesian_product(A,B) & (for x, u, v being object st
+    ordered_pair(x,u) in R & ordered_pair(x,v) in R holds u = v) & (for u, x, z being object st
+    ordered_pair(x,u) in R & ordered_pair(z,u) in R holds x = z)) holds ex I being set st ((I c=
+    cartesian_product(B,A) & (for x, u, v being object st ordered_pair(x,u) in I & ordered_pair(x,v)
+    in I holds u = v) & (for u, x, z being object st ordered_pair(x,u) in I & ordered_pair(z,u) in I
+    holds x = z)) & (for x, u being object holds (ordered_pair(x,u) in R iff ordered_pair(u,x) in
+    I)) & (for x being object holds (x in graph_range(I) iff (ex u being object st ordered_pair(x,u)
+    in R)))) &
+  (for P, Q being set holds
+  (ex U, V being set st
+  (((U c= cartesian_product(graph_range(R),graph_range(R))) & (for u, v being object holds
+    (ordered_pair(u,v) in U iff (ex x being object st ordered_pair(x,u) in R & (ex z being object st
+    ordered_pair(z,v) in R & ordered_pair(x,z) in P))))) &
+    ((set_intersection(P,cartesian_product(graph_range(I),graph_range(I))) c=
+    cartesian_product(graph_range(I),graph_range(I))) & (for u, v being object holds
+    (ordered_pair(u,v) in set_intersection(P,cartesian_product(graph_range(I),graph_range(I))) iff
+    (ex x being object st ordered_pair(x,u) in I & (ex z being object st ordered_pair(z,v) in I &
+    ordered_pair(x,z) in U))))) & ((P c= cartesian_product(graph_range(I),graph_range(I))) implies
+    ((P c= cartesian_product(graph_range(I),graph_range(I))) & (for u, v being object holds
+    (ordered_pair(u,v) in P iff (ex x being object st ordered_pair(x,u) in I & (ex z being object st
+    ordered_pair(z,v) in I & ordered_pair(x,z) in U))))))) &
+  (((V c= cartesian_product(graph_range(R),graph_range(R))) & (for u, v being object holds
+    (ordered_pair(u,v) in V iff (ex x being object st ordered_pair(x,u) in R & (ex z being object st
+    ordered_pair(z,v) in R & ordered_pair(x,z) in Q))))) &
+    ((set_intersection(Q,cartesian_product(graph_range(I),graph_range(I))) c=
+    cartesian_product(graph_range(I),graph_range(I))) & (for u, v being object holds
+    (ordered_pair(u,v) in set_intersection(Q,cartesian_product(graph_range(I),graph_range(I))) iff
+    (ex x being object st ordered_pair(x,u) in I & (ex z being object st ordered_pair(z,v) in I &
+    ordered_pair(x,z) in V))))) & ((Q c= cartesian_product(graph_range(I),graph_range(I))) implies
+    ((Q c= cartesian_product(graph_range(I),graph_range(I))) & (for u, v being object holds
+    (ordered_pair(u,v) in Q iff (ex x being object st ordered_pair(x,u) in I & (ex z being object st
+    ordered_pair(z,v) in I & ordered_pair(x,z) in V))))))) & (((P c=
+    cartesian_product(graph_range(I),graph_range(I))) & (Q c=
+    cartesian_product(graph_range(I),graph_range(I)))) implies ((ex H, K being set st ((H c=
+    cartesian_product(graph_range(I),graph_range(I))) & (for x, z being object holds
+    (ordered_pair(x,z) in H iff (ex y being object st ordered_pair(x,y) in P & ordered_pair(y,z) in
+    Q)))) & ((K c= cartesian_product(graph_range(R),graph_range(R))) & (for x, z being object holds
+    (ordered_pair(x,z) in K iff (ex y being object st ordered_pair(x,y) in U & ordered_pair(y,z) in
+    V)))) & ((K c= cartesian_product(graph_range(R),graph_range(R))) & (for u, v being object holds
+    (ordered_pair(u,v) in K iff (ex x being object st ordered_pair(x,u) in R & (ex z being object st
+    ordered_pair(z,v) in R & ordered_pair(x,z) in H)))))) &
+  (ex L, N being set st ((L c= cartesian_product(graph_range(I),graph_range(I))) & (for x, u being
+    object holds (ordered_pair(x,u) in P iff ordered_pair(u,x) in L))) & ((N c=
+    cartesian_product(graph_range(R),graph_range(R))) & (for x, u being object holds
+    (ordered_pair(x,u) in U iff ordered_pair(u,x) in N))) & ((N c=
+    cartesian_product(graph_range(R),graph_range(R))) & (for u, v being object holds
+    (ordered_pair(u,v) in N iff (ex x being object st ordered_pair(x,u) in R & (ex z being object st
+    ordered_pair(z,v) in R & ordered_pair(x,z) in L)))))) &
+  (ex L, N being set st ((L c= cartesian_product(graph_range(I),graph_range(I))) & (for x, u being
+    object holds (ordered_pair(x,u) in Q iff ordered_pair(u,x) in L))) & ((N c=
+    cartesian_product(graph_range(R),graph_range(R))) & (for x, u being object holds
+    (ordered_pair(x,u) in V iff ordered_pair(u,x) in N))) & ((N c=
+    cartesian_product(graph_range(R),graph_range(R))) & (for u, v being object holds
+    (ordered_pair(u,v) in N iff (ex x being object st ordered_pair(x,u) in R & (ex z being object st
+    ordered_pair(z,v) in R & ordered_pair(x,z) in L))))))))))
+proof
+
+  :: Read endpoints from a product bound. The domain is the range of the bounded converse.
+
+  Ends: (for A, B, P being set holds for x, z being object st P c= cartesian_product(A,B) &
+    ordered_pair(x,z) in P holds x in A & z in B)
+  proof
+    let A, B, P be set;
+    let x, z be object;
+    assume Data: P c= cartesian_product(A,B) & ordered_pair(x,z) in P;
+    Rows: (for j being object st j in P holds j in cartesian_product(A,B))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Here: (ordered_pair(x,z) in P implies ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    Fits: (ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Data, Here;
+    end;
+    thus thesis by Fits, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Range: (for R being set holds for x, u being object st ordered_pair(x,u) in R holds u in
+    graph_range(R))
+  proof
+    let R be set;
+    let x, u be object;
+    assume Data: ordered_pair(x,u) in R;
+    Incoming: (ex a being object st ordered_pair(a,u) in R)
+    proof
+      take x;
+      thus thesis by Data;
+    end;
+    thus thesis by Incoming, GraphRangeDef;
+  end;
+
+  Swap: (for R, I being set st flips(R,I) holds flips(I,R))
+  proof
+    let R, I be set;
+    assume Data: flips(R,I);
+    Test: (for u, x being object holds (ordered_pair(u,x) in I iff ordered_pair(x,u) in R))
+    proof
+      let u, x be object;
+      Read: (ordered_pair(x,u) in R iff ordered_pair(u,x) in I)
+      proof
+        thus thesis by Data, FlipDef;
+      end;
+      thus thesis by Read;
+    end;
+    thus thesis by Test, FlipDef;
+  end;
+
+  Reflect: (for A, B, R being set st R c= cartesian_product(A,B) holds
+    reverse_cut(cartesian_product(B,A),R) c= cartesian_product(B,A) &
+    flips(R,reverse_cut(cartesian_product(B,A),R)))
+  proof
+    let A, B, R be set;
+    assume Data: R c= cartesian_product(A,B);
+    Bound: (reverse_cut(cartesian_product(B,A),R) c= cartesian_product(B,A))
+    proof
+      thus thesis by ReverseCutDef, SubsetDef;
+    end;
+    Test: (for x, u being object holds (ordered_pair(x,u) in R iff ordered_pair(u,x) in
+      reverse_cut(cartesian_product(B,A),R)))
+    proof
+      let x, u be object;
+      Fits: (ordered_pair(x,u) in R implies ordered_pair(u,x) in cartesian_product(B,A))
+      proof
+        assume Edge: ordered_pair(x,u) in R;
+        Points: (x in A & u in B)
+        proof
+          Rule: (R c= cartesian_product(A,B) & ordered_pair(x,u) in R implies x in A & u in B)
+          proof
+            thus thesis by Ends;
+          end;
+          thus thesis by Data, Edge, Rule;
+        end;
+        thus thesis by Points, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Fits, ReverseCutDef, ReverseDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Exchange: (flips(R,reverse_cut(cartesian_product(B,A),R)))
+    proof
+      thus thesis by Test, FlipDef;
+    end;
+    thus thesis by Bound, Exchange;
+  end;
+
+  InverseProperties: (for A, B, R, I being set st injection_graph(A,B,R) & I c=
+    cartesian_product(B,A) & flips(R,I) holds inverse_graph(A,B,R,I))
+  proof
+    let A, B, R, I be set;
+    assume Data: injection_graph(A,B,R) & I c= cartesian_product(B,A) & flips(R,I);
+    Original: (single_valued(R) & unique_source(R))
+    proof
+      thus thesis by Data, InjectionDef;
+    end;
+    Function: (single_valued(I))
+    proof
+      Law: (for j, k, m being object st ordered_pair(k,j) in R & ordered_pair(m,j) in R holds k = m)
+      proof
+        thus thesis by Original, ColumnsDef;
+      end;
+      Compare: (for u, x, z being object st ordered_pair(u,x) in I & ordered_pair(u,z) in I holds x
+        = z)
+      proof
+        let u, x, z be object;
+        assume Both: ordered_pair(u,x) in I & ordered_pair(u,z) in I;
+        First: (ordered_pair(x,u) in R iff ordered_pair(u,x) in I)
+        proof
+          thus thesis by Data, FlipDef;
+        end;
+        Second: (ordered_pair(z,u) in R iff ordered_pair(u,z) in I)
+        proof
+          thus thesis by Data, FlipDef;
+        end;
+        Inputs: (ordered_pair(x,u) in R & ordered_pair(z,u) in R)
+        proof
+          thus thesis by First, Second, Both;
+        end;
+        Instance: (ordered_pair(x,u) in R & ordered_pair(z,u) in R implies x = z)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Instance, Inputs;
+      end;
+      thus thesis by Compare, RowsDef;
+    end;
+    Injection: (unique_source(I))
+    proof
+      Law: (for j, k, m being object st ordered_pair(j,k) in R & ordered_pair(j,m) in R holds k = m)
+      proof
+        thus thesis by Original, RowsDef;
+      end;
+      Compare: (for x, u, v being object st ordered_pair(u,x) in I & ordered_pair(v,x) in I holds u
+        = v)
+      proof
+        let x, u, v be object;
+        assume Both: ordered_pair(u,x) in I & ordered_pair(v,x) in I;
+        First: (ordered_pair(x,u) in R iff ordered_pair(u,x) in I)
+        proof
+          thus thesis by Data, FlipDef;
+        end;
+        Second: (ordered_pair(x,v) in R iff ordered_pair(v,x) in I)
+        proof
+          thus thesis by Data, FlipDef;
+        end;
+        Inputs: (ordered_pair(x,u) in R & ordered_pair(x,v) in R)
+        proof
+          thus thesis by First, Second, Both;
+        end;
+        Instance: (ordered_pair(x,u) in R & ordered_pair(x,v) in R implies u = v)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Instance, Inputs;
+      end;
+      thus thesis by Compare, ColumnsDef;
+    end;
+    InverseMap: (injection_graph(B,A,I))
+    proof
+      thus thesis by Function, Injection, Data, InjectionDef;
+    end;
+    Domain: (for x being object holds (x in graph_range(I) iff has_value(x,R)))
+    proof
+      let x be object;
+      Out: (x in graph_range(I) implies (has_value(x,R)))
+      proof
+        assume Hit: x in graph_range(I);
+        PreExists: (ex u being object st u in {u} & ordered_pair(u,x) in I)
+        proof
+          thus thesis by Hit, GraphRangeDef;
+        end;
+        PreCase: (for u being object st u in {u} holds (ordered_pair(u,x) in I implies
+          (has_value(x,R))))
+        proof
+          let u be object;
+          assume PreGuard: u in {u};
+          assume PreData: ordered_pair(u,x) in I;
+          Law: (ordered_pair(x,u) in R iff ordered_pair(u,x) in I)
+          proof
+            thus thesis by Data, FlipDef;
+          end;
+          Found: (ex a being object st ordered_pair(x,a) in R)
+          proof
+            take u;
+            thus thesis by Law, PreData;
+          end;
+          thus thesis by Found, ActiveDef;
+        end;
+        thus thesis by PreExists, PreCase;
+      end;
+      Back: ((has_value(x,R)) implies x in graph_range(I))
+      proof
+        assume Active: (has_value(x,R));
+        ValueExists: (ex u being object st u in {u} & ordered_pair(x,u) in R)
+        proof
+          thus thesis by Active, ActiveDef;
+        end;
+        ValueCase: (for u being object st u in {u} holds (ordered_pair(x,u) in R implies x in
+          graph_range(I)))
+        proof
+          let u be object;
+          assume ValueGuard: u in {u};
+          assume ValueData: ordered_pair(x,u) in R;
+          Law: (ordered_pair(x,u) in R iff ordered_pair(u,x) in I)
+          proof
+            thus thesis by Data, FlipDef;
+          end;
+          Use: (ordered_pair(u,x) in I implies x in graph_range(I))
+          proof
+            thus thesis by Range;
+          end;
+          thus thesis by ValueData, Law, Use;
+        end;
+        thus thesis by ValueExists, ValueCase;
+      end;
+      thus thesis by Out, Back;
+    end;
+    thus thesis by InverseMap, Data, Domain, InverseDef;
+  end;
+
+  :: A transferred edge has two original endpoints. Introduce them separately and eliminate them
+  :: in the same order.
+
+  Introduce: (for R, P being set holds for x, z, u, v being object st ordered_pair(x,u) in R &
+    ordered_pair(z,v) in R & ordered_pair(x,z) in P holds span_edge(u,v,R,P))
+  proof
+    let R, P be set;
+    let x, z, u, v be object;
+    assume Data: ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in P;
+    Right: (ex b being object st ordered_pair(b,v) in R & ordered_pair(x,b) in P)
+    proof
+      take z;
+      thus thesis by Data;
+    end;
+    Tail: (last_end(x,v,R,P))
+    proof
+      thus thesis by Right, LastDef;
+    end;
+    Left: (ex a being object st ordered_pair(a,u) in R & last_end(a,v,R,P))
+    proof
+      take x;
+      thus thesis by Tail, Data;
+    end;
+    thus thesis by Left, SpanDef;
+  end;
+
+  SpanBound: (for R, P being set holds for u, v being object st span_edge(u,v,R,P) holds
+    ordered_pair(u,v) in cartesian_product(graph_range(R),graph_range(R)))
+  proof
+    let R, P be set;
+    let u, v be object;
+    assume Data: span_edge(u,v,R,P);
+    LeftExists: (ex x being object st x in {x} & ordered_pair(x,u) in R & last_end(x,v,R,P))
+    proof
+      thus thesis by Data, SpanDef;
+    end;
+    LeftCase: (for x being object st x in {x} holds (ordered_pair(x,u) in R & last_end(x,v,R,P)
+      implies ordered_pair(u,v) in cartesian_product(graph_range(R),graph_range(R))))
+    proof
+      let x be object;
+      assume LeftGuard: x in {x};
+      assume LeftData: ordered_pair(x,u) in R & last_end(x,v,R,P);
+      Finish: (ordered_pair(u,v) in cartesian_product(graph_range(R),graph_range(R)))
+      proof
+        Tail: (last_end(x,v,R,P))
+        proof
+          thus thesis by LeftData;
+        end;
+        RightExists: (ex z being object st z in {z} & ordered_pair(z,v) in R & ordered_pair(x,z) in
+          P)
+        proof
+          thus thesis by Tail, LastDef;
+        end;
+        RightCase: (for z being object st z in {z} holds (ordered_pair(z,v) in R & ordered_pair(x,z)
+          in P implies ordered_pair(u,v) in cartesian_product(graph_range(R),graph_range(R))))
+        proof
+          let z be object;
+          assume RightGuard: z in {z};
+          assume RightData: ordered_pair(z,v) in R & ordered_pair(x,z) in P;
+          First: (u in graph_range(R))
+          proof
+            Rule: (ordered_pair(x,u) in R implies u in graph_range(R))
+            proof
+              thus thesis by Range;
+            end;
+            thus thesis by LeftData, Rule;
+          end;
+          Second: (v in graph_range(R))
+          proof
+            Rule: (ordered_pair(z,v) in R implies v in graph_range(R))
+            proof
+              thus thesis by Range;
+            end;
+            thus thesis by RightData, Rule;
+          end;
+          thus thesis by First, Second, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by RightExists, RightCase;
+      end;
+      thus thesis by Finish;
+    end;
+    thus thesis by LeftExists, LeftCase;
+  end;
+
+  Image: (for R, P being set holds transfer(R,P,edge_image(R,P)))
+  proof
+    let R, P be set;
+    Bound: (inside(R,edge_image(R,P)))
+    proof
+      thus thesis by InsideDef, ImageDef, SubsetDef;
+    end;
+    Read: (for u, v being object holds (ordered_pair(u,v) in edge_image(R,P) iff
+      span_edge(u,v,R,P)))
+    proof
+      let u, v be object;
+      Fits: (span_edge(u,v,R,P) implies ordered_pair(u,v) in
+        cartesian_product(graph_range(R),graph_range(R)))
+      proof
+        thus thesis by SpanBound;
+      end;
+      thus thesis by Fits, ImageDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Bound, Read, TransferDef;
+  end;
+
+  Forward: (for R, P, U being set st transfer(R,P,U) holds sends(R,P,U))
+  proof
+    let R, P, U be set;
+    assume Data: transfer(R,P,U);
+    Read: (for x, z, u, v being object st ordered_pair(x,u) in R & ordered_pair(z,v) in R &
+      ordered_pair(x,z) in P holds ordered_pair(u,v) in U)
+    proof
+      let x, z, u, v be object;
+      assume Triple: ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in P;
+      Witness: (span_edge(u,v,R,P))
+      proof
+        Rule: (ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in P implies
+          span_edge(u,v,R,P))
+        proof
+          thus thesis by Introduce;
+        end;
+        thus thesis by Triple, Rule;
+      end;
+      Test: (ordered_pair(u,v) in U iff span_edge(u,v,R,P))
+      proof
+        thus thesis by Data, TransferDef;
+      end;
+      thus thesis by Test, Witness;
+    end;
+    thus thesis by Read, SendDef;
+  end;
+
+  Column: (for R being set holds for u, x, a being object st unique_source(R) & ordered_pair(x,u) in
+    R & ordered_pair(a,u) in R holds x = a)
+  proof
+    let R be set;
+    let u, x, a be object;
+    assume Data: unique_source(R) & ordered_pair(x,u) in R & ordered_pair(a,u) in R;
+    Law: (for j, k, m being object st ordered_pair(k,j) in R & ordered_pair(m,j) in R holds k = m)
+    proof
+      thus thesis by Data, ColumnsDef;
+    end;
+    Compare: (ordered_pair(x,u) in R & ordered_pair(a,u) in R implies x = a)
+    proof
+      thus thesis by Law;
+    end;
+    thus thesis by Compare, Data;
+  end;
+
+  Decode: (for R, P being set holds for a, b, u, v being object st unique_source(R) &
+    ordered_pair(a,u) in R & ordered_pair(b,v) in R & span_edge(u,v,R,P) holds ordered_pair(a,b) in
+    P)
+  proof
+    let R, P be set;
+    let a, b, u, v be object;
+    assume Data: unique_source(R) & ordered_pair(a,u) in R & ordered_pair(b,v) in R &
+      span_edge(u,v,R,P);
+    Witness: (span_edge(u,v,R,P))
+    proof
+      thus thesis by Data;
+    end;
+    LeftExists: (ex x being object st x in {x} & ordered_pair(x,u) in R & last_end(x,v,R,P))
+    proof
+      thus thesis by Witness, SpanDef;
+    end;
+    LeftCase: (for x being object st x in {x} holds (ordered_pair(x,u) in R & last_end(x,v,R,P)
+      implies ordered_pair(a,b) in P))
+    proof
+      let x be object;
+      assume LeftGuard: x in {x};
+      assume LeftData: ordered_pair(x,u) in R & last_end(x,v,R,P);
+      Finish: (ordered_pair(a,b) in P)
+      proof
+        Tail: (last_end(x,v,R,P))
+        proof
+          thus thesis by LeftData;
+        end;
+        RightExists: (ex z being object st z in {z} & ordered_pair(z,v) in R & ordered_pair(x,z) in
+          P)
+        proof
+          thus thesis by Tail, LastDef;
+        end;
+        RightCase: (for z being object st z in {z} holds (ordered_pair(z,v) in R & ordered_pair(x,z)
+          in P implies ordered_pair(a,b) in P))
+        proof
+          let z be object;
+          assume RightGuard: z in {z};
+          assume RightData: ordered_pair(z,v) in R & ordered_pair(x,z) in P;
+          Keys: (unique_source(R) & ordered_pair(a,u) in R & ordered_pair(b,v) in R)
+          proof
+            thus thesis by Data;
+          end;
+          SameLeft: (x = a)
+          proof
+            Rule: (unique_source(R) & ordered_pair(x,u) in R & ordered_pair(a,u) in R implies x = a)
+            proof
+              thus thesis by Column;
+            end;
+            thus thesis by Keys, LeftData, Rule;
+          end;
+          SameRight: (z = b)
+          proof
+            Rule: (unique_source(R) & ordered_pair(z,v) in R & ordered_pair(b,v) in R implies z = b)
+            proof
+              thus thesis by Column;
+            end;
+            thus thesis by Keys, RightData, Rule;
+          end;
+          thus thesis by SameLeft, SameRight, RightData;
+        end;
+        thus thesis by RightExists, RightCase;
+      end;
+      thus thesis by Finish;
+    end;
+    thus thesis by LeftExists, LeftCase;
+  end;
+
+  Backward: (for R, I, P, U being set st unique_source(R) & flips(R,I) & transfer(R,P,U) holds
+    sends(I,U,P))
+  proof
+    let R, I, P, U be set;
+    assume Data: unique_source(R) & flips(R,I) & transfer(R,P,U);
+    Read: (for a, b, u, v being object st ordered_pair(u,a) in I & ordered_pair(v,b) in I &
+      ordered_pair(u,v) in U holds ordered_pair(a,b) in P)
+    proof
+      let a, b, u, v be object;
+      assume Triple: ordered_pair(u,a) in I & ordered_pair(v,b) in I & ordered_pair(u,v) in U;
+      First: (ordered_pair(a,u) in R iff ordered_pair(u,a) in I)
+      proof
+        thus thesis by Data, FlipDef;
+      end;
+      LastEdge: (ordered_pair(b,v) in R iff ordered_pair(v,b) in I)
+      proof
+        thus thesis by Data, FlipDef;
+      end;
+      Original: (ordered_pair(a,u) in R & ordered_pair(b,v) in R)
+      proof
+        thus thesis by Triple, First, LastEdge;
+      end;
+      Test: (ordered_pair(u,v) in U iff span_edge(u,v,R,P))
+      proof
+        thus thesis by Data, TransferDef;
+      end;
+      Witness: (span_edge(u,v,R,P))
+      proof
+        thus thesis by Triple, Test;
+      end;
+      Unique: (unique_source(R))
+      proof
+        thus thesis by Data;
+      end;
+      Use: (unique_source(R) & ordered_pair(a,u) in R & ordered_pair(b,v) in R & span_edge(u,v,R,P)
+        implies ordered_pair(a,b) in P)
+      proof
+        thus thesis by Decode;
+      end;
+      thus thesis by Original, Witness, Unique, Use;
+    end;
+    thus thesis by Read, SendDef;
+  end;
+
+  Connect: (for R, I, P, U being set st unique_source(R) & flips(R,I) & transfer(R,P,U) holds
+    linked(R,I,P,U))
+  proof
+    let R, I, P, U be set;
+    assume Data: unique_source(R) & flips(R,I) & transfer(R,P,U);
+    There: (sends(R,P,U))
+    proof
+      Rule: (transfer(R,P,U) implies sends(R,P,U))
+      proof
+        thus thesis by Forward;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    Here: (sends(I,U,P))
+    proof
+      Rule: (unique_source(R) & flips(R,I) & transfer(R,P,U) implies sends(I,U,P))
+      proof
+        thus thesis by Backward;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    thus thesis by There, Here, LinkDef;
+  end;
+
+  :: Recognize a transfer without constructing it again. Two edge implications and the target
+  :: bound suffice.
+
+  FromSpan: (for R, P, U being set holds for u, v being object st sends(R,P,U) & span_edge(u,v,R,P)
+    holds ordered_pair(u,v) in U)
+  proof
+    let R, P, U be set;
+    let u, v be object;
+    assume Data: sends(R,P,U) & span_edge(u,v,R,P);
+    Send: (for j, k, m, n being object st ordered_pair(j,m) in R & ordered_pair(k,n) in R &
+      ordered_pair(j,k) in P holds ordered_pair(m,n) in U)
+    proof
+      thus thesis by Data, SendDef;
+    end;
+    Witness: (span_edge(u,v,R,P))
+    proof
+      thus thesis by Data;
+    end;
+    LeftExists: (ex x being object st x in {x} & ordered_pair(x,u) in R & last_end(x,v,R,P))
+    proof
+      thus thesis by Witness, SpanDef;
+    end;
+    LeftCase: (for x being object st x in {x} holds (ordered_pair(x,u) in R & last_end(x,v,R,P)
+      implies ordered_pair(u,v) in U))
+    proof
+      let x be object;
+      assume LeftGuard: x in {x};
+      assume LeftData: ordered_pair(x,u) in R & last_end(x,v,R,P);
+      Finish: (ordered_pair(u,v) in U)
+      proof
+        Tail: (last_end(x,v,R,P))
+        proof
+          thus thesis by LeftData;
+        end;
+        RightExists: (ex z being object st z in {z} & ordered_pair(z,v) in R & ordered_pair(x,z) in
+          P)
+        proof
+          thus thesis by Tail, LastDef;
+        end;
+        RightCase: (for z being object st z in {z} holds (ordered_pair(z,v) in R & ordered_pair(x,z)
+          in P implies ordered_pair(u,v) in U))
+        proof
+          let z be object;
+          assume RightGuard: z in {z};
+          assume RightData: ordered_pair(z,v) in R & ordered_pair(x,z) in P;
+          Use: (ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in P implies
+            ordered_pair(u,v) in U)
+          proof
+            thus thesis by Send;
+          end;
+          thus thesis by LeftData, RightData, Use;
+        end;
+        thus thesis by RightExists, RightCase;
+      end;
+      thus thesis by Finish;
+    end;
+    thus thesis by LeftExists, LeftCase;
+  end;
+
+  FromEdge: (for R, I, P, U being set holds for u, v being object st flips(R,I) & sends(I,U,P) &
+    inside(R,U) & ordered_pair(u,v) in U holds span_edge(u,v,R,P))
+  proof
+    let R, I, P, U be set;
+    let u, v be object;
+    assume Data: flips(R,I) & sends(I,U,P) & inside(R,U) & ordered_pair(u,v) in U;
+    Bound: (U c= cartesian_product(graph_range(R),graph_range(R)))
+    proof
+      thus thesis by Data, InsideDef;
+    end;
+    Given: (ordered_pair(u,v) in U)
+    proof
+      thus thesis by Data;
+    end;
+    Points: (u in graph_range(R) & v in graph_range(R))
+    proof
+      Rule: (U c= cartesian_product(graph_range(R),graph_range(R)) & ordered_pair(u,v) in U implies
+        u in graph_range(R) & v in graph_range(R))
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Bound, Given, Rule;
+    end;
+    LeftPoint: (u in graph_range(R))
+    proof
+      thus thesis by Points;
+    end;
+    RightPoint: (v in graph_range(R))
+    proof
+      thus thesis by Points;
+    end;
+    LeftExists: (ex x being object st x in {x} & ordered_pair(x,u) in R)
+    proof
+      thus thesis by LeftPoint, GraphRangeDef;
+    end;
+    LeftCase: (for x being object st x in {x} holds (ordered_pair(x,u) in R implies
+      span_edge(u,v,R,P)))
+    proof
+      let x be object;
+      assume LeftGuard: x in {x};
+      assume LeftData: ordered_pair(x,u) in R;
+      Finish: (span_edge(u,v,R,P))
+      proof
+        RightExists: (ex z being object st z in {z} & ordered_pair(z,v) in R)
+        proof
+          thus thesis by RightPoint, GraphRangeDef;
+        end;
+        RightCase: (for z being object st z in {z} holds (ordered_pair(z,v) in R implies
+          span_edge(u,v,R,P)))
+        proof
+          let z be object;
+          assume RightGuard: z in {z};
+          assume RightData: ordered_pair(z,v) in R;
+          First: (ordered_pair(x,u) in R iff ordered_pair(u,x) in I)
+          proof
+            thus thesis by Data, FlipDef;
+          end;
+          Second: (ordered_pair(z,v) in R iff ordered_pair(v,z) in I)
+          proof
+            thus thesis by Data, FlipDef;
+          end;
+          Reversed: (ordered_pair(u,x) in I & ordered_pair(v,z) in I)
+          proof
+            thus thesis by LeftData, RightData, First, Second;
+          end;
+          Send: (for j, k, m, n being object st ordered_pair(j,m) in I & ordered_pair(k,n) in I &
+            ordered_pair(j,k) in U holds ordered_pair(m,n) in P)
+          proof
+            thus thesis by Data, SendDef;
+          end;
+          Use: (ordered_pair(u,x) in I & ordered_pair(v,z) in I & ordered_pair(u,v) in U implies
+            ordered_pair(x,z) in P)
+          proof
+            thus thesis by Send;
+          end;
+          Input: (ordered_pair(u,v) in U)
+          proof
+            thus thesis by Data;
+          end;
+          Original: (ordered_pair(x,z) in P)
+          proof
+            thus thesis by Use, Input, Reversed;
+          end;
+          Give: (ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in P implies
+            span_edge(u,v,R,P))
+          proof
+            thus thesis by Introduce;
+          end;
+          thus thesis by Give, LeftData, RightData, Original;
+        end;
+        thus thesis by RightExists, RightCase;
+      end;
+      thus thesis by Finish;
+    end;
+    thus thesis by LeftExists, LeftCase;
+  end;
+
+  Identify: (for R, I, P, U being set st flips(R,I) & linked(R,I,P,U) & inside(R,U) holds
+    transfer(R,P,U))
+  proof
+    let R, I, P, U be set;
+    assume Data: flips(R,I) & linked(R,I,P,U) & inside(R,U);
+    ForwardTest: (sends(R,P,U))
+    proof
+      thus thesis by Data, LinkDef;
+    end;
+    ReverseTest: (flips(R,I) & sends(I,U,P) & inside(R,U))
+    proof
+      thus thesis by Data, LinkDef;
+    end;
+    Test: (for u, v being object holds (ordered_pair(u,v) in U iff span_edge(u,v,R,P)))
+    proof
+      let u, v be object;
+      There: (flips(R,I) & sends(I,U,P) & inside(R,U) & ordered_pair(u,v) in U implies
+        span_edge(u,v,R,P))
+      proof
+        thus thesis by FromEdge;
+      end;
+      Here: (sends(R,P,U) & span_edge(u,v,R,P) implies ordered_pair(u,v) in U)
+      proof
+        thus thesis by FromSpan;
+      end;
+      Out: (ordered_pair(u,v) in U implies span_edge(u,v,R,P))
+      proof
+        thus thesis by There, ReverseTest;
+      end;
+      thus thesis by Here, ForwardTest, Out;
+    end;
+    thus thesis by Data, Test, TransferDef;
+  end;
+
+  :: On the return trip, both endpoints lie in the range of I. Only edges in that square can be
+  :: recovered.
+
+  CutLinks: (for R, I, P, U being set st linked(R,I,P,U) holds
+    linked(I,R,U,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))))
+  proof
+    let R, I, P, U be set;
+    assume Data: linked(R,I,P,U);
+    Return: (sends(I,U,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))))
+    proof
+      Test: (for u, v, x, z being object st ordered_pair(u,x) in I & ordered_pair(v,z) in I &
+        ordered_pair(u,v) in U holds ordered_pair(x,z) in
+        set_intersection(P,cartesian_product(graph_range(I),graph_range(I))))
+      proof
+        let u, v, x, z be object;
+        assume Edges: ordered_pair(u,x) in I & ordered_pair(v,z) in I & ordered_pair(u,v) in U;
+        Law: (for j, k, m, n being object st ordered_pair(j,m) in I & ordered_pair(k,n) in I &
+          ordered_pair(j,k) in U holds ordered_pair(m,n) in P)
+        proof
+          thus thesis by Data, LinkDef, SendDef;
+        end;
+        Use: (ordered_pair(u,x) in I & ordered_pair(v,z) in I & ordered_pair(u,v) in U implies
+          ordered_pair(x,z) in P)
+        proof
+          thus thesis by Law;
+        end;
+        Old: (ordered_pair(x,z) in P)
+        proof
+          thus thesis by Use, Edges;
+        end;
+        Left: (x in graph_range(I))
+        proof
+          Rule: (ordered_pair(u,x) in I implies x in graph_range(I))
+          proof
+            thus thesis by Range;
+          end;
+          thus thesis by Edges, Rule;
+        end;
+        Right: (z in graph_range(I))
+        proof
+          Rule: (ordered_pair(v,z) in I implies z in graph_range(I))
+          proof
+            thus thesis by Range;
+          end;
+          thus thesis by Edges, Rule;
+        end;
+        Fits: (ordered_pair(x,z) in cartesian_product(graph_range(I),graph_range(I)))
+        proof
+          thus thesis by Left, Right, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Old, Fits, SetIntersectionDef;
+      end;
+      thus thesis by Test, SendDef;
+    end;
+    Leave: (sends(R,set_intersection(P,cartesian_product(graph_range(I),graph_range(I))),U))
+    proof
+      Test: (for x, z, u, v being object st ordered_pair(x,u) in R & ordered_pair(z,v) in R &
+        ordered_pair(x,z) in set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))
+        holds ordered_pair(u,v) in U)
+      proof
+        let x, z, u, v be object;
+        assume Edges: ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in
+          set_intersection(P,cartesian_product(graph_range(I),graph_range(I)));
+        Law: (for j, k, m, n being object st ordered_pair(j,m) in R & ordered_pair(k,n) in R &
+          ordered_pair(j,k) in P holds ordered_pair(m,n) in U)
+        proof
+          thus thesis by Data, LinkDef, SendDef;
+        end;
+        Use: (ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in P implies
+          ordered_pair(u,v) in U)
+        proof
+          thus thesis by Law;
+        end;
+        Old: (ordered_pair(x,z) in P)
+        proof
+          thus thesis by Edges, SetIntersectionDef;
+        end;
+        thus thesis by Use, Old, Edges;
+      end;
+      thus thesis by Test, SendDef;
+    end;
+    thus thesis by Return, Leave, LinkDef;
+  end;
+
+  Recover: (for R, I, P, U being set st opposite(R,I) & transfer(R,P,U) & linked(R,I,P,U) holds
+    recovery(R,I,P,U))
+  proof
+    let R, I, P, U be set;
+    assume Data: opposite(R,I) & transfer(R,P,U) & linked(R,I,P,U);
+    Back: (flips(I,R))
+    proof
+      thus thesis by Data, OppositeDef;
+    end;
+    Cut: (linked(I,R,U,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))))
+    proof
+      Rule: (linked(R,I,P,U) implies
+        linked(I,R,U,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))))
+      proof
+        thus thesis by CutLinks;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    Bound: (inside(I,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))))
+    proof
+      thus thesis by InsideDef, SubsetDef, SetIntersectionDef;
+    end;
+    Exact: (transfer(I,U,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))))
+    proof
+      Rule: (flips(I,R) &
+        linked(I,R,U,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))) &
+        inside(I,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))) implies
+        transfer(I,U,set_intersection(P,cartesian_product(graph_range(I),graph_range(I)))))
+      proof
+        thus thesis by Identify;
+      end;
+      thus thesis by Back, Cut, Bound, Rule;
+    end;
+    Whole: (inside(I,P) implies transfer(I,U,P))
+    proof
+      assume Supported: inside(I,P);
+      ReverseLink: (linked(I,R,U,P))
+      proof
+        thus thesis by Data, LinkDef;
+      end;
+      Use: (flips(I,R) & linked(I,R,U,P) & inside(I,P) implies transfer(I,U,P))
+      proof
+        thus thesis by Identify;
+      end;
+      thus thesis by Back, ReverseLink, Supported, Use;
+    end;
+    thus thesis by Data, Exact, Whole, RecoverDef;
+  end;
+
+  :: Converse simply exchanges the two endpoint witnesses.
+
+  Transpose: (for R, P being set st inside(R,P) holds
+    converse_graph(R,P,reverse_cut(cartesian_product(graph_range(R),graph_range(R)),P)))
+  proof
+    let R, P be set;
+    assume Data: inside(R,P);
+    Bound: (P c= cartesian_product(graph_range(R),graph_range(R)))
+    proof
+      thus thesis by Data, InsideDef;
+    end;
+    Construct: (reverse_cut(cartesian_product(graph_range(R),graph_range(R)),P) c=
+      cartesian_product(graph_range(R),graph_range(R)) &
+      flips(P,reverse_cut(cartesian_product(graph_range(R),graph_range(R)),P)))
+    proof
+      Rule: (P c= cartesian_product(graph_range(R),graph_range(R)) implies
+        reverse_cut(cartesian_product(graph_range(R),graph_range(R)),P) c=
+        cartesian_product(graph_range(R),graph_range(R)) &
+        flips(P,reverse_cut(cartesian_product(graph_range(R),graph_range(R)),P)))
+      proof
+        thus thesis by Reflect;
+      end;
+      thus thesis by Bound, Rule;
+    end;
+    thus thesis by Construct, ConverseDef, InsideDef;
+  end;
+
+  SendReverse: (for P, U, L, N, R being set st sends(R,P,U) & flips(P,L) & flips(U,N) holds
+    sends(R,L,N))
+  proof
+    let P, U, L, N, R be set;
+    assume Data: sends(R,P,U) & flips(P,L) & flips(U,N);
+    Test: (for x, z, u, v being object st ordered_pair(x,u) in R & ordered_pair(z,v) in R &
+      ordered_pair(x,z) in L holds ordered_pair(u,v) in N)
+    proof
+      let x, z, u, v be object;
+      assume Triple: ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in L;
+      Source: (ordered_pair(z,x) in P iff ordered_pair(x,z) in L)
+      proof
+        thus thesis by Data, FlipDef;
+      end;
+      Target: (ordered_pair(v,u) in U iff ordered_pair(u,v) in N)
+      proof
+        thus thesis by Data, FlipDef;
+      end;
+      Law: (for j, k, m, n being object st ordered_pair(j,m) in R & ordered_pair(k,n) in R &
+        ordered_pair(j,k) in P holds ordered_pair(m,n) in U)
+      proof
+        thus thesis by Data, SendDef;
+      end;
+      Use: (ordered_pair(z,v) in R & ordered_pair(x,u) in R & ordered_pair(z,x) in P implies
+        ordered_pair(v,u) in U)
+      proof
+        thus thesis by Law;
+      end;
+      Swapped: (ordered_pair(v,u) in U)
+      proof
+        thus thesis by Use, Source, Triple;
+      end;
+      thus thesis by Swapped, Target;
+    end;
+    thus thesis by Test, SendDef;
+  end;
+
+  Reversed: (for R, I, P, U, L, N being set st flips(R,I) & linked(R,I,P,U) & converse_graph(I,P,L)
+    & converse_graph(R,U,N) holds transfer(R,L,N))
+  proof
+    let R, I, P, U, L, N be set;
+    assume Data: flips(R,I) & linked(R,I,P,U) & converse_graph(I,P,L) & converse_graph(R,U,N);
+    Pair: (sends(R,P,U) & sends(I,U,P))
+    proof
+      thus thesis by Data, LinkDef;
+    end;
+    SwapBoth: (flips(P,L) & flips(U,N))
+    proof
+      thus thesis by Data, ConverseDef;
+    end;
+    Fits: (inside(R,N))
+    proof
+      thus thesis by Data, ConverseDef;
+    end;
+    Out: (sends(R,L,N))
+    proof
+      Rule: (sends(R,P,U) & flips(P,L) & flips(U,N) implies sends(R,L,N))
+      proof
+        thus thesis by SendReverse;
+      end;
+      thus thesis by Pair, SwapBoth, Rule;
+    end;
+    Back: (sends(I,N,L))
+    proof
+      Rule: (sends(I,U,P) & flips(U,N) & flips(P,L) implies sends(I,N,L))
+      proof
+        thus thesis by SendReverse;
+      end;
+      thus thesis by Pair, SwapBoth, Rule;
+    end;
+    Link: (linked(R,I,L,N))
+    proof
+      thus thesis by Out, Back, LinkDef;
+    end;
+    Flip: (flips(R,I))
+    proof
+      thus thesis by Data;
+    end;
+    Use: (flips(R,I) & linked(R,I,L,N) & inside(R,N) implies transfer(R,L,N))
+    proof
+      thus thesis by Identify;
+    end;
+    thus thesis by Flip, Link, Fits, Use;
+  end;
+
+  ReverseLaw: (for R, I, P, U being set st flips(R,I) & linked(R,I,P,U) & inside(I,P) & inside(R,U)
+    holds reversal_law(R,I,P,U))
+  proof
+    let R, I, P, U be set;
+    assume Data: flips(R,I) & linked(R,I,P,U) & inside(I,P) & inside(R,U);
+    Left: (converse_graph(I,P,reverse_cut(cartesian_product(graph_range(I),graph_range(I)),P)))
+    proof
+      Rule: (inside(I,P) implies
+        converse_graph(I,P,reverse_cut(cartesian_product(graph_range(I),graph_range(I)),P)))
+      proof
+        thus thesis by Transpose;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    Right: (converse_graph(R,U,reverse_cut(cartesian_product(graph_range(R),graph_range(R)),U)))
+    proof
+      Rule: (inside(R,U) implies
+        converse_graph(R,U,reverse_cut(cartesian_product(graph_range(R),graph_range(R)),U)))
+      proof
+        thus thesis by Transpose;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    Basics: (flips(R,I) & linked(R,I,P,U))
+    proof
+      thus thesis by Data;
+    end;
+    Move: (transfer(R, reverse_cut(cartesian_product(graph_range(I),graph_range(I)),P),
+      reverse_cut(cartesian_product(graph_range(R),graph_range(R)),U)))
+    proof
+      Rule: (flips(R,I) & linked(R,I,P,U) &
+        converse_graph(I,P,reverse_cut(cartesian_product(graph_range(I),graph_range(I)),P)) &
+        converse_graph(R,U, reverse_cut(cartesian_product(graph_range(R),graph_range(R)),U)) implies
+        transfer(R, reverse_cut(cartesian_product(graph_range(I),graph_range(I)),P),
+        reverse_cut(cartesian_product(graph_range(R),graph_range(R)),U)))
+      proof
+        thus thesis by Reversed;
+      end;
+      thus thesis by Basics, Left, Right, Rule;
+    end;
+    Build: (ex L, N being set st converse_graph(I,P,L) & converse_graph(R,U,N) & transfer(R,L,N))
+    proof
+      take reverse_cut(cartesian_product(graph_range(I),graph_range(I)),P),
+        reverse_cut(cartesian_product(graph_range(R),graph_range(R)),U);
+      thus thesis by Left, Right, Move;
+    end;
+    thus thesis by Build, ReversalDef;
+  end;
+
+  :: Bound the path set before using its edge law. No functionality is required of either factor.
+
+  Join: (for P, Q being set holds for x, y, z being object st ordered_pair(x,y) in P &
+    ordered_pair(y,z) in Q holds via(x,z,P,Q))
+  proof
+    let P, Q be set;
+    let x, y, z be object;
+    assume Data: ordered_pair(x,y) in P & ordered_pair(y,z) in Q;
+    Path: (ex a being object st ordered_pair(x,a) in P & ordered_pair(a,z) in Q)
+    proof
+      take y;
+      thus thesis by Data;
+    end;
+    thus thesis by Path, PathDef;
+  end;
+
+  Within: (for R, P being set holds for x, y being object st inside(R,P) & ordered_pair(x,y) in P
+    holds x in graph_range(R) & y in graph_range(R))
+  proof
+    let R, P be set;
+    let x, y be object;
+    assume Data: inside(R,P) & ordered_pair(x,y) in P;
+    Use: (P c= cartesian_product(graph_range(R),graph_range(R)) & ordered_pair(x,y) in P implies x
+      in graph_range(R) & y in graph_range(R))
+    proof
+      thus thesis by Ends;
+    end;
+    thus thesis by Use, Data, InsideDef;
+  end;
+
+  PathBound: (for R, P, Q being set holds for x, z being object st inside(R,P) & inside(R,Q) &
+    via(x,z,P,Q) holds ordered_pair(x,z) in cartesian_product(graph_range(R),graph_range(R)))
+  proof
+    let R, P, Q be set;
+    let x, z be object;
+    assume Data: inside(R,P) & inside(R,Q) & via(x,z,P,Q);
+    Witness: (via(x,z,P,Q))
+    proof
+      thus thesis by Data;
+    end;
+    MiddleExists: (ex y being object st y in {y} & ordered_pair(x,y) in P & ordered_pair(y,z) in Q)
+    proof
+      thus thesis by Witness, PathDef;
+    end;
+    MiddleCase: (for y being object st y in {y} holds (ordered_pair(x,y) in P & ordered_pair(y,z) in
+      Q implies ordered_pair(x,z) in cartesian_product(graph_range(R),graph_range(R))))
+    proof
+      let y be object;
+      assume MiddleGuard: y in {y};
+      assume MiddleData: ordered_pair(x,y) in P & ordered_pair(y,z) in Q;
+      Bounds: (inside(R,P) & inside(R,Q))
+      proof
+        thus thesis by Data;
+      end;
+      Left: (x in graph_range(R) & y in graph_range(R))
+      proof
+        Rule: (inside(R,P) & ordered_pair(x,y) in P implies x in graph_range(R) & y in
+          graph_range(R))
+        proof
+          thus thesis by Within;
+        end;
+        thus thesis by Bounds, MiddleData, Rule;
+      end;
+      Right: (y in graph_range(R) & z in graph_range(R))
+      proof
+        Rule: (inside(R,Q) & ordered_pair(y,z) in Q implies y in graph_range(R) & z in
+          graph_range(R))
+        proof
+          thus thesis by Within;
+        end;
+        thus thesis by Bounds, MiddleData, Rule;
+      end;
+      thus thesis by Left, Right, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by MiddleExists, MiddleCase;
+  end;
+
+  ConstructPath: (for R, P, Q being set st inside(R,P) & inside(R,Q) holds
+    product_graph(R,P,Q,path_set(graph_range(R),P,Q)))
+  proof
+    let R, P, Q be set;
+    assume Data: inside(R,P) & inside(R,Q);
+    Bound: (inside(R,path_set(graph_range(R),P,Q)))
+    proof
+      thus thesis by InsideDef, SubsetDef, PathSetDef;
+    end;
+    Test: (for x, z being object holds (ordered_pair(x,z) in path_set(graph_range(R),P,Q) iff
+      via(x,z,P,Q)))
+    proof
+      let x, z be object;
+      Fits: (via(x,z,P,Q) implies ordered_pair(x,z) in
+        cartesian_product(graph_range(R),graph_range(R)))
+      proof
+        assume Witness: via(x,z,P,Q);
+        Use: (inside(R,P) & inside(R,Q) & via(x,z,P,Q) implies ordered_pair(x,z) in
+          cartesian_product(graph_range(R),graph_range(R)))
+        proof
+          thus thesis by PathBound;
+        end;
+        thus thesis by Use, Data, Witness;
+      end;
+      thus thesis by Fits, PathSetDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Paths: (composes(P,Q,path_set(graph_range(R),P,Q)))
+    proof
+      thus thesis by Test, ComposeDef;
+    end;
+    thus thesis by Paths, Bound, ProductDef;
+  end;
+
+  :: To send a path, choose an image of its middle point. The first factor puts that point in the
+  :: domain. Use this argument in both directions.
+
+  LiftMiddle: (for R, I, P, Q, U, V being set holds for x, z, u, v, y being object st
+    step_data(R,I,P,Q,U,V) & ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,y) in
+    P & ordered_pair(y,z) in Q holds via(u,v,U,V))
+  proof
+    let R, I, P, Q, U, V be set;
+    let x, z, u, v, y be object;
+    assume Data: step_data(R,I,P,Q,U,V) & ordered_pair(x,u) in R & ordered_pair(z,v) in R &
+      ordered_pair(x,y) in P & ordered_pair(y,z) in Q;
+    Hyp: (step_data(R,I,P,Q,U,V))
+    proof
+      thus thesis by Data;
+    end;
+    Left: (sends(R,P,U))
+    proof
+      thus thesis by Hyp, StepDef;
+    end;
+    Right: (sends(R,Q,V))
+    proof
+      thus thesis by Hyp, StepDef;
+    end;
+    Flip: (flips(I,R))
+    proof
+      thus thesis by Hyp, StepDef;
+    end;
+    Bound: (inside(I,P))
+    proof
+      thus thesis by Hyp, StepDef;
+    end;
+    First: (ordered_pair(x,u) in R & ordered_pair(x,y) in P)
+    proof
+      thus thesis by Data;
+    end;
+    Second: (ordered_pair(z,v) in R & ordered_pair(y,z) in Q)
+    proof
+      thus thesis by Data;
+    end;
+    EndsHere: (x in graph_range(I) & y in graph_range(I))
+    proof
+      Rule: (inside(I,P) & ordered_pair(x,y) in P implies x in graph_range(I) & y in graph_range(I))
+      proof
+        thus thesis by Within;
+      end;
+      thus thesis by Bound, First, Rule;
+    end;
+    MiddlePoint: (y in graph_range(I))
+    proof
+      thus thesis by EndsHere;
+    end;
+    ImageExists: (ex w being object st w in {w} & ordered_pair(w,y) in I)
+    proof
+      thus thesis by MiddlePoint, GraphRangeDef;
+    end;
+    ImageCase: (for w being object st w in {w} holds (ordered_pair(w,y) in I implies via(u,v,U,V)))
+    proof
+      let w be object;
+      assume ImageGuard: w in {w};
+      assume ImageData: ordered_pair(w,y) in I;
+      Law: (ordered_pair(w,y) in I iff ordered_pair(y,w) in R)
+      proof
+        thus thesis by Flip, FlipDef;
+      end;
+      Bridge: (ordered_pair(y,w) in R)
+      proof
+        thus thesis by Law, ImageData;
+      end;
+      Start: (ordered_pair(u,w) in U)
+      proof
+        Send: (for j, k, m, n being object st ordered_pair(j,m) in R & ordered_pair(k,n) in R &
+          ordered_pair(j,k) in P holds ordered_pair(m,n) in U)
+        proof
+          thus thesis by Left, SendDef;
+        end;
+        Use: (ordered_pair(x,u) in R & ordered_pair(y,w) in R & ordered_pair(x,y) in P implies
+          ordered_pair(u,w) in U)
+        proof
+          thus thesis by Send;
+        end;
+        thus thesis by Use, First, Bridge;
+      end;
+      Stop: (ordered_pair(w,v) in V)
+      proof
+        Send: (for j, k, m, n being object st ordered_pair(j,m) in R & ordered_pair(k,n) in R &
+          ordered_pair(j,k) in Q holds ordered_pair(m,n) in V)
+        proof
+          thus thesis by Right, SendDef;
+        end;
+        Use: (ordered_pair(y,w) in R & ordered_pair(z,v) in R & ordered_pair(y,z) in Q implies
+          ordered_pair(w,v) in V)
+        proof
+          thus thesis by Send;
+        end;
+        thus thesis by Use, Second, Bridge;
+      end;
+      ConnectPath: (ordered_pair(u,w) in U & ordered_pair(w,v) in V implies via(u,v,U,V))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Start, Stop, ConnectPath;
+    end;
+    thus thesis by ImageExists, ImageCase;
+  end;
+
+  LiftPath: (for R, I, P, Q, U, V being set holds for x, z, u, v being object st
+    step_data(R,I,P,Q,U,V) & ordered_pair(x,u) in R & ordered_pair(z,v) in R & via(x,z,P,Q) holds
+    via(u,v,U,V))
+  proof
+    let R, I, P, Q, U, V be set;
+    let x, z, u, v be object;
+    assume Data: step_data(R,I,P,Q,U,V) & ordered_pair(x,u) in R & ordered_pair(z,v) in R &
+      via(x,z,P,Q);
+    Witness: (via(x,z,P,Q))
+    proof
+      thus thesis by Data;
+    end;
+    Base: (step_data(R,I,P,Q,U,V) & ordered_pair(x,u) in R & ordered_pair(z,v) in R)
+    proof
+      thus thesis by Data;
+    end;
+    MiddleExists: (ex y being object st y in {y} & ordered_pair(x,y) in P & ordered_pair(y,z) in Q)
+    proof
+      thus thesis by Witness, PathDef;
+    end;
+    MiddleCase: (for y being object st y in {y} holds (ordered_pair(x,y) in P & ordered_pair(y,z) in
+      Q implies via(u,v,U,V)))
+    proof
+      let y be object;
+      assume MiddleGuard: y in {y};
+      assume MiddleData: ordered_pair(x,y) in P & ordered_pair(y,z) in Q;
+      Use: (step_data(R,I,P,Q,U,V) & ordered_pair(x,u) in R & ordered_pair(z,v) in R &
+        ordered_pair(x,y) in P & ordered_pair(y,z) in Q implies via(u,v,U,V))
+      proof
+        thus thesis by LiftMiddle;
+      end;
+      thus thesis by Base, MiddleData, Use;
+    end;
+    thus thesis by MiddleExists, MiddleCase;
+  end;
+
+  SendProduct: (for R, I, P, Q, U, V, H, K being set st step_data(R,I,P,Q,U,V) & composes(P,Q,H) &
+    composes(U,V,K) holds sends(R,H,K))
+  proof
+    let R, I, P, Q, U, V, H, K be set;
+    assume Data: step_data(R,I,P,Q,U,V) & composes(P,Q,H) & composes(U,V,K);
+    Base: (step_data(R,I,P,Q,U,V))
+    proof
+      thus thesis by Data;
+    end;
+    Test: (for x, z, u, v being object st ordered_pair(x,u) in R & ordered_pair(z,v) in R &
+      ordered_pair(x,z) in H holds ordered_pair(u,v) in K)
+    proof
+      let x, z, u, v be object;
+      assume Triple: ordered_pair(x,u) in R & ordered_pair(z,v) in R & ordered_pair(x,z) in H;
+      Input: (ordered_pair(x,z) in H iff via(x,z,P,Q))
+      proof
+        thus thesis by Data, ComposeDef;
+      end;
+      Output: (ordered_pair(u,v) in K iff via(u,v,U,V))
+      proof
+        thus thesis by Data, ComposeDef;
+      end;
+      Original: (via(x,z,P,Q))
+      proof
+        thus thesis by Triple, Input;
+      end;
+      Use: (step_data(R,I,P,Q,U,V) & ordered_pair(x,u) in R & ordered_pair(z,v) in R & via(x,z,P,Q)
+        implies via(u,v,U,V))
+      proof
+        thus thesis by LiftPath;
+      end;
+      Moved: (via(u,v,U,V))
+      proof
+        thus thesis by Original, Triple, Base, Use;
+      end;
+      thus thesis by Output, Moved;
+    end;
+    thus thesis by Test, SendDef;
+  end;
+
+  ProductsMove: (for R, I, P, Q, U, V, H, K being set st transfer_data(R,I,P,Q,U,V) &
+    product_graph(I,P,Q,H) & product_graph(R,U,V,K) holds transfer(R,H,K))
+  proof
+    let R, I, P, Q, U, V, H, K be set;
+    assume Data: transfer_data(R,I,P,Q,U,V) & product_graph(I,P,Q,H) & product_graph(R,U,V,K);
+    Info: (transfer_data(R,I,P,Q,U,V))
+    proof
+      thus thesis by Data;
+    end;
+    Dual: (opposite(R,I))
+    proof
+      thus thesis by Info, SetupDef;
+    end;
+    ForwardFlip: (flips(R,I))
+    proof
+      thus thesis by Dual, OppositeDef;
+    end;
+    BackwardFlip: (flips(I,R))
+    proof
+      thus thesis by Dual, OppositeDef;
+    end;
+    Limits: (inside(I,P) & inside(R,U))
+    proof
+      thus thesis by Info, SetupDef;
+    end;
+    Edges: (linked(R,I,P,U) & linked(R,I,Q,V))
+    proof
+      thus thesis by Info, SetupDef;
+    end;
+    Direct: (sends(R,P,U) & sends(R,Q,V))
+    proof
+      thus thesis by Edges, LinkDef;
+    end;
+    Reverse: (sends(I,U,P) & sends(I,V,Q))
+    proof
+      thus thesis by Edges, LinkDef;
+    end;
+    OutBase: (step_data(R,I,P,Q,U,V))
+    proof
+      thus thesis by BackwardFlip, Limits, Direct, StepDef;
+    end;
+    InBase: (step_data(I,R,U,V,P,Q))
+    proof
+      thus thesis by ForwardFlip, Limits, Reverse, StepDef;
+    end;
+    Paths: (composes(P,Q,H) & composes(U,V,K))
+    proof
+      thus thesis by Data, ProductDef;
+    end;
+    Bound: (inside(R,K))
+    proof
+      thus thesis by Data, ProductDef;
+    end;
+    Out: (sends(R,H,K))
+    proof
+      Rule: (step_data(R,I,P,Q,U,V) & composes(P,Q,H) & composes(U,V,K) implies sends(R,H,K))
+      proof
+        thus thesis by SendProduct;
+      end;
+      thus thesis by OutBase, Paths, Rule;
+    end;
+    Back: (sends(I,K,H))
+    proof
+      Rule: (step_data(I,R,U,V,P,Q) & composes(U,V,K) & composes(P,Q,H) implies sends(I,K,H))
+      proof
+        thus thesis by SendProduct;
+      end;
+      thus thesis by InBase, Paths, Rule;
+    end;
+    Link: (linked(R,I,H,K))
+    proof
+      thus thesis by Out, Back, LinkDef;
+    end;
+    Use: (flips(R,I) & linked(R,I,H,K) & inside(R,K) implies transfer(R,H,K))
+    proof
+      thus thesis by Identify;
+    end;
+    thus thesis by Use, Link, Bound, ForwardFlip;
+  end;
+
+  ComposeLaw: (for R, I, P, Q, U, V being set st opposite(R,I) & supported_pair(I,P,Q) &
+    image_pair(R,I,P,Q,U,V) holds composition_law(R,I,P,Q,U,V))
+  proof
+    let R, I, P, Q, U, V be set;
+    assume Data: opposite(R,I) & supported_pair(I,P,Q) & image_pair(R,I,P,Q,U,V);
+    Dual: (opposite(R,I))
+    proof
+      thus thesis by Data;
+    end;
+    Sources: (inside(I,P) & inside(I,Q))
+    proof
+      thus thesis by Data, SourcePairDef;
+    end;
+    Targets: (inside(R,U) & inside(R,V) & linked(R,I,P,U) & linked(R,I,Q,V))
+    proof
+      thus thesis by Data, TargetPairDef;
+    end;
+    First: (inside(I,P))
+    proof
+      thus thesis by Sources;
+    end;
+    Info: (transfer_data(R,I,P,Q,U,V))
+    proof
+      thus thesis by Dual, First, Targets, SetupDef;
+    end;
+    Left: (product_graph(I,P,Q,path_set(graph_range(I),P,Q)))
+    proof
+      Rule: (inside(I,P) & inside(I,Q) implies product_graph(I,P,Q,path_set(graph_range(I),P,Q)))
+      proof
+        thus thesis by ConstructPath;
+      end;
+      thus thesis by Sources, Rule;
+    end;
+    Right: (product_graph(R,U,V,path_set(graph_range(R),U,V)))
+    proof
+      Rule: (inside(R,U) & inside(R,V) implies product_graph(R,U,V,path_set(graph_range(R),U,V)))
+      proof
+        thus thesis by ConstructPath;
+      end;
+      thus thesis by Targets, Rule;
+    end;
+    Move: (transfer(R,path_set(graph_range(I),P,Q),path_set(graph_range(R),U,V)))
+    proof
+      Rule: (transfer_data(R,I,P,Q,U,V) & product_graph(I,P,Q,path_set(graph_range(I),P,Q)) &
+        product_graph(R,U,V,path_set(graph_range(R),U,V)) implies
+        transfer(R,path_set(graph_range(I),P,Q),path_set(graph_range(R),U,V)))
+      proof
+        thus thesis by ProductsMove;
+      end;
+      thus thesis by Info, Left, Right, Rule;
+    end;
+    Build: (ex H, K being set st product_graph(I,P,Q,H) & product_graph(R,U,V,K) & transfer(R,H,K))
+    proof
+      take path_set(graph_range(I),P,Q), path_set(graph_range(R),U,V);
+      thus thesis by Left, Right, Move;
+    end;
+    thus thesis by Build, MultiplicationDef;
+  end;
+
+  Operations: (for R, I, P, Q, U, V being set st opposite(R,I) & image_pair(R,I,P,Q,U,V) holds
+    preserved(R,I,P,Q,U,V))
+  proof
+    let R, I, P, Q, U, V be set;
+    assume Data: opposite(R,I) & image_pair(R,I,P,Q,U,V);
+    Conditional: (supported_pair(I,P,Q) implies (composition_law(R,I,P,Q,U,V) &
+      reversal_law(R,I,P,U) & reversal_law(R,I,Q,V)))
+    proof
+      assume Supported: supported_pair(I,P,Q);
+      Composition: (composition_law(R,I,P,Q,U,V))
+      proof
+        Rule: (opposite(R,I) & supported_pair(I,P,Q) & image_pair(R,I,P,Q,U,V) implies
+          composition_law(R,I,P,Q,U,V))
+        proof
+          thus thesis by ComposeLaw;
+        end;
+        thus thesis by Data, Supported, Rule;
+      end;
+      Flip: (flips(R,I))
+      proof
+        thus thesis by Data, OppositeDef;
+      end;
+      Sources: (inside(I,P) & inside(I,Q))
+      proof
+        thus thesis by Supported, SourcePairDef;
+      end;
+      Left: (inside(R,U) & linked(R,I,P,U))
+      proof
+        thus thesis by Data, TargetPairDef;
+      end;
+      Right: (inside(R,V) & linked(R,I,Q,V))
+      proof
+        thus thesis by Data, TargetPairDef;
+      end;
+      First: (reversal_law(R,I,P,U))
+      proof
+        Rule: (flips(R,I) & linked(R,I,P,U) & inside(I,P) & inside(R,U) implies
+          reversal_law(R,I,P,U))
+        proof
+          thus thesis by ReverseLaw;
+        end;
+        thus thesis by Sources, Flip, Left, Rule;
+      end;
+      Second: (reversal_law(R,I,Q,V))
+      proof
+        Rule: (flips(R,I) & linked(R,I,Q,V) & inside(I,Q) & inside(R,V) implies
+          reversal_law(R,I,Q,V))
+        proof
+          thus thesis by ReverseLaw;
+        end;
+        thus thesis by Sources, Flip, Right, Rule;
+      end;
+      thus thesis by Composition, First, Second;
+    end;
+    thus thesis by Conditional, LawsDef;
+  end;
+
+  :: Use the same two image sets in both round trips and all three preservation laws.
+
+  Both: (for R, I, P, Q being set st unique_source(R) & opposite(R,I) holds pair_laws(R,I,P,Q))
+  proof
+    let R, I, P, Q be set;
+    assume Data: unique_source(R) & opposite(R,I);
+    Flip: (flips(R,I))
+    proof
+      thus thesis by Data, OppositeDef;
+    end;
+    Dual: (opposite(R,I))
+    proof
+      thus thesis by Data;
+    end;
+    FirstImage: (transfer(R,P,edge_image(R,P)))
+    proof
+      thus thesis by Image;
+    end;
+    FirstLink: (linked(R,I,P,edge_image(R,P)))
+    proof
+      Rule: (unique_source(R) & flips(R,I) & transfer(R,P,edge_image(R,P)) implies
+        linked(R,I,P,edge_image(R,P)))
+      proof
+        thus thesis by Connect;
+      end;
+      thus thesis by Data, Flip, FirstImage, Rule;
+    end;
+    FirstRecovery: (recovery(R,I,P,edge_image(R,P)))
+    proof
+      Rule: (opposite(R,I) & transfer(R,P,edge_image(R,P)) & linked(R,I,P,edge_image(R,P)) implies
+        recovery(R,I,P,edge_image(R,P)))
+      proof
+        thus thesis by Recover;
+      end;
+      thus thesis by Dual, FirstImage, FirstLink, Rule;
+    end;
+    FirstBound: (inside(R,edge_image(R,P)))
+    proof
+      thus thesis by FirstImage, TransferDef;
+    end;
+    SecondImage: (transfer(R,Q,edge_image(R,Q)))
+    proof
+      thus thesis by Image;
+    end;
+    SecondLink: (linked(R,I,Q,edge_image(R,Q)))
+    proof
+      Rule: (unique_source(R) & flips(R,I) & transfer(R,Q,edge_image(R,Q)) implies
+        linked(R,I,Q,edge_image(R,Q)))
+      proof
+        thus thesis by Connect;
+      end;
+      thus thesis by Data, Flip, SecondImage, Rule;
+    end;
+    SecondRecovery: (recovery(R,I,Q,edge_image(R,Q)))
+    proof
+      Rule: (opposite(R,I) & transfer(R,Q,edge_image(R,Q)) & linked(R,I,Q,edge_image(R,Q)) implies
+        recovery(R,I,Q,edge_image(R,Q)))
+      proof
+        thus thesis by Recover;
+      end;
+      thus thesis by Dual, SecondImage, SecondLink, Rule;
+    end;
+    SecondBound: (inside(R,edge_image(R,Q)))
+    proof
+      thus thesis by SecondImage, TransferDef;
+    end;
+    Together: (image_pair(R,I,P,Q,edge_image(R,P),edge_image(R,Q)))
+    proof
+      thus thesis by FirstBound, SecondBound, FirstLink, SecondLink, TargetPairDef;
+    end;
+    Preserve: (preserved(R,I,P,Q,edge_image(R,P),edge_image(R,Q)))
+    proof
+      Rule: (opposite(R,I) & image_pair(R,I,P,Q,edge_image(R,P),edge_image(R,Q)) implies
+        preserved(R,I,P,Q,edge_image(R,P),edge_image(R,Q)))
+      proof
+        thus thesis by Operations;
+      end;
+      thus thesis by Dual, Together, Rule;
+    end;
+    Build: (ex U, V being set st recovery(R,I,P,U) & recovery(R,I,Q,V) & preserved(R,I,P,Q,U,V))
+    proof
+      take edge_image(R,P), edge_image(R,Q);
+      thus thesis by FirstRecovery, SecondRecovery, Preserve;
+    end;
+    thus thesis by Build, PairDef;
+  end;
+
+  Family: (for R, I being set st unique_source(R) & opposite(R,I) holds all_pairs(R,I))
+  proof
+    let R, I be set;
+    assume Data: unique_source(R) & opposite(R,I);
+    Arbitrary: (for P, Q being set holds pair_laws(R,I,P,Q))
+    proof
+      let P, Q be set;
+      Use: (unique_source(R) & opposite(R,I) implies pair_laws(R,I,P,Q))
+      proof
+        thus thesis by Both;
+      end;
+      thus thesis by Data, Use;
+    end;
+    thus thesis by Arbitrary, FamilyDef;
+  end;
+
+  Result: (for A, B, R being set st injection_graph(A,B,R) holds ex I being set st
+    inverse_graph(A,B,R,I) & all_pairs(R,I))
+  proof
+    let A, B, R be set;
+    assume Graph: injection_graph(A,B,R);
+    Bound: (R c= cartesian_product(A,B))
+    proof
+      thus thesis by Graph, InjectionDef;
+    end;
+    Unique: (unique_source(R))
+    proof
+      thus thesis by Graph, InjectionDef;
+    end;
+    Construct: (reverse_cut(cartesian_product(B,A),R) c= cartesian_product(B,A) &
+      flips(R,reverse_cut(cartesian_product(B,A),R)))
+    proof
+      Rule: (R c= cartesian_product(A,B) implies reverse_cut(cartesian_product(B,A),R) c=
+        cartesian_product(B,A) & flips(R,reverse_cut(cartesian_product(B,A),R)))
+      proof
+        thus thesis by Reflect;
+      end;
+      thus thesis by Bound, Rule;
+    end;
+    Inverse: (inverse_graph(A,B,R,reverse_cut(cartesian_product(B,A),R)))
+    proof
+      Rule: (injection_graph(A,B,R) & reverse_cut(cartesian_product(B,A),R) c=
+        cartesian_product(B,A) & flips(R,reverse_cut(cartesian_product(B,A),R)) implies
+        inverse_graph(A,B,R,reverse_cut(cartesian_product(B,A),R)))
+      proof
+        thus thesis by InverseProperties;
+      end;
+      thus thesis by Graph, Construct, Rule;
+    end;
+    Back: (flips(reverse_cut(cartesian_product(B,A),R),R))
+    proof
+      Rule: (flips(R,reverse_cut(cartesian_product(B,A),R)) implies
+        flips(reverse_cut(cartesian_product(B,A),R),R))
+      proof
+        thus thesis by Swap;
+      end;
+      thus thesis by Construct, Rule;
+    end;
+    Dual: (opposite(R,reverse_cut(cartesian_product(B,A),R)))
+    proof
+      thus thesis by Construct, Back, OppositeDef;
+    end;
+    Every: (all_pairs(R,reverse_cut(cartesian_product(B,A),R)))
+    proof
+      Rule: (unique_source(R) & opposite(R,reverse_cut(cartesian_product(B,A),R)) implies
+        all_pairs(R,reverse_cut(cartesian_product(B,A),R)))
+      proof
+        thus thesis by Family;
+      end;
+      thus thesis by Unique, Dual, Rule;
+    end;
+    take reverse_cut(cartesian_product(B,A),R);
+    thus thesis by Inverse, Every;
+  end;
+  thus thesis by Result, FamilyDef, PairDef, RecoverDef, LawsDef, MultiplicationDef, ReversalDef,
+    SourcePairDef, ConverseDef, ProductDef, ComposeDef, PathDef, TransferDef, SpanDef, LastDef,
+    InsideDef, InverseDef, FlipDef, InjectionDef, ColumnsDef, RowsDef, ActiveDef;
+end;

@@ -1,0 +1,953 @@
+:: B67. Original Base draft. Compare two graphs by their edges.
+:: Local product, domain and path constructions follow B50.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred RowsDef: single_valued(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let P be set;
+  private pred ColumnsDef: unique_source(P) means
+    for y, x, z being object st ordered_pair(x,y) in P & ordered_pair(z,y) in P
+      holds x = z;
+end;
+
+definition
+  let P be set;
+  private pred InjectionDef: partial_injection(P) means
+    single_valued(P) & unique_source(P);
+end;
+
+definition
+  let R, S be set;
+  private pred InheritDef: inherits_injection(R,S) means
+    R c= S & partial_injection(S) implies partial_injection(R);
+end;
+
+definition
+  let P, Q be set;
+  private pred EdgesDef: edge_inclusion(P,Q) means
+    for x, y being object st ordered_pair(x,y) in P holds ordered_pair(x,y) in Q;
+end;
+
+definition
+  let R, S, U, V be set;
+  private pred FilterDef: selected_edges(R,S,U,V) means
+    for x, y being object holds
+      (ordered_pair(x,y) in R iff ordered_pair(x,y) in S & x in U & y in V);
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred ValueDef: has_value(x,F) means
+    ex y being object st ordered_pair(x,y) in F;
+end;
+
+definition
+  let A, F be set;
+  private func CutDef: domain_cut(A,F) -> set means
+    for x being object holds x in it iff x in A & has_value(x,F);
+end;
+
+definition
+  let A, F, D be set;
+  private pred DomainDef: exact_domain(A,F,D) means
+    D c= A & (for x being object holds (x in D iff has_value(x,F)));
+end;
+
+definition
+  let R, S, D, B be set;
+  private pred DomainTestDef: domain_test(R,S,D,B) means
+    single_valued(S) implies (R c= S iff R = set_intersection(S,cartesian_product(D,B)));
+end;
+
+definition
+  let R, S, A be set;
+  private pred RangeTestDef: range_test(R,S,A) means
+    unique_source(S) implies
+      (R c= S iff R = set_intersection(S,cartesian_product(A,graph_range(R))));
+end;
+
+definition
+  let x, z be object;
+  let R, J be set;
+  private pred PathDef: via(x,z,R,J) means
+    ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in J;
+end;
+
+definition
+  let F, G, H be set;
+  private pred ProductDef: composes(F,G,H) means
+    for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,F,G));
+end;
+
+definition
+  let A, C, F, G be set;
+  private func CompositeDef: composite(A,C,F,G) -> set means
+    for t being object holds t in it iff t in cartesian_product(A,C) &
+      (ex x, z being object st via(x,z,F,G) & t = ordered_pair(x,z));
+end;
+
+definition
+  let A, C, F, G, H be set;
+  private pred BoundedDef: bounded_product(A,C,F,G,H) means
+    H c= cartesian_product(A,C) & composes(F,G,H);
+end;
+
+definition
+  let A, B, R, S be set;
+  private pred OrderDef: composition_order(A,B,R,S) means
+    for C, T, U being set st T c= cartesian_product(B,C) & U c= cartesian_product(B,C)
+      holds ex H, K being set st bounded_product(A,C,R,T,H) & bounded_product(A,C,S,U,K) &
+        (R c= S & T c= U implies H c= K);
+end;
+
+theorem RestrictionContainment:
+  for A, B, R, S being set st R c= cartesian_product(A,B) & S c= cartesian_product(A,B)
+  holds ex D being set st
+    (D c= A & (for x being object holds
+      (x in D iff (ex y being object st ordered_pair(x,y) in R)))) &
+    ((for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S
+       holds y = z) implies
+      (R c= S iff R = set_intersection(S,cartesian_product(D,B)))) &
+    ((for y, x, z being object st ordered_pair(x,y) in S & ordered_pair(z,y) in S
+       holds x = z) implies
+      (R c= S iff R = set_intersection(S,cartesian_product(A,graph_range(R))))) &
+    (R c= S &
+      ((for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S
+          holds y = z) &
+       (for y, x, z being object st ordered_pair(x,y) in S & ordered_pair(z,y) in S
+          holds x = z)) implies
+      ((for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+          holds y = z) &
+       (for y, x, z being object st ordered_pair(x,y) in R & ordered_pair(z,y) in R
+          holds x = z))) &
+    (for C, T, U being set st T c= cartesian_product(B,C) & U c= cartesian_product(B,C)
+      holds ex H, K being set st
+        (H c= cartesian_product(A,C) &
+          (for x, z being object holds (ordered_pair(x,z) in H iff
+            (ex y being object st ordered_pair(x,y) in R & ordered_pair(y,z) in T)))) &
+        (K c= cartesian_product(A,C) &
+          (for x, z being object holds (ordered_pair(x,z) in K iff
+            (ex y being object st ordered_pair(x,y) in S & ordered_pair(y,z) in U)))) &
+        (R c= S & T c= U implies H c= K))
+proof
+  Ends: (for A, B, R being set holds for x, z being object st
+    R c= cartesian_product(A,B) & ordered_pair(x,z) in R holds x in A & z in B)
+  proof
+    let A, B, R be set;
+    let x, z be object;
+    assume Given: R c= cartesian_product(A,B) & ordered_pair(x,z) in R;
+    Rows: (for t being object st t in R holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,z) in R implies ordered_pair(x,z) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Grid: (for R, U, V being set holds for x, z being object holds
+    (ordered_pair(x,z) in set_intersection(R,cartesian_product(U,V)) iff
+      (ordered_pair(x,z) in R & x in U & z in V)))
+  proof
+    let R, U, V be set;
+    let x, z be object;
+    thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Domain: (for A, B, F being set st F c= cartesian_product(A,B)
+    holds exact_domain(A,F,domain_cut(A,F)))
+  proof
+    let A, B, F be set;
+    assume Bound: F c= cartesian_product(A,B);
+    Small: (domain_cut(A,F) c= A)
+    proof
+      thus thesis by CutDef, SubsetDef;
+    end;
+    Members: (for x being object holds (x in domain_cut(A,F) iff has_value(x,F)))
+    proof
+      let x be object;
+      Source: (has_value(x,F) implies x in A)
+      proof
+        assume Active: has_value(x,F);
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Active, ValueDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F implies x in A))
+        proof
+          let y be object;
+          assume Point: y in {y};
+          assume Edge: ordered_pair(x,y) in F;
+          Rule: (F c= cartesian_product(A,B) & ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by Ends;
+          end;
+          thus thesis by Bound, Edge, Rule;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Source, CutDef;
+    end;
+    thus thesis by Small, Members, DomainDef;
+  end;
+
+  :: Only the lower set needs a product bound to test inclusion on pairs.
+  Lift: (for A, B, P, Q being set st P c= cartesian_product(A,B) & edge_inclusion(P,Q)
+    holds P c= Q)
+  proof
+    let A, B, P, Q be set;
+    assume Data: P c= cartesian_product(A,B) & edge_inclusion(P,Q);
+    Bound: (for p being object st p in P holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Edges: (for x, y being object st ordered_pair(x,y) in P holds ordered_pair(x,y) in Q)
+    proof
+      thus thesis by Data, EdgesDef;
+    end;
+    Members: (for p being object st p in P holds p in Q)
+    proof
+      let p be object;
+      assume Entry: p in P;
+      Fits: (p in cartesian_product(A,B))
+      proof
+        thus thesis by Entry, Bound;
+      end;
+      Pair: (ex x, y being object st x in A & y in B & p = ordered_pair(x,y))
+      proof
+        thus thesis by Fits, CartesianProductDef;
+      end;
+      Each: (for x being object st x in A holds for y being object st y in B holds
+        (p = ordered_pair(x,y) implies p in Q))
+      proof
+        let x be object;
+        assume Key: x in A;
+        let y be object;
+        assume Value: y in B;
+        assume Code: p = ordered_pair(x,y);
+        Edge: (ordered_pair(x,y) in P)
+        proof
+          thus thesis by Entry, Code;
+        end;
+        Transfer: (ordered_pair(x,y) in P implies ordered_pair(x,y) in Q)
+        proof
+          thus thesis by Edges;
+        end;
+        Image: (ordered_pair(x,y) in Q)
+        proof
+          thus thesis by Edge, Transfer;
+        end;
+        thus thesis by Image, Code;
+      end;
+      thus thesis by Pair, Each;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  Identify: (for A, B, R, S, U, V being set st R c= cartesian_product(A,B) &
+    selected_edges(R,S,U,V) holds R = set_intersection(S,cartesian_product(U,V)))
+  proof
+    let A, B, R, S, U, V be set;
+    assume Data: R c= cartesian_product(A,B) & selected_edges(R,S,U,V);
+    Filter: (for x, y being object holds
+      (ordered_pair(x,y) in R iff ordered_pair(x,y) in S & x in U & y in V))
+    proof
+      thus thesis by Data, FilterDef;
+    end;
+    Same: (for x, y being object holds (ordered_pair(x,y) in R iff
+      ordered_pair(x,y) in set_intersection(S,cartesian_product(U,V))))
+    proof
+      let x, y be object;
+      Left: (ordered_pair(x,y) in R iff ordered_pair(x,y) in S & x in U & y in V)
+      proof
+        thus thesis by Filter;
+      end;
+      Right: (ordered_pair(x,y) in set_intersection(S,cartesian_product(U,V)) iff
+        (ordered_pair(x,y) in S & x in U & y in V))
+      proof
+        thus thesis by Grid;
+      end;
+      thus thesis by Left, Right;
+    end;
+    Lower: (R c= set_intersection(S,cartesian_product(U,V)))
+    proof
+      Points: (for x, y being object st ordered_pair(x,y) in R holds
+        ordered_pair(x,y) in set_intersection(S,cartesian_product(U,V)))
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Test: (ordered_pair(x,y) in R iff ordered_pair(x,y) in set_intersection(S,cartesian_product(U,V)))
+        proof
+          thus thesis by Same;
+        end;
+        thus thesis by Edge, Test;
+      end;
+      Edges: (edge_inclusion(R,set_intersection(S,cartesian_product(U,V))))
+      proof
+        thus thesis by Points, EdgesDef;
+      end;
+      Rule: (R c= cartesian_product(A,B) & edge_inclusion(R,set_intersection(S,cartesian_product(U,V)))
+        implies R c= set_intersection(S,cartesian_product(U,V)))
+      proof
+        thus thesis by Lift;
+      end;
+      thus thesis by Data, Edges, Rule;
+    end;
+    Upper: (set_intersection(S,cartesian_product(U,V)) c= R)
+    proof
+      Bound: (set_intersection(S,cartesian_product(U,V)) c= cartesian_product(U,V))
+      proof
+        thus thesis by SetIntersectionDef, SubsetDef;
+      end;
+      Points: (for x, y being object st ordered_pair(x,y) in set_intersection(S,cartesian_product(U,V))
+        holds ordered_pair(x,y) in R)
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in set_intersection(S,cartesian_product(U,V));
+        Test: (ordered_pair(x,y) in R iff ordered_pair(x,y) in set_intersection(S,cartesian_product(U,V)))
+        proof
+          thus thesis by Same;
+        end;
+        thus thesis by Edge, Test;
+      end;
+      Edges: (edge_inclusion(set_intersection(S,cartesian_product(U,V)),R))
+      proof
+        thus thesis by Points, EdgesDef;
+      end;
+      Rule: (set_intersection(S,cartesian_product(U,V)) c= cartesian_product(U,V) &
+        edge_inclusion(set_intersection(S,cartesian_product(U,V)),R) implies
+        set_intersection(S,cartesian_product(U,V)) c= R)
+      proof
+        thus thesis by Lift;
+      end;
+      thus thesis by Bound, Edges, Rule;
+    end;
+    Members: (for p being object holds (p in R iff p in set_intersection(S,cartesian_product(U,V))))
+    proof
+      let p be object;
+      Left: (p in R implies p in set_intersection(S,cartesian_product(U,V)))
+      proof
+        thus thesis by Lower, SubsetDef;
+      end;
+      Right: (p in set_intersection(S,cartesian_product(U,V)) implies p in R)
+      proof
+        thus thesis by Upper, SubsetDef;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Members;
+  end;
+
+  Below: (for R, S, W being set st R = set_intersection(S,W) holds R c= S)
+  proof
+    let R, S, W be set;
+    assume Equal: R = set_intersection(S,W);
+    Members: (for p being object st p in R holds p in S)
+    proof
+      let p be object;
+      assume Edge: p in R;
+      Cut: (p in set_intersection(S,W))
+      proof
+        thus thesis by Equal, Edge;
+      end;
+      thus thesis by Cut, SetIntersectionDef;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  :: A selected row has a witness in R. Uniqueness in S identifies it.
+  RowRestriction: (for A, B, R, S, D being set st
+    R c= cartesian_product(A,B) & exact_domain(A,R,D) holds domain_test(R,S,D,B))
+  proof
+    let A, B, R, S, D be set;
+    assume Data: R c= cartesian_product(A,B) & exact_domain(A,R,D);
+    DomainLaw: (for t being object holds (t in D iff has_value(t,R)))
+    proof
+      thus thesis by Data, DomainDef;
+    end;
+    Criterion: (single_valued(S) implies
+      (R c= S iff R = set_intersection(S,cartesian_product(D,B))))
+    proof
+      assume Unique: single_valued(S);
+      Compare: (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S
+        holds y = z)
+      proof
+        thus thesis by Unique, RowsDef;
+      end;
+      Forward: (R c= S implies R = set_intersection(S,cartesian_product(D,B)))
+      proof
+        assume Included: R c= S;
+        Members: (for p being object st p in R holds p in S)
+        proof
+          thus thesis by Included, SubsetDef;
+        end;
+        Points: (for x, y being object holds
+          (ordered_pair(x,y) in R iff ordered_pair(x,y) in S & x in D & y in B))
+        proof
+          let x, y be object;
+          Active: (x in D iff has_value(x,R))
+          proof
+            thus thesis by DomainLaw;
+          end;
+          Keep: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S & x in D & y in B)
+          proof
+            assume Edge: ordered_pair(x,y) in R;
+            Larger: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S)
+            proof
+              thus thesis by Members;
+            end;
+            Bound: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies x in A & y in B)
+            proof
+              thus thesis by Ends;
+            end;
+            Fits: (x in A & y in B)
+            proof
+              thus thesis by Data, Edge, Bound;
+            end;
+            Hit: (ex z being object st ordered_pair(x,z) in R)
+            proof
+              take y;
+              thus thesis by Edge;
+            end;
+            Present: (has_value(x,R))
+            proof
+              thus thesis by Hit, ValueDef;
+            end;
+            Selected: (x in D)
+            proof
+              thus thesis by Present, Active;
+            end;
+            thus thesis by Edge, Larger, Fits, Selected;
+          end;
+          Recover: (ordered_pair(x,y) in S & x in D & y in B implies ordered_pair(x,y) in R)
+          proof
+            assume Given: ordered_pair(x,y) in S & x in D & y in B;
+            Large: (ordered_pair(x,y) in S)
+            proof
+              thus thesis by Given;
+            end;
+            Selected: (has_value(x,R))
+            proof
+              thus thesis by Given, Active;
+            end;
+            Witness: (ex z being object st z in {z} & ordered_pair(x,z) in R)
+            proof
+              thus thesis by Selected, ValueDef;
+            end;
+            Each: (for z being object st z in {z} holds
+              (ordered_pair(x,z) in R implies ordered_pair(x,y) in R))
+            proof
+              let z be object;
+              assume Point: z in {z};
+              assume Edge: ordered_pair(x,z) in R;
+              Larger: (ordered_pair(x,z) in R implies ordered_pair(x,z) in S)
+              proof
+                thus thesis by Members;
+              end;
+              Rule: (ordered_pair(x,y) in S & ordered_pair(x,z) in S implies y = z)
+              proof
+                thus thesis by Compare;
+              end;
+              Equal: (y = z)
+              proof
+                thus thesis by Edge, Larger, Large, Rule;
+              end;
+              thus thesis by Edge, Equal;
+            end;
+            thus thesis by Witness, Each;
+          end;
+          thus thesis by Keep, Recover;
+        end;
+        Filter: (selected_edges(R,S,D,B))
+        proof
+          thus thesis by Points, FilterDef;
+        end;
+        Rule: (R c= cartesian_product(A,B) & selected_edges(R,S,D,B) implies
+          R = set_intersection(S,cartesian_product(D,B)))
+        proof
+          thus thesis by Identify;
+        end;
+        thus thesis by Data, Filter, Rule;
+      end;
+      Reverse: (R = set_intersection(S,cartesian_product(D,B)) implies R c= S)
+      proof
+        thus thesis by Below;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    thus thesis by Criterion, DomainTestDef;
+  end;
+
+  :: A selected column has a witness in R. Uniqueness in S identifies it.
+  ColumnRestriction: (for A, B, R, S being set st
+    R c= cartesian_product(A,B) holds range_test(R,S,A))
+  proof
+    let A, B, R, S be set;
+    assume Data: R c= cartesian_product(A,B);
+    Criterion: (unique_source(S) implies
+      (R c= S iff R = set_intersection(S,cartesian_product(A,graph_range(R)))))
+    proof
+      assume Unique: unique_source(S);
+      Compare: (for y, x, z being object st ordered_pair(x,y) in S & ordered_pair(z,y) in S
+        holds x = z)
+      proof
+        thus thesis by Unique, ColumnsDef;
+      end;
+      Forward: (R c= S implies R = set_intersection(S,cartesian_product(A,graph_range(R))))
+      proof
+        assume Included: R c= S;
+        Members: (for p being object st p in R holds p in S)
+        proof
+          thus thesis by Included, SubsetDef;
+        end;
+        Points: (for x, y being object holds
+          (ordered_pair(x,y) in R iff ordered_pair(x,y) in S & x in A & y in graph_range(R)))
+        proof
+          let x, y be object;
+          Keep: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S & x in A & y in graph_range(R))
+          proof
+            assume Edge: ordered_pair(x,y) in R;
+            Larger: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S)
+            proof
+              thus thesis by Members;
+            end;
+            Bound: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies x in A & y in B)
+            proof
+              thus thesis by Ends;
+            end;
+            Fits: (x in A & y in B)
+            proof
+              thus thesis by Data, Edge, Bound;
+            end;
+            Hit: (ex z being object st ordered_pair(z,y) in R)
+            proof
+              take x;
+              thus thesis by Edge;
+            end;
+            Selected: (y in graph_range(R))
+            proof
+              thus thesis by Hit, GraphRangeDef;
+            end;
+            thus thesis by Edge, Larger, Fits, Selected;
+          end;
+          Recover: (ordered_pair(x,y) in S & x in A & y in graph_range(R) implies ordered_pair(x,y) in R)
+          proof
+            assume Given: ordered_pair(x,y) in S & x in A & y in graph_range(R);
+            Large: (ordered_pair(x,y) in S)
+            proof
+              thus thesis by Given;
+            end;
+            Selected: (y in graph_range(R))
+            proof
+              thus thesis by Given;
+            end;
+            Witness: (ex z being object st z in {z} & ordered_pair(z,y) in R)
+            proof
+              thus thesis by Selected, GraphRangeDef;
+            end;
+            Each: (for z being object st z in {z} holds
+              (ordered_pair(z,y) in R implies ordered_pair(x,y) in R))
+            proof
+              let z be object;
+              assume Point: z in {z};
+              assume Edge: ordered_pair(z,y) in R;
+              Larger: (ordered_pair(z,y) in R implies ordered_pair(z,y) in S)
+              proof
+                thus thesis by Members;
+              end;
+              Rule: (ordered_pair(x,y) in S & ordered_pair(z,y) in S implies x = z)
+              proof
+                thus thesis by Compare;
+              end;
+              Equal: (x = z)
+              proof
+                thus thesis by Edge, Larger, Large, Rule;
+              end;
+              thus thesis by Edge, Equal;
+            end;
+            thus thesis by Witness, Each;
+          end;
+          thus thesis by Keep, Recover;
+        end;
+        Filter: (selected_edges(R,S,A,graph_range(R)))
+        proof
+          thus thesis by Points, FilterDef;
+        end;
+        Rule: (R c= cartesian_product(A,B) & selected_edges(R,S,A,graph_range(R)) implies
+          R = set_intersection(S,cartesian_product(A,graph_range(R))))
+        proof
+          thus thesis by Identify;
+        end;
+        thus thesis by Data, Filter, Rule;
+      end;
+      Reverse: (R = set_intersection(S,cartesian_product(A,graph_range(R))) implies R c= S)
+      proof
+        thus thesis by Below;
+      end;
+      thus thesis by Forward, Reverse;
+    end;
+    thus thesis by Criterion, RangeTestDef;
+  end;
+
+  Inherit: (for R, S being set holds inherits_injection(R,S))
+  proof
+    let R, S be set;
+    Law: (R c= S & partial_injection(S) implies partial_injection(R))
+    proof
+      assume Given: R c= S & partial_injection(S);
+      Members: (for p being object st p in R holds p in S)
+      proof
+        thus thesis by Given, SubsetDef;
+      end;
+      Unique: (single_valued(S) & unique_source(S))
+      proof
+        thus thesis by Given, InjectionDef;
+      end;
+      Rows: (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(x,z) in S
+        holds y = z)
+      proof
+        thus thesis by Unique, RowsDef;
+      end;
+      Columns: (for y, x, z being object st ordered_pair(x,y) in S & ordered_pair(z,y) in S
+        holds x = z)
+      proof
+        thus thesis by Unique, ColumnsDef;
+      end;
+      Single: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+        holds y = z)
+      proof
+        let x, y, z be object;
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(x,z) in R;
+        First: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S)
+        proof
+          thus thesis by Members;
+        end;
+        Second: (ordered_pair(x,z) in R implies ordered_pair(x,z) in S)
+        proof
+          thus thesis by Members;
+        end;
+        Compare: (ordered_pair(x,y) in S & ordered_pair(x,z) in S implies y = z)
+        proof
+          thus thesis by Rows;
+        end;
+        thus thesis by Edges, First, Second, Compare;
+      end;
+      Injective: (for y, x, z being object st ordered_pair(x,y) in R & ordered_pair(z,y) in R
+        holds x = z)
+      proof
+        let y, x, z be object;
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(z,y) in R;
+        First: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S)
+        proof
+          thus thesis by Members;
+        end;
+        Second: (ordered_pair(z,y) in R implies ordered_pair(z,y) in S)
+        proof
+          thus thesis by Members;
+        end;
+        Compare: (ordered_pair(x,y) in S & ordered_pair(z,y) in S implies x = z)
+        proof
+          thus thesis by Columns;
+        end;
+        thus thesis by Edges, First, Second, Compare;
+      end;
+      Function: (single_valued(R))
+      proof
+        thus thesis by Single, RowsDef;
+      end;
+      Back: (unique_source(R))
+      proof
+        thus thesis by Injective, ColumnsDef;
+      end;
+      thus thesis by Function, Back, InjectionDef;
+    end;
+    thus thesis by Law, InheritDef;
+  end;
+
+  :: Construct each composite in its endpoint rectangle.
+  Compose: (for A, B, C, F, G being set st F c= cartesian_product(A,B) &
+    G c= cartesian_product(B,C) holds composite(A,C,F,G) c= cartesian_product(A,C) &
+    composes(F,G,composite(A,C,F,G)))
+  proof
+    let A, B, C, F, G be set;
+    assume Given: F c= cartesian_product(A,B) & G c= cartesian_product(B,C);
+    First: (for x, y being object st ordered_pair(x,y) in F holds x in A & y in B)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in F;
+      Rule: (F c= cartesian_product(A,B) & ordered_pair(x,y) in F implies x in A & y in B)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Last: (for x, y being object st ordered_pair(x,y) in G holds x in B & y in C)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in G;
+      Rule: (G c= cartesian_product(B,C) & ordered_pair(x,y) in G implies x in B & y in C)
+      proof
+        thus thesis by Ends;
+      end;
+      thus thesis by Given, Edge, Rule;
+    end;
+    Shape: (composite(A,C,F,G) c= cartesian_product(A,C))
+    proof
+      thus thesis by CompositeDef, SubsetDef;
+    end;
+    Rows: (for x, z being object holds (ordered_pair(x,z) in composite(A,C,F,G) iff via(x,z,F,G)))
+    proof
+      let x, z be object;
+      Fits: (via(x,z,F,G) implies ordered_pair(x,z) in cartesian_product(A,C))
+      proof
+        assume Path: via(x,z,F,G);
+        Hit: (ex y being object st y in {y} & ordered_pair(x,y) in F & ordered_pair(y,z) in G)
+        proof
+          thus thesis by Path, PathDef;
+        end;
+        Each: (for y being object st y in {y} holds (ordered_pair(x,y) in F & ordered_pair(y,z) in G
+          implies ordered_pair(x,z) in cartesian_product(A,C)))
+        proof
+          let y be object;
+          assume Pointy: y in {y};
+          assume Steps: ordered_pair(x,y) in F & ordered_pair(y,z) in G;
+          Start: (ordered_pair(x,y) in F implies x in A & y in B)
+          proof
+            thus thesis by First;
+          end;
+          Finish: (ordered_pair(y,z) in G implies y in B & z in C)
+          proof
+            thus thesis by Last;
+          end;
+          Bounds: (x in A & z in C)
+          proof
+            thus thesis by Steps, Start, Finish;
+          end;
+          thus thesis by Bounds, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Fits, CompositeDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Product: (composes(F,G,composite(A,C,F,G)))
+    proof
+      thus thesis by Rows, ProductDef;
+    end;
+    thus thesis by Shape, Product;
+  end;
+
+  :: The same middle object works after both graphs grow.
+  ExtendPath: (for R, S, T, U being set holds for x, z being object st
+    R c= S & T c= U & via(x,z,R,T) holds via(x,z,S,U))
+  proof
+    let R, S, T, U be set;
+    let x, z be object;
+    assume Given: R c= S & T c= U & via(x,z,R,T);
+    First: (for p being object st p in R holds p in S)
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Second: (for p being object st p in T holds p in U)
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Path: (via(x,z,R,T))
+    proof
+      thus thesis by Given;
+    end;
+    Middle: (ex y being object st y in {y} & ordered_pair(x,y) in R & ordered_pair(y,z) in T)
+    proof
+      thus thesis by Path, PathDef;
+    end;
+    Each: (for y being object st y in {y} holds
+      (ordered_pair(x,y) in R & ordered_pair(y,z) in T implies via(x,z,S,U)))
+    proof
+      let y be object;
+      assume Point: y in {y};
+      assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in T;
+      Left: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S)
+      proof
+        thus thesis by First;
+      end;
+      Right: (ordered_pair(y,z) in T implies ordered_pair(y,z) in U)
+      proof
+        thus thesis by Second;
+      end;
+      Witness: (ex t being object st ordered_pair(x,t) in S & ordered_pair(t,z) in U)
+      proof
+        take y;
+        thus thesis by Steps, Left, Right;
+      end;
+      thus thesis by Witness, PathDef;
+    end;
+    thus thesis by Middle, Each;
+  end;
+
+  Grow: (for A, C, R, S, T, U, H, K being set st bounded_product(A,C,R,T,H) &
+    bounded_product(A,C,S,U,K) holds (R c= S & T c= U implies H c= K))
+  proof
+    let A, C, R, S, T, U, H, K be set;
+    assume Built: bounded_product(A,C,R,T,H) & bounded_product(A,C,S,U,K);
+    assume Order: R c= S & T c= U;
+    Bound: (H c= cartesian_product(A,C))
+    proof
+      thus thesis by Built, BoundedDef;
+    end;
+    Paths: (composes(R,T,H) & composes(S,U,K))
+    proof
+      thus thesis by Built, BoundedDef;
+    end;
+    Source: (for x, z being object holds (ordered_pair(x,z) in H iff via(x,z,R,T)))
+    proof
+      thus thesis by Paths, ProductDef;
+    end;
+    Target: (for x, z being object holds (ordered_pair(x,z) in K iff via(x,z,S,U)))
+    proof
+      thus thesis by Paths, ProductDef;
+    end;
+    Points: (for x, z being object st ordered_pair(x,z) in H holds ordered_pair(x,z) in K)
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in H;
+      Left: (ordered_pair(x,z) in H iff via(x,z,R,T))
+      proof
+        thus thesis by Source;
+      end;
+      Right: (ordered_pair(x,z) in K iff via(x,z,S,U))
+      proof
+        thus thesis by Target;
+      end;
+      Rule: (R c= S & T c= U & via(x,z,R,T) implies via(x,z,S,U))
+      proof
+        thus thesis by ExtendPath;
+      end;
+      Path: (via(x,z,S,U))
+      proof
+        thus thesis by Edge, Left, Order, Rule;
+      end;
+      thus thesis by Path, Right;
+    end;
+    Edges: (edge_inclusion(H,K))
+    proof
+      thus thesis by Points, EdgesDef;
+    end;
+    Rule: (H c= cartesian_product(A,C) & edge_inclusion(H,K) implies H c= K)
+    proof
+      thus thesis by Lift;
+    end;
+    thus thesis by Bound, Edges, Rule;
+  end;
+
+  Monotone: (for A, B, R, S being set st R c= cartesian_product(A,B) & S c= cartesian_product(A,B)
+    holds composition_order(A,B,R,S))
+  proof
+    let A, B, R, S be set;
+    assume Starts: R c= cartesian_product(A,B) & S c= cartesian_product(A,B);
+    All: (for C, T, U being set st T c= cartesian_product(B,C) & U c= cartesian_product(B,C)
+      holds ex H, K being set st bounded_product(A,C,R,T,H) & bounded_product(A,C,S,U,K) &
+        (R c= S & T c= U implies H c= K))
+    proof
+      let C, T, U be set;
+      assume Finishes: T c= cartesian_product(B,C) & U c= cartesian_product(B,C);
+      First: (bounded_product(A,C,R,T,composite(A,C,R,T)))
+      proof
+        Rule: (R c= cartesian_product(A,B) & T c= cartesian_product(B,C) implies
+          composite(A,C,R,T) c= cartesian_product(A,C) & composes(R,T,composite(A,C,R,T)))
+        proof
+          thus thesis by Compose;
+        end;
+        Product: (composite(A,C,R,T) c= cartesian_product(A,C) & composes(R,T,composite(A,C,R,T)))
+        proof
+          thus thesis by Starts, Finishes, Rule;
+        end;
+        thus thesis by Product, BoundedDef;
+      end;
+      Second: (bounded_product(A,C,S,U,composite(A,C,S,U)))
+      proof
+        Rule: (S c= cartesian_product(A,B) & U c= cartesian_product(B,C) implies
+          composite(A,C,S,U) c= cartesian_product(A,C) & composes(S,U,composite(A,C,S,U)))
+        proof
+          thus thesis by Compose;
+        end;
+        Product: (composite(A,C,S,U) c= cartesian_product(A,C) & composes(S,U,composite(A,C,S,U)))
+        proof
+          thus thesis by Starts, Finishes, Rule;
+        end;
+        thus thesis by Product, BoundedDef;
+      end;
+      Transfer: (bounded_product(A,C,R,T,composite(A,C,R,T)) &
+        bounded_product(A,C,S,U,composite(A,C,S,U)) implies
+        (R c= S & T c= U implies composite(A,C,R,T) c= composite(A,C,S,U)))
+      proof
+        thus thesis by Grow;
+      end;
+      Order: (R c= S & T c= U implies composite(A,C,R,T) c= composite(A,C,S,U))
+      proof
+        thus thesis by First, Second, Transfer;
+      end;
+      take composite(A,C,R,T), composite(A,C,S,U);
+      thus thesis by First, Second, Order;
+    end;
+    thus thesis by All, OrderDef;
+  end;
+
+  Result: (for A, B, R, S being set st R c= cartesian_product(A,B) & S c= cartesian_product(A,B)
+    holds ex D being set st exact_domain(A,R,D) & domain_test(R,S,D,B) &
+      range_test(R,S,A) & inherits_injection(R,S) & composition_order(A,B,R,S))
+  proof
+    let A, B, R, S be set;
+    assume Bounds: R c= cartesian_product(A,B) & S c= cartesian_product(A,B);
+    Rows: (exact_domain(A,R,domain_cut(A,R)))
+    proof
+      Rule: (R c= cartesian_product(A,B) implies exact_domain(A,R,domain_cut(A,R)))
+      proof
+        thus thesis by Domain;
+      end;
+      thus thesis by Bounds, Rule;
+    end;
+    ByDomain: (domain_test(R,S,domain_cut(A,R),B))
+    proof
+      Rule: (R c= cartesian_product(A,B) & exact_domain(A,R,domain_cut(A,R)) implies
+        domain_test(R,S,domain_cut(A,R),B))
+      proof
+        thus thesis by RowRestriction;
+      end;
+      thus thesis by Bounds, Rows, Rule;
+    end;
+    ByRange: (range_test(R,S,A))
+    proof
+      Rule: (R c= cartesian_product(A,B) implies range_test(R,S,A))
+      proof
+        thus thesis by ColumnRestriction;
+      end;
+      thus thesis by Bounds, Rule;
+    end;
+    Injection: (inherits_injection(R,S))
+    proof
+      thus thesis by Inherit;
+    end;
+    Products: (composition_order(A,B,R,S))
+    proof
+      Rule: (R c= cartesian_product(A,B) & S c= cartesian_product(A,B) implies
+        composition_order(A,B,R,S))
+      proof
+        thus thesis by Monotone;
+      end;
+      thus thesis by Bounds, Rule;
+    end;
+    take domain_cut(A,R);
+    thus thesis by Rows, ByDomain, ByRange, Injection, Products;
+  end;
+  thus thesis by Result, DomainDef, ValueDef, DomainTestDef, RangeTestDef, InheritDef,
+    InjectionDef, RowsDef, ColumnsDef, OrderDef, BoundedDef, ProductDef, PathDef;
+end;
