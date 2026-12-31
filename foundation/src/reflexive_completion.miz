@@ -1,0 +1,843 @@
+:: Original Base result. I is supplied. No assumption that R contains any loop.
+import .relations;
+import .subset;
+
+definition
+  let A be set;
+  let p be object;
+  pred DiagonalDef: on_diagonal(A,p) means
+    ex x being object st x in A & p = ordered_pair(x,x);
+end;
+
+definition
+  let A, I be set;
+  pred IdentityDef: identity_on(A,I) means
+    for p being object holds
+      (p in I iff on_diagonal(A,p));
+end;
+
+definition
+  let S, R be set;
+  func UnionDef: relation_union(S,R) -> set means
+    for p being object holds p in it iff p in S or p in R;
+end;
+
+definition
+  let I, R be set;
+  func DeleteDef: off_diagonal(I,R) -> set means
+    for p being object holds p in it iff p in R & not p in I;
+end;
+
+definition
+  let A, R be set;
+  pred ReflexiveDef: reflexive_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred ChainDef: transitive_relation(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let R be set;
+  pred AntiDef: antisymmetric_relation(R) means
+    for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y;
+end;
+
+definition
+  let A, R be set;
+  pred PreorderDef: preorder_on(A,R) means
+    R c= cartesian_product(A,A) & reflexive_on(A,R) & transitive_relation(R);
+end;
+
+definition
+  let A, R be set;
+  pred PartialDef: partial_order_on(A,R) means
+    preorder_on(A,R) & antisymmetric_relation(R);
+end;
+
+:: Test containment against every reflexive target, even without transitivity.
+definition
+  let A, R, P be set;
+  pred HullDef: least_preorder(A,R,P) means
+    preorder_on(A,P) & R c= P &
+    (for Q being set st reflexive_on(A,Q) holds (P c= Q iff R c= Q));
+end;
+
+definition
+  let P, D be set;
+  pred StrictDef: strict_part(P,D) means
+    D c= P &
+    (for x, y being object holds
+      (ordered_pair(x,y) in D iff ordered_pair(x,y) in P & not ordered_pair(y,x) in P));
+end;
+
+:: Every endpoint of a nontrivial two-way comparison needs a loop.
+definition
+  let R, S be set;
+  pred ForcedDef: covers_returns(R,S) means
+    for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R &
+      x <> y holds ordered_pair(x,x) in S;
+end;
+
+definition
+  let A, I, R, P, D be set;
+  pred VariantsDef: loop_variants(A,I,R,P,D) means
+    for S being set st S c= I holds
+      ex T being set st T = relation_union(S,D) & T c= cartesian_product(A,A) &
+        relation_union(I,T) = P & off_diagonal(I,T) = D &
+        (transitive_relation(T) iff covers_returns(R,S));
+end;
+
+definition
+  let I, R, P, D be set;
+  pred ReductionDef: strict_reduction(I,R,P,D) means
+    D = off_diagonal(I,P) &
+    (for x, y being object holds
+      (ordered_pair(x,y) in D iff ordered_pair(x,y) in R & x <> y)) &
+    (strict_part(P,D) iff antisymmetric_relation(R)) &
+    (transitive_relation(D) iff antisymmetric_relation(R));
+end;
+
+theorem ReflexiveCompletion:
+  for A, I, R being set st
+    identity_on(A,I) & R c= cartesian_product(A,A) & transitive_relation(R)
+  holds ex P, D being set st
+    P = relation_union(I,R) & D = off_diagonal(I,R) &
+    least_preorder(A,R,P) &
+    (partial_order_on(A,P) iff antisymmetric_relation(R)) &
+    strict_reduction(I,R,P,D) &
+    loop_variants(A,I,R,P,D)
+proof
+  let A, I, R be set;
+  assume Data: identity_on(A,I) & R c= cartesian_product(A,A) & transitive_relation(R);
+  take relation_union(I,R);
+  take off_diagonal(I,R);
+  Identity: (for p being object holds
+    (p in I iff on_diagonal(A,p)))
+  proof
+    thus thesis by Data, IdentityDef;
+  end;
+  Grid: (for p being object st p in R holds p in cartesian_product(A,A))
+  proof
+    thus thesis by Data, SubsetDef;
+  end;
+  Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+    holds ordered_pair(x,z) in R)
+  proof
+    thus thesis by Data, ChainDef;
+  end;
+  Diagonal: (for x, y being object holds
+    (ordered_pair(x,y) in I iff x in A & x = y))
+  proof
+    let x, y be object;
+    Read: (ordered_pair(x,y) in I iff
+      on_diagonal(A,ordered_pair(x,y)))
+    proof
+      thus thesis by Identity;
+    end;
+    thus thesis by Read, DiagonalDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Use the actual diagonal witness, including for arbitrary set members.
+  Minimal: (for Q being set st reflexive_on(A,Q) holds I c= Q)
+  proof
+    let Q be set;
+    assume Refl: reflexive_on(A,Q);
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in Q)
+    proof
+      thus thesis by Refl, ReflexiveDef;
+    end;
+    Include: (for p being object st p in I holds p in Q)
+    proof
+      let p be object;
+      assume Member: p in I;
+      Rule: (p in I iff on_diagonal(A,p))
+      proof
+        thus thesis by Identity;
+      end;
+      Hit: (on_diagonal(A,p))
+      proof
+        thus thesis by Member, Rule;
+      end;
+      Found: (ex x being object st x in A & p = ordered_pair(x,x))
+      proof
+        thus thesis by Hit, DiagonalDef;
+      end;
+      thus thesis by Found, Loops;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+  Square: (reflexive_on(A,cartesian_product(A,A)))
+  proof
+    Law: (for x being object st x in A holds ordered_pair(x,x) in cartesian_product(A,A))
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Law, ReflexiveDef;
+  end;
+  Bound: (relation_union(I,R) c= cartesian_product(A,A))
+  proof
+    Rule: (reflexive_on(A,cartesian_product(A,A)) implies I c= cartesian_product(A,A))
+    proof
+      thus thesis by Minimal;
+    end;
+    Typed: (I c= cartesian_product(A,A))
+    proof
+      thus thesis by Rule, Square;
+    end;
+    Rows: (for p being object st p in relation_union(I,R) holds p in cartesian_product(A,A))
+    proof
+      let p be object;
+      assume Member: p in relation_union(I,R);
+      Left: (p in I implies p in cartesian_product(A,A))
+      proof
+        thus thesis by Typed, SubsetDef;
+      end;
+      Right: (p in R implies p in cartesian_product(A,A))
+      proof
+        thus thesis by Grid;
+      end;
+      thus thesis by Member, UnionDef, Left, Right;
+    end;
+    thus thesis by Rows, SubsetDef;
+  end;
+
+  Reflexive: (reflexive_on(A,relation_union(I,R)))
+  proof
+    Law: (for x being object st x in A holds ordered_pair(x,x) in relation_union(I,R))
+    proof
+      let x be object;
+      assume Point: x in A;
+      Rule: (ordered_pair(x,x) in I iff x in A & x = x)
+      proof
+        thus thesis by Diagonal;
+      end;
+      thus thesis by Point, Rule, UnionDef;
+    end;
+    thus thesis by Law, ReflexiveDef;
+  end;
+
+  :: An identity step contracts the path. Only two R steps need Chain.
+  Transitive: (transitive_relation(relation_union(I,R)))
+  proof
+    Law: (for x, y, z being object st ordered_pair(x,y) in relation_union(I,R) &
+      ordered_pair(y,z) in relation_union(I,R) holds ordered_pair(x,z) in relation_union(I,R))
+    proof
+      let x, y, z be object;
+      assume Path: ordered_pair(x,y) in relation_union(I,R) &
+        ordered_pair(y,z) in relation_union(I,R);
+      First: (ordered_pair(x,y) in I iff x in A & x = y)
+      proof
+        thus thesis by Diagonal;
+      end;
+      Second: (ordered_pair(y,z) in I iff y in A & y = z)
+      proof
+        thus thesis by Diagonal;
+      end;
+      Left: (x = y or ordered_pair(x,y) in R)
+      proof
+        thus thesis by Path, First, UnionDef;
+      end;
+      Right: (y = z or ordered_pair(y,z) in R)
+      proof
+        thus thesis by Path, Second, UnionDef;
+      end;
+      Start: (x = y implies ordered_pair(x,z) in relation_union(I,R))
+      proof
+        assume Equal: x = y;
+        thus thesis by Equal, Path;
+      end;
+      Finish: (y = z implies ordered_pair(x,z) in relation_union(I,R))
+      proof
+        assume Equal: y = z;
+        thus thesis by Equal, Path;
+      end;
+      Through: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies
+        ordered_pair(x,z) in relation_union(I,R))
+      proof
+        Rule: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Rule, UnionDef;
+      end;
+      thus thesis by Left, Right, Start, Finish, Through;
+    end;
+    thus thesis by Law, ChainDef;
+  end;
+  Ordered: (preorder_on(A,relation_union(I,R)))
+  proof
+    thus thesis by Bound, Reflexive, Transitive, PreorderDef;
+  end;
+  Contains: (R c= relation_union(I,R))
+  proof
+    thus thesis by SubsetDef, UnionDef;
+  end;
+
+  Test: (for Q being set st reflexive_on(A,Q) holds
+    (relation_union(I,R) c= Q iff R c= Q))
+  proof
+    let Q be set;
+    assume Refl: reflexive_on(A,Q);
+    Rule: (reflexive_on(A,Q) implies I c= Q)
+    proof
+      thus thesis by Minimal;
+    end;
+    Loops: (I c= Q)
+    proof
+      thus thesis by Refl, Rule;
+    end;
+    Forward: (relation_union(I,R) c= Q implies R c= Q)
+    proof
+      assume Upper: relation_union(I,R) c= Q;
+      thus thesis by Contains, Upper, SubsetDef;
+    end;
+    Backward: (R c= Q implies relation_union(I,R) c= Q)
+    proof
+      assume Upper: R c= Q;
+      Rows: (for p being object st p in relation_union(I,R) holds p in Q)
+      proof
+        let p be object;
+        assume Member: p in relation_union(I,R);
+        Left: (p in I implies p in Q)
+        proof
+          thus thesis by Loops, SubsetDef;
+        end;
+        Right: (p in R implies p in Q)
+        proof
+          thus thesis by Upper, SubsetDef;
+        end;
+        thus thesis by Member, UnionDef, Left, Right;
+      end;
+      thus thesis by Rows, SubsetDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+  Least: (least_preorder(A,R,relation_union(I,R)))
+  proof
+    thus thesis by Ordered, Contains, Test, HullDef;
+  end;
+
+  :: Away from equality, completion neither deletes nor introduces an edge.
+  Untouched: (for x, y being object holds
+    (x <> y implies (ordered_pair(x,y) in relation_union(I,R) iff ordered_pair(x,y) in R)))
+  proof
+    let x, y be object;
+    assume Apart: x <> y;
+    Rule: (ordered_pair(x,y) in I iff x in A & x = y)
+    proof
+      thus thesis by Diagonal;
+    end;
+    thus thesis by Rule, Apart, UnionDef;
+  end;
+  Partial: (partial_order_on(A,relation_union(I,R)) iff antisymmetric_relation(R))
+  proof
+    Forward: (partial_order_on(A,relation_union(I,R)) implies antisymmetric_relation(R))
+    proof
+      assume Order: partial_order_on(A,relation_union(I,R));
+      Anti: (for x, y being object st ordered_pair(x,y) in relation_union(I,R) &
+        ordered_pair(y,x) in relation_union(I,R) holds x = y)
+      proof
+        thus thesis by Order, PartialDef, AntiDef;
+      end;
+      Law: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+        holds x = y)
+      proof
+        let x, y be object;
+        assume Pair: ordered_pair(x,y) in R & ordered_pair(y,x) in R;
+        Rule: (ordered_pair(x,y) in relation_union(I,R) &
+          ordered_pair(y,x) in relation_union(I,R) implies x = y)
+        proof
+          thus thesis by Anti;
+        end;
+        thus thesis by Rule, Pair, UnionDef;
+      end;
+      thus thesis by Law, AntiDef;
+    end;
+    Backward: (antisymmetric_relation(R) implies partial_order_on(A,relation_union(I,R)))
+    proof
+      assume Order: antisymmetric_relation(R);
+      Anti: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+        holds x = y)
+      proof
+        thus thesis by Order, AntiDef;
+      end;
+      Law: (for x, y being object st ordered_pair(x,y) in relation_union(I,R) &
+        ordered_pair(y,x) in relation_union(I,R) holds x = y)
+      proof
+        let x, y be object;
+        assume Pair: ordered_pair(x,y) in relation_union(I,R) &
+          ordered_pair(y,x) in relation_union(I,R);
+        Left: (x <> y implies (ordered_pair(x,y) in relation_union(I,R) iff ordered_pair(x,y) in R))
+        proof
+          thus thesis by Untouched;
+        end;
+        Right: (y <> x implies (ordered_pair(y,x) in relation_union(I,R) iff ordered_pair(y,x) in R))
+        proof
+          thus thesis by Untouched;
+        end;
+        Rule: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+        proof
+          thus thesis by Anti;
+        end;
+        thus thesis by Pair, Left, Right, Rule;
+      end;
+      thus thesis by Ordered, Law, AntiDef, PartialDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  Same: (off_diagonal(I,R) = off_diagonal(I,relation_union(I,R)))
+  proof
+    Members: (for p being object holds
+      (p in off_diagonal(I,R) iff p in off_diagonal(I,relation_union(I,R))))
+    proof
+      thus thesis by DeleteDef, UnionDef;
+    end;
+    thus thesis by Members;
+  end;
+  Off: (for x, y being object holds
+    (ordered_pair(x,y) in off_diagonal(I,R) iff ordered_pair(x,y) in R & x <> y))
+  proof
+    let x, y be object;
+    Typed: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,A))
+    proof
+      thus thesis by Grid;
+    end;
+    Point: (ordered_pair(x,y) in R implies x in A)
+    proof
+      thus thesis by Typed, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Rule: (ordered_pair(x,y) in I iff x in A & x = y)
+    proof
+      thus thesis by Diagonal;
+    end;
+    thus thesis by Point, Rule, DeleteDef;
+  end;
+
+  :: The asymmetric part agrees with deletion precisely without distinct ties.
+  Strict: (strict_part(relation_union(I,R),off_diagonal(I,R)) iff antisymmetric_relation(R))
+  proof
+    Forward: (strict_part(relation_union(I,R),off_diagonal(I,R)) implies antisymmetric_relation(R))
+    proof
+      assume Part: strict_part(relation_union(I,R),off_diagonal(I,R));
+      Read: (for x, y being object holds (ordered_pair(x,y) in off_diagonal(I,R) iff
+        ordered_pair(x,y) in relation_union(I,R) & not ordered_pair(y,x) in relation_union(I,R)))
+      proof
+        thus thesis by Part, StrictDef;
+      end;
+      Law: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+        holds x = y)
+      proof
+        let x, y be object;
+        assume Pair: ordered_pair(x,y) in R & ordered_pair(y,x) in R;
+        Keep: (ordered_pair(x,y) in off_diagonal(I,R) iff ordered_pair(x,y) in R & x <> y)
+        proof
+          thus thesis by Off;
+        end;
+        Rule: (ordered_pair(x,y) in off_diagonal(I,R) iff
+          ordered_pair(x,y) in relation_union(I,R) & not ordered_pair(y,x) in relation_union(I,R))
+        proof
+          thus thesis by Read;
+        end;
+        Reverse: (ordered_pair(y,x) in relation_union(I,R))
+        proof
+          thus thesis by Pair, UnionDef;
+        end;
+        thus thesis by Pair, Keep, Rule, Reverse;
+      end;
+      thus thesis by Law, AntiDef;
+    end;
+    Backward: (antisymmetric_relation(R) implies strict_part(relation_union(I,R),off_diagonal(I,R)))
+    proof
+      assume Order: antisymmetric_relation(R);
+      Anti: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+        holds x = y)
+      proof
+        thus thesis by Order, AntiDef;
+      end;
+      Sub: (off_diagonal(I,R) c= relation_union(I,R))
+      proof
+        thus thesis by SubsetDef, DeleteDef, UnionDef;
+      end;
+      Law: (for x, y being object holds (ordered_pair(x,y) in off_diagonal(I,R) iff
+        ordered_pair(x,y) in relation_union(I,R) & not ordered_pair(y,x) in relation_union(I,R)))
+      proof
+        let x, y be object;
+        Keep: (ordered_pair(x,y) in off_diagonal(I,R) iff ordered_pair(x,y) in R & x <> y)
+        proof
+          thus thesis by Off;
+        end;
+        Left: (x <> y implies (ordered_pair(x,y) in relation_union(I,R) iff ordered_pair(x,y) in R))
+        proof
+          thus thesis by Untouched;
+        end;
+        Right: (y <> x implies (ordered_pair(y,x) in relation_union(I,R) iff ordered_pair(y,x) in R))
+        proof
+          thus thesis by Untouched;
+        end;
+        Rule: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+        proof
+          thus thesis by Anti;
+        end;
+        Tie: (x = y implies
+          (ordered_pair(x,y) in relation_union(I,R) iff ordered_pair(y,x) in relation_union(I,R)))
+        proof
+          assume Equal: x = y;
+          thus thesis by Equal;
+        end;
+        thus thesis by Keep, Left, Right, Rule, Tie;
+      end;
+      thus thesis by Sub, Law, StrictDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  NoLoops: (for x being object holds not ordered_pair(x,x) in off_diagonal(I,R))
+  proof
+    let x be object;
+    Rule: (ordered_pair(x,x) in off_diagonal(I,R) iff ordered_pair(x,x) in R & x <> x)
+    proof
+      thus thesis by Off;
+    end;
+    thus thesis by Rule;
+  end;
+  ReducedChain: (transitive_relation(off_diagonal(I,R)) iff antisymmetric_relation(R))
+  proof
+    Forward: (transitive_relation(off_diagonal(I,R)) implies antisymmetric_relation(R))
+    proof
+      assume Trans: transitive_relation(off_diagonal(I,R));
+      Steps: (for x, y, z being object st ordered_pair(x,y) in off_diagonal(I,R) &
+        ordered_pair(y,z) in off_diagonal(I,R) holds ordered_pair(x,z) in off_diagonal(I,R))
+      proof
+        thus thesis by Trans, ChainDef;
+      end;
+      Law: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+        holds x = y)
+      proof
+        let x, y be object;
+        assume Pair: ordered_pair(x,y) in R & ordered_pair(y,x) in R;
+        Left: (ordered_pair(x,y) in off_diagonal(I,R) iff ordered_pair(x,y) in R & x <> y)
+        proof
+          thus thesis by Off;
+        end;
+        Right: (ordered_pair(y,x) in off_diagonal(I,R) iff ordered_pair(y,x) in R & y <> x)
+        proof
+          thus thesis by Off;
+        end;
+        Return: (ordered_pair(x,y) in off_diagonal(I,R) & ordered_pair(y,x) in off_diagonal(I,R)
+          implies ordered_pair(x,x) in off_diagonal(I,R))
+        proof
+          thus thesis by Steps;
+        end;
+        Missing: (not ordered_pair(x,x) in off_diagonal(I,R))
+        proof
+          thus thesis by NoLoops;
+        end;
+        thus thesis by Pair, Left, Right, Return, Missing;
+      end;
+      thus thesis by Law, AntiDef;
+    end;
+    Backward: (antisymmetric_relation(R) implies transitive_relation(off_diagonal(I,R)))
+    proof
+      assume Order: antisymmetric_relation(R);
+      Anti: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+        holds x = y)
+      proof
+        thus thesis by Order, AntiDef;
+      end;
+      Law: (for x, y, z being object st ordered_pair(x,y) in off_diagonal(I,R) &
+        ordered_pair(y,z) in off_diagonal(I,R) holds ordered_pair(x,z) in off_diagonal(I,R))
+      proof
+        let x, y, z be object;
+        assume Path: ordered_pair(x,y) in off_diagonal(I,R) & ordered_pair(y,z) in off_diagonal(I,R);
+        Left: (ordered_pair(x,y) in R & x <> y)
+        proof
+          Rule: (ordered_pair(x,y) in off_diagonal(I,R) iff ordered_pair(x,y) in R & x <> y)
+          proof
+            thus thesis by Off;
+          end;
+          thus thesis by Path, Rule;
+        end;
+        Right: (ordered_pair(y,z) in R)
+        proof
+          thus thesis by Path, DeleteDef;
+        end;
+        Apart: (x <> z)
+        proof
+          Tie: (x = z implies x = y)
+          proof
+            assume Equal: x = z;
+            Rule: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+            proof
+              thus thesis by Anti;
+            end;
+            thus thesis by Left, Right, Equal, Rule;
+          end;
+          thus thesis by Left, Tie;
+        end;
+        Through: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        Keep: (ordered_pair(x,z) in off_diagonal(I,R) iff ordered_pair(x,z) in R & x <> z)
+        proof
+          thus thesis by Off;
+        end;
+        thus thesis by Left, Right, Through, Apart, Keep;
+      end;
+      thus thesis by Law, ChainDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+  Reduction: (strict_reduction(I,R,relation_union(I,R),off_diagonal(I,R)))
+  proof
+    thus thesis by Same, Off, Strict, ReducedChain, ReductionDef;
+  end;
+
+  :: Replace all loops at once. The completed and deleted graphs stay fixed.
+  Variants: (loop_variants(A,I,R,relation_union(I,R),off_diagonal(I,R)))
+  proof
+    Law: (for S being set st S c= I holds
+      ex T being set st T = relation_union(S,off_diagonal(I,R)) & T c= cartesian_product(A,A) &
+        relation_union(I,T) = relation_union(I,R) & off_diagonal(I,T) = off_diagonal(I,R) &
+        (transitive_relation(T) iff covers_returns(R,S)))
+    proof
+      let S be set;
+      assume Sub: S c= I;
+      take relation_union(S,off_diagonal(I,R));
+      Small: (for p being object st p in S holds p in I)
+      proof
+        thus thesis by Sub, SubsetDef;
+      end;
+      Restore: (relation_union(I,relation_union(S,off_diagonal(I,R))) = relation_union(I,R))
+      proof
+        Members: (for p being object holds
+          (p in relation_union(I,relation_union(S,off_diagonal(I,R))) iff p in relation_union(I,R)))
+        proof
+          let p be object;
+          Rule: (p in S implies p in I)
+          proof
+            thus thesis by Small;
+          end;
+          Forward: (p in relation_union(I,relation_union(S,off_diagonal(I,R))) implies p in relation_union(I,R))
+          proof
+            assume Hit: p in relation_union(I,relation_union(S,off_diagonal(I,R)));
+            thus thesis by Hit, Rule, UnionDef, DeleteDef;
+          end;
+          Backward: (p in relation_union(I,R) implies p in relation_union(I,relation_union(S,off_diagonal(I,R))))
+          proof
+            assume Hit: p in relation_union(I,R);
+            thus thesis by Hit, Rule, UnionDef, DeleteDef;
+          end;
+          thus thesis by Forward, Backward;
+        end;
+        thus thesis by Members;
+      end;
+      Remove: (off_diagonal(I,relation_union(S,off_diagonal(I,R))) = off_diagonal(I,R))
+      proof
+        Members: (for p being object holds
+          (p in off_diagonal(I,relation_union(S,off_diagonal(I,R))) iff p in off_diagonal(I,R)))
+        proof
+          let p be object;
+          Rule: (p in S implies p in I)
+          proof
+            thus thesis by Small;
+          end;
+          Forward: (p in off_diagonal(I,relation_union(S,off_diagonal(I,R))) implies p in off_diagonal(I,R))
+          proof
+            assume Hit: p in off_diagonal(I,relation_union(S,off_diagonal(I,R)));
+            thus thesis by Hit, Rule, UnionDef, DeleteDef;
+          end;
+          Backward: (p in off_diagonal(I,R) implies p in off_diagonal(I,relation_union(S,off_diagonal(I,R))))
+          proof
+            assume Hit: p in off_diagonal(I,R);
+            thus thesis by Hit, Rule, UnionDef, DeleteDef;
+          end;
+          thus thesis by Forward, Backward;
+        end;
+        thus thesis by Members;
+      end;
+      Typed: (relation_union(S,off_diagonal(I,R)) c= cartesian_product(A,A))
+      proof
+        Rows: (for p being object st p in relation_union(S,off_diagonal(I,R))
+          holds p in relation_union(I,R))
+        proof
+          let p be object;
+          assume Member: p in relation_union(S,off_diagonal(I,R));
+          Rule: (p in S implies p in I)
+          proof
+            thus thesis by Small;
+          end;
+          thus thesis by Rule, Member, UnionDef, DeleteDef;
+        end;
+        thus thesis by Rows, Bound, SubsetDef;
+      end;
+
+      :: Off the diagonal, the chosen loops cannot affect either direction.
+      Read: (for x, y being object holds
+        (ordered_pair(x,y) in relation_union(S,off_diagonal(I,R)) iff
+          ordered_pair(x,y) in S or (ordered_pair(x,y) in R & x <> y)))
+      proof
+        let x, y be object;
+        Rule: (ordered_pair(x,y) in off_diagonal(I,R) iff ordered_pair(x,y) in R & x <> y)
+        proof
+          thus thesis by Off;
+        end;
+        thus thesis by Rule, UnionDef;
+      end;
+      Step: (for x, y being object st ordered_pair(x,y) in relation_union(S,off_diagonal(I,R))
+        holds (x = y or ordered_pair(x,y) in R))
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in relation_union(S,off_diagonal(I,R));
+        Guard: (ordered_pair(x,y) in S implies ordered_pair(x,y) in I)
+        proof
+          thus thesis by Small;
+        end;
+        Rule: (ordered_pair(x,y) in I iff x in A & x = y)
+        proof
+          thus thesis by Diagonal;
+        end;
+        Loop: (ordered_pair(x,y) in S implies x = y)
+        proof
+          thus thesis by Guard, Rule;
+        end;
+        thus thesis by Loop, Edge, UnionDef, DeleteDef;
+      end;
+
+      Necessary: (transitive_relation(relation_union(S,off_diagonal(I,R))) implies covers_returns(R,S))
+      proof
+        assume Trans: transitive_relation(relation_union(S,off_diagonal(I,R)));
+        Steps: (for x, y, z being object st
+          ordered_pair(x,y) in relation_union(S,off_diagonal(I,R)) &
+          ordered_pair(y,z) in relation_union(S,off_diagonal(I,R))
+          holds ordered_pair(x,z) in relation_union(S,off_diagonal(I,R)))
+        proof
+          thus thesis by Trans, ChainDef;
+        end;
+        Needs: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R &
+          x <> y holds ordered_pair(x,x) in S)
+        proof
+          let x, y be object;
+          assume Pair: ordered_pair(x,y) in R & ordered_pair(y,x) in R & x <> y;
+          Left: (ordered_pair(x,y) in relation_union(S,off_diagonal(I,R)))
+          proof
+            Rule: (ordered_pair(x,y) in relation_union(S,off_diagonal(I,R)) iff
+              ordered_pair(x,y) in S or (ordered_pair(x,y) in R & x <> y))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Rule, Pair;
+          end;
+          Right: (ordered_pair(y,x) in relation_union(S,off_diagonal(I,R)))
+          proof
+            Rule: (ordered_pair(y,x) in relation_union(S,off_diagonal(I,R)) iff
+              ordered_pair(y,x) in S or (ordered_pair(y,x) in R & y <> x))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Rule, Pair;
+          end;
+          Return: (ordered_pair(x,y) in relation_union(S,off_diagonal(I,R)) &
+            ordered_pair(y,x) in relation_union(S,off_diagonal(I,R))
+            implies ordered_pair(x,x) in relation_union(S,off_diagonal(I,R)))
+          proof
+            thus thesis by Steps;
+          end;
+          Missing: (not ordered_pair(x,x) in off_diagonal(I,R))
+          proof
+            thus thesis by NoLoops;
+          end;
+          Loop: (ordered_pair(x,x) in relation_union(S,off_diagonal(I,R)))
+          proof
+            thus thesis by Left, Right, Return;
+          end;
+          thus thesis by Loop, Missing, UnionDef;
+        end;
+        thus thesis by Needs, ForcedDef;
+      end;
+
+      Sufficient: (covers_returns(R,S) implies transitive_relation(relation_union(S,off_diagonal(I,R))))
+      proof
+        assume Cover: covers_returns(R,S);
+        Forced: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R &
+          x <> y holds ordered_pair(x,x) in S)
+        proof
+          thus thesis by Cover, ForcedDef;
+        end;
+        Steps: (for x, y, z being object st
+          ordered_pair(x,y) in relation_union(S,off_diagonal(I,R)) &
+          ordered_pair(y,z) in relation_union(S,off_diagonal(I,R))
+          holds ordered_pair(x,z) in relation_union(S,off_diagonal(I,R)))
+        proof
+          let x, y, z be object;
+          assume Path: ordered_pair(x,y) in relation_union(S,off_diagonal(I,R)) &
+            ordered_pair(y,z) in relation_union(S,off_diagonal(I,R));
+          Start: (x = y implies ordered_pair(x,z) in relation_union(S,off_diagonal(I,R)))
+          proof
+            assume Equal: x = y;
+            thus thesis by Equal, Path;
+          end;
+          Finish: (y = z implies ordered_pair(x,z) in relation_union(S,off_diagonal(I,R)))
+          proof
+            assume Equal: y = z;
+            thus thesis by Equal, Path;
+          end;
+          Left: (ordered_pair(x,y) in relation_union(S,off_diagonal(I,R))
+            implies (x = y or ordered_pair(x,y) in R))
+          proof
+            thus thesis by Step;
+          end;
+          Right: (ordered_pair(y,z) in relation_union(S,off_diagonal(I,R))
+            implies (y = z or ordered_pair(y,z) in R))
+          proof
+            thus thesis by Step;
+          end;
+          Proper: (x <> y & y <> z implies ordered_pair(x,z) in relation_union(S,off_diagonal(I,R)))
+          proof
+            assume Apart: x <> y & y <> z;
+            Edges: (ordered_pair(x,y) in R & ordered_pair(y,z) in R)
+            proof
+              thus thesis by Path, Left, Right, Apart;
+            end;
+            Across: (ordered_pair(x,z) in R)
+            proof
+              Rule: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R)
+              proof
+                thus thesis by Chain;
+              end;
+              thus thesis by Rule, Edges;
+            end;
+            Return: (x = z implies ordered_pair(x,z) in S)
+            proof
+              assume Equal: x = z;
+              Rule: (ordered_pair(x,y) in R & ordered_pair(y,x) in R & x <> y
+                implies ordered_pair(x,x) in S)
+              proof
+                thus thesis by Forced;
+              end;
+              thus thesis by Equal, Edges, Apart, Rule;
+            end;
+            Keep: (ordered_pair(x,z) in relation_union(S,off_diagonal(I,R)) iff
+              ordered_pair(x,z) in S or (ordered_pair(x,z) in R & x <> z))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Across, Return, Keep;
+          end;
+          thus thesis by Start, Finish, Proper;
+        end;
+        thus thesis by Steps, ChainDef;
+      end;
+      thus thesis by Typed, Restore, Remove, Necessary, Sufficient;
+    end;
+    thus thesis by Law, VariantsDef;
+  end;
+  thus thesis by Least, Partial, Reduction, Variants;
+end;
