@@ -1,0 +1,347 @@
+:: B92. Original Base result. Follow R first, then the supplied factor.
+import .relations;
+import .subset;
+
+definition
+  let a, z be object;
+  let B, R, X be set;
+  pred RouteDef: route(a,z,B,R,X) means
+    ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,z) in X;
+end;
+
+definition
+  let B, R, X, T be set;
+  pred SolvesDef: solves(B,R,X,T) means
+    for a, z being object holds (ordered_pair(a,z) in T iff route(a,z,B,R,X));
+end;
+
+definition
+  let b, c be object;
+  let Q, D be set;
+  pred DeletionDef: deletes_edge(b,c,Q,D) means
+    for p being object holds (p in D iff p in Q & not p = ordered_pair(b,c));
+end;
+
+definition
+  let a, b, c be object;
+  let B, R, Q be set;
+  pred AlternativeDef: alternative(a,b,c,B,R,Q) means
+    ex u being object st u in B & ordered_pair(a,u) in R &
+      ordered_pair(u,c) in Q & not u = b;
+end;
+
+definition
+  let b, c be object;
+  let B, R, Q be set;
+  pred ReplaceableDef: replaceable(b,c,B,R,Q) means
+    for a being object st ordered_pair(a,b) in R holds alternative(a,b,c,B,R,Q);
+end;
+
+:: The guard on the equivalence matters when the specified edge is absent.
+theorem SingleEdgeDeletion:
+  for A, B, C, R, T being set st
+    R c= cartesian_product(A,B) & T c= cartesian_product(A,C)
+  holds for Q being set st Q c= cartesian_product(B,C) & solves(B,R,Q,T)
+  holds for b, c being object holds for D being set st deletes_edge(b,c,Q,D)
+  holds
+    D c= cartesian_product(B,C) &
+    (ordered_pair(b,c) in Q implies (solves(B,R,D,T) iff replaceable(b,c,B,R,Q))) &
+    (not ordered_pair(b,c) in Q implies solves(B,R,D,T)) &
+    (not b in graph_range(R) implies solves(B,R,D,T))
+proof
+  let A, B, C, R, T be set;
+  assume Typed: R c= cartesian_product(A,B) & T c= cartesian_product(A,C);
+  let Q be set;
+  assume Given: Q c= cartesian_product(B,C) & solves(B,R,Q,T);
+  let b, c be object;
+  let D be set;
+  assume Deleted: deletes_edge(b,c,Q,D);
+  Read: (for p being object holds (p in D iff p in Q & not p = ordered_pair(b,c)))
+  proof
+    thus thesis by Deleted, DeletionDef;
+  end;
+  Members: (for p being object st p in D holds p in Q)
+  proof
+    let p be object;
+    assume Kept: p in D;
+    Test: (p in D iff p in Q & not p = ordered_pair(b,c))
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Kept, Test;
+  end;
+  Grid: (for p being object st p in Q holds p in cartesian_product(B,C))
+  proof
+    thus thesis by Given, SubsetDef;
+  end;
+  Bound: (D c= cartesian_product(B,C))
+  proof
+    thus thesis by Members, Grid, SubsetDef;
+  end;
+  Original: (for a, z being object holds (ordered_pair(a,z) in T iff route(a,z,B,R,Q)))
+  proof
+    thus thesis by Given, SolvesDef;
+  end;
+
+  :: At endpoint c, exactly the middle points different from b survive.
+  AtC: (for u being object holds
+    (ordered_pair(u,c) in D iff ordered_pair(u,c) in Q & not u = b))
+  proof
+    let u be object;
+    Test: (ordered_pair(u,c) in D iff ordered_pair(u,c) in Q &
+      not ordered_pair(u,c) = ordered_pair(b,c))
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Test, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  Necessary: (ordered_pair(b,c) in Q implies (solves(B,R,D,T) implies replaceable(b,c,B,R,Q)))
+  proof
+    assume Edge: ordered_pair(b,c) in Q;
+    assume Exact: solves(B,R,D,T);
+    Location: (ordered_pair(b,c) in Q implies ordered_pair(b,c) in cartesian_product(B,C))
+    proof
+      thus thesis by Grid;
+    end;
+    Inside: (b in B)
+    proof
+      thus thesis by Edge, Location, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Remaining: (for a, z being object holds (ordered_pair(a,z) in T iff route(a,z,B,R,D)))
+    proof
+      thus thesis by Exact, SolvesDef;
+    end;
+    AllStarts: (for a being object st ordered_pair(a,b) in R holds alternative(a,b,c,B,R,Q))
+    proof
+      let a be object;
+      assume Incoming: ordered_pair(a,b) in R;
+      ViaB: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,c) in Q)
+      proof
+        take b;
+        thus thesis by Inside, Incoming, Edge;
+      end;
+      Before: (route(a,c,B,R,Q))
+      proof
+        thus thesis by ViaB, RouteDef;
+      end;
+      Old: (ordered_pair(a,c) in T iff route(a,c,B,R,Q))
+      proof
+        thus thesis by Original;
+      end;
+      New: (ordered_pair(a,c) in T iff route(a,c,B,R,D))
+      proof
+        thus thesis by Remaining;
+      end;
+      After: (route(a,c,B,R,D))
+      proof
+        thus thesis by Before, Old, New;
+      end;
+      Steps: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,c) in D)
+      proof
+        thus thesis by After, RouteDef;
+      end;
+      Extract: (for u being object st u in B holds
+        (ordered_pair(a,u) in R & ordered_pair(u,c) in D implies alternative(a,b,c,B,R,Q)))
+      proof
+        let u be object;
+        assume Middle: u in B;
+        assume Both: ordered_pair(a,u) in R & ordered_pair(u,c) in D;
+        Test: (ordered_pair(u,c) in D iff ordered_pair(u,c) in Q & not u = b)
+        proof
+          thus thesis by AtC;
+        end;
+        Witness: (ex v being object st v in B & ordered_pair(a,v) in R &
+          ordered_pair(v,c) in Q & not v = b)
+        proof
+          take u;
+          thus thesis by Middle, Both, Test;
+        end;
+        thus thesis by Witness, AlternativeDef;
+      end;
+      thus thesis by Steps, Extract;
+    end;
+    thus thesis by AllStarts, ReplaceableDef;
+  end;
+
+  Sufficient: ((ordered_pair(b,c) in Q implies replaceable(b,c,B,R,Q)) implies solves(B,R,D,T))
+  proof
+    assume Repair: ordered_pair(b,c) in Q implies replaceable(b,c,B,R,Q);
+    :: Repair a lost path locally, with a witness for this particular a.
+    Restore: (for a being object st ordered_pair(a,b) in R & ordered_pair(b,c) in Q
+      holds route(a,c,B,R,D))
+    proof
+      let a be object;
+      assume Lost: ordered_pair(a,b) in R & ordered_pair(b,c) in Q;
+      Ready: (replaceable(b,c,B,R,Q))
+      proof
+        thus thesis by Repair, Lost;
+      end;
+      AllStarts: (for x being object st ordered_pair(x,b) in R holds alternative(x,b,c,B,R,Q))
+      proof
+        thus thesis by Ready, ReplaceableDef;
+      end;
+      Rule: (ordered_pair(a,b) in R implies alternative(a,b,c,B,R,Q))
+      proof
+        thus thesis by AllStarts;
+      end;
+      Other: (alternative(a,b,c,B,R,Q))
+      proof
+        thus thesis by Lost, Rule;
+      end;
+      Steps: (ex u being object st u in B & ordered_pair(a,u) in R &
+        ordered_pair(u,c) in Q & not u = b)
+      proof
+        thus thesis by Other, AlternativeDef;
+      end;
+      UseOther: (for u being object st u in B holds
+        (ordered_pair(a,u) in R & ordered_pair(u,c) in Q & not u = b implies route(a,c,B,R,D)))
+      proof
+        let u be object;
+        assume Middle: u in B;
+        assume Detour: ordered_pair(a,u) in R & ordered_pair(u,c) in Q & not u = b;
+        Test: (ordered_pair(u,c) in D iff ordered_pair(u,c) in Q & not u = b)
+        proof
+          thus thesis by AtC;
+        end;
+        Witness: (ex v being object st v in B & ordered_pair(a,v) in R & ordered_pair(v,c) in D)
+        proof
+          take u;
+          thus thesis by Middle, Detour, Test;
+        end;
+        thus thesis by Witness, RouteDef;
+      end;
+      thus thesis by Steps, UseOther;
+    end;
+    Equation: (for a, z being object holds (ordered_pair(a,z) in T iff route(a,z,B,R,D)))
+    proof
+      let a, z be object;
+      Old: (ordered_pair(a,z) in T iff route(a,z,B,R,Q))
+      proof
+        thus thesis by Original;
+      end;
+      Forward: (route(a,z,B,R,Q) implies route(a,z,B,R,D))
+      proof
+        assume Path: route(a,z,B,R,Q);
+        Steps: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,z) in Q)
+        proof
+          thus thesis by Path, RouteDef;
+        end;
+        Each: (for u being object st u in B holds
+          (ordered_pair(a,u) in R & ordered_pair(u,z) in Q implies route(a,z,B,R,D)))
+        proof
+          let u be object;
+          assume Middle: u in B;
+          assume Both: ordered_pair(a,u) in R & ordered_pair(u,z) in Q;
+          Same: (u = b & z = c implies route(a,z,B,R,D))
+          proof
+            assume Hit: u = b & z = c;
+            Rule: (ordered_pair(a,b) in R & ordered_pair(b,c) in Q implies route(a,c,B,R,D))
+            proof
+              thus thesis by Restore;
+            end;
+            thus thesis by Hit, Both, Rule;
+          end;
+          Different: (not (u = b & z = c) implies route(a,z,B,R,D))
+          proof
+            assume Miss: not (u = b & z = c);
+            Test: (ordered_pair(u,z) in D iff ordered_pair(u,z) in Q &
+              not ordered_pair(u,z) = ordered_pair(b,c))
+            proof
+              thus thesis by Read;
+            end;
+            Kept: (ordered_pair(u,z) in D)
+            proof
+              thus thesis by Both, Miss, Test, OrderedPairDef, UnorderedPairDef;
+            end;
+            Witness: (ex v being object st v in B & ordered_pair(a,v) in R & ordered_pair(v,z) in D)
+            proof
+              take u;
+              thus thesis by Middle, Both, Kept;
+            end;
+            thus thesis by Witness, RouteDef;
+          end;
+          thus thesis by Same, Different;
+        end;
+        thus thesis by Steps, Each;
+      end;
+      :: A surviving path was already a path through Q.
+      Back: (route(a,z,B,R,D) implies route(a,z,B,R,Q))
+      proof
+        assume Path: route(a,z,B,R,D);
+        Steps: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,z) in D)
+        proof
+          thus thesis by Path, RouteDef;
+        end;
+        Each: (for u being object st u in B holds
+          (ordered_pair(a,u) in R & ordered_pair(u,z) in D implies route(a,z,B,R,Q)))
+        proof
+          let u be object;
+          assume Middle: u in B;
+          assume Both: ordered_pair(a,u) in R & ordered_pair(u,z) in D;
+          Inclusion: (ordered_pair(u,z) in D implies ordered_pair(u,z) in Q)
+          proof
+            thus thesis by Members;
+          end;
+          Witness: (ex v being object st v in B & ordered_pair(a,v) in R & ordered_pair(v,z) in Q)
+          proof
+            take u;
+            thus thesis by Middle, Both, Inclusion;
+          end;
+          thus thesis by Witness, RouteDef;
+        end;
+        thus thesis by Steps, Each;
+      end;
+      thus thesis by Old, Forward, Back;
+    end;
+    thus thesis by Equation, SolvesDef;
+  end;
+
+  Vacuous: (not b in graph_range(R) implies replaceable(b,c,B,R,Q))
+  proof
+    assume EmptyColumn: not b in graph_range(R);
+    AllStarts: (for a being object st ordered_pair(a,b) in R holds alternative(a,b,c,B,R,Q))
+    proof
+      let a be object;
+      assume Incoming: ordered_pair(a,b) in R;
+      Witness: (ex x being object st ordered_pair(x,b) in R)
+      proof
+        take a;
+        thus thesis by Incoming;
+      end;
+      Occupied: (b in graph_range(R))
+      proof
+        thus thesis by Witness, GraphRangeDef;
+      end;
+      thus thesis by EmptyColumn, Occupied;
+    end;
+    thus thesis by AllStarts, ReplaceableDef;
+  end;
+  thus thesis by Bound, Necessary, Sufficient, Vacuous;
+end;
+
+:: Separate bounded construction. Separation uses Q itself as the bound.
+definition
+  let b, c be object;
+  let Q be set;
+  func DropEdgeDef: drop_edge(b,c,Q) -> set means
+    for p being object holds p in it iff p in Q & not p = ordered_pair(b,c);
+end;
+
+theorem SingleEdgeDeletionExists:
+  for b, c being object holds for Q being set holds
+    ex D being set st D c= Q & deletes_edge(b,c,Q,D)
+proof
+  let b, c be object;
+  let Q be set;
+  Bound: (drop_edge(b,c,Q) c= Q)
+  proof
+    thus thesis by DropEdgeDef, SubsetDef;
+  end;
+  Law: (deletes_edge(b,c,Q,drop_edge(b,c,Q)))
+  proof
+    thus thesis by DeletionDef, DropEdgeDef;
+  end;
+  take drop_edge(b,c,Q);
+  thus thesis by Bound, Law;
+end;

@@ -1,0 +1,406 @@
+:: B94. Original Base result. Composition follows R and then the right factor.
+import .relations;
+import .subset;
+
+definition
+  let X, Y be set;
+  func FactorUnionDef: factor_union(X,Y) -> set means
+    for p being object holds p in it iff p in X or p in Y;
+end;
+
+definition
+  let a, c be object;
+  let B, R, X be set;
+  pred FactorPathDef: factor_path(a,c,B,R,X) means
+    ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in X;
+end;
+
+definition
+  let B, R, X, T be set;
+  pred ExactRightDef: exact_right(B,R,X,T) means
+    for a, c being object holds (ordered_pair(a,c) in T iff factor_path(a,c,B,R,X));
+end;
+
+:: One middle point must serve both paths at these particular endpoints.
+definition
+  let a, c be object;
+  let B, R, X, Y be set;
+  pred SharedPathDef: shared_path(a,c,B,R,X,Y) means
+    ex b being object st b in B & ordered_pair(a,b) in R &
+      ordered_pair(b,c) in X & ordered_pair(b,c) in Y;
+end;
+
+definition
+  let B, R, X, Y, T be set;
+  pred SharedCoverDef: shared_cover(B,R,X,Y,T) means
+    for a, c being object st ordered_pair(a,c) in T holds shared_path(a,c,B,R,X,Y);
+end;
+
+definition
+  let R be set;
+  pred SingleValuedDef: single_valued(R) means
+    for a, b, d being object st ordered_pair(a,b) in R & ordered_pair(a,d) in R holds b = d;
+end;
+
+theorem ExactSolutionUnionMeet:
+  for A, B, C, R, T being set st
+    R c= cartesian_product(A,B) & T c= cartesian_product(A,C)
+  holds for X, Y being set st
+    X c= cartesian_product(B,C) & Y c= cartesian_product(B,C) &
+    exact_right(B,R,X,T) & exact_right(B,R,Y,T)
+  holds
+    factor_union(X,Y) c= cartesian_product(B,C) &
+    set_intersection(X,Y) c= cartesian_product(B,C) &
+    exact_right(B,R,factor_union(X,Y),T) &
+    (exact_right(B,R,set_intersection(X,Y),T) iff shared_cover(B,R,X,Y,T)) &
+    (single_valued(R) implies exact_right(B,R,set_intersection(X,Y),T))
+proof
+  let A, B, C, R, T be set;
+  assume Typed: R c= cartesian_product(A,B) & T c= cartesian_product(A,C);
+  let X, Y be set;
+  assume Given: X c= cartesian_product(B,C) & Y c= cartesian_product(B,C) &
+    exact_right(B,R,X,T) & exact_right(B,R,Y,T);
+
+  UnionBound: (factor_union(X,Y) c= cartesian_product(B,C))
+  proof
+    Members: (for p being object st p in factor_union(X,Y) holds p in cartesian_product(B,C))
+    proof
+      let p be object;
+      assume Member: p in factor_union(X,Y);
+      Left: (p in X implies p in cartesian_product(B,C))
+      proof
+        thus thesis by Given, SubsetDef;
+      end;
+      Right: (p in Y implies p in cartesian_product(B,C))
+      proof
+        thus thesis by Given, SubsetDef;
+      end;
+      thus thesis by Member, FactorUnionDef, Left, Right;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+  MeetBound: (set_intersection(X,Y) c= cartesian_product(B,C))
+  proof
+    Bound: (X c= cartesian_product(B,C))
+    proof
+      thus thesis by Given;
+    end;
+    thus thesis by Bound, SubsetDef, SetIntersectionDef;
+  end;
+
+  ReadX: (for a, c being object holds (ordered_pair(a,c) in T iff factor_path(a,c,B,R,X)))
+  proof
+    thus thesis by Given, ExactRightDef;
+  end;
+  ReadY: (for a, c being object holds (ordered_pair(a,c) in T iff factor_path(a,c,B,R,Y)))
+  proof
+    thus thesis by Given, ExactRightDef;
+  end;
+
+  :: A path ending in either factor cannot add an edge outside T.
+  Sound: (for a, b, c being object st b in B & ordered_pair(a,b) in R holds
+    ((ordered_pair(b,c) in X or ordered_pair(b,c) in Y) implies ordered_pair(a,c) in T))
+  proof
+    let a, b, c be object;
+    assume Start: b in B & ordered_pair(a,b) in R;
+    FromX: (ordered_pair(b,c) in X implies ordered_pair(a,c) in T)
+    proof
+      assume Last: ordered_pair(b,c) in X;
+      Steps: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,c) in X)
+      proof
+        take b;
+        thus thesis by Start, Last;
+      end;
+      Route: (factor_path(a,c,B,R,X))
+      proof
+        thus thesis by Steps, FactorPathDef;
+      end;
+      Test: (ordered_pair(a,c) in T iff factor_path(a,c,B,R,X))
+      proof
+        thus thesis by ReadX;
+      end;
+      thus thesis by Route, Test;
+    end;
+    FromY: (ordered_pair(b,c) in Y implies ordered_pair(a,c) in T)
+    proof
+      assume Last: ordered_pair(b,c) in Y;
+      Steps: (ex u being object st u in B & ordered_pair(a,u) in R & ordered_pair(u,c) in Y)
+      proof
+        take b;
+        thus thesis by Start, Last;
+      end;
+      Route: (factor_path(a,c,B,R,Y))
+      proof
+        thus thesis by Steps, FactorPathDef;
+      end;
+      Test: (ordered_pair(a,c) in T iff factor_path(a,c,B,R,Y))
+      proof
+        thus thesis by ReadY;
+      end;
+      thus thesis by Route, Test;
+    end;
+    thus thesis by FromX, FromY;
+  end;
+
+  :: Keep an X witness for coverage. For the converse inspect the last edge.
+  UnionExact: (exact_right(B,R,factor_union(X,Y),T))
+  proof
+    Equation: (for a, c being object holds
+      (ordered_pair(a,c) in T iff factor_path(a,c,B,R,factor_union(X,Y))))
+    proof
+      let a, c be object;
+      Forward: (ordered_pair(a,c) in T implies factor_path(a,c,B,R,factor_union(X,Y)))
+      proof
+        assume Edge: ordered_pair(a,c) in T;
+        Test: (ordered_pair(a,c) in T iff factor_path(a,c,B,R,X))
+        proof
+          thus thesis by ReadX;
+        end;
+        Path: (factor_path(a,c,B,R,X))
+        proof
+          thus thesis by Edge, Test;
+        end;
+        Steps: (ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in X)
+        proof
+          thus thesis by Path, FactorPathDef;
+        end;
+        Lift: (for b being object st b in B holds
+          (ordered_pair(a,b) in R & ordered_pair(b,c) in X implies
+            factor_path(a,c,B,R,factor_union(X,Y))))
+        proof
+          let b be object;
+          assume Middle: b in B;
+          assume Both: ordered_pair(a,b) in R & ordered_pair(b,c) in X;
+          Witness: (ex u being object st u in B & ordered_pair(a,u) in R &
+            ordered_pair(u,c) in factor_union(X,Y))
+          proof
+            take b;
+            thus thesis by Middle, Both, FactorUnionDef;
+          end;
+          thus thesis by Witness, FactorPathDef;
+        end;
+        thus thesis by Steps, Lift;
+      end;
+      Back: (factor_path(a,c,B,R,factor_union(X,Y)) implies ordered_pair(a,c) in T)
+      proof
+        assume Path: factor_path(a,c,B,R,factor_union(X,Y));
+        Steps: (ex b being object st b in B & ordered_pair(a,b) in R &
+          ordered_pair(b,c) in factor_union(X,Y))
+        proof
+          thus thesis by Path, FactorPathDef;
+        end;
+        Each: (for b being object st b in B holds
+          (ordered_pair(a,b) in R & ordered_pair(b,c) in factor_union(X,Y) implies
+            ordered_pair(a,c) in T))
+        proof
+          let b be object;
+          assume Middle: b in B;
+          assume Both: ordered_pair(a,b) in R & ordered_pair(b,c) in factor_union(X,Y);
+          Rule: (b in B & ordered_pair(a,b) in R implies
+            ((ordered_pair(b,c) in X or ordered_pair(b,c) in Y) implies ordered_pair(a,c) in T))
+          proof
+            thus thesis by Sound;
+          end;
+          thus thesis by Middle, Both, FactorUnionDef, Rule;
+        end;
+        thus thesis by Steps, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Equation, ExactRightDef;
+  end;
+
+  :: Open a meet path and use its middle point for both last edges.
+  Necessary: (exact_right(B,R,set_intersection(X,Y),T) implies shared_cover(B,R,X,Y,T))
+  proof
+    assume Exact: exact_right(B,R,set_intersection(X,Y),T);
+    Equation: (for a, c being object holds
+      (ordered_pair(a,c) in T iff factor_path(a,c,B,R,set_intersection(X,Y))))
+    proof
+      thus thesis by Exact, ExactRightDef;
+    end;
+    Cover: (for a, c being object st ordered_pair(a,c) in T holds shared_path(a,c,B,R,X,Y))
+    proof
+      let a, c be object;
+      assume Edge: ordered_pair(a,c) in T;
+      Test: (ordered_pair(a,c) in T iff factor_path(a,c,B,R,set_intersection(X,Y)))
+      proof
+        thus thesis by Equation;
+      end;
+      Path: (factor_path(a,c,B,R,set_intersection(X,Y)))
+      proof
+        thus thesis by Edge, Test;
+      end;
+      Steps: (ex b being object st b in B & ordered_pair(a,b) in R &
+        ordered_pair(b,c) in set_intersection(X,Y))
+      proof
+        thus thesis by Path, FactorPathDef;
+      end;
+      Split: (for b being object st b in B holds
+        (ordered_pair(a,b) in R & ordered_pair(b,c) in set_intersection(X,Y) implies
+          shared_path(a,c,B,R,X,Y)))
+      proof
+        let b be object;
+        assume Middle: b in B;
+        assume Both: ordered_pair(a,b) in R & ordered_pair(b,c) in set_intersection(X,Y);
+        Witness: (ex u being object st u in B & ordered_pair(a,u) in R &
+          ordered_pair(u,c) in X & ordered_pair(u,c) in Y)
+        proof
+          take b;
+          thus thesis by Middle, Both, SetIntersectionDef;
+        end;
+        thus thesis by Witness, SharedPathDef;
+      end;
+      thus thesis by Steps, Split;
+    end;
+    thus thesis by Cover, SharedCoverDef;
+  end;
+
+  :: Conversely a shared middle survives the meet. Sound excludes extra edges.
+  Sufficient: (shared_cover(B,R,X,Y,T) implies exact_right(B,R,set_intersection(X,Y),T))
+  proof
+    assume Shared: shared_cover(B,R,X,Y,T);
+    Cover: (for a, c being object st ordered_pair(a,c) in T holds shared_path(a,c,B,R,X,Y))
+    proof
+      thus thesis by Shared, SharedCoverDef;
+    end;
+    Equation: (for a, c being object holds
+      (ordered_pair(a,c) in T iff factor_path(a,c,B,R,set_intersection(X,Y))))
+    proof
+      let a, c be object;
+      Forward: (ordered_pair(a,c) in T implies factor_path(a,c,B,R,set_intersection(X,Y)))
+      proof
+        assume Edge: ordered_pair(a,c) in T;
+        Test: (ordered_pair(a,c) in T implies shared_path(a,c,B,R,X,Y))
+        proof
+          thus thesis by Cover;
+        end;
+        Path: (shared_path(a,c,B,R,X,Y))
+        proof
+          thus thesis by Edge, Test;
+        end;
+        Steps: (ex b being object st b in B & ordered_pair(a,b) in R &
+          ordered_pair(b,c) in X & ordered_pair(b,c) in Y)
+        proof
+          thus thesis by Path, SharedPathDef;
+        end;
+        Combine: (for b being object st b in B holds
+          (ordered_pair(a,b) in R & ordered_pair(b,c) in X & ordered_pair(b,c) in Y
+            implies factor_path(a,c,B,R,set_intersection(X,Y))))
+        proof
+          let b be object;
+          assume Middle: b in B;
+          assume Three: ordered_pair(a,b) in R & ordered_pair(b,c) in X & ordered_pair(b,c) in Y;
+          Witness: (ex u being object st u in B & ordered_pair(a,u) in R &
+            ordered_pair(u,c) in set_intersection(X,Y))
+          proof
+            take b;
+            thus thesis by Middle, Three, SetIntersectionDef;
+          end;
+          thus thesis by Witness, FactorPathDef;
+        end;
+        thus thesis by Steps, Combine;
+      end;
+      Back: (factor_path(a,c,B,R,set_intersection(X,Y)) implies ordered_pair(a,c) in T)
+      proof
+        assume Path: factor_path(a,c,B,R,set_intersection(X,Y));
+        Steps: (ex b being object st b in B & ordered_pair(a,b) in R &
+          ordered_pair(b,c) in set_intersection(X,Y))
+        proof
+          thus thesis by Path, FactorPathDef;
+        end;
+        Each: (for b being object st b in B holds
+          (ordered_pair(a,b) in R & ordered_pair(b,c) in set_intersection(X,Y) implies
+            ordered_pair(a,c) in T))
+        proof
+          let b be object;
+          assume Middle: b in B;
+          assume Both: ordered_pair(a,b) in R & ordered_pair(b,c) in set_intersection(X,Y);
+          Rule: (b in B & ordered_pair(a,b) in R implies
+            ((ordered_pair(b,c) in X or ordered_pair(b,c) in Y) implies ordered_pair(a,c) in T))
+          proof
+            thus thesis by Sound;
+          end;
+          thus thesis by Middle, Both, SetIntersectionDef, Rule;
+        end;
+        thus thesis by Steps, Each;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    thus thesis by Equation, ExactRightDef;
+  end;
+
+  :: At a target edge the two equations supply b and d independently.
+  :: Single-valuedness at a identifies them without any totality assumption.
+  Functional: (single_valued(R) implies shared_cover(B,R,X,Y,T))
+  proof
+    assume Partial: single_valued(R);
+    Unique: (for a, b, d being object st ordered_pair(a,b) in R & ordered_pair(a,d) in R
+      holds b = d)
+    proof
+      thus thesis by Partial, SingleValuedDef;
+    end;
+    Cover: (for a, c being object st ordered_pair(a,c) in T holds shared_path(a,c,B,R,X,Y))
+    proof
+      let a, c be object;
+      assume Edge: ordered_pair(a,c) in T;
+      TestX: (ordered_pair(a,c) in T iff factor_path(a,c,B,R,X))
+      proof
+        thus thesis by ReadX;
+      end;
+      TestY: (ordered_pair(a,c) in T iff factor_path(a,c,B,R,Y))
+      proof
+        thus thesis by ReadY;
+      end;
+      Paths: (factor_path(a,c,B,R,X) & factor_path(a,c,B,R,Y))
+      proof
+        thus thesis by Edge, TestX, TestY;
+      end;
+      First: (ex b being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in X)
+      proof
+        thus thesis by Paths, FactorPathDef;
+      end;
+      Second: (ex d being object st d in B & ordered_pair(a,d) in R & ordered_pair(d,c) in Y)
+      proof
+        thus thesis by Paths, FactorPathDef;
+      end;
+      EachFirst: (for b being object st b in B holds
+        (ordered_pair(a,b) in R & ordered_pair(b,c) in X implies shared_path(a,c,B,R,X,Y)))
+      proof
+        let b be object;
+        assume Middle: b in B;
+        assume Left: ordered_pair(a,b) in R & ordered_pair(b,c) in X;
+        EachSecond: (for d being object st d in B holds
+          (ordered_pair(a,d) in R & ordered_pair(d,c) in Y implies shared_path(a,c,B,R,X,Y)))
+        proof
+          let d be object;
+          assume Other: d in B;
+          assume Right: ordered_pair(a,d) in R & ordered_pair(d,c) in Y;
+          Rule: (ordered_pair(a,b) in R & ordered_pair(a,d) in R implies b = d)
+          proof
+            thus thesis by Unique;
+          end;
+          Same: (b = d)
+          proof
+            thus thesis by Left, Right, Rule;
+          end;
+          Last: (ordered_pair(b,c) in Y)
+          proof
+            thus thesis by Right, Same;
+          end;
+          Witness: (ex u being object st u in B & ordered_pair(a,u) in R &
+            ordered_pair(u,c) in X & ordered_pair(u,c) in Y)
+          proof
+            take b;
+            thus thesis by Middle, Left, Last;
+          end;
+          thus thesis by Witness, SharedPathDef;
+        end;
+        thus thesis by Second, EachSecond;
+      end;
+      thus thesis by First, EachFirst;
+    end;
+    thus thesis by Cover, SharedCoverDef;
+  end;
+  thus thesis by UnionBound, MeetBound, UnionExact, Necessary, Sufficient, Functional;
+end;

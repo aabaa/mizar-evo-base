@@ -1,0 +1,643 @@
+:: B98. Original Base comparison on a supplied poset (D,R).
+:: C represents c, E represents d. A loop is a fixed point.
+import .relations;
+import .subset;
+
+definition
+  let D, R be set;
+  pred PosetDef: poset_on(D,R) means
+    R c= cartesian_product(D,D) &
+    (for x being object st x in D holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+definition
+  let x be object;
+  let D, P be set;
+  pred ValueDef: has_output(x,D,P) means
+    ex z being object st z in D & ordered_pair(x,z) in P;
+end;
+
+definition
+  let D, R, P be set;
+  pred ClosureDef: closure_on(D,R,P) means
+    P c= cartesian_product(D,D) &
+    (for x being object st x in D holds ex u being object st u in D & ordered_pair(x,u) in P) &
+    (for x, u, v being object st ordered_pair(x,u) in P & ordered_pair(x,v) in P holds u = v) &
+    (for x, u being object st ordered_pair(x,u) in P holds ordered_pair(x,u) in R) &
+    (for x, y, u, v being object st ordered_pair(x,u) in P & ordered_pair(y,v) in P &
+      ordered_pair(x,y) in R holds ordered_pair(u,v) in R) &
+    (for x, u being object st ordered_pair(x,u) in P holds ordered_pair(u,u) in P);
+end;
+
+:: Compare a = c(d(x)) with b = d(c(x)), in that order.
+definition
+  let R, C, E be set;
+  pred PathOrderDef: paths_ordered(R,C,E) means
+    for x, u, v, a, b being object st
+      ordered_pair(x,u) in C & ordered_pair(x,v) in E &
+      ordered_pair(v,a) in C & ordered_pair(u,b) in E holds ordered_pair(a,b) in R;
+end;
+
+definition
+  let C, E be set;
+  pred PreservationDef: preserves_fixed(C,E) means
+    for x, v being object st ordered_pair(x,x) in C & ordered_pair(x,v) in E
+      holds ordered_pair(v,v) in C;
+end;
+
+definition
+  let x, z be object;
+  let D, C, E be set;
+  pred PathDef: closure_path(x,z,D,C,E) means
+    ex u being object st u in D & ordered_pair(x,u) in C & ordered_pair(u,z) in E;
+end;
+
+definition
+  let D, C, E, H be set;
+  pred CompositeDef: composite_on(D,C,E,H) means
+    H c= cartesian_product(D,D) &
+    (for x, z being object holds (ordered_pair(x,z) in H iff
+      x in D & z in D & closure_path(x,z,D,C,E)));
+end;
+
+:: Separate graph existence from the order argument. Only D times D is cut.
+definition
+  let D, C, E be set;
+  func PathGraphDef: path_graph(D,C,E) -> set means
+    for p being object holds p in it iff p in cartesian_product(D,D) &
+      (ex x, z being object st p = ordered_pair(x,z) & closure_path(x,z,D,C,E));
+end;
+
+theorem BoundedPathGraph:
+  for D, C, E being set holds ex H being set st
+    H = path_graph(D,C,E) & composite_on(D,C,E,H)
+proof
+  let D, C, E be set;
+  take path_graph(D,C,E);
+  Bound: (path_graph(D,C,E) c= cartesian_product(D,D))
+  proof
+    thus thesis by PathGraphDef, SubsetDef;
+  end;
+  Rows: (for x, z being object holds (ordered_pair(x,z) in path_graph(D,C,E) iff
+    x in D & z in D & closure_path(x,z,D,C,E)))
+  proof
+    let x, z be object;
+    Decode: (ordered_pair(x,z) in path_graph(D,C,E) iff
+      ordered_pair(x,z) in cartesian_product(D,D) & closure_path(x,z,D,C,E))
+    proof
+      thus thesis by PathGraphDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Grid: (ordered_pair(x,z) in cartesian_product(D,D) iff x in D & z in D)
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Decode, Grid;
+  end;
+  thus thesis by Bound, Rows, CompositeDef;
+end;
+
+theorem OneSidedClosureComposition:
+  for D, R, C, E being set st poset_on(D,R) & closure_on(D,R,C) & closure_on(D,R,E)
+  holds
+    (paths_ordered(R,C,E) iff preserves_fixed(C,E)) &
+    (for H being set st preserves_fixed(C,E) & composite_on(D,C,E,H) holds
+      closure_on(D,R,H) &
+      (for x, z being object st ordered_pair(x,z) in H holds
+        ordered_pair(z,z) in C & ordered_pair(z,z) in E) &
+      (for y being object holds (ordered_pair(y,y) in H iff
+        ordered_pair(y,y) in C & ordered_pair(y,y) in E)))
+proof
+  let D, R, C, E be set;
+  assume Data: poset_on(D,R) & closure_on(D,R,C) & closure_on(D,R,E);
+  Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+    holds ordered_pair(x,z) in R)
+  proof
+    thus thesis by Data, PosetDef;
+  end;
+  Anti: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+    holds x = y)
+  proof
+    thus thesis by Data, PosetDef;
+  end;
+  CTotal: (for x being object st x in D holds ex u being object st u in D & ordered_pair(x,u) in C)
+  proof
+    thus thesis by Data, ClosureDef;
+  end;
+  ETotal: (for x being object st x in D holds ex v being object st v in D & ordered_pair(x,v) in E)
+  proof
+    thus thesis by Data, ClosureDef;
+  end;
+  ETarget: (for x, v being object st ordered_pair(x,v) in E holds v in D)
+  proof
+    let x, v be object;
+    assume Edge: ordered_pair(x,v) in E;
+    Bound: (for p being object st p in E holds p in cartesian_product(D,D))
+    proof
+      thus thesis by Data, ClosureDef, SubsetDef;
+    end;
+    Pair: (ordered_pair(x,v) in E implies ordered_pair(x,v) in cartesian_product(D,D))
+    proof
+      thus thesis by Bound;
+    end;
+    thus thesis by Edge, Pair, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  CUp: (for x, u being object st ordered_pair(x,u) in C holds ordered_pair(x,u) in R)
+  proof
+    thus thesis by Data, ClosureDef;
+  end;
+  EUp: (for x, v being object st ordered_pair(x,v) in E holds ordered_pair(x,v) in R)
+  proof
+    thus thesis by Data, ClosureDef;
+  end;
+  CMono: (for x, y, u, v being object st ordered_pair(x,u) in C & ordered_pair(y,v) in C &
+    ordered_pair(x,y) in R holds ordered_pair(u,v) in R)
+  proof
+    thus thesis by Data, ClosureDef;
+  end;
+  EMono: (for x, y, u, v being object st ordered_pair(x,u) in E & ordered_pair(y,v) in E &
+    ordered_pair(x,y) in R holds ordered_pair(u,v) in R)
+  proof
+    thus thesis by Data, ClosureDef;
+  end;
+  CStable: (for x, u being object st ordered_pair(x,u) in C holds ordered_pair(u,u) in C)
+  proof
+    thus thesis by Data, ClosureDef;
+  end;
+  EStable: (for x, v being object st ordered_pair(x,v) in E holds ordered_pair(v,v) in E)
+  proof
+    thus thesis by Data, ClosureDef;
+  end;
+
+  :: At a C-loop, both E edges can be the very same edge x -> v.
+  Necessary: (paths_ordered(R,C,E) implies preserves_fixed(C,E))
+  proof
+    assume Order: paths_ordered(R,C,E);
+    Compare: (for x, u, v, a, b being object st
+      ordered_pair(x,u) in C & ordered_pair(x,v) in E &
+      ordered_pair(v,a) in C & ordered_pair(u,b) in E holds ordered_pair(a,b) in R)
+    proof
+      thus thesis by Order, PathOrderDef;
+    end;
+    Keep: (for x, v being object st ordered_pair(x,x) in C & ordered_pair(x,v) in E
+      holds ordered_pair(v,v) in C)
+    proof
+      let x, v be object;
+      assume Fixed: ordered_pair(x,x) in C & ordered_pair(x,v) in E;
+      Target: (ordered_pair(x,v) in E implies v in D)
+      proof
+        thus thesis by ETarget;
+      end;
+      Key: (v in D)
+      proof
+        thus thesis by Fixed, Target;
+      end;
+      Row: (ex a being object st a in D & ordered_pair(v,a) in C)
+      proof
+        thus thesis by Key, CTotal;
+      end;
+      Each: (for a being object st a in D holds
+        (ordered_pair(v,a) in C implies ordered_pair(v,v) in C))
+      proof
+        let a be object;
+        assume Point: a in D;
+        assume Edge: ordered_pair(v,a) in C;
+        Test: (ordered_pair(x,x) in C & ordered_pair(x,v) in E &
+          ordered_pair(v,a) in C & ordered_pair(x,v) in E implies ordered_pair(a,v) in R)
+        proof
+          thus thesis by Compare;
+        end;
+        Down: (ordered_pair(a,v) in R)
+        proof
+          thus thesis by Fixed, Edge, Test;
+        end;
+        Up: (ordered_pair(v,a) in C implies ordered_pair(v,a) in R)
+        proof
+          thus thesis by CUp;
+        end;
+        Equal: (ordered_pair(v,a) in R & ordered_pair(a,v) in R implies v = a)
+        proof
+          thus thesis by Anti;
+        end;
+        Same: (v = a)
+        proof
+          thus thesis by Edge, Up, Down, Equal;
+        end;
+        thus thesis by Edge, Same;
+      end;
+      thus thesis by Row, Each;
+    end;
+    thus thesis by Keep, PreservationDef;
+  end;
+
+  :: Every C output u is fixed. Hence b = d(u) is fixed by C too.
+  Sufficient: (preserves_fixed(C,E) implies paths_ordered(R,C,E))
+  proof
+    assume Invariant: preserves_fixed(C,E);
+    Keep: (for x, v being object st ordered_pair(x,x) in C & ordered_pair(x,v) in E
+      holds ordered_pair(v,v) in C)
+    proof
+      thus thesis by Invariant, PreservationDef;
+    end;
+    Compare: (for x, u, v, a, b being object st
+      ordered_pair(x,u) in C & ordered_pair(x,v) in E &
+      ordered_pair(v,a) in C & ordered_pair(u,b) in E holds ordered_pair(a,b) in R)
+    proof
+      let x, u, v, a, b be object;
+      assume Steps: ordered_pair(x,u) in C & ordered_pair(x,v) in E &
+        ordered_pair(v,a) in C & ordered_pair(u,b) in E;
+      Loop: (ordered_pair(x,u) in C implies ordered_pair(u,u) in C)
+      proof
+        thus thesis by CStable;
+      end;
+      Preserve: (ordered_pair(u,u) in C & ordered_pair(u,b) in E implies ordered_pair(b,b) in C)
+      proof
+        thus thesis by Keep;
+      end;
+      Fixed: (ordered_pair(b,b) in C)
+      proof
+        thus thesis by Steps, Loop, Preserve;
+      end;
+      Up: (ordered_pair(x,u) in C implies ordered_pair(x,u) in R)
+      proof
+        thus thesis by CUp;
+      end;
+      ApplyE: (ordered_pair(x,v) in E & ordered_pair(u,b) in E & ordered_pair(x,u) in R
+        implies ordered_pair(v,b) in R)
+      proof
+        thus thesis by EMono;
+      end;
+      Middle: (ordered_pair(v,b) in R)
+      proof
+        thus thesis by Steps, Up, ApplyE;
+      end;
+      Last: (ordered_pair(v,a) in C)
+      proof
+        thus thesis by Steps;
+      end;
+      ApplyC: (ordered_pair(v,a) in C & ordered_pair(b,b) in C & ordered_pair(v,b) in R
+        implies ordered_pair(a,b) in R)
+      proof
+        thus thesis by CMono;
+      end;
+      thus thesis by Last, Fixed, Middle, ApplyC;
+    end;
+    thus thesis by Compare, PathOrderDef;
+  end;
+
+  Composite: (for H being set st preserves_fixed(C,E) & composite_on(D,C,E,H) holds
+    closure_on(D,R,H) &
+    (for x, z being object st ordered_pair(x,z) in H holds
+      ordered_pair(z,z) in C & ordered_pair(z,z) in E) &
+    (for y being object holds (ordered_pair(y,y) in H iff
+      ordered_pair(y,y) in C & ordered_pair(y,y) in E)))
+  proof
+    let H be set;
+    assume Given: preserves_fixed(C,E) & composite_on(D,C,E,H);
+    Bound: (H c= cartesian_product(D,D))
+    proof
+      thus thesis by Given, CompositeDef;
+    end;
+    Read: (for x, z being object holds (ordered_pair(x,z) in H iff
+      x in D & z in D & closure_path(x,z,D,C,E)))
+    proof
+      thus thesis by Given, CompositeDef;
+    end;
+    Keep: (for x, v being object st ordered_pair(x,x) in C & ordered_pair(x,v) in E
+      holds ordered_pair(v,v) in C)
+    proof
+      thus thesis by Given, PreservationDef;
+    end;
+
+    :: Choose local witnesses in D successively, first u and then z.
+    Total: (for x being object st x in D holds ex z being object st z in D & ordered_pair(x,z) in H)
+    proof
+      let x be object;
+      assume Key: x in D;
+      Start: (ex u being object st u in D & ordered_pair(x,u) in C)
+      proof
+        thus thesis by Key, CTotal;
+      end;
+      Each: (for u being object st u in D holds
+        (ordered_pair(x,u) in C implies has_output(x,D,H)))
+      proof
+        let u be object;
+        assume Middle: u in D;
+        assume First: ordered_pair(x,u) in C;
+        Next: (ex z being object st z in D & ordered_pair(u,z) in E)
+        proof
+          thus thesis by Middle, ETotal;
+        end;
+        Finish: (for z being object st z in D holds
+          (ordered_pair(u,z) in E implies has_output(x,D,H)))
+        proof
+          let z be object;
+          assume Target: z in D;
+          assume Last: ordered_pair(u,z) in E;
+          Link: (ex t being object st t in D & ordered_pair(x,t) in C & ordered_pair(t,z) in E)
+          proof
+            take u;
+            thus thesis by Middle, First, Last;
+          end;
+          Path: (closure_path(x,z,D,C,E))
+          proof
+            thus thesis by Link, PathDef;
+          end;
+          Rule: (ordered_pair(x,z) in H iff x in D & z in D & closure_path(x,z,D,C,E))
+          proof
+            thus thesis by Read;
+          end;
+          Witness: (ex w being object st w in D & ordered_pair(x,w) in H)
+          proof
+            take z;
+            thus thesis by Target, Key, Path, Rule;
+          end;
+          thus thesis by Witness, ValueDef;
+        end;
+        thus thesis by Next, Finish;
+      end;
+      Value: (has_output(x,D,H))
+      proof
+        thus thesis by Start, Each;
+      end;
+      thus thesis by Value, ValueDef;
+    end;
+
+    :: The middle point is C-fixed, so the last edge preserves its C-loop.
+    Output: (for x, z being object st ordered_pair(x,z) in H holds
+      ordered_pair(z,z) in C & ordered_pair(z,z) in E & ordered_pair(x,z) in R)
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in H;
+      Rule: (ordered_pair(x,z) in H iff x in D & z in D & closure_path(x,z,D,C,E))
+      proof
+        thus thesis by Read;
+      end;
+      Path: (closure_path(x,z,D,C,E))
+      proof
+        thus thesis by Edge, Rule;
+      end;
+      Hit: (ex u being object st u in D & ordered_pair(x,u) in C & ordered_pair(u,z) in E)
+      proof
+        thus thesis by Path, PathDef;
+      end;
+      Each: (for u being object st u in D holds
+        (ordered_pair(x,u) in C & ordered_pair(u,z) in E implies
+          ordered_pair(z,z) in C & ordered_pair(z,z) in E & ordered_pair(x,z) in R))
+      proof
+        let u be object;
+        assume Middle: u in D;
+        assume Steps: ordered_pair(x,u) in C & ordered_pair(u,z) in E;
+        First: (ordered_pair(x,u) in C implies ordered_pair(u,u) in C)
+        proof
+          thus thesis by CStable;
+        end;
+        Last: (ordered_pair(u,z) in E implies ordered_pair(z,z) in E)
+        proof
+          thus thesis by EStable;
+        end;
+        Preserve: (ordered_pair(u,u) in C & ordered_pair(u,z) in E implies ordered_pair(z,z) in C)
+        proof
+          thus thesis by Keep;
+        end;
+        Both: (ordered_pair(z,z) in C & ordered_pair(z,z) in E)
+        proof
+          thus thesis by Steps, First, Last, Preserve;
+        end;
+        Left: (ordered_pair(x,u) in C implies ordered_pair(x,u) in R)
+        proof
+          thus thesis by CUp;
+        end;
+        Right: (ordered_pair(u,z) in E implies ordered_pair(u,z) in R)
+        proof
+          thus thesis by EUp;
+        end;
+        Trans: (ordered_pair(x,u) in R & ordered_pair(u,z) in R implies ordered_pair(x,z) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        Up: (ordered_pair(x,z) in R)
+        proof
+          thus thesis by Steps, Left, Right, Trans;
+        end;
+        thus thesis by Both, Up;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Common: (for x, z being object st ordered_pair(x,z) in H holds
+      ordered_pair(z,z) in C & ordered_pair(z,z) in E)
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in H;
+      Rule: (ordered_pair(x,z) in H implies
+        ordered_pair(z,z) in C & ordered_pair(z,z) in E & ordered_pair(x,z) in R)
+      proof
+        thus thesis by Output;
+      end;
+      thus thesis by Edge, Rule;
+    end;
+    Extensive: (for x, z being object st ordered_pair(x,z) in H holds ordered_pair(x,z) in R)
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in H;
+      Rule: (ordered_pair(x,z) in H implies
+        ordered_pair(z,z) in C & ordered_pair(z,z) in E & ordered_pair(x,z) in R)
+      proof
+        thus thesis by Output;
+      end;
+      thus thesis by Edge, Rule;
+    end;
+
+    :: Conversely a common fixed point y reaches itself through y.
+    Exact: (for y being object holds (ordered_pair(y,y) in H iff
+      ordered_pair(y,y) in C & ordered_pair(y,y) in E))
+    proof
+      let y be object;
+      Forward: (ordered_pair(y,y) in H implies ordered_pair(y,y) in C & ordered_pair(y,y) in E)
+      proof
+        thus thesis by Common;
+      end;
+      Back: (ordered_pair(y,y) in C & ordered_pair(y,y) in E implies ordered_pair(y,y) in H)
+      proof
+        assume Both: ordered_pair(y,y) in C & ordered_pair(y,y) in E;
+        Target: (ordered_pair(y,y) in E implies y in D)
+        proof
+          thus thesis by ETarget;
+        end;
+        Key: (y in D)
+        proof
+          thus thesis by Both, Target;
+        end;
+        Link: (ex u being object st u in D & ordered_pair(y,u) in C & ordered_pair(u,y) in E)
+        proof
+          take y;
+          thus thesis by Key, Both;
+        end;
+        Path: (closure_path(y,y,D,C,E))
+        proof
+          thus thesis by Link, PathDef;
+        end;
+        Rule: (ordered_pair(y,y) in H iff y in D & y in D & closure_path(y,y,D,C,E))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Key, Path, Rule;
+      end;
+      thus thesis by Forward, Back;
+    end;
+    Stable: (for x, z being object st ordered_pair(x,z) in H holds ordered_pair(z,z) in H)
+    proof
+      let x, z be object;
+      assume Edge: ordered_pair(x,z) in H;
+      Both: (ordered_pair(x,z) in H implies ordered_pair(z,z) in C & ordered_pair(z,z) in E)
+      proof
+        thus thesis by Common;
+      end;
+      Loop: (ordered_pair(z,z) in H iff ordered_pair(z,z) in C & ordered_pair(z,z) in E)
+      proof
+        thus thesis by Exact;
+      end;
+      thus thesis by Edge, Both, Loop;
+    end;
+
+    :: Each step stays below any common fixed upper bound of x.
+    Least: (for x, z, y being object st ordered_pair(x,z) in H &
+      ordered_pair(y,y) in C & ordered_pair(y,y) in E & ordered_pair(x,y) in R
+      holds ordered_pair(z,y) in R)
+    proof
+      let x, z, y be object;
+      assume Above: ordered_pair(x,z) in H & ordered_pair(y,y) in C &
+        ordered_pair(y,y) in E & ordered_pair(x,y) in R;
+      Rule: (ordered_pair(x,z) in H iff x in D & z in D & closure_path(x,z,D,C,E))
+      proof
+        thus thesis by Read;
+      end;
+      Edge: (ordered_pair(x,z) in H)
+      proof
+        thus thesis by Above;
+      end;
+      Path: (closure_path(x,z,D,C,E))
+      proof
+        thus thesis by Edge, Rule;
+      end;
+      Hit: (ex u being object st u in D & ordered_pair(x,u) in C & ordered_pair(u,z) in E)
+      proof
+        thus thesis by Path, PathDef;
+      end;
+      Each: (for u being object st u in D holds
+        (ordered_pair(x,u) in C & ordered_pair(u,z) in E implies ordered_pair(z,y) in R))
+      proof
+        let u be object;
+        assume Middle: u in D;
+        assume Steps: ordered_pair(x,u) in C & ordered_pair(u,z) in E;
+        First: (ordered_pair(x,u) in C & ordered_pair(y,y) in C & ordered_pair(x,y) in R
+          implies ordered_pair(u,y) in R)
+        proof
+          thus thesis by CMono;
+        end;
+        Competitor: (ordered_pair(y,y) in C & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Above;
+        end;
+        Below: (ordered_pair(u,y) in R)
+        proof
+          thus thesis by Steps, Competitor, First;
+        end;
+        Fixed: (ordered_pair(y,y) in E)
+        proof
+          thus thesis by Above;
+        end;
+        Last: (ordered_pair(u,z) in E & ordered_pair(y,y) in E & ordered_pair(u,y) in R
+          implies ordered_pair(z,y) in R)
+        proof
+          thus thesis by EMono;
+        end;
+        thus thesis by Steps, Fixed, Below, Last;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Mono: (for x, y, z, w being object st ordered_pair(x,z) in H & ordered_pair(y,w) in H &
+      ordered_pair(x,y) in R holds ordered_pair(z,w) in R)
+    proof
+      let x, y, z, w be object;
+      assume Inputs: ordered_pair(x,z) in H & ordered_pair(y,w) in H & ordered_pair(x,y) in R;
+      Out: (ordered_pair(y,w) in H implies
+        ordered_pair(w,w) in C & ordered_pair(w,w) in E & ordered_pair(y,w) in R)
+      proof
+        thus thesis by Output;
+      end;
+      Later: (ordered_pair(w,w) in C & ordered_pair(w,w) in E & ordered_pair(y,w) in R)
+      proof
+        thus thesis by Inputs, Out;
+      end;
+      Trans: (ordered_pair(x,y) in R & ordered_pair(y,w) in R implies ordered_pair(x,w) in R)
+      proof
+        thus thesis by Chain;
+      end;
+      Step: (ordered_pair(x,y) in R)
+      proof
+        thus thesis by Inputs;
+      end;
+      Above: (ordered_pair(w,w) in C & ordered_pair(w,w) in E & ordered_pair(x,w) in R)
+      proof
+        thus thesis by Step, Later, Trans;
+      end;
+      Edge: (ordered_pair(x,z) in H)
+      proof
+        thus thesis by Inputs;
+      end;
+      Test: (ordered_pair(x,z) in H & ordered_pair(w,w) in C & ordered_pair(w,w) in E &
+        ordered_pair(x,w) in R implies ordered_pair(z,w) in R)
+      proof
+        thus thesis by Least;
+      end;
+      thus thesis by Edge, Above, Test;
+    end;
+    Single: (for x, z, w being object st ordered_pair(x,z) in H & ordered_pair(x,w) in H
+      holds z = w)
+    proof
+      let x, z, w be object;
+      assume Edges: ordered_pair(x,z) in H & ordered_pair(x,w) in H;
+      Rule: (ordered_pair(x,z) in H iff x in D & z in D & closure_path(x,z,D,C,E))
+      proof
+        thus thesis by Read;
+      end;
+      Key: (x in D)
+      proof
+        thus thesis by Edges, Rule;
+      end;
+      Refl: (for t being object st t in D holds ordered_pair(t,t) in R)
+      proof
+        thus thesis by Data, PosetDef;
+      end;
+      Loop: (ordered_pair(x,x) in R)
+      proof
+        thus thesis by Key, Refl;
+      end;
+      Up: (ordered_pair(x,z) in H & ordered_pair(x,w) in H & ordered_pair(x,x) in R
+        implies ordered_pair(z,w) in R)
+      proof
+        thus thesis by Mono;
+      end;
+      Down: (ordered_pair(x,w) in H & ordered_pair(x,z) in H & ordered_pair(x,x) in R
+        implies ordered_pair(w,z) in R)
+      proof
+        thus thesis by Mono;
+      end;
+      Equal: (ordered_pair(z,w) in R & ordered_pair(w,z) in R implies z = w)
+      proof
+        thus thesis by Anti;
+      end;
+      thus thesis by Edges, Loop, Up, Down, Equal;
+    end;
+    Closure: (closure_on(D,R,H))
+    proof
+      thus thesis by Bound, Total, Single, Extensive, Mono, Stable, ClosureDef;
+    end;
+    thus thesis by Closure, Common, Exact;
+  end;
+  thus thesis by Necessary, Sufficient, Composite;
+end;
