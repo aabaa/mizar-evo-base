@@ -1,0 +1,206 @@
+:: B80. Original Base draft. Restrict R by choosing rows and columns independently.
+import .relations;
+import .subset;
+
+definition
+  let S be set;
+  pred CornerDef: fills_corners(S) means
+    for a, b, c, d being object st
+      ordered_pair(a,b) in S & ordered_pair(c,b) in S & ordered_pair(c,d) in S
+      holds ordered_pair(a,d) in S;
+end;
+
+:: The two rows may coincide, as may the two columns.
+definition
+  let A, B, R be set;
+  pred PairCutsDef: passes_pair_cuts(A,B,R) means
+    for x, z, y, w being object st x in A & z in A & y in B & w in B holds
+      fills_corners(set_intersection(R,
+        cartesian_product(unordered_pair(x,z),unordered_pair(y,w))));
+end;
+
+theorem RectangleRowColumnRestriction:
+  for A, B, R being set st R c= cartesian_product(A,B) holds
+    (for U, V being set st U c= A & V c= B &
+      (for a, b, c, d being object st
+        ordered_pair(a,b) in R & ordered_pair(c,b) in R & ordered_pair(c,d) in R
+        holds ordered_pair(a,d) in R)
+     holds (for a, b, c, d being object st
+       ordered_pair(a,b) in set_intersection(R,cartesian_product(U,V)) &
+       ordered_pair(c,b) in set_intersection(R,cartesian_product(U,V)) &
+       ordered_pair(c,d) in set_intersection(R,cartesian_product(U,V))
+       holds ordered_pair(a,d) in set_intersection(R,cartesian_product(U,V)))) &
+    ((for x, z, y, w being object st x in A & z in A & y in B & w in B holds
+       (for a, b, c, d being object st
+         ordered_pair(a,b) in set_intersection(R,
+           cartesian_product(unordered_pair(x,z),unordered_pair(y,w))) &
+         ordered_pair(c,b) in set_intersection(R,
+           cartesian_product(unordered_pair(x,z),unordered_pair(y,w))) &
+         ordered_pair(c,d) in set_intersection(R,
+           cartesian_product(unordered_pair(x,z),unordered_pair(y,w)))
+         holds ordered_pair(a,d) in set_intersection(R,
+           cartesian_product(unordered_pair(x,z),unordered_pair(y,w)))))
+     implies (for a, b, c, d being object st
+       ordered_pair(a,b) in R & ordered_pair(c,b) in R & ordered_pair(c,d) in R
+       holds ordered_pair(a,d) in R))
+proof
+  Result: (for A, B, R being set st R c= cartesian_product(A,B) holds
+    (for U, V being set st U c= A & V c= B & fills_corners(R)
+     holds fills_corners(set_intersection(R,cartesian_product(U,V)))) &
+    (passes_pair_cuts(A,B,R) implies fills_corners(R)))
+  proof
+    let A, B, R be set;
+    assume Bound: R c= cartesian_product(A,B);
+
+    Inherit: (for U, V being set st U c= A & V c= B & fills_corners(R)
+      holds fills_corners(set_intersection(R,cartesian_product(U,V))))
+    proof
+      let U, V be set;
+      assume Given: U c= A & V c= B & fills_corners(R);
+      Rule: (for a, b, c, d being object st
+        ordered_pair(a,b) in R & ordered_pair(c,b) in R & ordered_pair(c,d) in R
+        holds ordered_pair(a,d) in R)
+      proof
+        thus thesis by Given, CornerDef;
+      end;
+      Restricted: (for a, b, c, d being object st
+        ordered_pair(a,b) in set_intersection(R,cartesian_product(U,V)) &
+        ordered_pair(c,b) in set_intersection(R,cartesian_product(U,V)) &
+        ordered_pair(c,d) in set_intersection(R,cartesian_product(U,V))
+        holds ordered_pair(a,d) in set_intersection(R,cartesian_product(U,V)))
+      proof
+        let a, b, c, d be object;
+        assume Three: ordered_pair(a,b) in set_intersection(R,cartesian_product(U,V)) &
+          ordered_pair(c,b) in set_intersection(R,cartesian_product(U,V)) &
+          ordered_pair(c,d) in set_intersection(R,cartesian_product(U,V));
+        Original: (ordered_pair(a,b) in R & ordered_pair(c,b) in R & ordered_pair(c,d) in R)
+        proof
+          thus thesis by Three, SetIntersectionDef;
+        end;
+        Complete: (ordered_pair(a,b) in R & ordered_pair(c,b) in R & ordered_pair(c,d) in R
+          implies ordered_pair(a,d) in R)
+        proof
+          thus thesis by Rule;
+        end;
+        Fourth: (ordered_pair(a,d) in R)
+        proof
+          thus thesis by Original, Complete;
+        end;
+
+        :: The first edge supplies the row and the last supplies the column.
+        Outer: (ordered_pair(a,b) in cartesian_product(U,V) &
+          ordered_pair(c,d) in cartesian_product(U,V))
+        proof
+          thus thesis by Three, SetIntersectionDef;
+        end;
+        Witness: (ex s, t being object st s in U & t in V &
+          ordered_pair(a,d) = ordered_pair(s,t))
+        proof
+          take a, d;
+          thus thesis by Outer, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Inside: (ordered_pair(a,d) in cartesian_product(U,V))
+        proof
+          thus thesis by Witness, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Fourth, Inside, SetIntersectionDef;
+      end;
+      thus thesis by Restricted, CornerDef;
+    end;
+
+    Recover: (passes_pair_cuts(A,B,R) implies fills_corners(R))
+    proof
+      assume Local: passes_pair_cuts(A,B,R);
+      Tests: (for x, z, y, w being object st x in A & z in A & y in B & w in B holds
+        fills_corners(set_intersection(R,
+          cartesian_product(unordered_pair(x,z),unordered_pair(y,w)))))
+      proof
+        thus thesis by Local, PairCutsDef;
+      end;
+      Edges: (for p being object st p in R holds p in cartesian_product(A,B))
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Global: (for x, y, z, w being object st
+        ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        let x, y, z, w be object;
+        assume Three: ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R;
+
+        :: Select the test from the original carriers using the two outer edges.
+        First: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+        proof
+          thus thesis by Edges;
+        end;
+        Last: (ordered_pair(z,w) in R implies ordered_pair(z,w) in cartesian_product(A,B))
+        proof
+          thus thesis by Edges;
+        end;
+        Outer: (ordered_pair(x,y) in cartesian_product(A,B) &
+          ordered_pair(z,w) in cartesian_product(A,B))
+        proof
+          thus thesis by Three, First, Last;
+        end;
+        Choices: (x in A & z in A & y in B & w in B)
+        proof
+          thus thesis by Outer, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Test: (x in A & z in A & y in B & w in B implies
+          fills_corners(set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w)))))
+        proof
+          thus thesis by Tests;
+        end;
+        Selected: (fills_corners(set_intersection(R,
+          cartesian_product(unordered_pair(x,z),unordered_pair(y,w)))))
+        proof
+          thus thesis by Choices, Test;
+        end;
+        Rule: (for a, b, c, d being object st
+          ordered_pair(a,b) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))) &
+          ordered_pair(c,b) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))) &
+          ordered_pair(c,d) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w)))
+          holds ordered_pair(a,d) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))))
+        proof
+          thus thesis by Selected, CornerDef;
+        end;
+
+        :: All three edges survive together in this one restriction.
+        Kept: (ordered_pair(x,y) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))) &
+          ordered_pair(z,y) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))) &
+          ordered_pair(z,w) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))))
+        proof
+          thus thesis by Three, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Complete: (ordered_pair(x,y) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))) &
+          ordered_pair(z,y) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))) &
+          ordered_pair(z,w) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w)))
+          implies ordered_pair(x,w) in set_intersection(R,
+            cartesian_product(unordered_pair(x,z),unordered_pair(y,w))))
+        proof
+          thus thesis by Rule;
+        end;
+        Fourth: (ordered_pair(x,w) in set_intersection(R,
+          cartesian_product(unordered_pair(x,z),unordered_pair(y,w))))
+        proof
+          thus thesis by Kept, Complete;
+        end;
+        thus thesis by Fourth, SetIntersectionDef;
+      end;
+      thus thesis by Global, CornerDef;
+    end;
+    thus thesis by Inherit, Recover;
+  end;
+  thus thesis by Result, CornerDef, PairCutsDef;
+end;
