@@ -1,0 +1,395 @@
+:: B82. Original Base draft. Pair the sources and the targets separately.
+import .relations;
+import .subset;
+
+definition
+  let T be set;
+  pred RectangularDef: rectangular(T) means
+    for x, y, z, w being object st
+      ordered_pair(x,y) in T & ordered_pair(z,y) in T & ordered_pair(z,w) in T
+      holds ordered_pair(x,w) in T;
+end;
+
+:: An instance of the rule, before quantifying over the four endpoints.
+definition
+  let X, Y, Z, W be object;
+  let T be set;
+  pred CornerDef: fills_corner(X,Y,Z,W,T) means
+    ordered_pair(X,Y) in T & ordered_pair(Z,Y) in T & ordered_pair(Z,W) in T
+      implies ordered_pair(X,W) in T;
+end;
+
+definition
+  let R, S, P be set;
+  pred CoordinateEdgesDef: coordinate_edges(R,S,P) means
+    for x, y, u, v being object holds
+      (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff
+        ordered_pair(x,y) in R & ordered_pair(u,v) in S);
+end;
+
+:: Separation on the paired carriers gives a witness for the first conjunct.
+definition
+  let A, B, C, D, R, S be set;
+  func RelationProductDef: relation_product(A,B,C,D,R,S) -> set means
+    for p being object holds p in it iff
+      p in cartesian_product(cartesian_product(A,C),cartesian_product(B,D)) &
+      (ex x, y, u, v being object st
+        p = ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) &
+        ordered_pair(x,y) in R & ordered_pair(u,v) in S);
+end;
+
+theorem RectangleProduct:
+  for A, B, C, D, R, S being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(C,D)
+  holds
+    (ex P being set st
+      P c= cartesian_product(cartesian_product(A,C),cartesian_product(B,D)) &
+      coordinate_edges(R,S,P)) &
+    (for P being set st
+      P c= cartesian_product(cartesian_product(A,C),cartesian_product(B,D)) &
+      coordinate_edges(R,S,P)
+     holds
+      (rectangular(R) & rectangular(S) implies rectangular(P)) &
+      (for u, v being object st rectangular(P) & ordered_pair(u,v) in S holds rectangular(R)) &
+      (for x, y being object st rectangular(P) & ordered_pair(x,y) in R holds rectangular(S)))
+proof
+  let A, B, C, D, R, S be set;
+  assume Factors: R c= cartesian_product(A,B) & S c= cartesian_product(C,D);
+
+  ExistsProduct: (ex P being set st
+    P c= cartesian_product(cartesian_product(A,C),cartesian_product(B,D)) &
+    coordinate_edges(R,S,P))
+  proof
+    Bound: (relation_product(A,B,C,D,R,S) c=
+      cartesian_product(cartesian_product(A,C),cartesian_product(B,D)))
+    proof
+      thus thesis by RelationProductDef, SubsetDef;
+    end;
+    LeftBound: (for p being object st p in R holds p in cartesian_product(A,B))
+    proof
+      thus thesis by Factors, SubsetDef;
+    end;
+    RightBound: (for p being object st p in S holds p in cartesian_product(C,D))
+    proof
+      thus thesis by Factors, SubsetDef;
+    end;
+    Law: (for x, y, u, v being object holds
+      (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in relation_product(A,B,C,D,R,S) iff
+        ordered_pair(x,y) in R & ordered_pair(u,v) in S))
+    proof
+      let x, y, u, v be object;
+      Filter: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in relation_product(A,B,C,D,R,S) iff
+        ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in
+          cartesian_product(cartesian_product(A,C),cartesian_product(B,D)) &
+        ordered_pair(x,y) in R & ordered_pair(u,v) in S)
+      proof
+        thus thesis by RelationProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Inside: (ordered_pair(x,y) in R & ordered_pair(u,v) in S implies
+        ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in
+          cartesian_product(cartesian_product(A,C),cartesian_product(B,D)))
+      proof
+        assume Both: ordered_pair(x,y) in R & ordered_pair(u,v) in S;
+        Left: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+        proof
+          thus thesis by LeftBound;
+        end;
+        Right: (ordered_pair(u,v) in S implies ordered_pair(u,v) in cartesian_product(C,D))
+        proof
+          thus thesis by RightBound;
+        end;
+        Typed: (ordered_pair(x,y) in cartesian_product(A,B) &
+          ordered_pair(u,v) in cartesian_product(C,D))
+        proof
+          thus thesis by Both, Left, Right;
+        end;
+        thus thesis by Typed, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Inside, Filter;
+    end;
+    Edges: (coordinate_edges(R,S,relation_product(A,B,C,D,R,S)))
+    proof
+      thus thesis by Law, CoordinateEdgesDef;
+    end;
+    take relation_product(A,B,C,D,R,S);
+    thus thesis by Bound, Edges;
+  end;
+
+  :: From here on P is arbitrary. Its bound and edge law suffice.
+  SuppliedProduct: (for P being set st
+    P c= cartesian_product(cartesian_product(A,C),cartesian_product(B,D)) &
+    coordinate_edges(R,S,P)
+    holds
+      (rectangular(R) & rectangular(S) implies rectangular(P)) &
+      (for u, v being object st rectangular(P) & ordered_pair(u,v) in S holds rectangular(R)) &
+      (for x, y being object st rectangular(P) & ordered_pair(x,y) in R holds rectangular(S)))
+  proof
+    let P be set;
+    assume Supplied: P c= cartesian_product(cartesian_product(A,C),cartesian_product(B,D)) &
+      coordinate_edges(R,S,P);
+    Read: (for x, y, u, v being object holds
+      (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff
+        ordered_pair(x,y) in R & ordered_pair(u,v) in S))
+    proof
+      thus thesis by Supplied, CoordinateEdgesDef;
+    end;
+
+    Preserve: (rectangular(R) & rectangular(S) implies rectangular(P))
+    proof
+      assume Both: rectangular(R) & rectangular(S);
+      RuleR: (for x, y, z, w being object st
+        ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        thus thesis by Both, RectangularDef;
+      end;
+      RuleS: (for u, v, s, t being object st
+        ordered_pair(u,v) in S & ordered_pair(s,v) in S & ordered_pair(s,t) in S
+        holds ordered_pair(u,t) in S)
+      proof
+        thus thesis by Both, RectangularDef;
+      end;
+
+      :: Complete the two projected corners independently.
+      Paired: (for x, y, z, w, u, v, s, t being object holds
+        fills_corner(ordered_pair(x,u),ordered_pair(y,v),ordered_pair(z,s),ordered_pair(w,t),P))
+      proof
+        let x, y, z, w, u, v, s, t be object;
+        First: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff
+          ordered_pair(x,y) in R & ordered_pair(u,v) in S)
+        proof
+          thus thesis by Read;
+        end;
+        Middle: (ordered_pair(ordered_pair(z,s),ordered_pair(y,v)) in P iff
+          ordered_pair(z,y) in R & ordered_pair(s,v) in S)
+        proof
+          thus thesis by Read;
+        end;
+        Last: (ordered_pair(ordered_pair(z,s),ordered_pair(w,t)) in P iff
+          ordered_pair(z,w) in R & ordered_pair(s,t) in S)
+        proof
+          thus thesis by Read;
+        end;
+        Fourth: (ordered_pair(ordered_pair(x,u),ordered_pair(w,t)) in P iff
+          ordered_pair(x,w) in R & ordered_pair(u,t) in S)
+        proof
+          thus thesis by Read;
+        end;
+        Complete: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(z,s),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(z,s),ordered_pair(w,t)) in P
+          implies ordered_pair(ordered_pair(x,u),ordered_pair(w,t)) in P)
+        proof
+          assume Three: ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P &
+            ordered_pair(ordered_pair(z,s),ordered_pair(y,v)) in P &
+            ordered_pair(ordered_pair(z,s),ordered_pair(w,t)) in P;
+          Start: (ordered_pair(x,y) in R & ordered_pair(u,v) in S)
+          proof
+            thus thesis by Three, First;
+          end;
+          Pivot: (ordered_pair(z,y) in R & ordered_pair(s,v) in S)
+          proof
+            thus thesis by Three, Middle;
+          end;
+          Finish: (ordered_pair(z,w) in R & ordered_pair(s,t) in S)
+          proof
+            thus thesis by Three, Last;
+          end;
+          InR: (ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R)
+          proof
+            thus thesis by Start, Pivot, Finish;
+          end;
+          InS: (ordered_pair(u,v) in S & ordered_pair(s,v) in S & ordered_pair(s,t) in S)
+          proof
+            thus thesis by Start, Pivot, Finish;
+          end;
+          FillR: (ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+            implies ordered_pair(x,w) in R)
+          proof
+            thus thesis by RuleR;
+          end;
+          FillS: (ordered_pair(u,v) in S & ordered_pair(s,v) in S & ordered_pair(s,t) in S
+            implies ordered_pair(u,t) in S)
+          proof
+            thus thesis by RuleS;
+          end;
+          Left: (ordered_pair(x,w) in R)
+          proof
+            thus thesis by InR, FillR;
+          end;
+          Right: (ordered_pair(u,t) in S)
+          proof
+            thus thesis by InS, FillS;
+          end;
+          thus thesis by Left, Right, Fourth;
+        end;
+        thus thesis by Complete, CornerDef;
+      end;
+
+      :: The outer edges put all four endpoints in the paired carriers.
+      Bound: (for p being object st p in P holds
+        p in cartesian_product(cartesian_product(A,C),cartesian_product(B,D)))
+      proof
+        thus thesis by Supplied, SubsetDef;
+      end;
+      AllCorners: (for X, Y, Z, W being object st
+        ordered_pair(X,Y) in P & ordered_pair(Z,Y) in P & ordered_pair(Z,W) in P
+        holds ordered_pair(X,W) in P)
+      proof
+        let X, Y, Z, W be object;
+        assume Three: ordered_pair(X,Y) in P & ordered_pair(Z,Y) in P & ordered_pair(Z,W) in P;
+        First: (ordered_pair(X,Y) in P implies
+          ordered_pair(X,Y) in cartesian_product(cartesian_product(A,C),cartesian_product(B,D)))
+        proof
+          thus thesis by Bound;
+        end;
+        Last: (ordered_pair(Z,W) in P implies
+          ordered_pair(Z,W) in cartesian_product(cartesian_product(A,C),cartesian_product(B,D)))
+        proof
+          thus thesis by Bound;
+        end;
+        Outer: (ordered_pair(X,Y) in cartesian_product(cartesian_product(A,C),cartesian_product(B,D)) &
+          ordered_pair(Z,W) in cartesian_product(cartesian_product(A,C),cartesian_product(B,D)))
+        proof
+          thus thesis by Three, First, Last;
+        end;
+        Coordinates: (X in cartesian_product(A,C) & Y in cartesian_product(B,D) &
+          Z in cartesian_product(A,C) & W in cartesian_product(B,D))
+        proof
+          thus thesis by Outer, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Instance: (fills_corner(X,Y,Z,W,P))
+        proof
+          thus thesis by Coordinates, Paired, CartesianProductDef;
+        end;
+        thus thesis by Three, Instance, CornerDef;
+      end;
+      thus thesis by AllCorners, RectangularDef;
+    end;
+
+    :: Keep the same S-edge in every lift, including the fourth corner.
+    ReflectR: (for u, v being object st rectangular(P) & ordered_pair(u,v) in S holds rectangular(R))
+    proof
+      let u, v be object;
+      assume Fixed: rectangular(P) & ordered_pair(u,v) in S;
+      RuleP: (for X, Y, Z, W being object st
+        ordered_pair(X,Y) in P & ordered_pair(Z,Y) in P & ordered_pair(Z,W) in P
+        holds ordered_pair(X,W) in P)
+      proof
+        thus thesis by Fixed, RectangularDef;
+      end;
+      Slice: (for x, y being object holds
+        (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff ordered_pair(x,y) in R))
+      proof
+        let x, y be object;
+        Test: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff
+          ordered_pair(x,y) in R & ordered_pair(u,v) in S)
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Fixed, Test;
+      end;
+      Corners: (for x, y, z, w being object st
+        ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        let x, y, z, w be object;
+        assume Three: ordered_pair(x,y) in R & ordered_pair(z,y) in R & ordered_pair(z,w) in R;
+        First: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff ordered_pair(x,y) in R)
+        proof
+          thus thesis by Slice;
+        end;
+        Middle: (ordered_pair(ordered_pair(z,u),ordered_pair(y,v)) in P iff ordered_pair(z,y) in R)
+        proof
+          thus thesis by Slice;
+        end;
+        Last: (ordered_pair(ordered_pair(z,u),ordered_pair(w,v)) in P iff ordered_pair(z,w) in R)
+        proof
+          thus thesis by Slice;
+        end;
+        Lift: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(z,u),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(z,u),ordered_pair(w,v)) in P)
+        proof
+          thus thesis by Three, First, Middle, Last;
+        end;
+        Fill: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(z,u),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(z,u),ordered_pair(w,v)) in P
+          implies ordered_pair(ordered_pair(x,u),ordered_pair(w,v)) in P)
+        proof
+          thus thesis by RuleP;
+        end;
+        Fourth: (ordered_pair(ordered_pair(x,u),ordered_pair(w,v)) in P iff ordered_pair(x,w) in R)
+        proof
+          thus thesis by Slice;
+        end;
+        thus thesis by Lift, Fill, Fourth;
+      end;
+      thus thesis by Corners, RectangularDef;
+    end;
+    :: Fix the first coordinate instead, without reversing the product.
+    ReflectS: (for x, y being object st rectangular(P) & ordered_pair(x,y) in R holds rectangular(S))
+    proof
+      let x, y be object;
+      assume Fixed: rectangular(P) & ordered_pair(x,y) in R;
+      RuleP: (for X, Y, Z, W being object st
+        ordered_pair(X,Y) in P & ordered_pair(Z,Y) in P & ordered_pair(Z,W) in P
+        holds ordered_pair(X,W) in P)
+      proof
+        thus thesis by Fixed, RectangularDef;
+      end;
+      Slice: (for u, v being object holds
+        (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff ordered_pair(u,v) in S))
+      proof
+        let u, v be object;
+        Test: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff
+          ordered_pair(x,y) in R & ordered_pair(u,v) in S)
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Fixed, Test;
+      end;
+      Corners: (for u, v, s, t being object st
+        ordered_pair(u,v) in S & ordered_pair(s,v) in S & ordered_pair(s,t) in S
+        holds ordered_pair(u,t) in S)
+      proof
+        let u, v, s, t be object;
+        assume Three: ordered_pair(u,v) in S & ordered_pair(s,v) in S & ordered_pair(s,t) in S;
+        First: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P iff ordered_pair(u,v) in S)
+        proof
+          thus thesis by Slice;
+        end;
+        Middle: (ordered_pair(ordered_pair(x,s),ordered_pair(y,v)) in P iff ordered_pair(s,v) in S)
+        proof
+          thus thesis by Slice;
+        end;
+        Last: (ordered_pair(ordered_pair(x,s),ordered_pair(y,t)) in P iff ordered_pair(s,t) in S)
+        proof
+          thus thesis by Slice;
+        end;
+        Lift: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(x,s),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(x,s),ordered_pair(y,t)) in P)
+        proof
+          thus thesis by Three, First, Middle, Last;
+        end;
+        Fill: (ordered_pair(ordered_pair(x,u),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(x,s),ordered_pair(y,v)) in P &
+          ordered_pair(ordered_pair(x,s),ordered_pair(y,t)) in P
+          implies ordered_pair(ordered_pair(x,u),ordered_pair(y,t)) in P)
+        proof
+          thus thesis by RuleP;
+        end;
+        Fourth: (ordered_pair(ordered_pair(x,u),ordered_pair(y,t)) in P iff ordered_pair(u,t) in S)
+        proof
+          thus thesis by Slice;
+        end;
+        thus thesis by Lift, Fill, Fourth;
+      end;
+      thus thesis by Corners, RectangularDef;
+    end;
+    thus thesis by Preserve, ReflectR, ReflectS;
+  end;
+  thus thesis by ExistsProduct, SuppliedProduct;
+end;
