@@ -1,0 +1,460 @@
+:: RX2 and RX3. Original pointwise results for one rectangular exclusion.
+import .relations;
+import .subset;
+
+definition
+  let U, K be set;
+  pred AvoidsDef: avoids(U,K) means
+    for x being object st x in U holds not x in K;
+end;
+
+definition
+  let K, V, L be set;
+  let x be object;
+  pred FitsDef: fits_side(K,V,L,x) means
+    for y being object st y in V holds not (x in K & y in L);
+end;
+
+:: The outer bounds are supplied separately.
+definition
+  let U, V, K, L be set;
+  pred SafeDef: safe_box(U,V,K,L) means
+    for x being object st x in U holds fits_side(K,V,L,x);
+end;
+
+definition
+  let U, V, K, L be set;
+  pred ClearAxisDef: clear_axis(U,V,K,L) means
+    avoids(U,K) or avoids(V,L);
+end;
+
+:: A new first coordinate works with the entire old second side.
+:: Exchange the arguments to test a new second coordinate.
+definition
+  let I, U, K, V, L be set;
+  pred ExtensionDef: can_extend(I,U,K,V,L) means
+    ex x, y being object st x in I & not x in U & y in V & fits_side(K,V,L,x);
+end;
+
+definition
+  let I, U, K be set;
+  pred CoversDef: covers_outside(I,U,K) means
+    for x being object st x in I & not x in K holds x in U;
+end;
+
+definition
+  let I, U, K, V, L be set;
+  pred CompleteDef: complete_side(I,U,K,V,L) means
+    covers_outside(I,U,K) & (avoids(V,L) implies I c= U);
+end;
+
+:: U is exactly the outside part of I, V is all of J.
+:: If V misses L as well then U must already be all of I.
+definition
+  let I, U, K, J, V, L be set;
+  pred StripDef: full_strip(I,U,K,J,V,L) means
+    avoids(U,K) & complete_side(I,U,K,V,L) & J c= V;
+end;
+
+definition
+  let I, U, K, J, V, L be set;
+  pred MaximalDef: maximal_safe(I,U,K,J,V,L) means
+    safe_box(U,V,K,L) & not can_extend(I,U,K,V,L) & not can_extend(J,V,L,U,K);
+end;
+
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AllowedDef: point_allowed(I,J,K,L,x,y) means
+    x in I & y in J & not (x in K & y in L);
+end;
+
+:: Membership in a common safe strip, with the outer bounds understood.
+definition
+  let K, L be set;
+  let x, y, u, v be object;
+  pred ShareDef: share_strip(K,L,x,y,u,v) means
+    (not x in K & not u in K) or (not y in L & not v in L);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred GroupDef: allowed_group(G,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y);
+end;
+
+definition
+  let G, K, L be set;
+  pred CompatibleDef: pairwise_compatible(G,K,L) means
+    for x, y, u, v being object st ordered_pair(x,y) in G & ordered_pair(u,v) in G
+    holds share_strip(K,L,x,y,u,v);
+end;
+
+definition
+  let G, K be set;
+  pred RowsDef: rows_outside(G,K) means
+    for x, y being object st ordered_pair(x,y) in G holds not x in K;
+end;
+
+definition
+  let G, L be set;
+  pred ColumnsDef: columns_outside(G,L) means
+    for x, y being object st ordered_pair(x,y) in G holds not y in L;
+end;
+
+theorem SafeRectangleClassification:
+  for I, J, K, L being set holds
+    (for U, V being set st U c= I & V c= J holds
+      (safe_box(U,V,K,L) iff (avoids(U,K) or avoids(V,L))) &
+      (for p, q being object st p in U & q in V holds
+        (maximal_safe(I,U,K,J,V,L) iff
+          (full_strip(I,U,K,J,V,L) or full_strip(J,V,L,I,U,K))))) &
+    (for x, y, u, v being object st point_allowed(I,J,K,L,x,y) & point_allowed(I,J,K,L,u,v)
+      holds (share_strip(K,L,x,y,u,v) iff
+        (point_allowed(I,J,K,L,x,v) & point_allowed(I,J,K,L,u,y)))) &
+    (for G being set st allowed_group(G,I,J,K,L) holds
+      (pairwise_compatible(G,K,L) iff (rows_outside(G,K) or columns_outside(G,L))))
+proof
+  let I, J, K, L be set;
+
+  RowTest: (for B, D, E being set holds for a being object holds
+    (fits_side(B,D,E,a) iff (not a in B or avoids(D,E))))
+  proof
+    let B, D, E be set;
+    let a be object;
+    Necessary: (fits_side(B,D,E,a) & a in B implies avoids(D,E))
+    proof
+      assume Hit: fits_side(B,D,E,a) & a in B;
+      Rule: (for t being object st t in D holds not (a in B & t in E))
+      proof thus thesis by Hit, FitsDef; end;
+      Outside: (for t being object st t in D holds not t in E)
+      proof
+        let t be object;
+        AtT: (t in D implies not (a in B & t in E))
+        proof thus thesis by Rule; end;
+        thus thesis by Hit, AtT;
+      end;
+      thus thesis by Outside, AvoidsDef;
+    end;
+    Sufficient: ((not a in B or avoids(D,E)) implies fits_side(B,D,E,a))
+    proof
+      assume Good: not a in B or avoids(D,E);
+      Rule: (for t being object st t in D holds not (a in B & t in E))
+      proof
+        let t be object;
+        IfClear: (avoids(D,E) implies (t in D implies not t in E))
+        proof
+          assume Clear: avoids(D,E);
+          thus thesis by Clear, AvoidsDef;
+        end;
+        thus thesis by Good, IfClear;
+      end;
+      thus thesis by Rule, FitsDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  :: Characterize actual extension witnesses before classifying either strip.
+  ExtensionTest: (for A, C, B, D, E being set holds for d being object st d in D holds
+    (not can_extend(A,C,B,D,E) iff complete_side(A,C,B,D,E)))
+  proof
+    let A, C, B, D, E be set;
+    let d be object;
+    assume Partner: d in D;
+    Exhaust: (not can_extend(A,C,B,D,E) implies complete_side(A,C,B,D,E))
+    proof
+      assume Blocked: not can_extend(A,C,B,D,E);
+      Required: (for a being object st a in A holds
+        ((not a in B or avoids(D,E)) implies a in C))
+      proof
+        let a be object;
+        assume InA: a in A;
+        Test: (fits_side(B,D,E,a) iff (not a in B or avoids(D,E)))
+        proof thus thesis by RowTest; end;
+        Missing: (not a in C & fits_side(B,D,E,a) implies can_extend(A,C,B,D,E))
+        proof
+          assume Extra: not a in C & fits_side(B,D,E,a);
+          Witness: (ex t, w being object st t in A & not t in C & w in D & fits_side(B,D,E,t))
+          proof
+            take a, d;
+            thus thesis by InA, Extra, Partner;
+          end;
+          thus thesis by Witness, ExtensionDef;
+        end;
+        thus thesis by Blocked, Missing, Test;
+      end;
+      Outside: (for a being object st a in A & not a in B holds a in C)
+      proof
+        let a be object;
+        Rule: (a in A implies ((not a in B or avoids(D,E)) implies a in C))
+        proof thus thesis by Required; end;
+        thus thesis by Rule;
+      end;
+      Full: (avoids(D,E) implies A c= C)
+      proof
+        assume Clear: avoids(D,E);
+        All: (for a being object st a in A holds a in C)
+        proof
+          let a be object;
+          Rule: (a in A implies ((not a in B or avoids(D,E)) implies a in C))
+          proof thus thesis by Required; end;
+          thus thesis by Clear, Rule;
+        end;
+        thus thesis by All, SubsetDef;
+      end;
+      Cover: covers_outside(A,C,B)
+      proof thus thesis by Outside, CoversDef; end;
+      thus thesis by Cover, Full, CompleteDef;
+    end;
+    Strict: (can_extend(A,C,B,D,E) implies not complete_side(A,C,B,D,E))
+    proof
+      assume Growth: can_extend(A,C,B,D,E);
+      Point: (ex a, b being object st a in A & not a in C & b in D & fits_side(B,D,E,a))
+      proof thus thesis by Growth, ExtensionDef; end;
+      Each: (for a being object st a in A holds
+        (not a in C & fits_side(B,D,E,a) implies not complete_side(A,C,B,D,E)))
+      proof
+        let a be object;
+        assume InA: a in A;
+        assume Extra: not a in C & fits_side(B,D,E,a);
+        Test: (fits_side(B,D,E,a) iff (not a in B or avoids(D,E)))
+        proof thus thesis by RowTest; end;
+        Short: not A c= C
+        proof
+          Forces: (A c= C implies (a in A implies a in C))
+          proof
+            assume Full: A c= C;
+            thus thesis by Full, SubsetDef;
+          end;
+          thus thesis by Forces, InA, Extra;
+        end;
+        Hit: (covers_outside(A,C,B) implies a in B)
+        proof
+          assume Cover: covers_outside(A,C,B);
+          Every: (for t being object st t in A & not t in B holds t in C)
+          proof thus thesis by Cover, CoversDef; end;
+          Rule: (a in A & not a in B implies a in C)
+          proof thus thesis by Every; end;
+          thus thesis by InA, Extra, Rule;
+        end;
+        thus thesis by Extra, Test, Short, Hit, CompleteDef;
+      end;
+      thus thesis by Point, Each;
+    end;
+    thus thesis by Exhaust, Strict;
+  end;
+
+  FullSide: (for A, C, B, D, E being set st A c= C holds complete_side(A,C,B,D,E))
+  proof
+    let A, C, B, D, E be set;
+    assume Full: A c= C;
+    Outside: (for a being object st a in A & not a in B holds a in C)
+    proof
+      let a be object;
+      Rule: (a in A implies a in C)
+      proof thus thesis by Full, SubsetDef; end;
+      thus thesis by Rule;
+    end;
+    Cover: covers_outside(A,C,B)
+    proof thus thesis by Outside, CoversDef; end;
+    thus thesis by Full, Cover, CompleteDef;
+  end;
+
+  Boxes: (for U, V being set st U c= I & V c= J holds
+    (safe_box(U,V,K,L) iff (avoids(U,K) or avoids(V,L))) &
+    (for p, q being object st p in U & q in V holds
+      (maximal_safe(I,U,K,J,V,L) iff
+        (full_strip(I,U,K,J,V,L) or full_strip(J,V,L,I,U,K)))))
+  proof
+    let U, V be set;
+    assume Bounds: U c= I & V c= J;
+    Safety: (safe_box(U,V,K,L) iff (avoids(U,K) or avoids(V,L)))
+    proof
+      Forced: (safe_box(U,V,K,L) & not avoids(V,L) implies avoids(U,K))
+      proof
+        assume Data: safe_box(U,V,K,L) & not avoids(V,L);
+        Outside: (for x being object st x in U holds not x in K)
+        proof
+          let x be object;
+          Row: (x in U implies fits_side(K,V,L,x))
+          proof thus thesis by Data, SafeDef; end;
+          Test: (fits_side(K,V,L,x) iff (not x in K or avoids(V,L)))
+          proof thus thesis by RowTest; end;
+          thus thesis by Row, Test, Data;
+        end;
+        thus thesis by Outside, AvoidsDef;
+      end;
+      Enough: ((avoids(U,K) or avoids(V,L)) implies safe_box(U,V,K,L))
+      proof
+        assume Good: avoids(U,K) or avoids(V,L);
+        Rows: (for x being object st x in U holds fits_side(K,V,L,x))
+        proof
+          let x be object;
+          Left: (avoids(U,K) implies (x in U implies not x in K))
+          proof
+            assume Clear: avoids(U,K);
+            thus thesis by Clear, AvoidsDef;
+          end;
+          Test: (fits_side(K,V,L,x) iff (not x in K or avoids(V,L)))
+          proof thus thesis by RowTest; end;
+          thus thesis by Good, Left, Test;
+        end;
+        thus thesis by Rows, SafeDef;
+      end;
+      thus thesis by Forced, Enough;
+    end;
+
+    :: The anchors make a fresh coordinate a strict enlargement of the product.
+    Classification: (for p, q being object st p in U & q in V holds
+      (maximal_safe(I,U,K,J,V,L) iff
+        (full_strip(I,U,K,J,V,L) or full_strip(J,V,L,I,U,K))))
+    proof
+      let p, q be object;
+      assume Anchors: p in U & q in V;
+      Rows: (not can_extend(I,U,K,V,L) iff complete_side(I,U,K,V,L))
+      proof
+        AtQ: (q in V implies (not can_extend(I,U,K,V,L) iff complete_side(I,U,K,V,L)))
+        proof thus thesis by ExtensionTest; end;
+        thus thesis by Anchors, AtQ;
+      end;
+      Columns: (not can_extend(J,V,L,U,K) iff complete_side(J,V,L,U,K))
+      proof
+        AtP: (p in U implies (not can_extend(J,V,L,U,K) iff complete_side(J,V,L,U,K)))
+        proof thus thesis by ExtensionTest; end;
+        thus thesis by Anchors, AtP;
+      end;
+      Both: (maximal_safe(I,U,K,J,V,L) iff
+        (safe_box(U,V,K,L) & complete_side(I,U,K,V,L) & complete_side(J,V,L,U,K)))
+      proof thus thesis by Rows, Columns, MaximalDef; end;
+      First: (full_strip(I,U,K,J,V,L) iff
+        (avoids(U,K) & complete_side(I,U,K,V,L) & complete_side(J,V,L,U,K)))
+      proof
+        Fill: (J c= V implies complete_side(J,V,L,U,K))
+        proof thus thesis by FullSide; end;
+        Need: (complete_side(J,V,L,U,K) & avoids(U,K) implies J c= V)
+        proof thus thesis by CompleteDef; end;
+        thus thesis by Fill, Need, StripDef;
+      end;
+      Second: (full_strip(J,V,L,I,U,K) iff
+        (avoids(V,L) & complete_side(I,U,K,V,L) & complete_side(J,V,L,U,K)))
+      proof
+        Fill: (I c= U implies complete_side(I,U,K,V,L))
+        proof thus thesis by FullSide; end;
+        Need: (complete_side(I,U,K,V,L) & avoids(V,L) implies I c= U)
+        proof thus thesis by CompleteDef; end;
+        thus thesis by Fill, Need, StripDef;
+      end;
+      Either: ((full_strip(I,U,K,J,V,L) or full_strip(J,V,L,I,U,K)) iff
+        (clear_axis(U,V,K,L) & complete_side(I,U,K,V,L) & complete_side(J,V,L,U,K)))
+      proof thus thesis by First, Second, ClearAxisDef; end;
+      Criterion: (maximal_safe(I,U,K,J,V,L) iff
+        (clear_axis(U,V,K,L) & complete_side(I,U,K,V,L) & complete_side(J,V,L,U,K)))
+      proof thus thesis by Both, Safety, ClearAxisDef; end;
+      thus thesis by Criterion, Either;
+    end;
+    thus thesis by Safety, Classification;
+  end;
+
+  :: The two original points supply the outer bounds for both crosses.
+  Pairs: (for x, y, u, v being object st point_allowed(I,J,K,L,x,y) & point_allowed(I,J,K,L,u,v)
+    holds (share_strip(K,L,x,y,u,v) iff
+      (point_allowed(I,J,K,L,x,v) & point_allowed(I,J,K,L,u,y))))
+  proof
+    let x, y, u, v be object;
+    assume Points: point_allowed(I,J,K,L,x,y) & point_allowed(I,J,K,L,u,v);
+    First: point_allowed(I,J,K,L,x,y)
+    proof thus thesis by Points; end;
+    Second: point_allowed(I,J,K,L,u,v)
+    proof thus thesis by Points; end;
+    InX: x in I
+    proof thus thesis by First, AllowedDef; end;
+    InY: y in J
+    proof thus thesis by First, AllowedDef; end;
+    InU: u in I
+    proof thus thesis by Second, AllowedDef; end;
+    InV: v in J
+    proof thus thesis by Second, AllowedDef; end;
+    Left: not (x in K & y in L)
+    proof thus thesis by First, AllowedDef; end;
+    Right: not (u in K & v in L)
+    proof thus thesis by Second, AllowedDef; end;
+    Common: (share_strip(K,L,x,y,u,v) iff
+      (not (x in K & v in L) & not (u in K & y in L)))
+    proof thus thesis by Left, Right, ShareDef; end;
+    CrossX: (point_allowed(I,J,K,L,x,v) iff not (x in K & v in L))
+    proof thus thesis by InX, InV, AllowedDef; end;
+    CrossU: (point_allowed(I,J,K,L,u,y) iff not (u in K & y in L))
+    proof thus thesis by InU, InY, AllowedDef; end;
+    thus thesis by Common, CrossX, CrossU, ShareDef;
+  end;
+
+  :: A point whose row meets K forces the same column restriction everywhere.
+  Groups: (for G being set st allowed_group(G,I,J,K,L) holds
+    (pairwise_compatible(G,K,L) iff (rows_outside(G,K) or columns_outside(G,L))))
+  proof
+    let G be set;
+    assume Allowed: allowed_group(G,I,J,K,L);
+    Forced: (pairwise_compatible(G,K,L) & not columns_outside(G,L) implies rows_outside(G,K))
+    proof
+      assume Data: pairwise_compatible(G,K,L) & not columns_outside(G,L);
+      Rule: (for x, y, u, v being object st ordered_pair(x,y) in G & ordered_pair(u,v) in G
+        holds share_strip(K,L,x,y,u,v))
+      proof thus thesis by Data, CompatibleDef; end;
+      Outside: (for x, y being object st ordered_pair(x,y) in G holds not x in K)
+      proof
+        let x, y be object;
+        assume Point: ordered_pair(x,y) in G;
+        Force: (x in K implies columns_outside(G,L))
+        proof
+          assume Inside: x in K;
+          All: (for u, v being object st ordered_pair(u,v) in G holds not v in L)
+          proof
+            let u, v be object;
+            AtPair: (ordered_pair(x,y) in G & ordered_pair(u,v) in G implies share_strip(K,L,x,y,u,v))
+            proof thus thesis by Rule; end;
+            thus thesis by Point, Inside, AtPair, ShareDef;
+          end;
+          thus thesis by All, ColumnsDef;
+        end;
+        thus thesis by Data, Force;
+      end;
+      thus thesis by Outside, RowsDef;
+    end;
+    Enough: ((rows_outside(G,K) or columns_outside(G,L)) implies pairwise_compatible(G,K,L))
+    proof
+      assume Uniform: rows_outside(G,K) or columns_outside(G,L);
+      Rule: (for x, y, u, v being object st ordered_pair(x,y) in G & ordered_pair(u,v) in G
+        holds share_strip(K,L,x,y,u,v))
+      proof
+        let x, y, u, v be object;
+        assume Members: ordered_pair(x,y) in G & ordered_pair(u,v) in G;
+        Rows: (rows_outside(G,K) implies share_strip(K,L,x,y,u,v))
+        proof
+          assume Clear: rows_outside(G,K);
+          Every: (for a, b being object st ordered_pair(a,b) in G holds not a in K)
+          proof thus thesis by Clear, RowsDef; end;
+          First: (ordered_pair(x,y) in G implies not x in K)
+          proof thus thesis by Every; end;
+          Second: (ordered_pair(u,v) in G implies not u in K)
+          proof thus thesis by Every; end;
+          thus thesis by Members, First, Second, ShareDef;
+        end;
+        Columns: (columns_outside(G,L) implies share_strip(K,L,x,y,u,v))
+        proof
+          assume Clear: columns_outside(G,L);
+          Every: (for a, b being object st ordered_pair(a,b) in G holds not b in L)
+          proof thus thesis by Clear, ColumnsDef; end;
+          First: (ordered_pair(x,y) in G implies not y in L)
+          proof thus thesis by Every; end;
+          Second: (ordered_pair(u,v) in G implies not v in L)
+          proof thus thesis by Every; end;
+          thus thesis by Members, First, Second, ShareDef;
+        end;
+        thus thesis by Uniform, Rows, Columns;
+      end;
+      thus thesis by Rule, CompatibleDef;
+    end;
+    thus thesis by Forced, Enough;
+  end;
+  thus thesis by Boxes, Pairs, Groups;
+end;
