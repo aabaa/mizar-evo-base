@@ -1,0 +1,537 @@
+:: CF1 and CF2. Original Base result for a supplied antichain.
+import .relations;
+import .subset;
+
+:: The carrier and distinct-point test of OC1.
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+definition
+  let R, C be set;
+  pred AntichainDef: antichain(R,C) means
+    for x, y being object st x in C & y in C & comparable(R,x,y) holds x = y;
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred UpperDef: has_upper(R,C,x) means
+    ex y being object st y in C & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, S, C be set;
+  let x be object;
+  pred CommonDef: has_common_upper(R,S,C,x) means
+    ex y being object st y in C & ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+end;
+
+definition
+  let R, U, C be set;
+  pred CofinalDef: cofinal_in(R,U,C) means
+    for x being object st x in U holds has_upper(R,C,x);
+end;
+
+definition
+  let R, S, U, C be set;
+  pred JointDef: jointly_cofinal(R,S,U,C) means
+    for x being object st x in U holds has_common_upper(R,S,C,x);
+end;
+
+:: Strict comparisons are point tests on the supplied orders.
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: strictly_below(R,x,y) means ordered_pair(x,y) in R & x <> y;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred MaximalDef: maximal_in(R,U,x) means x in U &
+    (for y being object st y in U holds not strictly_below(R,x,y));
+end;
+
+definition
+  let R, S, U be set;
+  let x be object;
+  pred CommonMaxDef: common_maximal_in(R,S,U,x) means x in U &
+    (for y being object st y in U holds
+      not (strictly_below(R,x,y) & strictly_below(S,x,y)));
+  pred HigherDef: has_common_higher(R,S,U,x) means
+    ex y being object st y in U & strictly_below(R,x,y) & strictly_below(S,x,y);
+end;
+
+theorem CommonCofinality:
+  for A, R, S, U, C being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A & C c= U & antichain(R,C) holds
+    antichain(S,C) &
+    (for u being object st u in U holds
+      (for r, s being object st r in C & ordered_pair(u,r) in R &
+        s in C & ordered_pair(u,s) in S holds
+        ordered_pair(u,r) in S & ordered_pair(u,s) in R &
+        (u in C implies u = r & u = s)) &
+      (has_common_upper(R,S,C,u) iff has_upper(R,C,u) & has_upper(S,C,u))) &
+    (jointly_cofinal(R,S,U,C) iff cofinal_in(R,U,C) & cofinal_in(S,U,C)) &
+    (for x being object st jointly_cofinal(R,S,U,C) holds
+      (x in C iff maximal_in(R,U,x)) & (x in C iff maximal_in(S,U,x)) &
+      (x in C iff common_maximal_in(R,S,U,x)) &
+      (x in U & not x in C implies has_common_higher(R,S,C,x)))
+proof
+  let A, R, S, U, C be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A & C c= U & antichain(R,C);
+  Inside: (C c= U)
+  proof thus thesis by Data; end;
+  Domain: (U c= A)
+  proof thus thesis by Data; end;
+  Agreement: (same_comparability(A,R,S))
+  proof thus thesis by Data; end;
+  Pairs: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Agreement, AgreementDef; end;
+  Thin: (antichain(R,C))
+  proof thus thesis by Data; end;
+  ThinR: (for x, y being object st x in C & y in C & comparable(R,x,y) holds x = y)
+  proof thus thesis by Thin, AntichainDef; end;
+  ThinS: (for x, y being object st x in C & y in C & comparable(S,x,y) holds x = y)
+  proof
+    let x, y be object;
+    assume Linked: x in C & y in C & comparable(S,x,y);
+    Members: (x in C & y in C)
+    proof thus thesis by Linked; end;
+    Carrier: (x in A & y in A)
+    proof thus thesis by Members, Inside, Domain, SubsetDef; end;
+    Rule: (x in A & y in A & x <> y implies
+      (comparable(R,x,y) iff comparable(S,x,y)))
+    proof thus thesis by Pairs; end;
+    InS: (comparable(S,x,y))
+    proof thus thesis by Linked; end;
+    Link: (comparable(R,x,y) or x = y)
+    proof thus thesis by Carrier, Rule, InS; end;
+    Unique: (x in C & y in C & comparable(R,x,y) implies x = y)
+    proof thus thesis by ThinR; end;
+    thus thesis by Linked, Link, Unique;
+  end;
+  Other: (antichain(S,C))
+  proof thus thesis by ThinS, AntichainDef; end;
+
+  :: If x <= y <= z with x,z in C, then x = z. Hence y <= x.
+  :: This applies even when the two supplied endpoints coincide.
+  OrderR: (partial_order_on(A,R))
+  proof thus thesis by Data; end;
+  AntiR: (for a, b being object st ordered_pair(a,b) in R & ordered_pair(b,a) in R
+    holds a = b)
+  proof thus thesis by OrderR, PartialOrderDef; end;
+  ReverseR: (for x, y being object st x in C & ordered_pair(x,y) in R &
+    has_upper(R,C,y) holds ordered_pair(y,x) in R)
+  proof
+    let x, y be object;
+    assume Given: x in C & ordered_pair(x,y) in R & has_upper(R,C,y);
+    Trans: (for a, b, c being object st ordered_pair(a,b) in R & ordered_pair(b,c) in R
+      holds ordered_pair(a,c) in R)
+    proof thus thesis by OrderR, PartialOrderDef; end;
+    Found: (ex z being object st z in C & ordered_pair(y,z) in R)
+    proof thus thesis by Given, UpperDef; end;
+    Return: (for z being object st z in C holds
+      (ordered_pair(y,z) in R implies ordered_pair(y,x) in R))
+    proof
+      let z be object;
+      assume Member: z in C;
+      assume Edge: ordered_pair(y,z) in R;
+      Compose: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies
+        ordered_pair(x,z) in R)
+      proof thus thesis by Trans; end;
+      Reach: (ordered_pair(x,z) in R)
+      proof thus thesis by Given, Edge, Compose; end;
+      Unique: (x in C & z in C & comparable(R,x,z) implies x = z)
+      proof thus thesis by ThinR; end;
+      Start: (x in C)
+      proof thus thesis by Given; end;
+      Same: (x = z)
+      proof thus thesis by Start, Member, Reach, Unique, ComparableDef; end;
+      thus thesis by Same, Edge;
+    end;
+    thus thesis by Found, Return;
+  end;
+
+  OrderS: (partial_order_on(A,S))
+  proof thus thesis by Data; end;
+  AntiS: (for a, b being object st ordered_pair(a,b) in S & ordered_pair(b,a) in S
+    holds a = b)
+  proof thus thesis by OrderS, PartialOrderDef; end;
+  ReverseS: (for x, y being object st x in C & ordered_pair(x,y) in S &
+    has_upper(S,C,y) holds ordered_pair(y,x) in S)
+  proof
+    let x, y be object;
+    assume Given: x in C & ordered_pair(x,y) in S & has_upper(S,C,y);
+    Trans: (for a, b, c being object st ordered_pair(a,b) in S & ordered_pair(b,c) in S
+      holds ordered_pair(a,c) in S)
+    proof thus thesis by OrderS, PartialOrderDef; end;
+    Found: (ex z being object st z in C & ordered_pair(y,z) in S)
+    proof thus thesis by Given, UpperDef; end;
+    Return: (for z being object st z in C holds
+      (ordered_pair(y,z) in S implies ordered_pair(y,x) in S))
+    proof
+      let z be object;
+      assume Member: z in C;
+      assume Edge: ordered_pair(y,z) in S;
+      Compose: (ordered_pair(x,y) in S & ordered_pair(y,z) in S implies
+        ordered_pair(x,z) in S)
+      proof thus thesis by Trans; end;
+      Reach: (ordered_pair(x,z) in S)
+      proof thus thesis by Given, Edge, Compose; end;
+      Unique: (x in C & z in C & comparable(S,x,z) implies x = z)
+      proof thus thesis by ThinS; end;
+      Start: (x in C)
+      proof thus thesis by Given; end;
+      Same: (x = z)
+      proof thus thesis by Start, Member, Reach, Unique, ComparableDef; end;
+      thus thesis by Same, Edge;
+    end;
+    thus thesis by Found, Return;
+  end;
+
+  :: CF1. Transfer a chosen witness using coverage in the other order.
+  Points: (for u being object st u in U holds
+    (for r, s being object st r in C & ordered_pair(u,r) in R &
+      s in C & ordered_pair(u,s) in S holds
+      ordered_pair(u,r) in S & ordered_pair(u,s) in R &
+      (u in C implies u = r & u = s)) &
+    (has_common_upper(R,S,C,u) iff has_upper(R,C,u) & has_upper(S,C,u)))
+  proof
+    let u be object;
+    assume Here: u in U;
+    Carrier: (u in A)
+    proof thus thesis by Here, Domain, SubsetDef; end;
+    Transfer: (for x being object st x in C holds
+      (ordered_pair(u,x) in R & has_upper(S,C,u) implies ordered_pair(u,x) in S) &
+      (ordered_pair(u,x) in S & has_upper(R,C,u) implies ordered_pair(u,x) in R))
+    proof
+      let x be object;
+      assume Selected: x in C;
+      Point: (x in A)
+      proof thus thesis by Selected, Inside, Domain, SubsetDef; end;
+      Rule: (u in A & x in A & u <> x implies
+        (comparable(R,u,x) iff comparable(S,u,x)))
+      proof thus thesis by Pairs; end;
+      OffDiagonal: (u <> x implies (comparable(R,u,x) iff comparable(S,u,x)))
+      proof thus thesis by Carrier, Point, Rule; end;
+      BackR: (x in C & ordered_pair(x,u) in R & has_upper(R,C,u) implies
+        ordered_pair(u,x) in R)
+      proof thus thesis by ReverseR; end;
+      EqualR: (u = x implies ordered_pair(u,x) in R)
+      proof
+        assume Same: u = x;
+        Refl: (for a being object st a in A holds ordered_pair(a,a) in R)
+        proof thus thesis by OrderR, PartialOrderDef; end;
+        thus thesis by Same, Carrier, Refl;
+      end;
+      BackS: (x in C & ordered_pair(x,u) in S & has_upper(S,C,u) implies
+        ordered_pair(u,x) in S)
+      proof thus thesis by ReverseS; end;
+      EqualS: (u = x implies ordered_pair(u,x) in S)
+      proof
+        assume Same: u = x;
+        Refl: (for a being object st a in A holds ordered_pair(a,a) in S)
+        proof thus thesis by OrderS, PartialOrderDef; end;
+        thus thesis by Same, Carrier, Refl;
+      end;
+      Related: (comparable(R,u,x) iff comparable(S,u,x))
+      proof thus thesis by OffDiagonal, EqualR, EqualS, ComparableDef; end;
+      Forward: (ordered_pair(u,x) in R & has_upper(S,C,u) implies ordered_pair(u,x) in S)
+      proof
+        Link: (ordered_pair(u,x) in R implies comparable(S,u,x))
+        proof thus thesis by Related, ComparableDef; end;
+        thus thesis by Selected, Link, BackS, ComparableDef;
+      end;
+      Backward: (ordered_pair(u,x) in S & has_upper(R,C,u) implies ordered_pair(u,x) in R)
+      proof
+        Link: (ordered_pair(u,x) in S implies comparable(R,u,x))
+        proof thus thesis by Related, ComparableDef; end;
+        thus thesis by Selected, Link, BackR, ComparableDef;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+
+    Supplied: (for r, s being object st r in C & ordered_pair(u,r) in R &
+      s in C & ordered_pair(u,s) in S holds
+      ordered_pair(u,r) in S & ordered_pair(u,s) in R &
+      (u in C implies u = r & u = s))
+    proof
+      let r, s be object;
+      assume Given: r in C & ordered_pair(u,r) in R & s in C & ordered_pair(u,s) in S;
+      GivenR: (r in C & ordered_pair(u,r) in R)
+      proof thus thesis by Given; end;
+      UpperR: (has_upper(R,C,u))
+      proof
+        Found: (ex y being object st y in C & ordered_pair(u,y) in R)
+        proof
+          take r;
+          thus thesis by GivenR;
+        end;
+        thus thesis by Found, UpperDef;
+      end;
+      EqualR: (u in C implies u = r)
+      proof
+        Rule: (u in C & r in C & comparable(R,u,r) implies u = r)
+        proof thus thesis by ThinR; end;
+        thus thesis by GivenR, Rule, ComparableDef;
+      end;
+      GivenS: (s in C & ordered_pair(u,s) in S)
+      proof thus thesis by Given; end;
+      UpperS: (has_upper(S,C,u))
+      proof
+        Found: (ex y being object st y in C & ordered_pair(u,y) in S)
+        proof
+          take s;
+          thus thesis by GivenS;
+        end;
+        thus thesis by Found, UpperDef;
+      end;
+      EqualS: (u in C implies u = s)
+      proof
+        Rule: (u in C & s in C & comparable(S,u,s) implies u = s)
+        proof thus thesis by ThinS; end;
+        thus thesis by GivenS, Rule, ComparableDef;
+      end;
+      First: (ordered_pair(u,r) in S)
+      proof thus thesis by GivenR, UpperS, Transfer; end;
+      Second: (ordered_pair(u,s) in R)
+      proof thus thesis by GivenS, UpperR, Transfer; end;
+      thus thesis by First, Second, EqualR, EqualS;
+    end;
+
+    Combine: (has_upper(R,C,u) & has_upper(S,C,u) implies has_common_upper(R,S,C,u))
+    proof
+      assume Both: has_upper(R,C,u) & has_upper(S,C,u);
+      Found: (ex r being object st r in C & ordered_pair(u,r) in R)
+      proof thus thesis by Both, UpperDef; end;
+      UseFirst: (for r being object st r in C holds
+        (ordered_pair(u,r) in R implies has_common_upper(R,S,C,u)))
+      proof
+        let r be object;
+        assume Member: r in C;
+        assume Edge: ordered_pair(u,r) in R;
+        OtherUpper: (has_upper(S,C,u))
+        proof thus thesis by Both; end;
+        Also: (ordered_pair(u,r) in S)
+        proof thus thesis by Member, Edge, OtherUpper, Transfer; end;
+        Common: (ex y being object st y in C & ordered_pair(u,y) in R & ordered_pair(u,y) in S)
+        proof
+          take r;
+          thus thesis by Member, Edge, Also;
+        end;
+        thus thesis by Common, CommonDef;
+      end;
+      thus thesis by Found, UseFirst;
+    end;
+    Separate: (has_common_upper(R,S,C,u) implies has_upper(R,C,u) & has_upper(S,C,u))
+    proof
+      assume Joint: has_common_upper(R,S,C,u);
+      Found: (ex y being object st y in C & ordered_pair(u,y) in R & ordered_pair(u,y) in S)
+      proof thus thesis by Joint, CommonDef; end;
+      Project: (for y being object st y in C holds
+        (ordered_pair(u,y) in R & ordered_pair(u,y) in S implies
+          has_upper(R,C,u) & has_upper(S,C,u)))
+      proof
+        let y be object;
+        assume Member: y in C;
+        assume Edges: ordered_pair(u,y) in R & ordered_pair(u,y) in S;
+        WitnessR: (ex z being object st z in C & ordered_pair(u,z) in R)
+        proof
+          take y;
+          thus thesis by Member, Edges;
+        end;
+        WitnessS: (ex z being object st z in C & ordered_pair(u,z) in S)
+        proof
+          take y;
+          thus thesis by Member, Edges;
+        end;
+        thus thesis by WitnessR, WitnessS, UpperDef;
+      end;
+      thus thesis by Found, Project;
+    end;
+    thus thesis by Supplied, Combine, Separate;
+  end;
+
+  :: CF2. Quantify the pointwise equivalence over exactly U.
+  Coverage: (jointly_cofinal(R,S,U,C) iff cofinal_in(R,U,C) & cofinal_in(S,U,C))
+  proof thus thesis by Points, JointDef, CofinalDef; end;
+
+  Exact: (for x being object st jointly_cofinal(R,S,U,C) holds
+    (x in C iff maximal_in(R,U,x)) & (x in C iff maximal_in(S,U,x)) &
+    (x in C iff common_maximal_in(R,S,U,x)) &
+    (x in U & not x in C implies has_common_higher(R,S,C,x)))
+  proof
+    let x be object;
+    assume Joint: jointly_cofinal(R,S,U,C);
+    Cover: (for u being object st u in U holds has_common_upper(R,S,C,u))
+    proof thus thesis by Joint, JointDef; end;
+    CoverR: (for u being object st u in U holds has_upper(R,C,u))
+    proof
+      Cofinal: (cofinal_in(R,U,C))
+      proof thus thesis by Joint, Coverage; end;
+      thus thesis by Cofinal, CofinalDef;
+    end;
+    CoverS: (for u being object st u in U holds has_upper(S,C,u))
+    proof
+      Cofinal: (cofinal_in(S,U,C))
+      proof thus thesis by Joint, Coverage; end;
+      thus thesis by Cofinal, CofinalDef;
+    end;
+
+    :: Every upper point y of a member x has a further witness in C.
+    :: The return edge and antisymmetry force x = y in each order.
+    FromC: (x in C implies maximal_in(R,U,x) & maximal_in(S,U,x))
+    proof
+      assume Member: x in C;
+      Here: (x in U)
+      proof thus thesis by Member, Inside, SubsetDef; end;
+      LimitR: (for y being object st y in U holds not strictly_below(R,x,y))
+      proof
+        let y be object;
+        assume Above: y in U;
+        Further: (has_upper(R,C,y))
+        proof thus thesis by Above, CoverR; end;
+        Rule: (x in C & ordered_pair(x,y) in R & has_upper(R,C,y) implies
+          ordered_pair(y,x) in R)
+        proof thus thesis by ReverseR; end;
+        Back: (ordered_pair(x,y) in R implies ordered_pair(y,x) in R)
+        proof thus thesis by Member, Further, Rule; end;
+        Unique: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+        proof thus thesis by AntiR; end;
+        thus thesis by Back, Unique, StrictDef;
+      end;
+      LimitS: (for y being object st y in U holds not strictly_below(S,x,y))
+      proof
+        let y be object;
+        assume Above: y in U;
+        Further: (has_upper(S,C,y))
+        proof thus thesis by Above, CoverS; end;
+        Rule: (x in C & ordered_pair(x,y) in S & has_upper(S,C,y) implies
+          ordered_pair(y,x) in S)
+        proof thus thesis by ReverseS; end;
+        Back: (ordered_pair(x,y) in S implies ordered_pair(y,x) in S)
+        proof thus thesis by Member, Further, Rule; end;
+        Unique: (ordered_pair(x,y) in S & ordered_pair(y,x) in S implies x = y)
+        proof thus thesis by AntiS; end;
+        thus thesis by Back, Unique, StrictDef;
+      end;
+      thus thesis by Here, LimitR, LimitS, MaximalDef;
+    end;
+
+    FromR: (maximal_in(R,U,x) implies common_maximal_in(R,S,U,x))
+    proof
+      assume Max: maximal_in(R,U,x);
+      Limit: (for y being object st y in U holds not strictly_below(R,x,y))
+      proof thus thesis by Max, MaximalDef; end;
+      Bound: (for y being object st y in U holds
+        not (strictly_below(R,x,y) & strictly_below(S,x,y)))
+      proof
+        let y be object;
+        assume Above: y in U;
+        thus thesis by Above, Limit;
+      end;
+      thus thesis by Max, Bound, MaximalDef, CommonMaxDef;
+    end;
+    FromS: (maximal_in(S,U,x) implies common_maximal_in(R,S,U,x))
+    proof
+      assume Max: maximal_in(S,U,x);
+      Limit: (for y being object st y in U holds not strictly_below(S,x,y))
+      proof thus thesis by Max, MaximalDef; end;
+      Bound: (for y being object st y in U holds
+        not (strictly_below(R,x,y) & strictly_below(S,x,y)))
+      proof
+        let y be object;
+        assume Above: y in U;
+        thus thesis by Above, Limit;
+      end;
+      thus thesis by Max, Bound, MaximalDef, CommonMaxDef;
+    end;
+
+    :: An outsider has a strict common upper witness, still in C.
+    Outside: (x in U & not x in C implies has_common_higher(R,S,C,x))
+    proof
+      assume Missing: x in U & not x in C;
+      Upper: (has_common_upper(R,S,C,x))
+      proof thus thesis by Missing, Cover; end;
+      Found: (ex y being object st y in C & ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+      proof thus thesis by Upper, CommonDef; end;
+      Strict: (for y being object st y in C holds
+        (ordered_pair(x,y) in R & ordered_pair(x,y) in S implies has_common_higher(R,S,C,x)))
+      proof
+        let y be object;
+        assume Member: y in C;
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+        Different: (x <> y)
+        proof
+          Same: (x = y implies x in C)
+          proof thus thesis by Member; end;
+          thus thesis by Missing, Same;
+        end;
+        Witness: (ex z being object st z in C & strictly_below(R,x,z) & strictly_below(S,x,z))
+        proof
+          take y;
+          thus thesis by Member, Different, Edges, StrictDef;
+        end;
+        thus thesis by Witness, HigherDef;
+      end;
+      thus thesis by Found, Strict;
+    end;
+
+    :: At a common maximal point the cofinal witness must be the point itself.
+    FromCommon: (common_maximal_in(R,S,U,x) implies x in C)
+    proof
+      assume Max: common_maximal_in(R,S,U,x);
+      Here: (x in U)
+      proof thus thesis by Max, CommonMaxDef; end;
+      Limit: (for y being object st y in U holds
+        not (strictly_below(R,x,y) & strictly_below(S,x,y)))
+      proof thus thesis by Max, CommonMaxDef; end;
+      Upper: (has_common_upper(R,S,C,x))
+      proof thus thesis by Here, Cover; end;
+      Found: (ex y being object st y in C & ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+      proof thus thesis by Upper, CommonDef; end;
+      Identify: (for y being object st y in C holds
+        (ordered_pair(x,y) in R & ordered_pair(x,y) in S implies x in C))
+      proof
+        let y be object;
+        assume Member: y in C;
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+        Included: (y in U)
+        proof thus thesis by Member, Inside, SubsetDef; end;
+        NoRise: (not (strictly_below(R,x,y) & strictly_below(S,x,y)))
+        proof thus thesis by Included, Limit; end;
+        Same: (x = y)
+        proof thus thesis by Edges, NoRise, StrictDef; end;
+        thus thesis by Same, Member;
+      end;
+      thus thesis by Found, Identify;
+    end;
+    thus thesis by FromC, FromR, FromS, FromCommon, Outside;
+  end;
+  thus thesis by Other, Points, Coverage, Exact;
+end;
