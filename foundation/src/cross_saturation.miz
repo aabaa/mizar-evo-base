@@ -1,0 +1,354 @@
+:: Original Base proof for Formal #39 M03. The left factor acts first.
+:: Imports and seven predicates from Base #189, lines 3-51.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred LoopsDef: loops_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred SymmetryDef: symmetric_edges(R) means
+    for x, z being object st ordered_pair(x,z) in R holds ordered_pair(z,x) in R;
+end;
+
+definition
+  let R be set;
+  pred TransitivityDef: transitive_edges(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let A, R be set;
+  pred EquivalenceDef: equivalence_on(A,R) means
+    R c= cartesian_product(A,A) & loops_on(A,R) & symmetric_edges(R) & transitive_edges(R);
+end;
+
+definition
+  let x, z be object;
+  let A, R, S be set;
+  pred ViaDef: via_point(x,z,A,R,S) means
+    ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+definition
+  let A, R, S, P be set;
+  pred CompositeDef: square_composite(A,R,S,P) means
+    P c= cartesian_product(A,A) &
+    (for x, z being object holds (ordered_pair(x,z) in P iff
+      x in A & z in A & via_point(x,z,A,R,S)));
+end;
+
+definition
+  let A, E, C be set;
+  pred ClosedDef: equivalence_closed(A,E,C) means
+    C c= A & (for x, y being object st x in C & y in A & ordered_pair(x,y) in E
+      holds y in C);
+end;
+
+definition
+  let x be object;
+  let A, R, C be set;
+  pred SaturatedAtDef: saturated_at(x,A,R,C) means
+    equivalence_on(A,R) & equivalence_closed(A,R,C) & x in C;
+end;
+
+definition
+  let x, z be object;
+  let A, R, S, C, D be set;
+  pred CommonPathDef: common_path(x,z,A,R,S,C,D) means
+    ex m being object st m in A & m in C & m in D &
+      ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+:: The representative m is arbitrary. Test every candidate y in the carrier.
+definition
+  let x, z be object;
+  let A, R, S, C, D be set;
+  pred MiddleClassDef: middle_class(x,z,A,R,S,C,D) means
+    (for m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S
+      holds m in C & m in D) &
+    common_path(x,z,A,R,S,C,D) &
+    (for m, y being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S &
+      y in A holds (ordered_pair(x,y) in R & ordered_pair(y,z) in S iff
+        ordered_pair(m,y) in R & ordered_pair(m,y) in S));
+end;
+
+theorem CrossSaturation:
+  for A, E, F, P, Q, U, V being set st
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q
+  holds for x, z being object st
+    saturated_at(x,A,E,U) & saturated_at(z,A,F,V) & ordered_pair(x,z) in P
+  holds middle_class(x,z,A,E,F,U,V) &
+    (x in V & z in U implies middle_class(x,z,A,F,E,V,U))
+proof
+  let A, E, F, P, Q, U, V be set;
+  assume Products: square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q;
+  let x, z be object;
+  assume Data: saturated_at(x,A,E,U) & saturated_at(z,A,F,V) & ordered_pair(x,z) in P;
+
+  :: Work in either order, keeping the original middle point in both domains.
+  OneOrder: (for R, S, C, D being set st
+    saturated_at(x,A,R,C) & saturated_at(z,A,S,D) & via_point(x,z,A,R,S)
+    holds middle_class(x,z,A,R,S,C,D))
+  proof
+    let R, S, C, D be set;
+    assume Given: saturated_at(x,A,R,C) & saturated_at(z,A,S,D) & via_point(x,z,A,R,S);
+    Start: (equivalence_on(A,R) & equivalence_closed(A,R,C) & x in C)
+    proof
+      AtX: (saturated_at(x,A,R,C))
+      proof
+        thus thesis by Given;
+      end;
+      thus thesis by AtX, SaturatedAtDef;
+    end;
+    Finish: (equivalence_on(A,S) & equivalence_closed(A,S,D) & z in D)
+    proof
+      AtZ: (saturated_at(z,A,S,D))
+      proof
+        thus thesis by Given;
+      end;
+      thus thesis by AtZ, SaturatedAtDef;
+    end;
+    FirstFactor: (equivalence_on(A,R))
+    proof
+      thus thesis by Start;
+    end;
+    SecondFactor: (equivalence_on(A,S))
+    proof
+      thus thesis by Finish;
+    end;
+    ReverseS: (for u, v being object st ordered_pair(u,v) in S holds ordered_pair(v,u) in S)
+    proof
+      thus thesis by SecondFactor, EquivalenceDef, SymmetryDef;
+    end;
+    Keep: (for m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S
+      holds m in C & m in D)
+    proof
+      let m be object;
+      assume Point: m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+      Left: (m in C)
+      proof
+        Law: (for u, v being object st u in C & v in A & ordered_pair(u,v) in R holds v in C)
+        proof
+          thus thesis by Start, ClosedDef;
+        end;
+        Rule: (x in C & m in A & ordered_pair(x,m) in R implies m in C)
+        proof
+          thus thesis by Law;
+        end;
+        Origin: (x in C)
+        proof
+          thus thesis by Start;
+        end;
+        thus thesis by Point, Origin, Rule;
+      end;
+      Right: (m in D)
+      proof
+        Law: (for u, v being object st u in D & v in A & ordered_pair(u,v) in S holds v in D)
+        proof
+          thus thesis by Finish, ClosedDef;
+        end;
+        Flip: (ordered_pair(m,z) in S implies ordered_pair(z,m) in S)
+        proof
+          thus thesis by ReverseS;
+        end;
+        Rule: (z in D & m in A & ordered_pair(z,m) in S implies m in D)
+        proof
+          thus thesis by Law;
+        end;
+        Target: (z in D)
+        proof
+          thus thesis by Finish;
+        end;
+        thus thesis by Point, Target, Flip, Rule;
+      end;
+      thus thesis by Left, Right;
+    end;
+
+    ExistsCommon: (common_path(x,z,A,R,S,C,D))
+    proof
+      Hit: (ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S)
+      proof
+        thus thesis by Given, ViaDef;
+      end;
+      Each: (for m being object st m in A holds
+        (ordered_pair(x,m) in R & ordered_pair(m,z) in S implies common_path(x,z,A,R,S,C,D)))
+      proof
+        let m be object;
+        assume Ambient: m in A;
+        assume Steps: ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+        Rule: (m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S
+          implies m in C & m in D)
+        proof
+          thus thesis by Keep;
+        end;
+        Witness: (ex t being object st t in A & t in C & t in D &
+          ordered_pair(x,t) in R & ordered_pair(t,z) in S)
+        proof
+          take m;
+          thus thesis by Ambient, Steps, Rule;
+        end;
+        thus thesis by Witness, CommonPathDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+
+    :: Through a fixed m, the row at x and the column at z become rows at m.
+    Recover: (for m, y being object st m in A & ordered_pair(x,m) in R &
+      ordered_pair(m,z) in S & y in A holds
+      (ordered_pair(x,y) in R & ordered_pair(y,z) in S iff
+        ordered_pair(m,y) in R & ordered_pair(m,y) in S))
+    proof
+      let m, y be object;
+      assume Points: m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S & y in A;
+      Row: (ordered_pair(x,y) in R iff ordered_pair(m,y) in R)
+      proof
+        Edge: (ordered_pair(x,m) in R)
+        proof
+          thus thesis by Points;
+        end;
+        ReverseR: (for u, v being object st ordered_pair(u,v) in R holds ordered_pair(v,u) in R)
+        proof
+          thus thesis by FirstFactor, EquivalenceDef, SymmetryDef;
+        end;
+        Chain: (for u, v, w being object st ordered_pair(u,v) in R & ordered_pair(v,w) in R
+          holds ordered_pair(u,w) in R)
+        proof
+          thus thesis by FirstFactor, EquivalenceDef, TransitivityDef;
+        end;
+        Flip: (ordered_pair(x,m) in R implies ordered_pair(m,x) in R)
+        proof
+          thus thesis by ReverseR;
+        end;
+        ToM: (ordered_pair(m,x) in R & ordered_pair(x,y) in R implies ordered_pair(m,y) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        ToX: (ordered_pair(x,m) in R & ordered_pair(m,y) in R implies ordered_pair(x,y) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Edge, Flip, ToM, ToX;
+      end;
+      Column: (ordered_pair(y,z) in S iff ordered_pair(m,y) in S)
+      proof
+        Edge: (ordered_pair(m,z) in S)
+        proof
+          thus thesis by Points;
+        end;
+        Chain: (for u, v, w being object st ordered_pair(u,v) in S & ordered_pair(v,w) in S
+          holds ordered_pair(u,w) in S)
+        proof
+          thus thesis by SecondFactor, EquivalenceDef, TransitivityDef;
+        end;
+        FlipZ: (ordered_pair(y,z) in S implies ordered_pair(z,y) in S)
+        proof
+          thus thesis by ReverseS;
+        end;
+        FlipM: (ordered_pair(m,y) in S implies ordered_pair(y,m) in S)
+        proof
+          thus thesis by ReverseS;
+        end;
+        ToY: (ordered_pair(m,z) in S & ordered_pair(z,y) in S implies ordered_pair(m,y) in S)
+        proof
+          thus thesis by Chain;
+        end;
+        ToZ: (ordered_pair(y,m) in S & ordered_pair(m,z) in S implies ordered_pair(y,z) in S)
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Edge, FlipZ, FlipM, ToY, ToZ;
+      end;
+      thus thesis by Row, Column;
+    end;
+    thus thesis by Keep, ExistsCommon, Recover, MiddleClassDef;
+  end;
+
+  Edge: (ordered_pair(x,z) in P)
+  proof
+    thus thesis by Data;
+  end;
+  Forward: (middle_class(x,z,A,E,F,U,V))
+  proof
+    Product: (square_composite(A,E,F,P))
+    proof
+      thus thesis by Products;
+    end;
+    Law: (for u, v being object holds (ordered_pair(u,v) in P iff
+      u in A & v in A & via_point(u,v,A,E,F)))
+    proof
+      thus thesis by Product, CompositeDef;
+    end;
+    Path: (via_point(x,z,A,E,F))
+    proof
+      Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Edge, Row;
+    end;
+    Rule: (saturated_at(x,A,E,U) & saturated_at(z,A,F,V) & via_point(x,z,A,E,F)
+      implies middle_class(x,z,A,E,F,U,V))
+    proof
+      thus thesis by OneOrder;
+    end;
+    thus thesis by Data, Path, Rule;
+  end;
+  Backward: (x in V & z in U implies middle_class(x,z,A,F,E,V,U))
+  proof
+    assume Common: x in V & z in U;
+    Swapped: (square_composite(A,F,E,P))
+    proof
+      ReverseOrder: (square_composite(A,F,E,Q))
+      proof
+        thus thesis by Products;
+      end;
+      Equal: (P = Q)
+      proof
+        thus thesis by Products;
+      end;
+      thus thesis by ReverseOrder, Equal;
+    end;
+    Law: (for u, v being object holds (ordered_pair(u,v) in P iff
+      u in A & v in A & via_point(u,v,A,F,E)))
+    proof
+      thus thesis by Swapped, CompositeDef;
+    end;
+    Path: (via_point(x,z,A,F,E))
+    proof
+      Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,F,E))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Edge, Row;
+    end;
+    Start: (saturated_at(x,A,F,V))
+    proof
+      AtZ: (saturated_at(z,A,F,V))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by AtZ, Common, SaturatedAtDef;
+    end;
+    Finish: (saturated_at(z,A,E,U))
+    proof
+      AtX: (saturated_at(x,A,E,U))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by AtX, Common, SaturatedAtDef;
+    end;
+    Rule: (saturated_at(x,A,F,V) & saturated_at(z,A,E,U) & via_point(x,z,A,F,E)
+      implies middle_class(x,z,A,F,E,V,U))
+    proof
+      thus thesis by OneOrder;
+    end;
+    thus thesis by Start, Finish, Path, Rule;
+  end;
+  thus thesis by Forward, Backward;
+end;
