@@ -1,0 +1,543 @@
+:: COW3. Original Base draft. Only outputs in B and paths in S count.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y, b be object;
+  pred TwoRowsDef: two_rows(R,x,y,b) means
+    ordered_pair(x,b) in R & ordered_pair(y,b) in R;
+end;
+
+definition
+  let R, B be set;
+  let x, y, b be object;
+  pred AtDef: shared_at(R,B,x,y,b) means
+    b in B & two_rows(R,x,y,b);
+end;
+
+definition
+  let R, B be set;
+  let x, y be object;
+  pred MeetDef: rows_meet(R,B,x,y) means
+    ex b being object st b in B & two_rows(R,x,y,b);
+end;
+
+definition
+  let A be set;
+  let x, y be object;
+  pred InputsDef: distinct_inputs(A,x,y) means x in A & y in A & x <> y;
+end;
+
+definition
+  let R, A, B be set;
+  pred PairBoundDef: pair_bound(R,A,B) means
+    for x, y, b, c being object st distinct_inputs(A,x,y) &
+      shared_at(R,B,x,y,b) & shared_at(R,B,x,y,c) holds b = c;
+end;
+
+:: The center x is already in S. Only the other input is tested here.
+definition
+  let R, B, S be set;
+  let x, y, b be object;
+  pred ArmDef: arm(R,B,S,x,y,b) means
+    y in S & x <> y & shared_at(R,B,x,y,b);
+end;
+
+definition
+  let b, c, d be object;
+  pred SeparateDef: separate_outputs(b,c,d) means
+    b <> c & b <> d & c <> d;
+end;
+
+:: Exclude x,b,y,d,z,c,x locally. No condition on any extra edges.
+definition
+  let R, B, S be set;
+  let x be object;
+  pred ExcludeDef: no_six_at(R,B,S,x) means
+    for y, z, b, c, d being object st arm(R,B,S,x,y,b) &
+      arm(R,B,S,x,z,c) & y <> z & shared_at(R,B,y,z,d)
+    holds not separate_outputs(b,c,d);
+end;
+
+definition
+  let R, B be set;
+  let x, y, z be object;
+  pred FailureDef: broken_path(R,B,x,y,z) means
+    rows_meet(R,B,y,x) & rows_meet(R,B,x,z) & not rows_meet(R,B,y,z);
+end;
+
+definition
+  let R, B, S be set;
+  let x be object;
+  pred ThroughDef: transitive_at(R,B,S,x) means
+    for y, z being object st y in S & z in S holds
+      (rows_meet(R,B,y,x) & rows_meet(R,B,x,z) implies rows_meet(R,B,y,z));
+end;
+
+definition
+  let R, B, S be set;
+  let x be object;
+  pred SharedBoundDef: one_shared_value(R,B,S,x) means
+    for y, z, b, c being object st arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c)
+    holds b = c;
+end;
+
+definition
+  let R, B be set;
+  let x, b be object;
+  pred ValueDef: row_value(R,B,x,b) means b in B & ordered_pair(x,b) in R;
+end;
+
+definition
+  let R, B be set;
+  let x be object;
+  pred RowBoundDef: row_bound(R,B,x) means
+    for b, c being object st row_value(R,B,x,b) & row_value(R,B,x,c) holds b = c;
+end;
+
+definition
+  let R, S be set;
+  let x, b be object;
+  pred OtherDef: other_source(R,S,x,b) means
+    ex y being object st y in S & (x <> y & ordered_pair(y,b) in R);
+end;
+
+definition
+  let R, B, S be set;
+  let x be object;
+  pred SharedRowDef: shared_row(R,B,S,x) means
+    for b being object st row_value(R,B,x,b) holds other_source(R,S,x,b);
+end;
+
+theorem SharingTransitivity:
+  for R, A, B, S being set st pair_bound(R,A,B) & S c= A holds
+  for x being object st x in S & no_six_at(R,B,S,x) holds
+    (for y, z, b, c being object st arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c) &
+      b <> c holds y <> z & broken_path(R,B,x,y,z)) &
+    (transitive_at(R,B,S,x) iff one_shared_value(R,B,S,x)) &
+    (shared_row(R,B,S,x) implies (transitive_at(R,B,S,x) iff row_bound(R,B,x)))
+proof
+  let R, A, B, S be set;
+  assume Domain: pair_bound(R,A,B) & S c= A;
+  let x be object;
+  assume Center: x in S & no_six_at(R,B,S,x);
+  Inside: (for u being object st u in S holds u in A)
+  proof
+    thus thesis by Domain, SubsetDef;
+  end;
+  Fixed: (x in A)
+  proof
+    thus thesis by Center, Inside;
+  end;
+  Unique: (for y, b, c being object st arm(R,B,S,x,y,b) &
+    shared_at(R,B,x,y,c) holds b = c)
+  proof
+    let y, b, c be object;
+    assume Data: arm(R,B,S,x,y,b) & shared_at(R,B,x,y,c);
+    Member: (y in A)
+    proof
+      thus thesis by Data, ArmDef, Inside;
+    end;
+    Rule: (for u, v, p, q being object st distinct_inputs(A,u,v) &
+      shared_at(R,B,u,v,p) & shared_at(R,B,u,v,q) holds p = q)
+    proof
+      thus thesis by Domain, PairBoundDef;
+    end;
+    Test: (distinct_inputs(A,x,y) & shared_at(R,B,x,y,b) &
+      shared_at(R,B,x,y,c) implies b = c)
+    proof
+      thus thesis by Rule;
+    end;
+    Pair: (distinct_inputs(A,x,y))
+    proof
+      Different: (x <> y)
+      proof
+        thus thesis by Data, ArmDef;
+      end;
+      thus thesis by Fixed, Member, Different, InputsDef;
+    end;
+    thus thesis by Pair, Data, ArmDef, Test;
+  end;
+  Join: (for u, v, t being object st shared_at(R,B,u,v,t) holds rows_meet(R,B,u,v))
+  proof
+    let u, v, t be object;
+    assume Shared: shared_at(R,B,u,v,t);
+    Witness: (ex w being object st w in B & two_rows(R,u,v,w))
+    proof
+      take t;
+      thus thesis by Shared, AtDef;
+    end;
+    thus thesis by Witness, MeetDef;
+  end;
+
+  Failure: (for y, z, b, c being object st arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c) &
+    b <> c holds y <> z & broken_path(R,B,x,y,z))
+  proof
+    let y, z, b, c be object;
+    assume Data: arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c) & b <> c;
+    Left: (shared_at(R,B,x,y,b))
+    proof
+      First: (arm(R,B,S,x,y,b))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by First, ArmDef;
+    end;
+    Right: (shared_at(R,B,x,z,c))
+    proof
+      Second: (arm(R,B,S,x,z,c))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Second, ArmDef;
+    end;
+    Distinct: (y <> z)
+    proof
+      Test: (arm(R,B,S,x,y,b) & shared_at(R,B,x,y,c) implies b = c)
+      proof
+        thus thesis by Unique;
+      end;
+      Same: (y = z implies shared_at(R,B,x,y,c))
+      proof
+        thus thesis by Right;
+      end;
+      thus thesis by Data, Test, Same;
+    end;
+    FirstLink: (rows_meet(R,B,y,x))
+    proof
+      Test: (shared_at(R,B,y,x,b) implies rows_meet(R,B,y,x))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Left, AtDef, TwoRowsDef, Test;
+    end;
+    SecondLink: (rows_meet(R,B,x,z))
+    proof
+      Test: (shared_at(R,B,x,z,c) implies rows_meet(R,B,x,z))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Right, Test;
+    end;
+
+    :: A closing output cannot be b or c, and a third output is excluded.
+    Missing: (not rows_meet(R,B,y,z))
+    proof
+      Impossible: (rows_meet(R,B,y,z) implies b = c)
+      proof
+        assume Endpoints: rows_meet(R,B,y,z);
+        Each: (for d being object st d in B holds (two_rows(R,y,z,d) implies b = c))
+        proof
+          let d be object;
+          assume Bound: d in B;
+          assume Ends: two_rows(R,y,z,d);
+          Last: (shared_at(R,B,y,z,d))
+          proof
+            thus thesis by Bound, Ends, AtDef;
+          end;
+          Repeat: (not separate_outputs(b,c,d))
+          proof
+            Rule: (for u, v, p, q, t being object st arm(R,B,S,x,u,p) &
+              arm(R,B,S,x,v,q) & u <> v & shared_at(R,B,u,v,t)
+              holds not separate_outputs(p,q,t))
+            proof
+              thus thesis by Center, ExcludeDef;
+            end;
+            Test: (arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c) & y <> z &
+              shared_at(R,B,y,z,d) implies not separate_outputs(b,c,d))
+            proof
+              thus thesis by Rule;
+            end;
+            thus thesis by Data, Distinct, Last, Test;
+          end;
+          AtB: (b = d implies b = c)
+          proof
+            assume Equal: b = d;
+            Extra: (shared_at(R,B,x,z,b))
+            proof
+              Edge: (ordered_pair(z,d) in R)
+              proof
+                thus thesis by Ends, TwoRowsDef;
+              end;
+              thus thesis by Left, Edge, Equal, AtDef, TwoRowsDef;
+            end;
+            Test: (arm(R,B,S,x,z,c) & shared_at(R,B,x,z,b) implies c = b)
+            proof
+              thus thesis by Unique;
+            end;
+            Reverse: (c = b)
+            proof
+              thus thesis by Data, Extra, Test;
+            end;
+            thus thesis by Reverse;
+          end;
+          AtC: (c = d implies b = c)
+          proof
+            assume Equal: c = d;
+            Extra: (shared_at(R,B,x,y,c))
+            proof
+              Edge: (ordered_pair(y,d) in R)
+              proof
+                thus thesis by Ends, TwoRowsDef;
+              end;
+              thus thesis by Right, Edge, Equal, AtDef, TwoRowsDef;
+            end;
+            Test: (arm(R,B,S,x,y,b) & shared_at(R,B,x,y,c) implies b = c)
+            proof
+              thus thesis by Unique;
+            end;
+            thus thesis by Data, Extra, Test;
+          end;
+          thus thesis by Repeat, SeparateDef, AtB, AtC;
+        end;
+        thus thesis by Endpoints, MeetDef, Each;
+      end;
+      thus thesis by Impossible, Data;
+    end;
+    thus thesis by Distinct, FirstLink, SecondLink, Missing, FailureDef;
+  end;
+
+  Need: (transitive_at(R,B,S,x) implies one_shared_value(R,B,S,x))
+  proof
+    assume Trans: transitive_at(R,B,S,x);
+    Rule: (for y, z being object st y in S & z in S holds
+      (rows_meet(R,B,y,x) & rows_meet(R,B,x,z) implies rows_meet(R,B,y,z)))
+    proof
+      thus thesis by Trans, ThroughDef;
+    end;
+    Values: (for y, z, b, c being object st arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c)
+      holds b = c)
+    proof
+      let y, z, b, c be object;
+      assume Arms: arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c);
+      Closed: (not broken_path(R,B,x,y,z))
+      proof
+        Points: (y in S & z in S)
+        proof
+          thus thesis by Arms, ArmDef;
+        end;
+        Test: (y in S & z in S implies
+          (rows_meet(R,B,y,x) & rows_meet(R,B,x,z) implies rows_meet(R,B,y,z)))
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by Points, Test, FailureDef;
+      end;
+      Obstruction: (arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c) & b <> c implies
+        y <> z & broken_path(R,B,x,y,z))
+      proof
+        thus thesis by Failure;
+      end;
+      thus thesis by Arms, Closed, Obstruction;
+    end;
+    thus thesis by Values, SharedBoundDef;
+  end;
+
+  :: A repeated endpoint at the center needs no diagonal assumption.
+  Enough: (one_shared_value(R,B,S,x) implies transitive_at(R,B,S,x))
+  proof
+    assume Thin: one_shared_value(R,B,S,x);
+    Values: (for y, z, b, c being object st arm(R,B,S,x,y,b) &
+      arm(R,B,S,x,z,c) holds b = c)
+    proof
+      thus thesis by Thin, SharedBoundDef;
+    end;
+    Rule: (for y, z being object st y in S & z in S holds
+      (rows_meet(R,B,y,x) & rows_meet(R,B,x,z) implies rows_meet(R,B,y,z)))
+    proof
+      let y, z be object;
+      assume Points: y in S & z in S;
+      assume Links: rows_meet(R,B,y,x) & rows_meet(R,B,x,z);
+      AtLeft: (x = y implies rows_meet(R,B,y,z))
+      proof
+        thus thesis by Links;
+      end;
+      AtRight: (x = z implies rows_meet(R,B,y,z))
+      proof
+        thus thesis by Links;
+      end;
+      Others: (x <> y & x <> z implies rows_meet(R,B,y,z))
+      proof
+        assume Proper: x <> y & x <> z;
+        First: (ex b being object st b in B & two_rows(R,y,x,b))
+        proof
+          thus thesis by Links, MeetDef;
+        end;
+        Second: (ex c being object st c in B & two_rows(R,x,z,c))
+        proof
+          thus thesis by Links, MeetDef;
+        end;
+        EachB: (for b being object st b in B holds
+          (two_rows(R,y,x,b) implies rows_meet(R,B,y,z)))
+        proof
+          let b be object;
+          assume InB: b in B;
+          assume Left: two_rows(R,y,x,b);
+          FirstArm: (arm(R,B,S,x,y,b))
+          proof
+            Share: (shared_at(R,B,x,y,b))
+            proof
+              thus thesis by InB, Left, AtDef, TwoRowsDef;
+            end;
+            thus thesis by Points, Proper, Share, ArmDef;
+          end;
+          EachC: (for c being object st c in B holds
+            (two_rows(R,x,z,c) implies rows_meet(R,B,y,z)))
+          proof
+            let c be object;
+            assume InC: c in B;
+            assume Right: two_rows(R,x,z,c);
+            SecondArm: (arm(R,B,S,x,z,c))
+            proof
+              Share: (shared_at(R,B,x,z,c))
+              proof
+                thus thesis by InC, Right, AtDef;
+              end;
+              thus thesis by Points, Proper, Share, ArmDef;
+            end;
+            Equal: (b = c)
+            proof
+              Test: (arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c) implies b = c)
+              proof
+                thus thesis by Values;
+              end;
+              thus thesis by FirstArm, SecondArm, Test;
+            end;
+            Pair: (two_rows(R,y,z,b))
+            proof
+              thus thesis by Left, Right, Equal, TwoRowsDef;
+            end;
+            Test: (shared_at(R,B,y,z,b) implies rows_meet(R,B,y,z))
+            proof
+              thus thesis by Join;
+            end;
+            thus thesis by InB, Pair, Test, AtDef;
+          end;
+          thus thesis by Second, EachC;
+        end;
+        thus thesis by First, EachB;
+      end;
+      thus thesis by AtLeft, AtRight, Others;
+    end;
+    thus thesis by Rule, ThroughDef;
+  end;
+
+  :: Pass from shared values to all values only with a second source in S.
+  Covered: (shared_row(R,B,S,x) implies (transitive_at(R,B,S,x) iff row_bound(R,B,x)))
+  proof
+    assume AllShared: shared_row(R,B,S,x);
+    Sources: (for b being object st row_value(R,B,x,b) holds other_source(R,S,x,b))
+    proof
+      thus thesis by AllShared, SharedRowDef;
+    end;
+    Full: (one_shared_value(R,B,S,x) implies row_bound(R,B,x))
+    proof
+      assume Thin: one_shared_value(R,B,S,x);
+      Values: (for y, z, b, c being object st arm(R,B,S,x,y,b) &
+        arm(R,B,S,x,z,c) holds b = c)
+      proof
+        thus thesis by Thin, SharedBoundDef;
+      end;
+      Single: (for b, c being object st row_value(R,B,x,b) & row_value(R,B,x,c)
+        holds b = c)
+      proof
+        let b, c be object;
+        assume Both: row_value(R,B,x,b) & row_value(R,B,x,c);
+        First: (other_source(R,S,x,b))
+        proof
+          Test: (row_value(R,B,x,b) implies other_source(R,S,x,b))
+          proof
+            thus thesis by Sources;
+          end;
+          thus thesis by Both, Test;
+        end;
+        Second: (other_source(R,S,x,c))
+        proof
+          Test: (row_value(R,B,x,c) implies other_source(R,S,x,c))
+          proof
+            thus thesis by Sources;
+          end;
+          thus thesis by Both, Test;
+        end;
+        EachY: (for y being object st y in S holds
+          (x <> y & ordered_pair(y,b) in R implies b = c))
+        proof
+          let y be object;
+          assume InY: y in S;
+          assume Left: x <> y & ordered_pair(y,b) in R;
+          FirstArm: (arm(R,B,S,x,y,b))
+          proof
+            Value: (row_value(R,B,x,b))
+            proof
+              thus thesis by Both;
+            end;
+            thus thesis by InY, Left, Value, ArmDef, AtDef, TwoRowsDef, ValueDef;
+          end;
+          EachZ: (for z being object st z in S holds
+            (x <> z & ordered_pair(z,c) in R implies b = c))
+          proof
+            let z be object;
+            assume InZ: z in S;
+            assume Right: x <> z & ordered_pair(z,c) in R;
+            SecondArm: (arm(R,B,S,x,z,c))
+            proof
+              Value: (row_value(R,B,x,c))
+              proof
+                thus thesis by Both;
+              end;
+              thus thesis by InZ, Right, Value, ArmDef, AtDef, TwoRowsDef, ValueDef;
+            end;
+            Test: (arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c) implies b = c)
+            proof
+              thus thesis by Values;
+            end;
+            thus thesis by FirstArm, SecondArm, Test;
+          end;
+          thus thesis by Second, OtherDef, EachZ;
+        end;
+        thus thesis by First, OtherDef, EachY;
+      end;
+      thus thesis by Single, RowBoundDef;
+    end;
+    Restrict: (row_bound(R,B,x) implies one_shared_value(R,B,S,x))
+    proof
+      assume Single: row_bound(R,B,x);
+      Rule: (for b, c being object st row_value(R,B,x,b) & row_value(R,B,x,c)
+        holds b = c)
+      proof
+        thus thesis by Single, RowBoundDef;
+      end;
+      Values: (for y, z, b, c being object st arm(R,B,S,x,y,b) &
+        arm(R,B,S,x,z,c) holds b = c)
+      proof
+        let y, z, b, c be object;
+        assume Arms: arm(R,B,S,x,y,b) & arm(R,B,S,x,z,c);
+        First: (row_value(R,B,x,b))
+        proof
+          Left: (arm(R,B,S,x,y,b))
+          proof
+            thus thesis by Arms;
+          end;
+          thus thesis by Left, ArmDef, AtDef, TwoRowsDef, ValueDef;
+        end;
+        Second: (row_value(R,B,x,c))
+        proof
+          Right: (arm(R,B,S,x,z,c))
+          proof
+            thus thesis by Arms;
+          end;
+          thus thesis by Right, ArmDef, AtDef, TwoRowsDef, ValueDef;
+        end;
+        Test: (row_value(R,B,x,b) & row_value(R,B,x,c) implies b = c)
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by First, Second, Test;
+      end;
+      thus thesis by Values, SharedBoundDef;
+    end;
+    thus thesis by Need, Enough, Full, Restrict;
+  end;
+  thus thesis by Failure, Need, Enough, Covered;
+end;
