@@ -1,0 +1,248 @@
+:: MX2. Original whole-carrier test for cofinality.
+import .relations;
+import .subset;
+
+:: Strict order and cofinality as in Base #171.
+definition
+  let A, R be set;
+  pred StrictOrderDef: strict_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds not ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred HigherDef: has_higher(R,U,x) means
+    ex t being object st t in U & ordered_pair(x,t) in R;
+end;
+
+definition
+  let R, U, C be set;
+  pred CofinalDef: cofinal_in(R,U,C) means
+    for x being object st x in U holds (x in C or has_higher(R,C,x));
+end;
+
+definition
+  let R, U, H be set;
+  pred DownwardDef: downward_region(R,U,H) means
+    H c= U &
+    (for x, y being object st x in U & y in H & ordered_pair(x,y) in R holds x in H);
+end;
+
+:: The test at u excludes u and all its strict successors in U.
+definition
+  let R, U be set;
+  let u, x be object;
+  pred OutsideDef: outside_cone(R,U,u,x) means
+    x in U & x <> u & not ordered_pair(u,x) in R;
+end;
+
+definition
+  let R, U be set;
+  pred ProperTestsDef: proper_downward_tests(R,U) means
+    (for u being object st u in U holds not outside_cone(R,U,u,u)) &
+    (for u, x, y being object st u in U & x in U & outside_cone(R,U,u,y) &
+      ordered_pair(x,y) in R holds outside_cone(R,U,u,x));
+end;
+
+definition
+  let R, U, C be set;
+  let u be object;
+  pred MissesDef: misses_cone(R,U,C,u) means
+    for y being object st y in C holds outside_cone(R,U,u,y);
+end;
+
+definition
+  let R, U, C be set;
+  pred DetectionDef: detects_whole(R,U,C) means
+    for u being object st u in U holds
+      (misses_cone(R,U,C,u) implies misses_cone(R,U,U,u));
+end;
+
+theorem DownwardCofinalDetection:
+  for A, R, U, C, H being set st strict_order_on(A,R) & U c= A & C c= U holds
+    (cofinal_in(R,U,C) & downward_region(R,U,H) & C c= H implies U c= H) &
+    proper_downward_tests(R,U) &
+    (detects_whole(R,U,C) implies cofinal_in(R,U,C))
+proof
+  let A, R, U, C, H be set;
+  assume Data: strict_order_on(A,R) & U c= A & C c= U;
+
+  :: An edge into C already ends in H. Closure gives its source.
+  Whole: (cofinal_in(R,U,C) & downward_region(R,U,H) & C c= H implies U c= H)
+  proof
+    assume Given: cofinal_in(R,U,C) & downward_region(R,U,H) & C c= H;
+    Included: (C c= H)
+    proof
+      thus thesis by Given;
+    end;
+    Closure: (for a, b being object st a in U & b in H & ordered_pair(a,b) in R
+      holds a in H)
+    proof
+      thus thesis by Given, DownwardDef;
+    end;
+    Cover: (for a being object st a in U holds (a in C or has_higher(R,C,a)))
+    proof
+      thus thesis by Given, CofinalDef;
+    end;
+    Points: (for x being object st x in U holds x in H)
+    proof
+      let x be object;
+      assume Member: x in U;
+      Options: (x in U implies (x in C or has_higher(R,C,x)))
+      proof
+        thus thesis by Cover;
+      end;
+      Direct: (x in C implies x in H)
+      proof
+        thus thesis by Included, SubsetDef;
+      end;
+      Below: (has_higher(R,C,x) implies x in H)
+      proof
+        assume Higher: has_higher(R,C,x);
+        Predecessor: (for y being object st y in C holds
+          (ordered_pair(x,y) in R implies x in H))
+        proof
+          let y be object;
+          assume Selected: y in C;
+          assume Edge: ordered_pair(x,y) in R;
+          Endpoint: (y in H)
+          proof
+            thus thesis by Selected, Included, SubsetDef;
+          end;
+          Rule: (x in U & y in H & ordered_pair(x,y) in R implies x in H)
+          proof
+            thus thesis by Closure;
+          end;
+          thus thesis by Member, Endpoint, Edge, Rule;
+        end;
+        thus thesis by Higher, HigherDef, Predecessor;
+      end;
+      thus thesis by Member, Options, Direct, Below;
+    end;
+    thus thesis by Points, SubsetDef;
+  end;
+
+  :: Each test misses its own point. Transitivity keeps predecessors outside.
+  Omit: (for u being object st u in U holds not outside_cone(R,U,u,u))
+  proof
+    let u be object;
+    assume Point: u in U;
+    thus thesis by Point, OutsideDef;
+  end;
+  Tests: (proper_downward_tests(R,U))
+  proof
+    Order: (strict_order_on(A,R))
+    proof
+      thus thesis by Data;
+    end;
+    Trans: (for a, b, c being object st ordered_pair(a,b) in R &
+      ordered_pair(b,c) in R holds ordered_pair(a,c) in R)
+    proof
+      thus thesis by Order, StrictOrderDef;
+    end;
+    Closed: (for u, x, y being object st u in U & x in U & outside_cone(R,U,u,y) &
+      ordered_pair(x,y) in R holds outside_cone(R,U,u,x))
+    proof
+      let u, x, y be object;
+      assume Step: u in U & x in U & outside_cone(R,U,u,y) & ordered_pair(x,y) in R;
+      Edge: (ordered_pair(x,y) in R)
+      proof
+        thus thesis by Step;
+      end;
+      Outside: (outside_cone(R,U,u,y))
+      proof
+        thus thesis by Step;
+      end;
+      Blocked: (not ordered_pair(u,y) in R)
+      proof
+        thus thesis by Outside, OutsideDef;
+      end;
+      Same: (x = u implies ordered_pair(u,y) in R)
+      proof
+        assume Equal: x = u;
+        thus thesis by Equal, Edge;
+      end;
+      Chain: (ordered_pair(u,x) in R & ordered_pair(x,y) in R implies
+        ordered_pair(u,y) in R)
+      proof
+        thus thesis by Trans;
+      end;
+      Inside: (x in U)
+      proof
+        thus thesis by Step;
+      end;
+      thus thesis by Inside, Edge, Blocked, Same, Chain, OutsideDef;
+    end;
+    thus thesis by Omit, Closed, ProperTestsDef;
+  end;
+
+  :: An uncovered u would put all of C in the test that omits u.
+  Converse: (detects_whole(R,U,C) implies cofinal_in(R,U,C))
+  proof
+    assume Detect: detects_whole(R,U,C);
+    Check: (for a being object st a in U holds
+      (misses_cone(R,U,C,a) implies misses_cone(R,U,U,a)))
+    proof
+      thus thesis by Detect, DetectionDef;
+    end;
+    Sub: (C c= U)
+    proof
+      thus thesis by Data;
+    end;
+    Covered: (for u being object st u in U holds (u in C or has_higher(R,C,u)))
+    proof
+      let u be object;
+      assume Point: u in U;
+      Test: (u in U implies (misses_cone(R,U,C,u) implies misses_cone(R,U,U,u)))
+      proof
+        thus thesis by Check;
+      end;
+      Proper: (u in U implies not outside_cone(R,U,u,u))
+      proof
+        thus thesis by Omit;
+      end;
+      AtPoint: (misses_cone(R,U,U,u) implies outside_cone(R,U,u,u))
+      proof
+        assume Entire: misses_cone(R,U,U,u);
+        thus thesis by Point, Entire, MissesDef;
+      end;
+      Failure: (not u in C & not has_higher(R,C,u) implies misses_cone(R,U,C,u))
+      proof
+        assume Gap: not u in C & not has_higher(R,C,u);
+        Avoid: (for y being object st y in C holds outside_cone(R,U,u,y))
+        proof
+          let y be object;
+          assume Selected: y in C;
+          Inside: (y in U)
+          proof
+            thus thesis by Selected, Sub, SubsetDef;
+          end;
+          EqualCase: (y = u implies u in C)
+          proof
+            assume Equal: y = u;
+            thus thesis by Equal, Selected;
+          end;
+          HigherCase: (ordered_pair(u,y) in R implies has_higher(R,C,u))
+          proof
+            assume Edge: ordered_pair(u,y) in R;
+            Witness: (ex z being object st z in C & ordered_pair(u,z) in R)
+            proof
+              take y;
+              thus thesis by Selected, Edge;
+            end;
+            thus thesis by Witness, HigherDef;
+          end;
+          thus thesis by Gap, Inside, EqualCase, HigherCase, OutsideDef;
+        end;
+        thus thesis by Avoid, MissesDef;
+      end;
+      thus thesis by Point, Test, Proper, AtPoint, Failure;
+    end;
+    thus thesis by Covered, CofinalDef;
+  end;
+  thus thesis by Whole, Tests, Converse;
+end;
