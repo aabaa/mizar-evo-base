@@ -1,0 +1,257 @@
+:: Y22. Original Base criterion at a single point of a total map.
+import .relations;
+import .subset;
+
+:: B109 equivalence clauses and B122 graph and preservation clauses.
+definition
+  let A, E be set;
+  private pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let A, B, H be set;
+  private pred MapGraphDef: map_graph(A,B,H) means
+    H c= cartesian_product(A,B) &
+    (for x being object st x in A holds
+      ex u being object st u in B & ordered_pair(x,u) in H) &
+    (for x, u, v being object st ordered_pair(x,u) in H & ordered_pair(x,v) in H
+      holds u = v);
+end;
+
+definition
+  let R, S, H be set;
+  private pred PreservesEdgesDef: preserves_edges(R,S,H) means
+    for x, z, u, y being object st ordered_pair(x,z) in R &
+      ordered_pair(x,u) in H & ordered_pair(z,y) in H
+      holds ordered_pair(u,y) in S;
+end;
+
+:: B122's lift is membership of y in the image of the R-row at x.
+definition
+  let x, y be object;
+  let A, R, H be set;
+  private pred LiftDef: has_lift(x,y,A,R,H) means
+    ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(z,y) in H;
+end;
+
+definition
+  let x, u be object;
+  let A, B, R, S, H be set;
+  private pred ExactDef: exact_at(x,u,A,B,R,S,H) means
+    for y being object st y in B holds
+      (has_lift(x,y,A,R,H) iff ordered_pair(u,y) in S);
+end;
+
+definition
+  let x, u be object;
+  let A, B, R, S, H be set;
+  private pred LiftingDef: lifts_at(x,u,A,B,R,S,H) means
+    for y being object st y in B & ordered_pair(u,y) in S holds has_lift(x,y,A,R,H);
+end;
+
+definition
+  let x be object;
+  let A, B, R, S, H be set;
+  private pred ClosedDef: closed_image_at(x,A,B,R,S,H) means
+    for v, y being object st v in B & has_lift(x,v,A,R,H) &
+      y in B & ordered_pair(v,y) in S holds has_lift(x,y,A,R,H);
+end;
+
+:: For u = h(x), compare h[R[x]] to S[u] inside B. Lifting and closure
+:: are each tested just for this x, even if another class fails the test.
+theorem ClassImageLifting:
+  for A, B, R, S, H being set st
+    (R c= cartesian_product(A,A) &
+      (for x being object st x in A holds ordered_pair(x,x) in R) &
+      (for x, y being object st ordered_pair(x,y) in R holds ordered_pair(y,x) in R) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+        holds ordered_pair(x,z) in R)) &
+    (S c= cartesian_product(B,B) &
+      (for x being object st x in B holds ordered_pair(x,x) in S) &
+      (for x, y being object st ordered_pair(x,y) in S holds ordered_pair(y,x) in S) &
+      (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(y,z) in S
+        holds ordered_pair(x,z) in S)) &
+    (H c= cartesian_product(A,B) &
+      (for x being object st x in A holds ex u being object st u in B & ordered_pair(x,u) in H) &
+      (for x, u, v being object st ordered_pair(x,u) in H & ordered_pair(x,v) in H holds u = v)) &
+    (for x, z, u, y being object st ordered_pair(x,z) in R &
+      ordered_pair(x,u) in H & ordered_pair(z,y) in H holds ordered_pair(u,y) in S)
+  holds for x, u being object st x in A & u in B & ordered_pair(x,u) in H holds
+    ((for y being object st y in B holds
+       ((ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(z,y) in H)
+         iff ordered_pair(u,y) in S)) iff
+     (for y being object st y in B & ordered_pair(u,y) in S holds
+       ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(z,y) in H)) &
+    ((for y being object st y in B & ordered_pair(u,y) in S holds
+       ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(z,y) in H) iff
+     (for v, y being object st v in B &
+       (ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(z,v) in H) &
+       y in B & ordered_pair(v,y) in S holds
+       ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(z,y) in H))
+proof
+  Result: (for A, B, R, S, H being set st equivalence_on(A,R) & equivalence_on(B,S) &
+    map_graph(A,B,H) & preserves_edges(R,S,H)
+    holds for x, u being object st x in A & u in B & ordered_pair(x,u) in H holds
+      (exact_at(x,u,A,B,R,S,H) iff lifts_at(x,u,A,B,R,S,H)) &
+      (lifts_at(x,u,A,B,R,S,H) iff closed_image_at(x,A,B,R,S,H)))
+  proof
+    let A, B, R, S, H be set;
+    assume Data: equivalence_on(A,R) & equivalence_on(B,S) &
+      map_graph(A,B,H) & preserves_edges(R,S,H);
+    Source: (equivalence_on(A,R))
+    proof
+      thus thesis by Data;
+    end;
+    Target: (equivalence_on(B,S))
+    proof
+      thus thesis by Data;
+    end;
+    Preserve: (for x, z, u, y being object st ordered_pair(x,z) in R &
+      ordered_pair(x,u) in H & ordered_pair(z,y) in H holds ordered_pair(u,y) in S)
+    proof
+      thus thesis by Data, PreservesEdgesDef;
+    end;
+    Diagonal: (for x being object st x in A holds ordered_pair(x,x) in R)
+    proof
+      thus thesis by Source, EquivalenceDef;
+    end;
+    Chain: (for a, b, c being object st ordered_pair(a,b) in S & ordered_pair(b,c) in S
+      holds ordered_pair(a,c) in S)
+    proof
+      thus thesis by Target, EquivalenceDef;
+    end;
+
+    let x, u be object;
+    assume Point: x in A & u in B & ordered_pair(x,u) in H;
+    Value: (ordered_pair(x,u) in H)
+    proof
+      thus thesis by Point;
+    end;
+
+    :: Preservation gives one inclusion for every image witness z.
+    Fill: (lifts_at(x,u,A,B,R,S,H) implies exact_at(x,u,A,B,R,S,H))
+    proof
+      assume Lifting: lifts_at(x,u,A,B,R,S,H);
+      Lift: (for y being object st y in B & ordered_pair(u,y) in S holds has_lift(x,y,A,R,H))
+      proof
+        thus thesis by Lifting, LiftingDef;
+      end;
+      Equal: (for y being object st y in B holds
+        (has_lift(x,y,A,R,H) iff ordered_pair(u,y) in S))
+      proof
+        let y be object;
+        assume InB: y in B;
+        Into: (has_lift(x,y,A,R,H) implies ordered_pair(u,y) in S)
+        proof
+          assume Hit: has_lift(x,y,A,R,H);
+          Each: (for z being object st z in A holds
+            (ordered_pair(x,z) in R & ordered_pair(z,y) in H implies ordered_pair(u,y) in S))
+          proof
+            let z be object;
+            assume InA: z in A;
+            assume Path: ordered_pair(x,z) in R & ordered_pair(z,y) in H;
+            Rule: (ordered_pair(x,z) in R & ordered_pair(x,u) in H &
+              ordered_pair(z,y) in H implies ordered_pair(u,y) in S)
+            proof
+              thus thesis by Preserve;
+            end;
+            thus thesis by Path, Value, Rule;
+          end;
+          thus thesis by Hit, LiftDef, Each;
+        end;
+        Back: (y in B & ordered_pair(u,y) in S implies has_lift(x,y,A,R,H))
+        proof
+          thus thesis by Lift;
+        end;
+        thus thesis by InB, Into, Back;
+      end;
+      thus thesis by Equal, ExactDef;
+    end;
+
+    :: Transfer an edge v S y through the equality at both endpoints.
+    Close: (exact_at(x,u,A,B,R,S,H) implies closed_image_at(x,A,B,R,S,H))
+    proof
+      assume Exact: exact_at(x,u,A,B,R,S,H);
+      Read: (for y being object st y in B holds
+        (has_lift(x,y,A,R,H) iff ordered_pair(u,y) in S))
+      proof
+        thus thesis by Exact, ExactDef;
+      end;
+      Stable: (for v, y being object st v in B & has_lift(x,v,A,R,H) &
+        y in B & ordered_pair(v,y) in S holds has_lift(x,y,A,R,H))
+      proof
+        let v, y be object;
+        assume Step: v in B & has_lift(x,v,A,R,H) & y in B & ordered_pair(v,y) in S;
+        Start: (ordered_pair(u,v) in S)
+        proof
+          AtV: (v in B implies (has_lift(x,v,A,R,H) iff ordered_pair(u,v) in S))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Step, AtV;
+        end;
+        Finish: (ordered_pair(u,y) in S)
+        proof
+          Follow: (ordered_pair(u,v) in S & ordered_pair(v,y) in S implies ordered_pair(u,y) in S)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Start, Step, Follow;
+        end;
+        AtY: (y in B implies (has_lift(x,y,A,R,H) iff ordered_pair(u,y) in S))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Step, Finish, AtY;
+      end;
+      thus thesis by Stable, ClosedDef;
+    end;
+
+    :: The loop at x puts u in the image. Closure now supplies every lift.
+    Recover: (closed_image_at(x,A,B,R,S,H) implies lifts_at(x,u,A,B,R,S,H))
+    proof
+      assume Closed: closed_image_at(x,A,B,R,S,H);
+      Stable: (for v, y being object st v in B & has_lift(x,v,A,R,H) &
+        y in B & ordered_pair(v,y) in S holds has_lift(x,y,A,R,H))
+      proof
+        thus thesis by Closed, ClosedDef;
+      end;
+      Center: (has_lift(x,u,A,R,H))
+      proof
+        Witness: (ex z being object st z in A & ordered_pair(x,z) in R & ordered_pair(z,u) in H)
+        proof
+          take x;
+          Loop: (x in A implies ordered_pair(x,x) in R)
+          proof
+            thus thesis by Diagonal;
+          end;
+          thus thesis by Point, Loop;
+        end;
+        thus thesis by Witness, LiftDef;
+      end;
+      Lift: (for y being object st y in B & ordered_pair(u,y) in S holds has_lift(x,y,A,R,H))
+      proof
+        let y be object;
+        assume Edge: y in B & ordered_pair(u,y) in S;
+        Output: (u in B)
+        proof
+          thus thesis by Point;
+        end;
+        Stay: (u in B & has_lift(x,u,A,R,H) & y in B & ordered_pair(u,y) in S
+          implies has_lift(x,y,A,R,H))
+        proof
+          thus thesis by Stable;
+        end;
+        thus thesis by Output, Center, Edge, Stay;
+      end;
+      thus thesis by Lift, LiftingDef;
+    end;
+    thus thesis by Fill, Close, Recover;
+  end;
+  thus thesis by Result, EquivalenceDef, MapGraphDef, PreservesEdgesDef, ExactDef, LiftingDef, ClosedDef, LiftDef;
+end;
