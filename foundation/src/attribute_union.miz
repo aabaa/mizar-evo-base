@@ -1,0 +1,384 @@
+:: AXU. Original Base proof for a supplied pointwise union.
+:: SharedDef and PointDef are the tests of #182, #188 and #191.
+import .relations;
+import .subset;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred SharedDef: shared_by(R,U,y) means
+    for u being object st u in U holds ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred PointDef: closure_point(R,U,x) means
+    for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, S, T be set;
+  pred UnionDef: union_edges(R,S,T) means
+    for a, b being object holds
+      (ordered_pair(a,b) in T iff (ordered_pair(a,b) in R or ordered_pair(a,b) in S));
+end;
+
+definition
+  let R, S, U be set;
+  let y be object;
+  pred CoverDef: covered(R,S,U,y) means
+    for u being object st u in U holds (ordered_pair(u,y) in R or ordered_pair(u,y) in S);
+  pred ColumnDef: column_in(R,S,U,y) means
+    for u being object st u in U holds (ordered_pair(u,y) in R implies ordered_pair(u,y) in S);
+  pred OnlyDef: has_only(R,S,U,y) means
+    ex u being object st u in U & ordered_pair(u,y) in R & not ordered_pair(u,y) in S;
+end;
+
+definition
+  let R, S, U be set;
+  let y be object;
+  pred MixedDef: mixed(R,S,U,y) means
+    covered(R,S,U,y) & has_only(R,S,U,y) & has_only(S,R,U,y);
+end;
+
+definition
+  let R, S, U be set;
+  pred ComparableDef: comparable_columns(R,S,U) means
+    for y being object holds (column_in(R,S,U,y) or column_in(S,R,U,y));
+end;
+
+definition
+  let R, S, U be set;
+  let x be object;
+  pred ClearDef: no_mixed_gap(R,S,U,x) means
+    for y being object holds not (mixed(R,S,U,y) &
+      not ordered_pair(x,y) in R & not ordered_pair(x,y) in S);
+  pred GapDef: mixed_gap(R,S,U,x) means
+    ex y being object st mixed(R,S,U,y) &
+      not ordered_pair(x,y) in R & not ordered_pair(x,y) in S;
+end;
+
+theorem MixedAttributeUnion:
+  for R, S, T, U being set st union_edges(R,S,T) holds
+    (for y being object holds
+      (shared_by(T,U,y) & not shared_by(R,U,y) & not shared_by(S,U,y) iff mixed(R,S,U,y))) &
+    (for y, u, v being object st
+      ordered_pair(u,y) in R & not ordered_pair(u,y) in S &
+      ordered_pair(v,y) in S & not ordered_pair(v,y) in R holds u <> v) &
+    (for x being object st closure_point(R,U,x) & closure_point(S,U,x) holds
+      (not closure_point(T,U,x) iff not no_mixed_gap(R,S,U,x)) &
+      (not closure_point(T,U,x) implies mixed_gap(R,S,U,x)) &
+      (comparable_columns(R,S,U) implies closure_point(T,U,x)) &
+      (for y being object st mixed(R,S,U,y) &
+        not ordered_pair(x,y) in R & not ordered_pair(x,y) in S holds not closure_point(T,U,x)))
+proof
+  let R, S, T, U be set;
+  assume Union: union_edges(R,S,T);
+  Edges: (for a, b being object holds
+    (ordered_pair(a,b) in T iff (ordered_pair(a,b) in R or ordered_pair(a,b) in S)))
+  proof thus thesis by Union, UnionDef; end;
+
+  :: An exclusive row witnesses exactly a failure of column inclusion on U.
+  Exclusive: (for A, B being set holds for y being object holds
+    (has_only(A,B,U,y) iff not column_in(A,B,U,y)))
+  proof
+    let A, B be set;
+    let y be object;
+    :: Apply the inclusion at the very row supplied by OnlyDef.
+    Conflict: (has_only(A,B,U,y) & column_in(A,B,U,y) implies y <> y)
+    proof
+      assume Both: has_only(A,B,U,y) & column_in(A,B,U,y);
+      thus thesis by Both, OnlyDef, ColumnDef;
+    end;
+    Complete: (not has_only(A,B,U,y) implies column_in(A,B,U,y))
+    proof
+      assume None: not has_only(A,B,U,y);
+      Rows: (for u being object st u in U holds
+        (ordered_pair(u,y) in A implies ordered_pair(u,y) in B))
+      proof
+        let u be object;
+        assume Member: u in U;
+        Detect: (ordered_pair(u,y) in A & not ordered_pair(u,y) in B implies has_only(A,B,U,y))
+        proof
+          assume Side: ordered_pair(u,y) in A & not ordered_pair(u,y) in B;
+          Witness: (ex a being object st a in U & ordered_pair(a,y) in A & not ordered_pair(a,y) in B)
+          proof
+            take u;
+            thus thesis by Member, Side;
+          end;
+          thus thesis by Witness, OnlyDef;
+        end;
+        thus thesis by None, Detect;
+      end;
+      thus thesis by Rows, ColumnDef;
+    end;
+    thus thesis by Conflict, Complete;
+  end;
+
+  :: Under full coverage the larger column contains every input row.
+  Larger: (for A, B being set holds for y being object st covered(A,B,U,y)
+    holds (column_in(A,B,U,y) iff shared_by(B,U,y)))
+  proof
+    let A, B be set;
+    let y be object;
+    assume Cover: covered(A,B,U,y);
+    Fill: (column_in(A,B,U,y) implies shared_by(B,U,y))
+    proof
+      assume Included: column_in(A,B,U,y);
+      Rows: (for u being object st u in U holds ordered_pair(u,y) in B)
+      proof
+        let u be object;
+        assume Member: u in U;
+        Either: (ordered_pair(u,y) in A or ordered_pair(u,y) in B)
+        proof thus thesis by Cover, CoverDef, Member; end;
+        Move: (ordered_pair(u,y) in A implies ordered_pair(u,y) in B)
+        proof thus thesis by Included, ColumnDef, Member; end;
+        thus thesis by Either, Move;
+      end;
+      thus thesis by Rows, SharedDef;
+    end;
+    Include: (shared_by(B,U,y) implies column_in(A,B,U,y))
+    proof
+      assume Full: shared_by(B,U,y);
+      Rows: (for u being object st u in U holds
+        (ordered_pair(u,y) in A implies ordered_pair(u,y) in B))
+      proof
+        let u be object;
+        assume Member: u in U;
+        Edge: (ordered_pair(u,y) in B)
+        proof thus thesis by Full, SharedDef, Member; end;
+        thus thesis by Edge;
+      end;
+      thus thesis by Rows, ColumnDef;
+    end;
+    thus thesis by Fill, Include;
+  end;
+
+  :: Unlike #191, the side supplying the edge can vary with u.
+  Sharing: (for y being object holds
+    (shared_by(T,U,y) & not shared_by(R,U,y) & not shared_by(S,U,y) iff mixed(R,S,U,y)))
+  proof
+    let y be object;
+    Forward: (shared_by(T,U,y) implies covered(R,S,U,y))
+    proof
+      assume Shared: shared_by(T,U,y);
+      Rows: (for u being object st u in U holds (ordered_pair(u,y) in R or ordered_pair(u,y) in S))
+      proof
+        let u be object;
+        assume Member: u in U;
+        Edge: (ordered_pair(u,y) in T)
+        proof thus thesis by Shared, SharedDef, Member; end;
+        Rule: (ordered_pair(u,y) in T iff (ordered_pair(u,y) in R or ordered_pair(u,y) in S))
+        proof thus thesis by Edges; end;
+        thus thesis by Edge, Rule;
+      end;
+      thus thesis by Rows, CoverDef;
+    end;
+    Backward: (covered(R,S,U,y) implies shared_by(T,U,y) & covered(S,R,U,y))
+    proof
+      assume Cover: covered(R,S,U,y);
+      Rows: (for u being object st u in U holds ordered_pair(u,y) in T)
+      proof
+        let u be object;
+        assume Member: u in U;
+        Either: (ordered_pair(u,y) in R or ordered_pair(u,y) in S)
+        proof thus thesis by Cover, CoverDef, Member; end;
+        Rule: (ordered_pair(u,y) in T iff (ordered_pair(u,y) in R or ordered_pair(u,y) in S))
+        proof thus thesis by Edges; end;
+        thus thesis by Either, Rule;
+      end;
+      Swap: (for u being object st u in U holds (ordered_pair(u,y) in S or ordered_pair(u,y) in R))
+      proof
+        let u be object;
+        assume Member: u in U;
+        Either: (ordered_pair(u,y) in R or ordered_pair(u,y) in S)
+        proof thus thesis by Cover, CoverDef, Member; end;
+        thus thesis by Either;
+      end;
+      thus thesis by Rows, Swap, SharedDef, CoverDef;
+    end;
+    Left: (covered(R,S,U,y) implies (not shared_by(S,U,y) iff has_only(R,S,U,y)))
+    proof
+      Included: (covered(R,S,U,y) implies (column_in(R,S,U,y) iff shared_by(S,U,y)))
+      proof thus thesis by Larger; end;
+      Missing: (has_only(R,S,U,y) iff not column_in(R,S,U,y))
+      proof thus thesis by Exclusive; end;
+      thus thesis by Included, Missing;
+    end;
+    Right: (covered(R,S,U,y) implies (not shared_by(R,U,y) iff has_only(S,R,U,y)))
+    proof
+      Included: (covered(S,R,U,y) implies (column_in(S,R,U,y) iff shared_by(R,U,y)))
+      proof thus thesis by Larger; end;
+      Missing: (has_only(S,R,U,y) iff not column_in(S,R,U,y))
+      proof thus thesis by Exclusive; end;
+      thus thesis by Backward, Included, Missing;
+    end;
+    Full: (shared_by(T,U,y) iff covered(R,S,U,y))
+    proof thus thesis by Forward, Backward; end;
+    thus thesis by Full, Left, Right, MixedDef;
+  end;
+
+  Apart: (for y, u, v being object st
+    ordered_pair(u,y) in R & not ordered_pair(u,y) in S &
+    ordered_pair(v,y) in S & not ordered_pair(v,y) in R holds u <> v)
+  proof
+    let y, u, v be object;
+    assume Opposite: ordered_pair(u,y) in R & not ordered_pair(u,y) in S &
+      ordered_pair(v,y) in S & not ordered_pair(v,y) in R;
+    Transfer: (u = v implies ordered_pair(v,y) in R)
+    proof
+      assume Same: u = v;
+      thus thesis by Same, Opposite;
+    end;
+    thus thesis by Opposite, Transfer;
+  end;
+
+  :: Specialize the #182 point test at one attribute.
+  Test: (for A being set holds for x, y being object st closure_point(A,U,x)
+    holds (shared_by(A,U,y) implies ordered_pair(x,y) in A))
+  proof
+    let A be set;
+    let x, y be object;
+    assume Point: closure_point(A,U,x);
+    AllEdges: (for b being object st shared_by(A,U,b) holds ordered_pair(x,b) in A)
+    proof thus thesis by Point, PointDef; end;
+    thus thesis by AllEdges;
+  end;
+
+  Points: (for x being object st closure_point(R,U,x) & closure_point(S,U,x) holds
+    (not closure_point(T,U,x) iff not no_mixed_gap(R,S,U,x)) &
+    (not closure_point(T,U,x) implies mixed_gap(R,S,U,x)) &
+    (comparable_columns(R,S,U) implies closure_point(T,U,x)) &
+    (for y being object st mixed(R,S,U,y) &
+      not ordered_pair(x,y) in R & not ordered_pair(x,y) in S holds not closure_point(T,U,x)))
+  proof
+    let x be object;
+    assume Passed: closure_point(R,U,x) & closure_point(S,U,x);
+
+    :: #188 AR1 twice at the same y. Either old test would supply the T edge.
+    LossAt: (for y being object holds
+      (shared_by(T,U,y) & not ordered_pair(x,y) in T iff
+        mixed(R,S,U,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+    proof
+      let y be object;
+      Rule: (ordered_pair(x,y) in T iff (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+      proof thus thesis by Edges; end;
+      NewR: (not ordered_pair(x,y) in T implies not shared_by(R,U,y))
+      proof
+        Old: (closure_point(R,U,x) implies (shared_by(R,U,y) implies ordered_pair(x,y) in R))
+        proof thus thesis by Test; end;
+        thus thesis by Passed, Old, Rule;
+      end;
+      NewS: (not ordered_pair(x,y) in T implies not shared_by(S,U,y))
+      proof
+        Old: (closure_point(S,U,x) implies (shared_by(S,U,y) implies ordered_pair(x,y) in S))
+        proof thus thesis by Test; end;
+        thus thesis by Passed, Old, Rule;
+      end;
+      Characterize: (shared_by(T,U,y) & not shared_by(R,U,y) & not shared_by(S,U,y)
+        iff mixed(R,S,U,y))
+      proof thus thesis by Sharing; end;
+      AtGap: (not ordered_pair(x,y) in T implies (shared_by(T,U,y) iff mixed(R,S,U,y)))
+      proof thus thesis by NewR, NewS, Characterize; end;
+      thus thesis by Rule, AtGap;
+    end;
+
+    Necessary: (closure_point(T,U,x) implies no_mixed_gap(R,S,U,x))
+    proof
+      assume Pass: closure_point(T,U,x);
+      Clear: (for y being object holds not (mixed(R,S,U,y) &
+        not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+      proof
+        let y be object;
+        Row: (closure_point(T,U,x) implies (shared_by(T,U,y) implies ordered_pair(x,y) in T))
+        proof thus thesis by Test; end;
+        Match: (shared_by(T,U,y) & not ordered_pair(x,y) in T iff
+          mixed(R,S,U,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)
+        proof thus thesis by LossAt; end;
+        thus thesis by Pass, Row, Match;
+      end;
+      thus thesis by Clear, ClearDef;
+    end;
+    Sufficient: (no_mixed_gap(R,S,U,x) implies closure_point(T,U,x))
+    proof
+      assume Safe: no_mixed_gap(R,S,U,x);
+      Clear: (for b being object holds not (mixed(R,S,U,b) &
+        not ordered_pair(x,b) in R & not ordered_pair(x,b) in S))
+      proof thus thesis by Safe, ClearDef; end;
+      Tests: (for y being object st shared_by(T,U,y) holds ordered_pair(x,y) in T)
+      proof
+        let y be object;
+        Exclude: (not (mixed(R,S,U,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+        proof thus thesis by Clear; end;
+        Match: (shared_by(T,U,y) & not ordered_pair(x,y) in T iff
+          mixed(R,S,U,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)
+        proof thus thesis by LossAt; end;
+        thus thesis by Exclude, Match;
+      end;
+      thus thesis by Tests, PointDef;
+    end;
+    Loss: (not closure_point(T,U,x) iff not no_mixed_gap(R,S,U,x))
+    proof thus thesis by Necessary, Sufficient; end;
+
+    :: Exhibit the attribute, and check every supplied witness in reverse.
+    Find: (not mixed_gap(R,S,U,x) implies no_mixed_gap(R,S,U,x))
+    proof
+      assume None: not mixed_gap(R,S,U,x);
+      Clear: (for y being object holds not (mixed(R,S,U,y) &
+        not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+      proof
+        let y be object;
+        Found: (mixed(R,S,U,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S
+          implies mixed_gap(R,S,U,x))
+        proof
+          assume Gap: mixed(R,S,U,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S;
+          Witness: (ex b being object st mixed(R,S,U,b) &
+            not ordered_pair(x,b) in R & not ordered_pair(x,b) in S)
+          proof
+            take y;
+            thus thesis by Gap;
+          end;
+          thus thesis by Witness, GapDef;
+        end;
+        thus thesis by None, Found;
+      end;
+      thus thesis by Clear, ClearDef;
+    end;
+    Refute: (for y being object st mixed(R,S,U,y) &
+      not ordered_pair(x,y) in R & not ordered_pair(x,y) in S holds not closure_point(T,U,x))
+    proof
+      let y be object;
+      Match: (shared_by(T,U,y) & not ordered_pair(x,y) in T iff
+        mixed(R,S,U,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)
+      proof thus thesis by LossAt; end;
+      Row: (closure_point(T,U,x) implies (shared_by(T,U,y) implies ordered_pair(x,y) in T))
+      proof thus thesis by Test; end;
+      thus thesis by Match, Row;
+    end;
+
+    Stable: (comparable_columns(R,S,U) implies closure_point(T,U,x))
+    proof
+      assume Comparable: comparable_columns(R,S,U);
+      Clear: (for y being object holds not (mixed(R,S,U,y) &
+        not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+      proof
+        let y be object;
+        Direction: (column_in(R,S,U,y) or column_in(S,R,U,y))
+        proof thus thesis by Comparable, ComparableDef; end;
+        Left: (has_only(R,S,U,y) iff not column_in(R,S,U,y))
+        proof thus thesis by Exclusive; end;
+        Right: (has_only(S,R,U,y) iff not column_in(S,R,U,y))
+        proof thus thesis by Exclusive; end;
+        Unmixed: (not mixed(R,S,U,y))
+        proof thus thesis by Direction, Left, Right, MixedDef; end;
+        thus thesis by Unmixed;
+      end;
+      Safe: (no_mixed_gap(R,S,U,x))
+      proof thus thesis by Clear, ClearDef; end;
+      thus thesis by Safe, Sufficient;
+    end;
+    thus thesis by Loss, Find, Stable, Refute;
+  end;
+  thus thesis by Sharing, Apart, Points;
+end;
