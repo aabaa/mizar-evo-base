@@ -1,0 +1,445 @@
+:: M07. Formal #39 (8289254809). Native comparison only.
+:: Base #190 (0607ba9), RT2 definitions. Restrict output tests on the full image.
+import .relations;
+import .subset;
+
+definition
+  let x, z be object;
+  let B, R be set;
+  pred AgreementDef: agree(x,z,B,R) means
+    for w being object st w in B holds
+      (ordered_pair(x,w) in R iff ordered_pair(z,w) in R);
+  pred OverlapDef: overlap(x,z,B,R) means
+    ex c being object st c in B & (ordered_pair(x,c) in R & ordered_pair(z,c) in R);
+end;
+
+definition
+  let A, B, R be set;
+  pred RowLawDef: row_law(A,B,R) means
+    for x, z being object st x in A & z in A holds
+      (agree(x,z,B,R) or not overlap(x,z,B,R));
+end;
+
+definition
+  let B, C, S be set;
+  pred MapDef: total_map(B,C,S) means
+    (for b being object st b in B holds
+      (ex c being object st c in C & ordered_pair(b,c) in S)) &
+    (for b, c, d being object st ordered_pair(b,c) in S & ordered_pair(b,d) in S holds c = d);
+end;
+
+definition
+  let x, c be object;
+  let B, R, S be set;
+  pred PathDef: image_path(x,c,B,R,S) means
+    ex b being object st b in B & (ordered_pair(x,b) in R & ordered_pair(b,c) in S);
+end;
+
+definition
+  let B, R, S, T be set;
+  pred ExactDef: exact_image(B,R,S,T) means
+    for x, c being object holds (ordered_pair(x,c) in T iff image_path(x,c,B,R,S));
+end;
+
+definition
+  let A, B, C, R, S, T be set;
+  pred DataDef: supplied(A,B,C,R,S,T) means
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C) &
+    T c= cartesian_product(A,C) & total_map(B,C,S) & exact_image(B,R,S,T);
+end;
+
+:: RT2. Disjointness alone would allow two empty rows.
+definition
+  let x, z be object;
+  let B, R be set;
+  pred ApartDef: apart(x,z,B,R) means
+    not agree(x,z,B,R) & not overlap(x,z,B,R);
+end;
+
+definition
+  let x, z be object;
+  let C, T be set;
+  pred DifferenceDef: differs(x,z,C,T) means
+    ex d being object st d in C & not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T);
+end;
+
+definition
+  let x be object;
+  let A, B, C, R, T be set;
+  pred PartnerDef: has_partner(x,A,B,C,R,T) means
+    ex z being object st z in A & (apart(x,z,B,R) & overlap(x,z,C,T) & differs(x,z,C,T));
+end;
+
+definition
+  let A, B, C, R, T be set;
+  pred LossDef: loss(A,B,C,R,T) means
+    ex x being object st x in A & has_partner(x,A,B,C,R,T);
+end;
+
+definition
+  let x, z be object;
+  let C, T be set;
+  pred ViolationDef: violates(x,z,C,T) means
+    overlap(x,z,C,T) & not agree(x,z,C,T);
+end;
+
+:: One choice of D for all pairs. The alternative may vary with the pair.
+definition
+  let A, C, D, T be set;
+  pred RepairDef: repairs_rows(A,C,D,T) means
+    for x, z being object st x in A & z in A holds
+      (violates(x,z,C,T) implies (not overlap(x,z,D,T) or not differs(x,z,D,T)));
+end;
+
+theorem OutputRestriction:
+  for A, B, C, R, S, T being set st supplied(A,B,C,R,S,T) & row_law(A,B,R) holds
+  for D being set st D c= C holds
+    (for x, z being object st x in A & z in A holds
+      (violates(x,z,D,T) iff (apart(x,z,B,R) & overlap(x,z,D,T) & differs(x,z,D,T))) &
+      (violates(x,z,D,T) implies violates(x,z,C,T)) &
+      (violates(x,z,C,T) implies
+        (not violates(x,z,D,T) iff (not overlap(x,z,D,T) or not differs(x,z,D,T))))) &
+    (not row_law(A,D,T) iff loss(A,B,D,R,T)) &
+    (row_law(A,D,T) iff repairs_rows(A,C,D,T))
+proof
+  let A, B, C, R, S, T be set;
+  assume Given: supplied(A,B,C,R,S,T) & row_law(A,B,R);
+  let D be set;
+  assume Cut: D c= C;
+
+  :: Re-establish the RT2 path argument inside the seven-input comparison.
+  Exact: (exact_image(B,R,S,T))
+  proof thus thesis by Given, DataDef; end;
+  :: Use #126 locally at a possible distinguishing output d.
+  CopyPath: (for a, t, d being object st agree(a,t,B,R) & image_path(a,d,B,R,S) holds image_path(t,d,B,R,S))
+  proof
+    let a, t, d be object;
+    assume Start: agree(a,t,B,R) & image_path(a,d,B,R,S);
+    Route: (ex b being object st b in B & (ordered_pair(a,b) in R & ordered_pair(b,d) in S))
+    proof thus thesis by Start, PathDef; end;
+    Each: (for b being object st b in B holds
+      (ordered_pair(a,b) in R & ordered_pair(b,d) in S implies image_path(t,d,B,R,S)))
+    proof
+      let b be object;
+      assume Index: b in B;
+      assume Legs: ordered_pair(a,b) in R & ordered_pair(b,d) in S;
+      Test: (b in B implies (ordered_pair(a,b) in R iff ordered_pair(t,b) in R))
+      proof thus thesis by Start, AgreementDef; end;
+      Other: (ex u being object st u in B & (ordered_pair(t,u) in R & ordered_pair(u,d) in S))
+      proof
+        take b;
+        thus thesis by Index, Legs, Test;
+      end;
+      thus thesis by Other, PathDef;
+    end;
+    thus thesis by Route, Each;
+  end;
+  Match: (for x, z, d being object st agree(x,z,B,R) holds
+    (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+  proof
+    let x, z, d be object;
+    assume Same: agree(x,z,B,R);
+    Reverse: (for b being object st b in B holds
+      (ordered_pair(z,b) in R iff ordered_pair(x,b) in R))
+    proof
+      let b be object;
+      Test: (b in B implies (ordered_pair(x,b) in R iff ordered_pair(z,b) in R))
+      proof thus thesis by Same, AgreementDef; end;
+      thus thesis by Test;
+    end;
+    Swapped: (agree(z,x,B,R))
+    proof thus thesis by Reverse, AgreementDef; end;
+    Send: (agree(x,z,B,R) & image_path(x,d,B,R,S) implies image_path(z,d,B,R,S))
+    proof thus thesis by CopyPath; end;
+    Pull: (agree(z,x,B,R) & image_path(z,d,B,R,S) implies image_path(x,d,B,R,S))
+    proof thus thesis by CopyPath; end;
+    Paths: (image_path(x,d,B,R,S) iff image_path(z,d,B,R,S))
+    proof thus thesis by Same, Swapped, Send, Pull; end;
+    Left: (ordered_pair(x,d) in T iff image_path(x,d,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    Right: (ordered_pair(z,d) in T iff image_path(z,d,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    thus thesis by Paths, Left, Right;
+  end;
+
+  :: A distinguishing output in D is exactly a failure of agreement there.
+  Unequal: (for x, z being object st differs(x,z,D,T) holds not agree(x,z,D,T))
+  proof
+    let x, z be object;
+    assume Gap: differs(x,z,D,T);
+    Output: (ex d being object st d in D & not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+    proof thus thesis by Gap, DifferenceDef; end;
+    Each: (for d being object st d in D holds
+      (not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T) implies not agree(x,z,D,T)))
+    proof
+      let d be object;
+      assume Bound: d in D;
+      Equal: (agree(x,z,D,T) implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+      proof
+        assume Same: agree(x,z,D,T);
+        Test: (d in D implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+        proof thus thesis by Same, AgreementDef; end;
+        thus thesis by Bound, Test;
+      end;
+      thus thesis by Equal;
+    end;
+    thus thesis by Output, Each;
+  end;
+  Difference: (for x, z being object holds (differs(x,z,D,T) iff not agree(x,z,D,T)))
+  proof
+    let x, z be object;
+    Missing: (not differs(x,z,D,T) implies agree(x,z,D,T))
+    proof
+      assume None: not differs(x,z,D,T);
+      Tests: (for d being object st d in D holds
+        (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+      proof
+        let d be object;
+        assume Bound: d in D;
+        Detect: (not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T) implies differs(x,z,D,T))
+        proof
+          assume Only: not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T);
+          Witness: (ex w being object st w in D &
+            not (ordered_pair(x,w) in T iff ordered_pair(z,w) in T))
+          proof
+            take d;
+            thus thesis by Bound, Only;
+          end;
+          thus thesis by Witness, DifferenceDef;
+        end;
+        thus thesis by None, Detect;
+      end;
+      thus thesis by Tests, AgreementDef;
+    end;
+    Found: (differs(x,z,D,T) implies not agree(x,z,D,T))
+    proof thus thesis by Unequal; end;
+    thus thesis by Found, Missing;
+  end;
+
+  :: A failure for these very rows forces the disjoint branch of the source law.
+  Disjoint: (for x, z being object st x in A & z in A holds
+    (violates(x,z,D,T) implies apart(x,z,B,R)))
+  proof
+    let x, z be object;
+    assume Keys: x in A & z in A;
+    Cases: (for a, t being object st a in A & t in A holds
+      (agree(a,t,B,R) or not overlap(a,t,B,R)))
+    proof thus thesis by Given, RowLawDef; end;
+    Source: (x in A & z in A implies (agree(x,z,B,R) or not overlap(x,z,B,R)))
+    proof thus thesis by Cases; end;
+    Choice: (agree(x,z,B,R) or apart(x,z,B,R))
+    proof thus thesis by Keys, Source, ApartDef; end;
+    Preserve: (agree(x,z,B,R) implies agree(x,z,D,T))
+    proof
+      assume Same: agree(x,z,B,R);
+      Tests: (for d being object st d in D holds
+        (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+      proof
+        let d be object;
+        assume Bound: d in D;
+        Equal: (agree(x,z,B,R) implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+        proof thus thesis by Match; end;
+        thus thesis by Same, Equal;
+      end;
+      thus thesis by Tests, AgreementDef;
+    end;
+    thus thesis by Choice, Preserve, ViolationDef;
+  end;
+
+  :: A common output lifts to C. Agreement on C descends to D.
+  NoNew: (for x, z being object st violates(x,z,D,T) holds violates(x,z,C,T))
+  proof
+    let x, z be object;
+    assume Bad: violates(x,z,D,T);
+    Shared: (overlap(x,z,D,T))
+    proof thus thesis by Bad, ViolationDef; end;
+    Column: (ex c being object st c in D & (ordered_pair(x,c) in T & ordered_pair(z,c) in T))
+    proof thus thesis by Shared, OverlapDef; end;
+    Each: (for c being object st c in D holds
+      (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies overlap(x,z,C,T)))
+    proof
+      let c be object;
+      assume Bound: c in D;
+      assume Both: ordered_pair(x,c) in T & ordered_pair(z,c) in T;
+      Lift: (c in D implies c in C)
+      proof thus thesis by Cut, SubsetDef; end;
+      Witness: (ex w being object st w in C & (ordered_pair(x,w) in T & ordered_pair(z,w) in T))
+      proof
+        take c;
+        thus thesis by Bound, Lift, Both;
+      end;
+      thus thesis by Witness, OverlapDef;
+    end;
+    Common: (overlap(x,z,C,T))
+    proof thus thesis by Column, Each; end;
+    Restrict: (agree(x,z,C,T) implies agree(x,z,D,T))
+    proof
+      assume Same: agree(x,z,C,T);
+      Tests: (for d being object st d in D holds
+        (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+      proof
+        let d be object;
+        assume Bound: d in D;
+        Lift: (d in D implies d in C)
+        proof thus thesis by Cut, SubsetDef; end;
+        Test: (d in C implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+        proof thus thesis by Same, AgreementDef; end;
+        thus thesis by Bound, Lift, Test;
+      end;
+      thus thesis by Tests, AgreementDef;
+    end;
+    thus thesis by Bad, Common, Restrict, ViolationDef;
+  end;
+
+  Pairs: (for x, z being object st x in A & z in A holds
+    (violates(x,z,D,T) iff (apart(x,z,B,R) & overlap(x,z,D,T) & differs(x,z,D,T))) &
+    (violates(x,z,D,T) implies violates(x,z,C,T)) &
+    (violates(x,z,C,T) implies
+      (not violates(x,z,D,T) iff (not overlap(x,z,D,T) or not differs(x,z,D,T)))))
+  proof
+    let x, z be object;
+    assume Keys: x in A & z in A;
+    Test: (x in A & z in A implies (violates(x,z,D,T) implies apart(x,z,B,R)))
+    proof thus thesis by Disjoint; end;
+    Source: (violates(x,z,D,T) implies apart(x,z,B,R))
+    proof thus thesis by Keys, Test; end;
+    Prior: (violates(x,z,D,T) implies violates(x,z,C,T))
+    proof thus thesis by NoNew; end;
+    Gap: (differs(x,z,D,T) iff not agree(x,z,D,T))
+    proof thus thesis by Difference; end;
+    thus thesis by Source, Prior, Gap, ViolationDef;
+  end;
+
+  :: Package the same two keys in RT2's loss predicate, now tested on D.
+  Complete: (not loss(A,B,D,R,T) implies row_law(A,D,T))
+  proof
+    assume Clear: not loss(A,B,D,R,T);
+    Rows: (for x, z being object st x in A & z in A holds
+      (agree(x,z,D,T) or not overlap(x,z,D,T)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Test: (x in A & z in A implies (violates(x,z,D,T) implies apart(x,z,B,R)))
+      proof thus thesis by Disjoint; end;
+      Gap: (differs(x,z,D,T) iff not agree(x,z,D,T))
+      proof thus thesis by Difference; end;
+      Detect: (violates(x,z,D,T) implies loss(A,B,D,R,T))
+      proof
+        assume Bad: violates(x,z,D,T);
+        Second: (ex t being object st t in A &
+          (apart(x,t,B,R) & overlap(x,t,D,T) & differs(x,t,D,T)))
+        proof
+          take z;
+          thus thesis by Keys, Test, Bad, Gap, ViolationDef;
+        end;
+        Partner: (has_partner(x,A,B,D,R,T))
+        proof thus thesis by Second, PartnerDef; end;
+        Witness: (ex a being object st a in A & has_partner(a,A,B,D,R,T))
+        proof
+          take x;
+          thus thesis by Keys, Partner;
+        end;
+        thus thesis by Witness, LossDef;
+      end;
+      thus thesis by Detect, Clear, ViolationDef;
+    end;
+    thus thesis by Rows, RowLawDef;
+  end;
+  Obstruction: (loss(A,B,D,R,T) implies not row_law(A,D,T))
+  proof
+    assume Failure: loss(A,B,D,R,T);
+    First: (ex x being object st x in A & has_partner(x,A,B,D,R,T))
+    proof thus thesis by Failure, LossDef; end;
+    Each: (for x being object st x in A holds
+      (has_partner(x,A,B,D,R,T) implies not row_law(A,D,T)))
+    proof
+      let x be object;
+      assume Left: x in A;
+      assume Partner: has_partner(x,A,B,D,R,T);
+      Second: (ex z being object st z in A & (apart(x,z,B,R) & overlap(x,z,D,T) & differs(x,z,D,T)))
+      proof thus thesis by Partner, PartnerDef; end;
+      Reject: (for z being object st z in A holds
+        (apart(x,z,B,R) & overlap(x,z,D,T) & differs(x,z,D,T) implies not row_law(A,D,T)))
+      proof
+        let z be object;
+        assume Right: z in A;
+        assume Bad: apart(x,z,B,R) & overlap(x,z,D,T) & differs(x,z,D,T);
+        Gap: (differs(x,z,D,T) implies not agree(x,z,D,T))
+        proof thus thesis by Unequal; end;
+        Rule: (row_law(A,D,T) implies (agree(x,z,D,T) or not overlap(x,z,D,T)))
+        proof
+          assume Law: row_law(A,D,T);
+          Cases: (for a, t being object st a in A & t in A holds
+            (agree(a,t,D,T) or not overlap(a,t,D,T)))
+          proof thus thesis by Law, RowLawDef; end;
+          Test: (x in A & z in A implies (agree(x,z,D,T) or not overlap(x,z,D,T)))
+          proof thus thesis by Cases; end;
+          thus thesis by Left, Right, Test;
+        end;
+        thus thesis by Bad, Gap, Rule;
+      end;
+      thus thesis by Second, Reject;
+    end;
+    thus thesis by First, Each;
+  end;
+  LossTest: (not row_law(A,D,T) iff loss(A,B,D,R,T))
+  proof thus thesis by Complete, Obstruction; end;
+
+  :: A pair already good on C needs no deletion. For a bad pair, one
+  :: of its two kinds of output must disappear entirely.
+  Criterion: (for x, z being object holds
+    ((agree(x,z,D,T) or not overlap(x,z,D,T)) iff
+      (violates(x,z,C,T) implies (not overlap(x,z,D,T) or not differs(x,z,D,T)))))
+  proof
+    let x, z be object;
+    Prior: (violates(x,z,D,T) implies violates(x,z,C,T))
+    proof thus thesis by NoNew; end;
+    Gap: (differs(x,z,D,T) iff not agree(x,z,D,T))
+    proof thus thesis by Difference; end;
+    thus thesis by Prior, Gap, ViolationDef;
+  end;
+  Necessary: (row_law(A,D,T) implies repairs_rows(A,C,D,T))
+  proof
+    assume Law: row_law(A,D,T);
+    Rows: (for a, t being object st a in A & t in A holds
+      (agree(a,t,D,T) or not overlap(a,t,D,T)))
+    proof thus thesis by Law, RowLawDef; end;
+    AllPairs: (for x, z being object st x in A & z in A holds
+      (violates(x,z,C,T) implies (not overlap(x,z,D,T) or not differs(x,z,D,T))))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Rule: (x in A & z in A implies (agree(x,z,D,T) or not overlap(x,z,D,T)))
+      proof thus thesis by Rows; end;
+      Test: ((agree(x,z,D,T) or not overlap(x,z,D,T)) iff
+        (violates(x,z,C,T) implies (not overlap(x,z,D,T) or not differs(x,z,D,T))))
+      proof thus thesis by Criterion; end;
+      thus thesis by Keys, Rule, Test;
+    end;
+    thus thesis by AllPairs, RepairDef;
+  end;
+  Sufficient: (repairs_rows(A,C,D,T) implies row_law(A,D,T))
+  proof
+    assume Fixed: repairs_rows(A,C,D,T);
+    AllPairs: (for a, t being object st a in A & t in A holds
+      (violates(a,t,C,T) implies (not overlap(a,t,D,T) or not differs(a,t,D,T))))
+    proof thus thesis by Fixed, RepairDef; end;
+    Rows: (for x, z being object st x in A & z in A holds
+      (agree(x,z,D,T) or not overlap(x,z,D,T)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Rule: (x in A & z in A implies
+        (violates(x,z,C,T) implies (not overlap(x,z,D,T) or not differs(x,z,D,T))))
+      proof thus thesis by AllPairs; end;
+      Test: ((agree(x,z,D,T) or not overlap(x,z,D,T)) iff
+        (violates(x,z,C,T) implies (not overlap(x,z,D,T) or not differs(x,z,D,T))))
+      proof thus thesis by Criterion; end;
+      thus thesis by Keys, Rule, Test;
+    end;
+    thus thesis by Rows, RowLawDef;
+  end;
+  RepairTest: (row_law(A,D,T) iff repairs_rows(A,C,D,T))
+  proof thus thesis by Necessary, Sufficient; end;
+  thus thesis by Pairs, LossTest, RepairTest;
+end;
