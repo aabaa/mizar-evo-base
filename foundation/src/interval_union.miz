@@ -1,0 +1,407 @@
+:: CV2. Original Base result for two supplied closed intervals.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred EndsDef: endpoints(A,R,a,b) means a in A & b in A & le(R,a,b);
+end;
+
+definition
+  let A, R be set;
+  let a, b, x be object;
+  pred InsideDef: inside(A,R,a,b,x) means x in A & le(R,a,x) & le(R,x,b);
+end;
+
+definition
+  let A, R be set;
+  let b, d, q be object;
+  pred SmallerDef: smaller(A,R,b,d,q) means
+    q in A & le(R,q,b) & le(R,q,d) & (q = b or q = d);
+end;
+
+definition
+  let A, R be set;
+  let a, c, p be object;
+  pred LargerDef: larger(A,R,a,c,p) means
+    p in A & le(R,a,p) & le(R,c,p) & (p = a or p = c);
+end;
+
+definition
+  let A, R be set;
+  let a, b, c, d be object;
+  pred OverlapDef: overlap(A,R,a,b,c,d) means
+    ex t being object st t in A & inside(A,R,a,b,t) & inside(A,R,c,d,t);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: lt(R,x,y) means le(R,x,y) & x <> y;
+end;
+
+definition
+  let R be set;
+  let a, x, b be object;
+  pred BetweenDef: strictly_between(R,a,x,b) means lt(R,a,x) & lt(R,x,b);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred MiddleDef: has_middle(A,R,a,b) means
+    ex x being object st x in A & strictly_between(R,a,x,b);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred CoverDef: is_cover(A,R,a,b) means lt(R,a,b) & not has_middle(A,R,a,b);
+end;
+
+:: A cover in either direction permits adjacent disjoint intervals.
+theorem IntervalUnion:
+  for A, R being set st total_order_on(A,R) holds
+  for a, b, c, d being object st endpoints(A,R,a,b) & endpoints(A,R,c,d) holds
+  for p, q being object st smaller(A,R,a,c,p) & larger(A,R,b,d,q) holds
+    ((overlap(A,R,a,b,c,d) or is_cover(A,R,b,c) or is_cover(A,R,d,a)) implies
+      (for s being object holds
+        (inside(A,R,p,q,s) iff (inside(A,R,a,b,s) or inside(A,R,c,d,s)))))
+proof
+  let A, R be set;
+  assume Order: total_order_on(A,R);
+  let a, b, c, d be object;
+  assume Ends: endpoints(A,R,a,b) & endpoints(A,R,c,d);
+  let p, q be object;
+  assume Bounds: smaller(A,R,a,c,p) & larger(A,R,b,d,q);
+  assume Joined: overlap(A,R,a,b,c,d) or is_cover(A,R,b,c) or is_cover(A,R,d,a);
+  let s be object;
+  Chain: (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+
+  :: The two outer comparisons select their endpoints independently.
+  Lower: (le(R,p,s) iff (le(R,a,s) or le(R,c,s)))
+  proof
+    Min: (smaller(A,R,a,c,p))
+    proof
+      thus thesis by Bounds;
+    end;
+    Edges: (le(R,p,a) & le(R,p,c))
+    proof
+      thus thesis by Min, SmallerDef;
+    end;
+    ViaA: (le(R,p,a) & le(R,a,s) implies le(R,p,s))
+    proof
+      thus thesis by Chain;
+    end;
+    ViaC: (le(R,p,c) & le(R,c,s) implies le(R,p,s))
+    proof
+      thus thesis by Chain;
+    end;
+    Select: (le(R,p,s) implies (le(R,a,s) or le(R,c,s)))
+    proof
+      Choice: (p = a or p = c)
+      proof
+        thus thesis by Min, SmallerDef;
+      end;
+      AtA: (p = a implies (le(R,p,s) iff le(R,a,s)))
+      proof
+        assume Same: p = a;
+        thus thesis by Same;
+      end;
+      AtC: (p = c implies (le(R,p,s) iff le(R,c,s)))
+      proof
+        assume Same: p = c;
+        thus thesis by Same;
+      end;
+      thus thesis by Choice, AtA, AtC;
+    end;
+    thus thesis by Edges, ViaA, ViaC, Select;
+  end;
+  Upper: (le(R,s,q) iff (le(R,s,b) or le(R,s,d)))
+  proof
+    Max: (larger(A,R,b,d,q))
+    proof
+      thus thesis by Bounds;
+    end;
+    Edges: (le(R,b,q) & le(R,d,q))
+    proof
+      thus thesis by Max, LargerDef;
+    end;
+    ViaB: (le(R,s,b) & le(R,b,q) implies le(R,s,q))
+    proof
+      thus thesis by Chain;
+    end;
+    ViaD: (le(R,s,d) & le(R,d,q) implies le(R,s,q))
+    proof
+      thus thesis by Chain;
+    end;
+    Select: (le(R,s,q) implies (le(R,s,b) or le(R,s,d)))
+    proof
+      Choice: (q = b or q = d)
+      proof
+        thus thesis by Max, LargerDef;
+      end;
+      AtB: (q = b implies (le(R,s,q) iff le(R,s,b)))
+      proof
+        assume Same: q = b;
+        thus thesis by Same;
+      end;
+      AtD: (q = d implies (le(R,s,q) iff le(R,s,d)))
+      proof
+        assume Same: q = d;
+        thus thesis by Same;
+      end;
+      thus thesis by Choice, AtB, AtD;
+    end;
+    thus thesis by Edges, ViaB, ViaD, Select;
+  end;
+
+  Enclosed: ((inside(A,R,a,b,s) or inside(A,R,c,d,s)) implies inside(A,R,p,q,s))
+  proof
+    assume Hit: inside(A,R,a,b,s) or inside(A,R,c,d,s);
+    Point: (s in A)
+    proof
+      thus thesis by Hit, InsideDef;
+    end;
+    Above: (le(R,p,s))
+    proof
+      thus thesis by Hit, InsideDef, Lower;
+    end;
+    Below: (le(R,s,q))
+    proof
+      thus thesis by Hit, InsideDef, Upper;
+    end;
+    thus thesis by Point, Above, Below, InsideDef;
+  end;
+
+  Covered: (inside(A,R,p,q,s) implies (inside(A,R,a,b,s) or inside(A,R,c,d,s)))
+  proof
+    assume Hit: inside(A,R,p,q,s);
+    Point: (s in A)
+    proof
+      thus thesis by Hit, InsideDef;
+    end;
+    Above: (le(R,a,s) or le(R,c,s))
+    proof
+      thus thesis by Hit, InsideDef, Lower;
+    end;
+    Below: (le(R,s,b) or le(R,s,d))
+    proof
+      thus thesis by Hit, InsideDef, Upper;
+    end;
+
+    :: Both pairs of facing ends must leave no room for a missing point.
+    Across: ((le(R,c,b) or is_cover(A,R,b,c)) & (le(R,a,d) or is_cover(A,R,d,a)))
+    proof
+      Common: (overlap(A,R,a,b,c,d) implies le(R,c,b) & le(R,a,d))
+      proof
+        assume Shared: overlap(A,R,a,b,c,d);
+        Each: (for t being object st t in A holds
+          (inside(A,R,a,b,t) & inside(A,R,c,d,t) implies le(R,c,b) & le(R,a,d)))
+        proof
+          let t be object;
+          assume Member: t in A;
+          assume Both: inside(A,R,a,b,t) & inside(A,R,c,d,t);
+          First: (le(R,c,b))
+          proof
+            Rule: (le(R,c,t) & le(R,t,b) implies le(R,c,b))
+            proof
+              thus thesis by Chain;
+            end;
+            thus thesis by Both, InsideDef, Rule;
+          end;
+          Second: (le(R,a,d))
+          proof
+            Rule: (le(R,a,t) & le(R,t,d) implies le(R,a,d))
+            proof
+              thus thesis by Chain;
+            end;
+            thus thesis by Both, InsideDef, Rule;
+          end;
+          thus thesis by First, Second;
+        end;
+        thus thesis by Shared, OverlapDef, Each;
+      end;
+      Ordered: (le(R,a,b) & le(R,c,d))
+      proof
+        thus thesis by Ends, EndsDef;
+      end;
+      Before: (is_cover(A,R,b,c) implies le(R,a,d))
+      proof
+        assume Adjacent: is_cover(A,R,b,c);
+        Edge: (le(R,b,c))
+        proof
+          thus thesis by Adjacent, CoverDef, StrictDef;
+        end;
+        Step: (le(R,a,b) & le(R,b,c) implies le(R,a,c))
+        proof
+          thus thesis by Chain;
+        end;
+        Finish: (le(R,a,c) & le(R,c,d) implies le(R,a,d))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Ordered, Edge, Step, Finish;
+      end;
+      After: (is_cover(A,R,d,a) implies le(R,c,b))
+      proof
+        assume Adjacent: is_cover(A,R,d,a);
+        Edge: (le(R,d,a))
+        proof
+          thus thesis by Adjacent, CoverDef, StrictDef;
+        end;
+        Step: (le(R,c,d) & le(R,d,a) implies le(R,c,a))
+        proof
+          thus thesis by Chain;
+        end;
+        Finish: (le(R,c,a) & le(R,a,b) implies le(R,c,b))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Ordered, Edge, Step, Finish;
+      end;
+      thus thesis by Joined, Common, Before, After;
+    end;
+
+    Split: (for u, v being object st u in A & v in A & (le(R,v,u) or is_cover(A,R,u,v))
+      holds (le(R,s,u) or le(R,v,s)))
+    proof
+      let u, v be object;
+      assume Pair: u in A & v in A & (le(R,v,u) or is_cover(A,R,u,v));
+      Members: (u in A & v in A)
+      proof
+        thus thesis by Pair;
+      end;
+      Compare: (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)))
+      proof
+        thus thesis by Order, TotalOrderDef;
+      end;
+      AtU: (le(R,u,s) or le(R,s,u))
+      proof
+        Rule: (u in A & s in A implies (le(R,u,s) or le(R,s,u)))
+        proof
+          thus thesis by Compare;
+        end;
+        thus thesis by Members, Point, Rule;
+      end;
+      AtV: (le(R,s,v) or le(R,v,s))
+      proof
+        Rule: (s in A & v in A implies (le(R,s,v) or le(R,v,s)))
+        proof
+          thus thesis by Compare;
+        end;
+        thus thesis by Members, Point, Rule;
+      end;
+      Crossed: (le(R,v,u) implies (le(R,s,u) or le(R,v,s)))
+      proof
+        Step: (le(R,s,v) & le(R,v,u) implies le(R,s,u))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by AtV, Step;
+      end;
+      :: Missing both sides would exhibit a strict intermediate in A.
+      Missing: (not le(R,s,u) & not le(R,v,s) implies has_middle(A,R,u,v))
+      proof
+        assume Miss: not le(R,s,u) & not le(R,v,s);
+        Loop: (le(R,s,s))
+        proof
+          Loops: (for x being object st x in A holds le(R,x,x))
+          proof
+            thus thesis by Order, TotalOrderDef;
+          end;
+          Rule: (s in A implies le(R,s,s))
+          proof
+            thus thesis by Loops;
+          end;
+          thus thesis by Point, Rule;
+        end;
+        Left: (lt(R,u,s))
+        proof
+          Equal: (u = s implies le(R,s,u))
+          proof
+            assume Same: u = s;
+            thus thesis by Same, Loop;
+          end;
+          thus thesis by AtU, Miss, Equal, StrictDef;
+        end;
+        Right: (lt(R,s,v))
+        proof
+          Equal: (s = v implies le(R,v,s))
+          proof
+            assume Same: s = v;
+            thus thesis by Same, Loop;
+          end;
+          thus thesis by AtV, Miss, Equal, StrictDef;
+        end;
+        Witness: (ex x being object st x in A & strictly_between(R,u,x,v))
+        proof
+          take s;
+          thus thesis by Point, Left, Right, BetweenDef;
+        end;
+        thus thesis by Witness, MiddleDef;
+      end;
+      Adjacent: (is_cover(A,R,u,v) implies (le(R,s,u) or le(R,v,s)))
+      proof
+        thus thesis by Missing, CoverDef;
+      end;
+      thus thesis by Pair, Crossed, Adjacent;
+    end;
+    First: (le(R,s,b) or le(R,c,s))
+    proof
+      Data: (b in A & c in A)
+      proof
+        thus thesis by Ends, EndsDef;
+      end;
+      Facing: (le(R,c,b) or is_cover(A,R,b,c))
+      proof
+        thus thesis by Across;
+      end;
+      Rule: (b in A & c in A & (le(R,c,b) or is_cover(A,R,b,c))
+        implies (le(R,s,b) or le(R,c,s)))
+      proof
+        thus thesis by Split;
+      end;
+      thus thesis by Data, Facing, Rule;
+    end;
+    Second: (le(R,s,d) or le(R,a,s))
+    proof
+      Data: (d in A & a in A)
+      proof
+        thus thesis by Ends, EndsDef;
+      end;
+      Facing: (le(R,a,d) or is_cover(A,R,d,a))
+      proof
+        thus thesis by Across;
+      end;
+      Rule: (d in A & a in A & (le(R,a,d) or is_cover(A,R,d,a))
+        implies (le(R,s,d) or le(R,a,s)))
+      proof
+        thus thesis by Split;
+      end;
+      thus thesis by Data, Facing, Rule;
+    end;
+    thus thesis by Point, Above, Below, First, Second, InsideDef;
+  end;
+  thus thesis by Enclosed, Covered;
+end;
