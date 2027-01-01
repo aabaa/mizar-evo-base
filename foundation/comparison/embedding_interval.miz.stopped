@@ -1,0 +1,516 @@
+:: JX13. Original interval transport using B114 graphs and images and B142 intervals.
+import .relations;
+import .subset;
+
+definition
+  let A, B, H be set;
+  pred MapGraphDef: map_graph(A,B,H) means
+    H c= cartesian_product(A,B) &
+    (for x being object st x in A holds
+      ex u being object st u in B & ordered_pair(x,u) in H) &
+    (for x, u, v being object st ordered_pair(x,u) in H & ordered_pair(x,v) in H
+      holds u = v);
+end;
+
+definition
+  let B, H, U be set;
+  func ImageDef: image_in(B,H,U) -> set means
+    for u being object holds u in it iff u in B &
+      (ex x being object st x in U & ordered_pair(x,u) in H);
+end;
+
+definition
+  let A, P, C be set;
+  pred ConvexDef: order_convex(A,P,C) means
+    C c= A &
+    (for a, x, b being object st a in C & b in C & x in A &
+      ordered_pair(a,x) in P & ordered_pair(x,b) in P holds x in C);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  func IntervalDef: closed_interval(A,R,a,b) -> set means
+    for x being object holds x in it iff
+      x in A & ordered_pair(a,x) in R & ordered_pair(x,b) in R;
+end;
+
+definition
+  let u, y, v be object;
+  let B, S be set;
+  pred BetweenDef: between_in(u,y,v,B,S) means
+    y in B & ordered_pair(u,y) in S & ordered_pair(y,v) in S;
+end;
+
+definition
+  let A, B, H be set;
+  let a, u be object;
+  pred MapsDef: maps_to(A,B,H,a,u) means
+    a in A & u in B & ordered_pair(a,u) in H;
+end;
+
+definition
+  let A, B, R, S, H be set;
+  pred FillsDef: fills_intervals(A,B,R,S,H) means
+    for a, b, u, v being object st maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) holds
+      image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v);
+end;
+
+definition
+  let I, J, K be set;
+  private pred TraceDef: trace_law(I,J,K) means
+    for y being object holds (y in I iff y in J & y in K);
+end;
+
+definition
+  let A, R be set;
+  private pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+definition
+  let R, S, H be set;
+  private pred EdgesDef: exact_edges(R,S,H) means
+    for x, z, y, w being object st ordered_pair(x,y) in H & ordered_pair(z,w) in H
+      holds (ordered_pair(x,z) in R iff ordered_pair(y,w) in S);
+end;
+
+:: Preservation and reflection on graph entries give an embedding of posets.
+:: There is no requirement that every point of B occur in H.
+theorem EmbeddingInterval:
+  for A, R being set st
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R holds x = y)
+  holds for B, S being set st
+    S c= cartesian_product(B,B) &
+    (for x being object st x in B holds ordered_pair(x,x) in S) &
+    (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(y,z) in S
+      holds ordered_pair(x,z) in S) &
+    (for x, y being object st ordered_pair(x,y) in S & ordered_pair(y,x) in S holds x = y)
+  holds for H being set st map_graph(A,B,H) &
+    (for x, z, y, w being object st ordered_pair(x,y) in H & ordered_pair(z,w) in H
+      holds (ordered_pair(x,z) in R iff ordered_pair(y,w) in S))
+  holds
+    (for a, b, u, v being object st maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) holds
+      image_in(B,H,closed_interval(A,R,a,b)) =
+        set_intersection(closed_interval(B,S,u,v),image_in(B,H,A)) &
+      (image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v) iff
+        closed_interval(B,S,u,v) c= image_in(B,H,A))) &
+    (fills_intervals(A,B,R,S,H) iff order_convex(B,S,image_in(B,H,A)))
+proof
+  Result: (for A, R being set st partial_order_on(A,R) holds
+    for B, S being set st partial_order_on(B,S) holds
+    for H being set st map_graph(A,B,H) & exact_edges(R,S,H) holds
+      (for a, b, u, v being object st maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) holds
+        image_in(B,H,closed_interval(A,R,a,b)) =
+          set_intersection(closed_interval(B,S,u,v),image_in(B,H,A)) &
+        (image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v) iff
+          closed_interval(B,S,u,v) c= image_in(B,H,A))) &
+      (fills_intervals(A,B,R,S,H) iff order_convex(B,S,image_in(B,H,A))))
+  proof
+    let A, R be set;
+    assume Source: partial_order_on(A,R);
+    let B, S be set;
+    assume Target: partial_order_on(B,S);
+    let H be set;
+    assume Embedding: map_graph(A,B,H) & exact_edges(R,S,H);
+    Edges: (for x, z, y, w being object st ordered_pair(x,y) in H & ordered_pair(z,w) in H
+      holds (ordered_pair(x,z) in R iff ordered_pair(y,w) in S))
+    proof
+      thus thesis by Embedding, EdgesDef;
+    end;
+
+    :: The same source witness works for both comparisons.
+    Local: (for a, b, u, v being object st maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) holds
+      image_in(B,H,closed_interval(A,R,a,b)) =
+        set_intersection(closed_interval(B,S,u,v),image_in(B,H,A)) &
+      (image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v) iff
+        closed_interval(B,S,u,v) c= image_in(B,H,A)))
+    proof
+      let a, b, u, v be object;
+      assume Ends: maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v);
+      AtA: (ordered_pair(a,u) in H)
+      proof
+        First: (maps_to(A,B,H,a,u))
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by First, MapsDef;
+      end;
+      AtB: (ordered_pair(b,v) in H)
+      proof
+        Last: (maps_to(A,B,H,b,v))
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Last, MapsDef;
+      end;
+      Members: (for y being object holds
+        (y in image_in(B,H,closed_interval(A,R,a,b)) iff
+          y in closed_interval(B,S,u,v) & y in image_in(B,H,A)))
+      proof
+        let y be object;
+        Compare: (for x being object st ordered_pair(x,y) in H holds
+          (ordered_pair(a,x) in R iff ordered_pair(u,y) in S) &
+          (ordered_pair(x,b) in R iff ordered_pair(y,v) in S))
+        proof
+          let x be object;
+          assume Value: ordered_pair(x,y) in H;
+          Left: (ordered_pair(a,x) in R iff ordered_pair(u,y) in S)
+          proof
+            Rule: (ordered_pair(a,u) in H & ordered_pair(x,y) in H implies
+              (ordered_pair(a,x) in R iff ordered_pair(u,y) in S))
+            proof
+              thus thesis by Edges;
+            end;
+            thus thesis by Rule, AtA, Value;
+          end;
+          Right: (ordered_pair(x,b) in R iff ordered_pair(y,v) in S)
+          proof
+            Rule: (ordered_pair(x,y) in H & ordered_pair(b,v) in H implies
+              (ordered_pair(x,b) in R iff ordered_pair(y,v) in S))
+            proof
+              thus thesis by Edges;
+            end;
+            thus thesis by Rule, AtB, Value;
+          end;
+          thus thesis by Left, Right;
+        end;
+        Forward: (y in image_in(B,H,closed_interval(A,R,a,b)) implies
+          y in closed_interval(B,S,u,v) & y in image_in(B,H,A))
+        proof
+          assume Hit: y in image_in(B,H,closed_interval(A,R,a,b));
+          TargetPoint: (y in B)
+          proof
+            thus thesis by Hit, ImageDef;
+          end;
+          Witness: (ex x being object st x in closed_interval(A,R,a,b) & ordered_pair(x,y) in H)
+          proof
+            thus thesis by Hit, ImageDef;
+          end;
+          Each: (for x being object st x in closed_interval(A,R,a,b) holds
+            (ordered_pair(x,y) in H implies y in closed_interval(B,S,u,v) & y in image_in(B,H,A)))
+          proof
+            let x be object;
+            assume Inside: x in closed_interval(A,R,a,b);
+            assume Value: ordered_pair(x,y) in H;
+            Range: (y in image_in(B,H,A))
+            proof
+              Preimage: (ex t being object st t in A & ordered_pair(t,y) in H)
+              proof
+                take x;
+                thus thesis by Inside, Value, IntervalDef;
+              end;
+              thus thesis by TargetPoint, Preimage, ImageDef;
+            end;
+            Between: (y in closed_interval(B,S,u,v))
+            proof
+              Rule: (ordered_pair(x,y) in H implies
+                (ordered_pair(a,x) in R iff ordered_pair(u,y) in S) &
+                (ordered_pair(x,b) in R iff ordered_pair(y,v) in S))
+              proof
+                thus thesis by Compare;
+              end;
+              Path: (ordered_pair(a,x) in R & ordered_pair(x,b) in R)
+              proof
+                thus thesis by Inside, IntervalDef;
+              end;
+              EdgesOut: (ordered_pair(u,y) in S & ordered_pair(y,v) in S)
+              proof
+                thus thesis by Path, Rule, Value;
+              end;
+              thus thesis by EdgesOut, TargetPoint, IntervalDef;
+            end;
+            thus thesis by Between, Range;
+          end;
+          thus thesis by Witness, Each;
+        end;
+        Backward: (y in closed_interval(B,S,u,v) & y in image_in(B,H,A) implies
+          y in image_in(B,H,closed_interval(A,R,a,b)))
+        proof
+          assume Hit: y in closed_interval(B,S,u,v) & y in image_in(B,H,A);
+          TargetPoint: (y in B)
+          proof
+            thus thesis by Hit, IntervalDef;
+          end;
+          Witness: (ex x being object st x in A & ordered_pair(x,y) in H)
+          proof
+            thus thesis by Hit, ImageDef;
+          end;
+          Each: (for x being object st x in A holds
+            (ordered_pair(x,y) in H implies y in image_in(B,H,closed_interval(A,R,a,b))))
+          proof
+            let x be object;
+            assume Point: x in A;
+            assume Value: ordered_pair(x,y) in H;
+            Rule: (ordered_pair(x,y) in H implies
+              (ordered_pair(a,x) in R iff ordered_pair(u,y) in S) &
+              (ordered_pair(x,b) in R iff ordered_pair(y,v) in S))
+            proof
+              thus thesis by Compare;
+            end;
+            Path: (ordered_pair(u,y) in S & ordered_pair(y,v) in S)
+            proof
+              thus thesis by Hit, IntervalDef;
+            end;
+            EdgesIn: (ordered_pair(a,x) in R & ordered_pair(x,b) in R)
+            proof
+              thus thesis by Rule, Value, Path;
+            end;
+            Preimage: (ex t being object st t in closed_interval(A,R,a,b) & ordered_pair(t,y) in H)
+            proof
+              take x;
+              thus thesis by Point, EdgesIn, Value, IntervalDef;
+            end;
+            thus thesis by TargetPoint, Preimage, ImageDef;
+          end;
+          thus thesis by Witness, Each;
+        end;
+        thus thesis by Forward, Backward;
+      end;
+
+      :: Work with three existing sets so equality can be used in either direction.
+      Cut: (for I, J, K being set st trace_law(I,J,K)
+        holds I = set_intersection(J,K) & (I = J iff J c= K))
+      proof
+        let I, J, K be set;
+        assume Given: trace_law(I,J,K);
+        Law: (for y being object holds (y in I iff y in J & y in K))
+        proof
+          thus thesis by Given, TraceDef;
+        end;
+        Exact: (I = set_intersection(J,K))
+        proof
+          Match: (for y being object holds (y in I iff y in set_intersection(J,K)))
+          proof
+            thus thesis by Law, SetIntersectionDef;
+          end;
+          thus thesis by Match;
+        end;
+        Necessary: (I = J implies J c= K)
+        proof
+          assume Same: I = J;
+          Included: (for y being object st y in J holds y in K)
+          proof
+            let y be object;
+            assume Point: y in J;
+            Rule: (y in I iff y in J & y in K)
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Point, Same, Rule;
+          end;
+          thus thesis by Included, SubsetDef;
+        end;
+        Sufficient: (J c= K implies I = J)
+        proof
+          assume Included: J c= K;
+          Match: (for y being object holds (y in I iff y in J))
+          proof
+            let y be object;
+            Rule: (y in I iff y in J & y in K)
+            proof
+              thus thesis by Law;
+            end;
+            Part: (y in J implies y in K)
+            proof
+              thus thesis by Included, SubsetDef;
+            end;
+            thus thesis by Rule, Part;
+          end;
+          thus thesis by Match;
+        end;
+        thus thesis by Exact, Necessary, Sufficient;
+      end;
+      Trace: (trace_law(image_in(B,H,closed_interval(A,R,a,b)),closed_interval(B,S,u,v),image_in(B,H,A)))
+      proof
+        thus thesis by Members, TraceDef;
+      end;
+      Apply: (trace_law(image_in(B,H,closed_interval(A,R,a,b)),closed_interval(B,S,u,v),image_in(B,H,A)) implies
+        image_in(B,H,closed_interval(A,R,a,b)) =
+          set_intersection(closed_interval(B,S,u,v),image_in(B,H,A)) &
+        (image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v) iff
+          closed_interval(B,S,u,v) c= image_in(B,H,A)))
+      proof
+        thus thesis by Cut;
+      end;
+      thus thesis by Apply, Trace;
+    end;
+
+    :: A uniform statement about all source intervals is equivalent to
+    :: convexity in the original target order, including points outside the image.
+    Omit: (for a, b, u, v being object st maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) holds
+      (image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v) iff
+        closed_interval(B,S,u,v) c= image_in(B,H,A)))
+    proof
+      let a, b, u, v be object;
+      assume Ends: maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v);
+      Rule: (maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) implies
+        image_in(B,H,closed_interval(A,R,a,b)) =
+          set_intersection(closed_interval(B,S,u,v),image_in(B,H,A)) &
+        (image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v) iff
+          closed_interval(B,S,u,v) c= image_in(B,H,A)))
+      proof
+        thus thesis by Local;
+      end;
+      thus thesis by Ends, Rule;
+    end;
+    Suffices: (order_convex(B,S,image_in(B,H,A)) implies fills_intervals(A,B,R,S,H))
+    proof
+      assume Convex: order_convex(B,S,image_in(B,H,A));
+      Fill: (for u, y, v being object st u in image_in(B,H,A) & v in image_in(B,H,A) &
+        between_in(u,y,v,B,S) holds y in image_in(B,H,A))
+      proof
+        thus thesis by Convex, ConvexDef, BetweenDef;
+      end;
+      Every: (for a, b, u, v being object st maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v)
+        holds image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v))
+      proof
+        let a, b, u, v be object;
+        assume Ends: maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v);
+        Left: (u in image_in(B,H,A))
+        proof
+          First: (maps_to(A,B,H,a,u))
+          proof
+            thus thesis by Ends;
+          end;
+          Found: (ex x being object st x in A & ordered_pair(x,u) in H)
+          proof
+            take a;
+            thus thesis by First, MapsDef;
+          end;
+          thus thesis by First, MapsDef, Found, ImageDef;
+        end;
+        Right: (v in image_in(B,H,A))
+        proof
+          Last: (maps_to(A,B,H,b,v))
+          proof
+            thus thesis by Ends;
+          end;
+          Found: (ex x being object st x in A & ordered_pair(x,v) in H)
+          proof
+            take b;
+            thus thesis by Last, MapsDef;
+          end;
+          thus thesis by Last, MapsDef, Found, ImageDef;
+        end;
+        Included: (closed_interval(B,S,u,v) c= image_in(B,H,A))
+        proof
+          Each: (for y being object st y in closed_interval(B,S,u,v) holds y in image_in(B,H,A))
+          proof
+            let y be object;
+            assume Hit: y in closed_interval(B,S,u,v);
+            Middle: (between_in(u,y,v,B,S))
+            proof
+              thus thesis by Hit, IntervalDef, BetweenDef;
+            end;
+            Rule: (u in image_in(B,H,A) & v in image_in(B,H,A) &
+              between_in(u,y,v,B,S) implies y in image_in(B,H,A))
+            proof
+              thus thesis by Fill;
+            end;
+            thus thesis by Left, Right, Middle, Rule;
+          end;
+          thus thesis by Each, SubsetDef;
+        end;
+        Criterion: (maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) implies
+          (image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v) iff
+            closed_interval(B,S,u,v) c= image_in(B,H,A)))
+        proof
+          thus thesis by Omit;
+        end;
+        thus thesis by Ends, Criterion, Included;
+      end;
+      thus thesis by Every, FillsDef;
+    end;
+    Required: (fills_intervals(A,B,R,S,H) implies order_convex(B,S,image_in(B,H,A)))
+    proof
+      assume Full: fills_intervals(A,B,R,S,H);
+      Every: (for a, b, u, v being object st maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v)
+        holds image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v))
+      proof
+        thus thesis by Full, FillsDef;
+      end;
+      Bound: (image_in(B,H,A) c= B)
+      proof
+        thus thesis by ImageDef, SubsetDef;
+      end;
+      Fill: (for u, y, v being object st u in image_in(B,H,A) & v in image_in(B,H,A) &
+        y in B & ordered_pair(u,y) in S & ordered_pair(y,v) in S holds y in image_in(B,H,A))
+      proof
+        let u, y, v be object;
+        assume Path: u in image_in(B,H,A) & v in image_in(B,H,A) & y in B &
+          ordered_pair(u,y) in S & ordered_pair(y,v) in S;
+        First: (u in image_in(B,H,A))
+        proof
+          thus thesis by Path;
+        end;
+        Last: (v in image_in(B,H,A))
+        proof
+          thus thesis by Path;
+        end;
+        Hit: (y in closed_interval(B,S,u,v))
+        proof
+          thus thesis by Path, IntervalDef;
+        end;
+        Left: (ex a being object st a in A & ordered_pair(a,u) in H)
+        proof
+          thus thesis by First, ImageDef;
+        end;
+        Right: (ex b being object st b in A & ordered_pair(b,v) in H)
+        proof
+          thus thesis by Last, ImageDef;
+        end;
+        EachLeft: (for a being object st a in A holds (ordered_pair(a,u) in H implies y in image_in(B,H,A)))
+        proof
+          let a be object;
+          assume Start: a in A;
+          assume AtA: ordered_pair(a,u) in H;
+          FirstMap: (maps_to(A,B,H,a,u))
+          proof
+            thus thesis by Start, AtA, First, ImageDef, MapsDef;
+          end;
+          EachRight: (for b being object st b in A holds (ordered_pair(b,v) in H implies y in image_in(B,H,A)))
+          proof
+            let b be object;
+            assume Finish: b in A;
+            assume AtB: ordered_pair(b,v) in H;
+            LastMap: (maps_to(A,B,H,b,v))
+            proof
+              thus thesis by Finish, AtB, Last, ImageDef, MapsDef;
+            end;
+            Rule: (maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) implies
+              image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v))
+            proof
+              thus thesis by Every;
+            end;
+            Criterion: (maps_to(A,B,H,a,u) & maps_to(A,B,H,b,v) implies
+              (image_in(B,H,closed_interval(A,R,a,b)) = closed_interval(B,S,u,v) iff
+                closed_interval(B,S,u,v) c= image_in(B,H,A)))
+            proof
+              thus thesis by Omit;
+            end;
+            Included: (closed_interval(B,S,u,v) c= image_in(B,H,A))
+            proof
+              thus thesis by FirstMap, LastMap, Rule, Criterion;
+            end;
+            thus thesis by Hit, Included, SubsetDef;
+          end;
+          thus thesis by Right, EachRight;
+        end;
+        thus thesis by Left, EachLeft;
+      end;
+      thus thesis by Bound, Fill, ConvexDef;
+    end;
+    thus thesis by Local, Suffices, Required;
+  end;
+  thus thesis by Result, PartialOrderDef, EdgesDef;
+end;
