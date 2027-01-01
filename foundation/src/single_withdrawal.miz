@@ -1,0 +1,445 @@
+:: N4M03. Withdraw one candidate while retaining all of G.
+import .relations;
+import .subset;
+
+:: #195 singleton and joint insertion tests as used in #209.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AllowedDef: point_allowed(I,J,K,L,x,y) means
+    x in I & y in J & not (x in K & y in L);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred GroupDef: allowed_group(G,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  let a, b be object;
+  pred MixesDef: mixes(G,I,J,K,L,a,b) means
+    for x, y being object st ordered_pair(x,y) in G holds
+      point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred CrossDef: cross_safe(G,I,J,K,L) means
+    for a, b being object st ordered_pair(a,b) in G holds mixes(G,I,J,K,L,a,b);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred SafeGroupDef: safe_group(G,I,J,K,L) means
+    allowed_group(G,I,J,K,L) & cross_safe(G,I,J,K,L);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  let a, b, c, d be object;
+  pred SeparateDef: separately_addable(G,I,J,K,L,a,b,c,d) means
+    safe_group(G,I,J,K,L) &
+    point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b) &
+    point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  let a, b, c, d be object;
+  pred TogetherDef: jointly_addable(G,I,J,K,L,a,b,c,d) means
+    separately_addable(G,I,J,K,L,a,b,c,d) &
+    point_allowed(I,J,K,L,a,d) & point_allowed(I,J,K,L,c,b);
+end;
+
+:: #209 source and individual-addition conditions.
+definition
+  let A, B be set;
+  let a, b, x, y be object;
+  pred SourcesDef: source_points(A,B,a,b,x,y) means
+    ordered_pair(a,b) in A & ordered_pair(x,y) in B;
+end;
+
+definition
+  let A, G, I, J, K, L be set;
+  pred MixingDef: mixes_with_base(A,G,I,J,K,L) means
+    for a, b being object st ordered_pair(a,b) in A holds mixes(G,I,J,K,L,a,b);
+end;
+
+definition
+  let G, H, I, J, K, L be set;
+  pred SinglesDef: individual_additions(G,H,I,J,K,L) means
+    safe_group(G,I,J,K,L) & allowed_group(H,I,J,K,L) & mixes_with_base(H,G,I,J,K,L);
+end;
+
+:: Restrict only the H disjunct of #209 EitherDef.
+definition
+  let G, H be set;
+  let p, a, b be object;
+  pred RemainingDef: remaining(G,H,p,a,b) means
+    ordered_pair(a,b) in G or (ordered_pair(a,b) in H & ordered_pair(a,b) <> p);
+end;
+
+definition
+  let H be set;
+  let a, b, c, d be object;
+  pred DistinctDef: distinct_candidates(H,a,b,c,d) means
+    source_points(H,H,a,b,c,d) & (a <> c or b <> d);
+end;
+
+definition
+  let p, a, b, c, d be object;
+  pred EndpointDef: endpoint(p,a,b,c,d) means
+    ordered_pair(a,b) = p or ordered_pair(c,d) = p;
+end;
+
+:: #209 UnionDef and PairsDef on the remainder. Only the latter omits the diagonal.
+definition
+  let G, H, I, J, K, L be set;
+  let p be object;
+  pred SafeDef: safe_after(G,H,I,J,K,L,p) means
+    for a, b, c, d being object st remaining(G,H,p,a,b) & remaining(G,H,p,c,d)
+    holds point_allowed(I,J,K,L,a,d);
+  pred PairsDef: pairs_after(G,H,I,J,K,L,p) means
+    for a, b, c, d being object st distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d)
+    holds jointly_addable(G,I,J,K,L,a,b,c,d);
+end;
+
+:: Clashes are tested in the original H, across both prohibitions at once.
+definition
+  let G, H, I, J, K1, L1, K2, L2 be set;
+  let a, b, c, d be object;
+  pred ClashDef: clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) means
+    distinct_candidates(H,a,b,c,d) &
+    not (jointly_addable(G,I,J,K1,L1,a,b,c,d) & jointly_addable(G,I,J,K2,L2,a,b,c,d));
+end;
+
+definition
+  let G, H, I, J, K1, L1, K2, L2 be set;
+  let p be object;
+  pred WorksDef: withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) means
+    safe_after(G,H,I,J,K1,L1,p) & safe_after(G,H,I,J,K2,L2,p);
+  pred MeetsDef: meets_all_clashes(G,H,I,J,K1,L1,K2,L2,p) means
+    for a, b, c, d being object st clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d)
+    holds endpoint(p,a,b,c,d);
+end;
+
+definition
+  let a, b, c, d, e, f, g, h be object;
+  pred SharedDef: share_endpoint(a,b,c,d,e,f,g,h) means
+    ex z being object st endpoint(z,a,b,c,d) & endpoint(z,e,f,g,h);
+end;
+
+theorem SingleWithdrawal:
+  for G, H, I, J, K1, L1, K2, L2 being set st
+    G c= cartesian_product(I,J) & H c= cartesian_product(I,J) &
+    individual_additions(G,H,I,J,K1,L1) & individual_additions(G,H,I,J,K2,L2)
+  holds
+    (for p being object st p in H holds
+      (withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) iff meets_all_clashes(G,H,I,J,K1,L1,K2,L2,p))) &
+    (for a, b, c, d, p being object st clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) &
+      p in H & withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) holds endpoint(p,a,b,c,d)) &
+    (for a, b, c, d, e, f, g, h, p being object st
+      clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) & clash(G,H,I,J,K1,L1,K2,L2,e,f,g,h) &
+      not share_endpoint(a,b,c,d,e,f,g,h) & p in H
+      holds not withdrawal_works(G,H,I,J,K1,L1,K2,L2,p))
+proof
+  let G, H, I, J, K1, L1, K2, L2 be set;
+  assume Data: G c= cartesian_product(I,J) & H c= cartesian_product(I,J) &
+    individual_additions(G,H,I,J,K1,L1) & individual_additions(G,H,I,J,K2,L2);
+
+  :: Derive the pairwise equivalence of #209 for H with p excluded.
+  Pairwise: (for K, L being set holds for p being object st individual_additions(G,H,I,J,K,L)
+    holds (safe_after(G,H,I,J,K,L,p) iff pairs_after(G,H,I,J,K,L,p)))
+  proof
+    let K, L be set;
+    let p be object;
+    assume Singles: individual_additions(G,H,I,J,K,L);
+    Base: safe_group(G,I,J,K,L)
+    proof thus thesis by Singles, SinglesDef; end;
+    Candidates: allowed_group(H,I,J,K,L)
+    proof thus thesis by Singles, SinglesDef; end;
+    Mixed: mixes_with_base(H,G,I,J,K,L)
+    proof thus thesis by Singles, SinglesDef; end;
+    AllowedH: (for u, v being object st ordered_pair(u,v) in H holds point_allowed(I,J,K,L,u,v))
+    proof thus thesis by Candidates, GroupDef; end;
+    Each: (for u, v being object st ordered_pair(u,v) in H holds
+      point_allowed(I,J,K,L,u,v) & mixes(G,I,J,K,L,u,v))
+    proof
+      let u, v be object;
+      assume Member: ordered_pair(u,v) in H;
+      All: (for x, y being object st ordered_pair(x,y) in H holds mixes(G,I,J,K,L,x,y))
+      proof thus thesis by Mixed, MixingDef; end;
+      P: (ordered_pair(u,v) in H implies point_allowed(I,J,K,L,u,v))
+      proof thus thesis by AllowedH; end;
+      M: (ordered_pair(u,v) in H implies mixes(G,I,J,K,L,u,v))
+      proof thus thesis by All; end;
+      thus thesis by Member, P, M;
+    end;
+    Separate: (for a, b, c, d being object st source_points(H,H,a,b,c,d)
+      holds separately_addable(G,I,J,K,L,a,b,c,d))
+    proof
+      let a, b, c, d be object;
+      assume Pair: source_points(H,H,a,b,c,d);
+      First: (ordered_pair(a,b) in H implies point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b))
+      proof thus thesis by Each; end;
+      Second: (ordered_pair(c,d) in H implies point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d))
+      proof thus thesis by Each; end;
+      Both: point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b) &
+        point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d)
+      proof thus thesis by Pair, SourcesDef, First, Second; end;
+      thus thesis by Base, Both, SeparateDef;
+    end;
+
+    :: Both orders of a surviving pair supply the last two crosses of #195.
+    Necessity: (safe_after(G,H,I,J,K,L,p) implies pairs_after(G,H,I,J,K,L,p))
+    proof
+      assume Safe: safe_after(G,H,I,J,K,L,p);
+      All: (for u, v, x, y being object st remaining(G,H,p,u,v) & remaining(G,H,p,x,y)
+        holds point_allowed(I,J,K,L,u,y))
+      proof thus thesis by Safe, SafeDef; end;
+      Pairs: (for a, b, c, d being object st distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d)
+        holds jointly_addable(G,I,J,K,L,a,b,c,d))
+      proof
+        let a, b, c, d be object;
+        assume Kept: distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d);
+        Pair: source_points(H,H,a,b,c,d)
+        proof thus thesis by Kept, DistinctDef; end;
+        Miss: not endpoint(p,a,b,c,d)
+        proof thus thesis by Kept; end;
+        Members: remaining(G,H,p,a,b) & remaining(G,H,p,c,d)
+        proof thus thesis by Pair, Miss, SourcesDef, EndpointDef, RemainingDef; end;
+        Forward: (remaining(G,H,p,a,b) & remaining(G,H,p,c,d) implies point_allowed(I,J,K,L,a,d))
+        proof thus thesis by All; end;
+        Reverse: (remaining(G,H,p,c,d) & remaining(G,H,p,a,b) implies point_allowed(I,J,K,L,c,b))
+        proof thus thesis by All; end;
+        Rule: (source_points(H,H,a,b,c,d) implies separately_addable(G,I,J,K,L,a,b,c,d))
+        proof thus thesis by Separate; end;
+        thus thesis by Pair, Members, Forward, Reverse, Rule, TogetherDef;
+      end;
+      thus thesis by Pairs, PairsDef;
+    end;
+
+    :: Every remaining point mixes with all of G, even when p belongs to G.
+    WithBase: (for u, v, x, y being object st remaining(G,H,p,u,v) & ordered_pair(x,y) in G
+      holds point_allowed(I,J,K,L,u,y) & point_allowed(I,J,K,L,x,v))
+    proof
+      let u, v, x, y be object;
+      assume Both: remaining(G,H,p,u,v) & ordered_pair(x,y) in G;
+      Mix: mixes(G,I,J,K,L,u,v)
+      proof
+        Internal: (for a, b being object st ordered_pair(a,b) in G holds mixes(G,I,J,K,L,a,b))
+        proof thus thesis by Base, SafeGroupDef, CrossDef; end;
+        FromG: (ordered_pair(u,v) in G implies mixes(G,I,J,K,L,u,v))
+        proof thus thesis by Internal; end;
+        FromH: (ordered_pair(u,v) in H implies point_allowed(I,J,K,L,u,v) & mixes(G,I,J,K,L,u,v))
+        proof thus thesis by Each; end;
+        thus thesis by FromG, FromH, Both, RemainingDef;
+      end;
+      All: (for a, b being object st ordered_pair(a,b) in G holds
+        point_allowed(I,J,K,L,u,b) & point_allowed(I,J,K,L,a,v))
+      proof thus thesis by Mix, MixesDef; end;
+      Here: (ordered_pair(x,y) in G implies point_allowed(I,J,K,L,u,y) & point_allowed(I,J,K,L,x,v))
+      proof thus thesis by All; end;
+      thus thesis by Both, Here;
+    end;
+
+    Sufficiency: (pairs_after(G,H,I,J,K,L,p) implies safe_after(G,H,I,J,K,L,p))
+    proof
+      assume Good: pairs_after(G,H,I,J,K,L,p);
+      Pairs: (for u, v, x, y being object st distinct_candidates(H,u,v,x,y) & not endpoint(p,u,v,x,y)
+        holds jointly_addable(G,I,J,K,L,u,v,x,y))
+      proof thus thesis by Good, PairsDef; end;
+      All: (for a, b, c, d being object st remaining(G,H,p,a,b) & remaining(G,H,p,c,d)
+        holds point_allowed(I,J,K,L,a,d))
+      proof
+        let a, b, c, d be object;
+        assume Members: remaining(G,H,p,a,b) & remaining(G,H,p,c,d);
+        BaseCross: (ordered_pair(a,b) in G or ordered_pair(c,d) in G implies point_allowed(I,J,K,L,a,d))
+        proof
+          Forward: (remaining(G,H,p,a,b) & ordered_pair(c,d) in G implies
+            point_allowed(I,J,K,L,a,d) & point_allowed(I,J,K,L,c,b))
+          proof thus thesis by WithBase; end;
+          Reverse: (remaining(G,H,p,c,d) & ordered_pair(a,b) in G implies
+            point_allowed(I,J,K,L,c,b) & point_allowed(I,J,K,L,a,d))
+          proof thus thesis by WithBase; end;
+          thus thesis by Members, Forward, Reverse;
+        end;
+        CandidateCross: (not ordered_pair(a,b) in G & not ordered_pair(c,d) in G
+          implies point_allowed(I,J,K,L,a,d))
+        proof
+          assume Outside: not ordered_pair(a,b) in G & not ordered_pair(c,d) in G;
+          Kept: source_points(H,H,a,b,c,d) & not endpoint(p,a,b,c,d)
+          proof thus thesis by Members, Outside, RemainingDef, SourcesDef, EndpointDef; end;
+          :: If the two sources coincide, the singleton test already suffices.
+          Diagonal: (b = d implies point_allowed(I,J,K,L,a,d))
+          proof
+            First: (ordered_pair(a,b) in H implies point_allowed(I,J,K,L,a,b))
+            proof thus thesis by AllowedH; end;
+            Allowed: point_allowed(I,J,K,L,a,b)
+            proof thus thesis by Kept, SourcesDef, First; end;
+            thus thesis by Allowed;
+          end;
+          OffDiagonal: (b <> d implies point_allowed(I,J,K,L,a,d))
+          proof
+            assume Different: b <> d;
+            Rule: (distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d)
+              implies jointly_addable(G,I,J,K,L,a,b,c,d))
+            proof thus thesis by Pairs; end;
+            Together: jointly_addable(G,I,J,K,L,a,b,c,d)
+            proof thus thesis by Different, Kept, Rule, DistinctDef; end;
+            thus thesis by Together, TogetherDef;
+          end;
+          thus thesis by Diagonal, OffDiagonal;
+        end;
+        thus thesis by BaseCross, CandidateCross;
+      end;
+      thus thesis by All, SafeDef;
+    end;
+    thus thesis by Necessity, Sufficiency;
+  end;
+
+  Classification: (for p being object st p in H holds
+    (withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) iff meets_all_clashes(G,H,I,J,K1,L1,K2,L2,p)))
+  proof
+    let p be object;
+    assume Member: p in H;
+    BoxOne: (safe_after(G,H,I,J,K1,L1,p) iff pairs_after(G,H,I,J,K1,L1,p))
+    proof
+      Rule: (individual_additions(G,H,I,J,K1,L1) implies
+        (safe_after(G,H,I,J,K1,L1,p) iff pairs_after(G,H,I,J,K1,L1,p)))
+      proof thus thesis by Pairwise; end;
+      thus thesis by Data, Rule;
+    end;
+    BoxTwo: (safe_after(G,H,I,J,K2,L2,p) iff pairs_after(G,H,I,J,K2,L2,p))
+    proof
+      Rule: (individual_additions(G,H,I,J,K2,L2) implies
+        (safe_after(G,H,I,J,K2,L2,p) iff pairs_after(G,H,I,J,K2,L2,p)))
+      proof thus thesis by Pairwise; end;
+      thus thesis by Data, Rule;
+    end;
+    Test: (withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) iff
+      (pairs_after(G,H,I,J,K1,L1,p) & pairs_after(G,H,I,J,K2,L2,p)))
+    proof thus thesis by BoxOne, BoxTwo, WorksDef; end;
+
+    Necessary: (withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) implies meets_all_clashes(G,H,I,J,K1,L1,K2,L2,p))
+    proof
+      assume Works: withdrawal_works(G,H,I,J,K1,L1,K2,L2,p);
+      Both: pairs_after(G,H,I,J,K1,L1,p) & pairs_after(G,H,I,J,K2,L2,p)
+      proof thus thesis by Works, Test; end;
+      All: (for a, b, c, d being object st clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d)
+        holds endpoint(p,a,b,c,d))
+      proof
+        let a, b, c, d be object;
+        assume Bad: clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d);
+        First: (for u, v, x, y being object st distinct_candidates(H,u,v,x,y) & not endpoint(p,u,v,x,y)
+          holds jointly_addable(G,I,J,K1,L1,u,v,x,y))
+        proof thus thesis by Both, PairsDef; end;
+        Second: (for u, v, x, y being object st distinct_candidates(H,u,v,x,y) & not endpoint(p,u,v,x,y)
+          holds jointly_addable(G,I,J,K2,L2,u,v,x,y))
+        proof thus thesis by Both, PairsDef; end;
+        Left: (distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d)
+          implies jointly_addable(G,I,J,K1,L1,a,b,c,d))
+        proof thus thesis by First; end;
+        Right: (distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d)
+          implies jointly_addable(G,I,J,K2,L2,a,b,c,d))
+        proof thus thesis by Second; end;
+        thus thesis by Bad, Left, Right, ClashDef;
+      end;
+      thus thesis by All, MeetsDef;
+    end;
+
+    Sufficient: (meets_all_clashes(G,H,I,J,K1,L1,K2,L2,p) implies withdrawal_works(G,H,I,J,K1,L1,K2,L2,p))
+    proof
+      assume Meets: meets_all_clashes(G,H,I,J,K1,L1,K2,L2,p);
+      All: (for u, v, x, y being object st clash(G,H,I,J,K1,L1,K2,L2,u,v,x,y)
+        holds endpoint(p,u,v,x,y))
+      proof thus thesis by Meets, MeetsDef; end;
+      Together: (for a, b, c, d being object st distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d)
+        holds jointly_addable(G,I,J,K1,L1,a,b,c,d) & jointly_addable(G,I,J,K2,L2,a,b,c,d))
+      proof
+        let a, b, c, d be object;
+        assume Kept: distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d);
+        Here: (clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) implies endpoint(p,a,b,c,d))
+        proof thus thesis by All; end;
+        thus thesis by Kept, Here, ClashDef;
+      end;
+      First: (for a, b, c, d being object st distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d)
+        holds jointly_addable(G,I,J,K1,L1,a,b,c,d))
+      proof
+        let a, b, c, d be object;
+        assume Kept: distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d);
+        Here: (distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d) implies
+          jointly_addable(G,I,J,K1,L1,a,b,c,d) & jointly_addable(G,I,J,K2,L2,a,b,c,d))
+        proof thus thesis by Together; end;
+        thus thesis by Kept, Here;
+      end;
+      Second: (for a, b, c, d being object st distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d)
+        holds jointly_addable(G,I,J,K2,L2,a,b,c,d))
+      proof
+        let a, b, c, d be object;
+        assume Kept: distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d);
+        Here: (distinct_candidates(H,a,b,c,d) & not endpoint(p,a,b,c,d) implies
+          jointly_addable(G,I,J,K1,L1,a,b,c,d) & jointly_addable(G,I,J,K2,L2,a,b,c,d))
+        proof thus thesis by Together; end;
+        thus thesis by Kept, Here;
+      end;
+      Both: pairs_after(G,H,I,J,K1,L1,p) & pairs_after(G,H,I,J,K2,L2,p)
+      proof thus thesis by First, Second, PairsDef; end;
+      thus thesis by Both, Test;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  Endpoints: (for a, b, c, d, p being object st clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) &
+    p in H & withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) holds endpoint(p,a,b,c,d))
+  proof
+    let a, b, c, d, p be object;
+    assume Fixed: clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) &
+      p in H & withdrawal_works(G,H,I,J,K1,L1,K2,L2,p);
+    Rule: (p in H implies
+      (withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) iff meets_all_clashes(G,H,I,J,K1,L1,K2,L2,p)))
+    proof thus thesis by Classification; end;
+    Meets: meets_all_clashes(G,H,I,J,K1,L1,K2,L2,p)
+    proof thus thesis by Fixed, Rule; end;
+    All: (for u, v, x, y being object st clash(G,H,I,J,K1,L1,K2,L2,u,v,x,y)
+      holds endpoint(p,u,v,x,y))
+    proof thus thesis by Meets, MeetsDef; end;
+    Here: (clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) implies endpoint(p,a,b,c,d))
+    proof thus thesis by All; end;
+    thus thesis by Fixed, Here;
+  end;
+
+  Disjoint: (for a, b, c, d, e, f, g, h, p being object st
+    clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) & clash(G,H,I,J,K1,L1,K2,L2,e,f,g,h) &
+    not share_endpoint(a,b,c,d,e,f,g,h) & p in H
+    holds not withdrawal_works(G,H,I,J,K1,L1,K2,L2,p))
+  proof
+    let a, b, c, d, e, f, g, h, p be object;
+    assume Given: clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) & clash(G,H,I,J,K1,L1,K2,L2,e,f,g,h) &
+      not share_endpoint(a,b,c,d,e,f,g,h) & p in H;
+    Common: (withdrawal_works(G,H,I,J,K1,L1,K2,L2,p) implies share_endpoint(a,b,c,d,e,f,g,h))
+    proof
+      assume Works: withdrawal_works(G,H,I,J,K1,L1,K2,L2,p);
+      First: (clash(G,H,I,J,K1,L1,K2,L2,a,b,c,d) & p in H & withdrawal_works(G,H,I,J,K1,L1,K2,L2,p)
+        implies endpoint(p,a,b,c,d))
+      proof thus thesis by Endpoints; end;
+      Second: (clash(G,H,I,J,K1,L1,K2,L2,e,f,g,h) & p in H & withdrawal_works(G,H,I,J,K1,L1,K2,L2,p)
+        implies endpoint(p,e,f,g,h))
+      proof thus thesis by Endpoints; end;
+      Left: endpoint(p,a,b,c,d)
+      proof thus thesis by First, Given, Works; end;
+      Right: endpoint(p,e,f,g,h)
+      proof thus thesis by Second, Given, Works; end;
+      Witness: (ex z being object st endpoint(z,a,b,c,d) & endpoint(z,e,f,g,h))
+      proof
+        take p;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Witness, SharedDef;
+    end;
+    thus thesis by Given, Common;
+  end;
+  thus thesis by Classification, Endpoints, Disjoint;
+end;
