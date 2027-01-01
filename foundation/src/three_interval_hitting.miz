@@ -1,0 +1,853 @@
+:: N5M02. Minimum number of points hitting three nonempty closed intervals.
+import .relations;
+import .subset;
+
+:: Base #211. Keep the exact order, closed interval and overlap conditions.
+definition
+  let A, R, I be set;
+  let p, q be object;
+  pred IntervalLawDef: interval_law(A,R,I,p,q) means
+    for x being object holds
+      (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R);
+end;
+
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred EndsDef: endpoints(A,R,a,b) means a in A & b in A & le(R,a,b);
+end;
+
+definition
+  let A, R be set;
+  let a, c, p be object;
+  pred LargerDef: larger(A,R,a,c,p) means
+    p in A & le(R,a,p) & le(R,c,p) & (p = a or p = c);
+end;
+
+definition
+  let A, R, I be set;
+  let a, b be object;
+  pred ClosedOnDef: closed_on(A,R,I,a,b) means
+    endpoints(A,R,a,b) & interval_law(A,R,I,a,b);
+end;
+
+definition
+  let R be set;
+  let a, b, c, d be object;
+  pred CrossDef: crosses(R,a,b,c,d) means le(R,a,d) & le(R,c,b);
+end;
+
+definition
+  let A, R be set;
+  let a, c be object;
+  private pred MaxExistsDef: max_exists(A,R,a,c) means
+    ex p being object st p in A & larger(A,R,a,c,p);
+end;
+
+definition
+  let I, J, K be set;
+  pred SomePairDef: some_pair_meets(I,J,K) means
+    has_point(set_intersection(I,J)) or has_point(set_intersection(I,K)) or
+    has_point(set_intersection(J,K));
+end;
+
+definition
+  let I, J, K be set;
+  pred AllPairsDef: all_pairs_meet(I,J,K) means
+    has_point(set_intersection(I,J)) & has_point(set_intersection(I,K)) &
+    has_point(set_intersection(J,K));
+end;
+
+definition
+  let I, J, K be set;
+  pred DisjointPairDef: some_pair_disjoint(I,J,K) means
+    not has_point(set_intersection(I,J)) or not has_point(set_intersection(I,K)) or
+    not has_point(set_intersection(J,K));
+end;
+
+definition
+  let I, J, K be set;
+  pred OneHitDef: one_hit(I,J,K) means
+    has_point(set_intersection(set_intersection(I,J),K));
+end;
+
+:: The two choices range independently over A. They may coincide.
+definition
+  let I, J, K be set;
+  let x, y be object;
+  pred CoversDef: covers_three(I,J,K,x,y) means
+    (x in I or y in I) & (x in J or y in J) & (x in K or y in K);
+end;
+
+definition
+  let A, I, J, K be set;
+  let x be object;
+  pred PartnerDef: has_partner(A,I,J,K,x) means
+    ex y being object st y in A & covers_three(I,J,K,x,y);
+end;
+
+definition
+  let A, I, J, K be set;
+  pred TwoHitsDef: two_hits(A,I,J,K) means
+    ex x being object st x in A & has_partner(A,I,J,K,x);
+end;
+
+definition
+  let I be set;
+  let x, y, z be object;
+  pred HitByDef: hit_by(I,x,y,z) means x in I or y in I or z in I;
+end;
+
+definition
+  let A, I, J, K be set;
+  pred ThreeHitsDef: three_hits(A,I,J,K) means
+    ex x, y, z being object st x in A & y in A & z in A &
+      hit_by(I,x,y,z) & hit_by(J,x,y,z) & hit_by(K,x,y,z);
+end;
+
+definition
+  let I, J, K be set;
+  let x be object;
+  private pred SharedDef: shared(I,J,K,x) means
+    (x in I & x in J) or (x in I & x in K) or (x in J & x in K);
+end;
+
+theorem ThreeIntervalHitting:
+  for A, R being set st total_order_on(A,R) holds
+  for I, J, K being set holds for a, b, c, d, e, f being object st
+    closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f)
+  holds
+    (two_hits(A,I,J,K) iff some_pair_meets(I,J,K)) &
+    (one_hit(I,J,K) iff all_pairs_meet(I,J,K)) &
+    (two_hits(A,I,J,K) & not one_hit(I,J,K) iff
+      some_pair_meets(I,J,K) & some_pair_disjoint(I,J,K)) &
+    three_hits(A,I,J,K) &
+    (three_hits(A,I,J,K) & not two_hits(A,I,J,K) & not one_hit(I,J,K) iff
+      not some_pair_meets(I,J,K))
+proof
+  let A, R be set;
+  assume Order: total_order_on(A,R);
+  Loops: (for x being object st x in A holds le(R,x,x))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+  Chain: (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+  Compare: (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+
+  :: Existence is by totality, including ties.
+  Choices: (for a, c being object st a in A & c in A holds
+    max_exists(A,R,a,c))
+  proof
+    let a, c be object;
+    assume Points: a in A & c in A;
+    Either: (le(R,a,c) or le(R,c,a))
+    proof
+      Rule: (a in A & c in A implies (le(R,a,c) or le(R,c,a)))
+      proof
+        thus thesis by Compare;
+      end;
+      thus thesis by Points, Rule;
+    end;
+    AtA: (a in A & le(R,a,a))
+    proof
+      thus thesis by Points, Loops;
+    end;
+    AtC: (c in A & le(R,c,c))
+    proof
+      thus thesis by Points, Loops;
+    end;
+    Forward: (le(R,a,c) implies max_exists(A,R,a,c))
+    proof
+      assume Edge: le(R,a,c);
+      Max: (ex p being object st p in A & larger(A,R,a,c,p))
+      proof
+        take c;
+        thus thesis by AtC, Edge, LargerDef;
+      end;
+      thus thesis by Max, MaxExistsDef;
+    end;
+    Backward: (le(R,c,a) implies max_exists(A,R,a,c))
+    proof
+      assume Edge: le(R,c,a);
+      Max: (ex p being object st p in A & larger(A,R,a,c,p))
+      proof
+        take a;
+        thus thesis by AtA, Edge, LargerDef;
+      end;
+      thus thesis by Max, MaxExistsDef;
+    end;
+    thus thesis by Either, Forward, Backward;
+  end;
+
+  :: Only the maximum lower endpoint from #211 is needed.
+  MaxTest: (for a, c, p, t being object st larger(A,R,a,c,p)
+    holds (le(R,p,t) iff le(R,a,t) & le(R,c,t)))
+  proof
+    let a, c, p, t be object;
+    assume Pick: larger(A,R,a,c,p);
+    Edges: (le(R,a,p) & le(R,c,p))
+    proof
+      thus thesis by Pick, LargerDef;
+    end;
+    OneOf: (p = a or p = c)
+    proof
+      thus thesis by Pick, LargerDef;
+    end;
+    First: (le(R,a,p) & le(R,p,t) implies le(R,a,t))
+    proof
+      thus thesis by Chain;
+    end;
+    Second: (le(R,c,p) & le(R,p,t) implies le(R,c,t))
+    proof
+      thus thesis by Chain;
+    end;
+    Back: (le(R,a,t) & le(R,c,t) implies le(R,p,t))
+    proof
+      Left: (p = a implies (le(R,p,t) iff le(R,a,t)))
+      proof
+        assume Same: p = a;
+        thus thesis by Same;
+      end;
+      Right: (p = c implies (le(R,p,t) iff le(R,c,t)))
+      proof
+        assume Same: p = c;
+        thus thesis by Same;
+      end;
+      thus thesis by OneOf, Left, Right;
+    end;
+    thus thesis by Edges, First, Second, Back;
+  end;
+
+  :: Read each supplied interval through the pointwise law of #148.
+  Read: (for I being set holds for a, b, x being object st closed_on(A,R,I,a,b)
+    holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+  proof
+    let I be set;
+    let a, b, x be object;
+    assume Given: closed_on(A,R,I,a,b);
+    Law: (for t being object holds (t in I iff t in A & le(R,a,t) & le(R,t,b)))
+    proof
+      thus thesis by Given, ClosedOnDef, IntervalLawDef, LeDef;
+    end;
+    thus thesis by Law;
+  end;
+
+  :: Each overlap witness supplies both cross inequalities.
+  Cross: (for I, J being set holds for a, b, c, d being object st
+    closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & has_point(set_intersection(I,J))
+    holds crosses(R,a,b,c,d))
+  proof
+    let I, J be set;
+    let a, b, c, d be object;
+    assume Data: closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & has_point(set_intersection(I,J));
+    Found: (has_point(set_intersection(I,J)))
+    proof
+      thus thesis by Data;
+    end;
+    Each: (for x being object st x in set_intersection(I,J) holds crosses(R,a,b,c,d))
+    proof
+      let x be object;
+      assume Hit: x in set_intersection(I,J);
+      Left: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+      proof
+        Given: (closed_on(A,R,I,a,b))
+        proof
+          thus thesis by Data;
+        end;
+        Rule: (closed_on(A,R,I,a,b) implies
+          (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Given, Rule;
+      end;
+      InLeft: (le(R,a,x) & le(R,x,b))
+      proof
+        thus thesis by Hit, SetIntersectionDef, Left;
+      end;
+      Right: (x in J iff x in A & le(R,c,x) & le(R,x,d))
+      proof
+        Given: (closed_on(A,R,J,c,d))
+        proof
+          thus thesis by Data;
+        end;
+        Rule: (closed_on(A,R,J,c,d) implies
+          (x in J iff x in A & le(R,c,x) & le(R,x,d)))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Given, Rule;
+      end;
+      InRight: (le(R,c,x) & le(R,x,d))
+      proof
+        thus thesis by Hit, SetIntersectionDef, Right;
+      end;
+      Across: (le(R,a,x) & le(R,x,d) implies le(R,a,d))
+      proof
+        thus thesis by Chain;
+      end;
+      Return: (le(R,c,x) & le(R,x,b) implies le(R,c,b))
+      proof
+        thus thesis by Chain;
+      end;
+      thus thesis by InLeft, InRight, Across, Return, CrossDef;
+    end;
+    thus thesis by Found, HasPointDef, Each;
+  end;
+
+  Lower: (for I being set holds for a, b being object st closed_on(A,R,I,a,b)
+    holds a in A & a in I)
+  proof
+    let I be set;
+    let a, b be object;
+    assume Given: closed_on(A,R,I,a,b);
+    Ends: (a in A & le(R,a,b))
+    proof
+      thus thesis by Given, ClosedOnDef, EndsDef;
+    end;
+    Loop: (le(R,a,a))
+    proof
+      thus thesis by Ends, Loops;
+    end;
+    Rule: (closed_on(A,R,I,a,b) implies (a in I iff a in A & le(R,a,a) & le(R,a,b)))
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Given, Ends, Loop, Rule;
+  end;
+
+  Share: (for I, J being set holds for x being object st x in I & x in J
+    holds has_point(set_intersection(I,J)))
+  proof
+    let I, J be set;
+    let x be object;
+    assume Both: x in I & x in J;
+    Witness: (ex t being object st t in set_intersection(I,J))
+    proof
+      take x;
+      thus thesis by Both, SetIntersectionDef;
+    end;
+    thus thesis by Witness, HasPointDef;
+  end;
+
+  let I, J, K be set;
+  let a, b, c, d, e, f be object;
+  assume Data: closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f);
+  Left: (closed_on(A,R,I,a,b))
+  proof
+    thus thesis by Data;
+  end;
+  Right: (closed_on(A,R,J,c,d))
+  proof
+    thus thesis by Data;
+  end;
+  Third: (closed_on(A,R,K,e,f))
+  proof
+    thus thesis by Data;
+  end;
+  LawI: (for x being object holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+  proof
+    thus thesis by Left, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+  LowerI: (a in A & a in I)
+  proof
+    Rule: (closed_on(A,R,I,a,b) implies a in A & a in I)
+    proof
+      thus thesis by Lower;
+    end;
+    thus thesis by Left, Rule;
+  end;
+  LawJ: (for x being object holds (x in J iff x in A & le(R,c,x) & le(R,x,d)))
+  proof
+    thus thesis by Right, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+  LowerJ: (c in A & c in J)
+  proof
+    Rule: (closed_on(A,R,J,c,d) implies c in A & c in J)
+    proof
+      thus thesis by Lower;
+    end;
+    thus thesis by Right, Rule;
+  end;
+  LawK: (for x being object holds (x in K iff x in A & le(R,e,x) & le(R,x,f)))
+  proof
+    thus thesis by Third, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+  LowerK: (e in A & e in K)
+  proof
+    Rule: (closed_on(A,R,K,e,f) implies e in A & e in K)
+    proof
+      thus thesis by Lower;
+    end;
+    thus thesis by Third, Rule;
+  end;
+
+  :: The three lower endpoints always suffice.
+  Three: (three_hits(A,I,J,K))
+  proof
+    Carriers: (a in A & c in A & e in A)
+    proof
+      thus thesis by LowerI, LowerJ, LowerK;
+    end;
+    FirstHit: (hit_by(I,a,c,e))
+    proof
+      thus thesis by LowerI, HitByDef;
+    end;
+    SecondHit: (hit_by(J,a,c,e))
+    proof
+      thus thesis by LowerJ, HitByDef;
+    end;
+    ThirdHit: (hit_by(K,a,c,e))
+    proof
+      thus thesis by LowerK, HitByDef;
+    end;
+    Witness: (ex x, y, z being object st x in A & y in A & z in A &
+      hit_by(I,x,y,z) & hit_by(J,x,y,z) & hit_by(K,x,y,z))
+    proof
+      take a, c, e;
+      thus thesis by Carriers, FirstHit, SecondHit, ThirdHit;
+    end;
+    thus thesis by Witness, ThreeHitsDef;
+  end;
+
+  :: From an intersecting pair, take its witness and the remaining lower end.
+  UseTwo: (for x, y being object st x in A & y in A & covers_three(I,J,K,x,y)
+    holds two_hits(A,I,J,K))
+  proof
+    let x, y be object;
+    assume Points: x in A & y in A & covers_three(I,J,K,x,y);
+    Second: (has_partner(A,I,J,K,x))
+    proof
+      Witness: (ex t being object st t in A & covers_three(I,J,K,x,t))
+      proof
+        take y;
+        thus thesis by Points;
+      end;
+      thus thesis by Witness, PartnerDef;
+    end;
+    First: (ex t being object st t in A & has_partner(A,I,J,K,t))
+    proof
+      take x;
+      thus thesis by Points, Second;
+    end;
+    thus thesis by First, TwoHitsDef;
+  end;
+  Suffices: (some_pair_meets(I,J,K) implies two_hits(A,I,J,K))
+  proof
+    assume Overlap: some_pair_meets(I,J,K);
+    FromIJ: (has_point(set_intersection(I,J)) implies two_hits(A,I,J,K))
+    proof
+      assume Found: has_point(set_intersection(I,J));
+      Each: (for x being object st x in set_intersection(I,J) holds two_hits(A,I,J,K))
+      proof
+        let x be object;
+        assume Point: x in set_intersection(I,J);
+        Inside: (x in I & x in J)
+        proof
+          thus thesis by Point, SetIntersectionDef;
+        end;
+        Carrier: (x in A)
+        proof
+          Rule: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+          proof
+            thus thesis by LawI;
+          end;
+          thus thesis by Inside, Rule;
+        end;
+        Last: (e in K)
+        proof
+          thus thesis by LowerK;
+        end;
+        Cover: (covers_three(I,J,K,x,e))
+        proof
+          thus thesis by Inside, Last, CoversDef;
+        end;
+        Rule: (x in A & e in A & covers_three(I,J,K,x,e) implies two_hits(A,I,J,K))
+        proof
+          thus thesis by UseTwo;
+        end;
+        thus thesis by Carrier, LowerK, Cover, Rule;
+      end;
+      thus thesis by Found, HasPointDef, Each;
+    end;
+    FromIK: (has_point(set_intersection(I,K)) implies two_hits(A,I,J,K))
+    proof
+      assume Found: has_point(set_intersection(I,K));
+      Each: (for x being object st x in set_intersection(I,K) holds two_hits(A,I,J,K))
+      proof
+        let x be object;
+        assume Point: x in set_intersection(I,K);
+        Inside: (x in I & x in K)
+        proof
+          thus thesis by Point, SetIntersectionDef;
+        end;
+        Carrier: (x in A)
+        proof
+          Rule: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+          proof
+            thus thesis by LawI;
+          end;
+          thus thesis by Inside, Rule;
+        end;
+        Last: (c in J)
+        proof
+          thus thesis by LowerJ;
+        end;
+        Cover: (covers_three(I,J,K,x,c))
+        proof
+          thus thesis by Inside, Last, CoversDef;
+        end;
+        Rule: (x in A & c in A & covers_three(I,J,K,x,c) implies two_hits(A,I,J,K))
+        proof
+          thus thesis by UseTwo;
+        end;
+        thus thesis by Carrier, LowerJ, Cover, Rule;
+      end;
+      thus thesis by Found, HasPointDef, Each;
+    end;
+    FromJK: (has_point(set_intersection(J,K)) implies two_hits(A,I,J,K))
+    proof
+      assume Found: has_point(set_intersection(J,K));
+      Each: (for x being object st x in set_intersection(J,K) holds two_hits(A,I,J,K))
+      proof
+        let x be object;
+        assume Point: x in set_intersection(J,K);
+        Inside: (x in J & x in K)
+        proof
+          thus thesis by Point, SetIntersectionDef;
+        end;
+        Carrier: (x in A)
+        proof
+          Rule: (x in J iff x in A & le(R,c,x) & le(R,x,d))
+          proof
+            thus thesis by LawJ;
+          end;
+          thus thesis by Inside, Rule;
+        end;
+        Last: (a in I)
+        proof
+          thus thesis by LowerI;
+        end;
+        Cover: (covers_three(I,J,K,x,a))
+        proof
+          thus thesis by Inside, Last, CoversDef;
+        end;
+        Rule: (x in A & a in A & covers_three(I,J,K,x,a) implies two_hits(A,I,J,K))
+        proof
+          thus thesis by UseTwo;
+        end;
+        thus thesis by Carrier, LowerI, Cover, Rule;
+      end;
+      thus thesis by Found, HasPointDef, Each;
+    end;
+    thus thesis by Overlap, SomePairDef, FromIJ, FromIK, FromJK;
+  end;
+
+  :: The same three implications turn a common point into all overlaps
+  :: and a point shared by two intervals into at least one overlap.
+  AtPoint: (for x being object holds
+    (shared(I,J,K,x) implies some_pair_meets(I,J,K)) &
+    (x in set_intersection(set_intersection(I,J),K) implies all_pairs_meet(I,J,K)))
+  proof
+    let x be object;
+    IJ: (x in I & x in J implies has_point(set_intersection(I,J)))
+    proof
+      thus thesis by Share;
+    end;
+    IK: (x in I & x in K implies has_point(set_intersection(I,K)))
+    proof
+      thus thesis by Share;
+    end;
+    JK: (x in J & x in K implies has_point(set_intersection(J,K)))
+    proof
+      thus thesis by Share;
+    end;
+    thus thesis by IJ, IK, JK, SharedDef, SomePairDef, SetIntersectionDef, AllPairsDef;
+  end;
+  SharedPoint: (for x being object st shared(I,J,K,x) holds some_pair_meets(I,J,K))
+  proof
+    let x be object;
+    assume Found: shared(I,J,K,x);
+    Rule: ((shared(I,J,K,x) implies some_pair_meets(I,J,K)) &
+      (x in set_intersection(set_intersection(I,J),K) implies all_pairs_meet(I,J,K)))
+    proof
+      thus thesis by AtPoint;
+    end;
+    thus thesis by Found, Rule;
+  end;
+  Necessary: (two_hits(A,I,J,K) implies some_pair_meets(I,J,K))
+  proof
+    assume Two: two_hits(A,I,J,K);
+    EachFirst: (for x being object st x in A holds
+      (has_partner(A,I,J,K,x) implies some_pair_meets(I,J,K)))
+    proof
+      let x be object;
+      assume CarrierX: x in A;
+      assume Partner: has_partner(A,I,J,K,x);
+      EachSecond: (for y being object st y in A holds
+        (covers_three(I,J,K,x,y) implies some_pair_meets(I,J,K)))
+      proof
+        let y be object;
+        assume CarrierY: y in A;
+        assume Cover: covers_three(I,J,K,x,y);
+        :: Six membership atoms. At least one choice hits two intervals.
+        Repeat: (shared(I,J,K,x) or shared(I,J,K,y))
+        proof
+          thus thesis by Cover, CoversDef, SharedDef;
+        end;
+        First: (shared(I,J,K,x) implies some_pair_meets(I,J,K))
+        proof
+          thus thesis by SharedPoint;
+        end;
+        Second: (shared(I,J,K,y) implies some_pair_meets(I,J,K))
+        proof
+          thus thesis by SharedPoint;
+        end;
+        thus thesis by Repeat, First, Second;
+      end;
+      thus thesis by Partner, PartnerDef, EachSecond;
+    end;
+    thus thesis by Two, TwoHitsDef, EachFirst;
+  end;
+
+  Common: (one_hit(I,J,K) implies all_pairs_meet(I,J,K))
+  proof
+    assume One: one_hit(I,J,K);
+    Each: (for x being object st x in set_intersection(set_intersection(I,J),K)
+      holds all_pairs_meet(I,J,K))
+    proof
+      let x be object;
+      assume Hit: x in set_intersection(set_intersection(I,J),K);
+      Rule: ((shared(I,J,K,x) implies some_pair_meets(I,J,K)) &
+        (x in set_intersection(set_intersection(I,J),K) implies all_pairs_meet(I,J,K)))
+      proof
+        thus thesis by AtPoint;
+      end;
+      thus thesis by Hit, Rule;
+    end;
+    thus thesis by One, OneHitDef, HasPointDef, Each;
+  end;
+
+  :: #211 specialized to existence. Take u = max(max(a,c),e).
+  Compress: (all_pairs_meet(I,J,K) implies one_hit(I,J,K))
+  proof
+    assume Overlaps: all_pairs_meet(I,J,K);
+    PointIJ: (has_point(set_intersection(I,J)))
+    proof
+      thus thesis by Overlaps, AllPairsDef;
+    end;
+    Mixed: (crosses(R,a,b,c,d))
+    proof
+      Rule: (closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & has_point(set_intersection(I,J))
+        implies crosses(R,a,b,c,d))
+      proof
+        thus thesis by Cross;
+      end;
+      thus thesis by Left, Right, PointIJ, Rule;
+    end;
+    PointIK: (has_point(set_intersection(I,K)))
+    proof
+      thus thesis by Overlaps, AllPairsDef;
+    end;
+    AcrossI: (crosses(R,a,b,e,f))
+    proof
+      Rule: (closed_on(A,R,I,a,b) & closed_on(A,R,K,e,f) & has_point(set_intersection(I,K))
+        implies crosses(R,a,b,e,f))
+      proof
+        thus thesis by Cross;
+      end;
+      thus thesis by Left, Third, PointIK, Rule;
+    end;
+    PointJK: (has_point(set_intersection(J,K)))
+    proof
+      thus thesis by Overlaps, AllPairsDef;
+    end;
+    AcrossJ: (crosses(R,c,d,e,f))
+    proof
+      Rule: (closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) & has_point(set_intersection(J,K))
+        implies crosses(R,c,d,e,f))
+      proof
+        thus thesis by Cross;
+      end;
+      thus thesis by Right, Third, PointJK, Rule;
+    end;
+    FirstMax: (max_exists(A,R,a,c))
+    proof
+      Rule: (a in A & c in A implies max_exists(A,R,a,c))
+      proof
+        thus thesis by Choices;
+      end;
+      thus thesis by LowerI, LowerJ, Rule;
+    end;
+    EachFirst: (for p being object st p in A holds
+      (larger(A,R,a,c,p) implies one_hit(I,J,K)))
+    proof
+      let p be object;
+      assume CarrierP: p in A;
+      assume First: larger(A,R,a,c,p);
+      SecondMax: (max_exists(A,R,p,e))
+      proof
+        Rule: (p in A & e in A implies max_exists(A,R,p,e))
+        proof
+          thus thesis by Choices;
+        end;
+        thus thesis by CarrierP, LowerK, Rule;
+      end;
+      EachSecond: (for u being object st u in A holds
+        (larger(A,R,p,e,u) implies one_hit(I,J,K)))
+      proof
+        let u be object;
+        assume CarrierU: u in A;
+        assume Second: larger(A,R,p,e,u);
+        Upper: (for t being object st le(R,a,t) & le(R,c,t) & le(R,e,t) holds le(R,u,t))
+        proof
+          let t be object;
+          assume Bounds: le(R,a,t) & le(R,c,t) & le(R,e,t);
+          Below: (le(R,p,t))
+          proof
+            Rule: (larger(A,R,a,c,p) implies (le(R,p,t) iff le(R,a,t) & le(R,c,t)))
+            proof
+              thus thesis by MaxTest;
+            end;
+            thus thesis by First, Bounds, Rule;
+          end;
+          Rule: (larger(A,R,p,e,u) implies (le(R,u,t) iff le(R,p,t) & le(R,e,t)))
+          proof
+            thus thesis by MaxTest;
+          end;
+          thus thesis by Second, Below, Bounds, Rule;
+        end;
+        Above: (le(R,a,u) & le(R,c,u) & le(R,e,u))
+        proof
+          Edges: (le(R,p,u) & le(R,e,u))
+          proof
+            thus thesis by Second, LargerDef;
+          end;
+          Rule: (larger(A,R,a,c,p) implies (le(R,p,u) iff le(R,a,u) & le(R,c,u)))
+          proof
+            thus thesis by MaxTest;
+          end;
+          thus thesis by First, Edges, Rule;
+        end;
+        InI: (u in I)
+        proof
+          Own: (le(R,a,b))
+          proof
+            thus thesis by Left, ClosedOnDef, EndsDef;
+          end;
+          Bounds: (le(R,a,b) & le(R,c,b) & le(R,e,b))
+          proof
+            thus thesis by Own, Mixed, AcrossI, CrossDef;
+          end;
+          Below: (le(R,u,b))
+          proof
+            Rule: (le(R,a,b) & le(R,c,b) & le(R,e,b) implies le(R,u,b))
+            proof
+              thus thesis by Upper;
+            end;
+            thus thesis by Bounds, Rule;
+          end;
+          AtU: (u in I iff u in A & le(R,a,u) & le(R,u,b))
+          proof
+            thus thesis by LawI;
+          end;
+          thus thesis by CarrierU, Above, Below, AtU;
+        end;
+        InJ: (u in J)
+        proof
+          Own: (le(R,c,d))
+          proof
+            thus thesis by Right, ClosedOnDef, EndsDef;
+          end;
+          Bounds: (le(R,a,d) & le(R,c,d) & le(R,e,d))
+          proof
+            thus thesis by Own, Mixed, AcrossJ, CrossDef;
+          end;
+          Below: (le(R,u,d))
+          proof
+            Rule: (le(R,a,d) & le(R,c,d) & le(R,e,d) implies le(R,u,d))
+            proof
+              thus thesis by Upper;
+            end;
+            thus thesis by Bounds, Rule;
+          end;
+          AtU: (u in J iff u in A & le(R,c,u) & le(R,u,d))
+          proof
+            thus thesis by LawJ;
+          end;
+          thus thesis by CarrierU, Above, Below, AtU;
+        end;
+        InK: (u in K)
+        proof
+          Own: (le(R,e,f))
+          proof
+            thus thesis by Third, ClosedOnDef, EndsDef;
+          end;
+          Bounds: (le(R,a,f) & le(R,c,f) & le(R,e,f))
+          proof
+            thus thesis by Own, AcrossI, AcrossJ, CrossDef;
+          end;
+          Below: (le(R,u,f))
+          proof
+            Rule: (le(R,a,f) & le(R,c,f) & le(R,e,f) implies le(R,u,f))
+            proof
+              thus thesis by Upper;
+            end;
+            thus thesis by Bounds, Rule;
+          end;
+          AtU: (u in K iff u in A & le(R,e,u) & le(R,u,f))
+          proof
+            thus thesis by LawK;
+          end;
+          thus thesis by CarrierU, Above, Below, AtU;
+        end;
+        Witness: (ex t being object st t in set_intersection(set_intersection(I,J),K))
+        proof
+          take u;
+          thus thesis by InI, InJ, InK, SetIntersectionDef;
+        end;
+        thus thesis by Witness, HasPointDef, OneHitDef;
+      end;
+      thus thesis by SecondMax, MaxExistsDef, EachSecond;
+    end;
+    thus thesis by FirstMax, MaxExistsDef, EachFirst;
+  end;
+
+  :: A disjoint pair rules out one point. No intersecting pair rules out two.
+  Gap: (some_pair_disjoint(I,J,K) iff not all_pairs_meet(I,J,K))
+  proof
+    thus thesis by DisjointPairDef, AllPairsDef;
+  end;
+  Inclusion: (all_pairs_meet(I,J,K) implies some_pair_meets(I,J,K))
+  proof
+    thus thesis by AllPairsDef, SomePairDef;
+  end;
+  thus thesis by Suffices, Necessary, Common, Compress, Gap, Inclusion, Three;
+end;
