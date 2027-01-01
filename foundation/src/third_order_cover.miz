@@ -1,0 +1,247 @@
+:: OR2. Original Base result about restricting a common strict edge.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred WeakDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: lt(R,x,y) means le(R,x,y) & x <> y;
+end;
+
+:: Express antisymmetry and comparison on distinct points via the strict part.
+definition
+  let A, R be set;
+  pred OrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for u being object st u in A holds le(R,u,u)) &
+    (for u, v, w being object st le(R,u,v) & le(R,v,w) holds le(R,u,w)) &
+    (for u, v being object holds not (lt(R,u,v) & lt(R,v,u))) &
+    (for u, v being object st u in A & v in A & u <> v holds
+      (lt(R,u,v) or lt(R,v,u)));
+end;
+
+:: Both intersections are evaluated at their arguments.
+definition
+  let R, S be set;
+  let x, y be object;
+  pred CommonDef: common_edge(R,S,x,y) means lt(R,x,y) & lt(S,x,y);
+end;
+
+definition
+  let R, S, T be set;
+  let x, y be object;
+  pred RefinedDef: refined_edge(R,S,T,x,y) means common_edge(R,S,x,y) & lt(T,x,y);
+end;
+
+definition
+  let A, R, S be set;
+  let x, z, y be object;
+  pred MiddleDef: common_middle(A,R,S,x,z,y) means
+    z in A & common_edge(R,S,x,z) & common_edge(R,S,z,y);
+end;
+
+definition
+  let A, R, S, T be set;
+  let x, z, y be object;
+  pred SurvivorDef: survives(A,R,S,T,x,z,y) means
+    z in A & refined_edge(R,S,T,x,z) & refined_edge(R,S,T,z,y);
+end;
+
+definition
+  let A, R, S be set;
+  let x, y be object;
+  pred ObstructionDef: obstructed(A,R,S,x,y) means
+    ex z being object st common_middle(A,R,S,x,z,y);
+end;
+
+definition
+  let A, R, S be set;
+  let x, y be object;
+  pred OldCoverDef: old_cover(A,R,S,x,y) means
+    common_edge(R,S,x,y) & not obstructed(A,R,S,x,y);
+end;
+
+definition
+  let A, R, S, T be set;
+  let x, y be object;
+  pred NewCoverDef: new_cover(A,R,S,T,x,y) means
+    refined_edge(R,S,T,x,y) &
+    (for z being object holds not survives(A,R,S,T,x,z,y));
+  pred OutsideDef: all_outside(A,R,S,T,x,y) means
+    for z being object st common_middle(A,R,S,x,z,y) holds
+      (lt(T,z,x) or lt(T,y,z));
+end;
+
+theorem ThirdOrderCover:
+  for A, R, S, T being set st
+    total_order_on(A,R) & total_order_on(A,S) & total_order_on(A,T) holds
+  for x, y being object st x in A & y in A & common_edge(R,S,x,y) & lt(T,x,y) holds
+    (old_cover(A,R,S,x,y) implies new_cover(A,R,S,T,x,y)) &
+    (not old_cover(A,R,S,x,y) implies
+      (new_cover(A,R,S,T,x,y) iff all_outside(A,R,S,T,x,y)))
+proof
+  let A, R, S, T be set;
+  assume Orders: total_order_on(A,R) & total_order_on(A,S) & total_order_on(A,T);
+  let x, y be object;
+  assume Ends: x in A & y in A & common_edge(R,S,x,y) & lt(T,x,y);
+  Edge: (refined_edge(R,S,T,x,y))
+  proof
+    thus thesis by Ends, RefinedDef;
+  end;
+  Restriction: (for z being object holds
+    (survives(A,R,S,T,x,z,y) iff common_middle(A,R,S,x,z,y) & lt(T,x,z) & lt(T,z,y)))
+  proof
+    let z be object;
+    thus thesis by SurvivorDef, RefinedDef, MiddleDef;
+  end;
+
+  :: A proposed survivor itself obstructs the old cover.
+  Preserve: (old_cover(A,R,S,x,y) implies new_cover(A,R,S,T,x,y))
+  proof
+    assume Old: old_cover(A,R,S,x,y);
+    Clear: (for z being object holds not survives(A,R,S,T,x,z,y))
+    proof
+      let z be object;
+      Block: (survives(A,R,S,T,x,z,y) implies obstructed(A,R,S,x,y))
+      proof
+        assume Kept: survives(A,R,S,T,x,z,y);
+        Project: (survives(A,R,S,T,x,z,y) iff
+          common_middle(A,R,S,x,z,y) & lt(T,x,z) & lt(T,z,y))
+        proof
+          thus thesis by Restriction;
+        end;
+        Hit: (ex w being object st common_middle(A,R,S,x,w,y))
+        proof
+          take z;
+          thus thesis by Kept, Project;
+        end;
+        thus thesis by Hit, ObstructionDef;
+      end;
+      thus thesis by Old, Block, OldCoverDef;
+    end;
+    thus thesis by Edge, Clear, NewCoverDef;
+  end;
+
+  Third: (total_order_on(A,T))
+  proof
+    thus thesis by Orders;
+  end;
+  :: At an old intermediate both comparisons in T are strict.
+  Necessary: (new_cover(A,R,S,T,x,y) implies all_outside(A,R,S,T,x,y))
+  proof
+    assume Covered: new_cover(A,R,S,T,x,y);
+    NoneLeft: (for w being object holds not survives(A,R,S,T,x,w,y))
+    proof
+      thus thesis by Covered, NewCoverDef;
+    end;
+    Compare: (for u, v being object st u in A & v in A & u <> v holds
+      (lt(T,u,v) or lt(T,v,u)))
+    proof
+      thus thesis by Third, OrderDef;
+    end;
+    Distinct: (for u, v being object st common_edge(R,S,u,v) holds u <> v)
+    proof
+      let u, v be object;
+      assume Both: common_edge(R,S,u,v);
+      thus thesis by Both, CommonDef, StrictDef;
+    end;
+    Outside: (for z being object st common_middle(A,R,S,x,z,y) holds
+      (lt(T,z,x) or lt(T,y,z)))
+    proof
+      let z be object;
+      assume Middle: common_middle(A,R,S,x,z,y);
+      Points: (z in A & x <> z & z <> y)
+      proof
+        Lower: (common_edge(R,S,x,z) implies x <> z)
+        proof
+          thus thesis by Distinct;
+        end;
+        Upper: (common_edge(R,S,z,y) implies z <> y)
+        proof
+          thus thesis by Distinct;
+        end;
+        thus thesis by Middle, MiddleDef, Lower, Upper;
+      end;
+      Left: (lt(T,x,z) or lt(T,z,x))
+      proof
+        Start: (x in A)
+        proof
+          thus thesis by Ends;
+        end;
+        Test: (x in A & z in A & x <> z implies (lt(T,x,z) or lt(T,z,x)))
+        proof
+          thus thesis by Compare;
+        end;
+        thus thesis by Start, Points, Test;
+      end;
+      Right: (lt(T,z,y) or lt(T,y,z))
+      proof
+        Finish: (y in A)
+        proof
+          thus thesis by Ends;
+        end;
+        Test: (z in A & y in A & z <> y implies (lt(T,z,y) or lt(T,y,z)))
+        proof
+          thus thesis by Compare;
+        end;
+        thus thesis by Finish, Points, Test;
+      end;
+      Missing: (not survives(A,R,S,T,x,z,y))
+      proof
+        thus thesis by NoneLeft;
+      end;
+      Joint: (survives(A,R,S,T,x,z,y) iff
+        common_middle(A,R,S,x,z,y) & lt(T,x,z) & lt(T,z,y))
+      proof
+        thus thesis by Restriction;
+      end;
+      thus thesis by Middle, Left, Right, Missing, Joint;
+    end;
+    thus thesis by Outside, OutsideDef;
+  end;
+
+  :: Either outside comparison rules out one of the required refined edges.
+  Sufficient: (all_outside(A,R,S,T,x,y) implies new_cover(A,R,S,T,x,y))
+  proof
+    assume Beyond: all_outside(A,R,S,T,x,y);
+    Each: (for w being object st common_middle(A,R,S,x,w,y) holds
+      (lt(T,w,x) or lt(T,y,w)))
+    proof
+      thus thesis by Beyond, OutsideDef;
+    end;
+    OneWay: (for u, v being object holds not (lt(T,u,v) & lt(T,v,u)))
+    proof
+      thus thesis by Third, OrderDef;
+    end;
+    Clear: (for z being object holds not survives(A,R,S,T,x,z,y))
+    proof
+      let z be object;
+      Side: (common_middle(A,R,S,x,z,y) implies (lt(T,z,x) or lt(T,y,z)))
+      proof
+        thus thesis by Each;
+      end;
+      Left: (not (lt(T,x,z) & lt(T,z,x)))
+      proof
+        thus thesis by OneWay;
+      end;
+      Right: (not (lt(T,z,y) & lt(T,y,z)))
+      proof
+        thus thesis by OneWay;
+      end;
+      Joint: (survives(A,R,S,T,x,z,y) iff
+        common_middle(A,R,S,x,z,y) & lt(T,x,z) & lt(T,z,y))
+      proof
+        thus thesis by Restriction;
+      end;
+      thus thesis by Side, Left, Right, Joint;
+    end;
+    thus thesis by Edge, Clear, NewCoverDef;
+  end;
+  thus thesis by Preserve, Necessary, Sufficient;
+end;
