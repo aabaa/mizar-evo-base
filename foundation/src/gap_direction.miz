@@ -1,0 +1,281 @@
+:: G-D/E. Original laws for enlarging X while Y and the edges stay fixed.
+import .relations;
+import .subset;
+
+definition
+  let R, D be set;
+  let y be object;
+  pred SourceDef: has_source(R,D,y) means
+    ex x being object st x in D & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, X, Y be set;
+  let y be object;
+  pred JointSourceDef: joint_source(R,X,Y,y) means
+    ex x being object st x in X & x in Y & ordered_pair(x,y) in R;
+  pred SplitDef: split_output(R,X,Y,y) means
+    has_source(R,X,y) & has_source(R,Y,y) & not joint_source(R,X,Y,y);
+end;
+
+:: At the added point the right-hand membership test is still required.
+definition
+  let R, X, Y be set;
+  let a, y be object;
+  pred PointDef: point_gap(R,X,Y,a,y) means
+    has_source(R,Y,y) & (has_source(R,X,y) or ordered_pair(a,y) in R) &
+    not joint_source(R,X,Y,y) & not (a in Y & ordered_pair(a,y) in R);
+end;
+
+definition
+  let R, X, Y be set;
+  let a be object;
+  pred StableDef: stable_gaps(R,X,Y,a) means
+    for y being object holds (point_gap(R,X,Y,a,y) iff split_output(R,X,Y,y));
+  pred MatchDef: matches_left(R,X,Y,a) means
+    for y being object st ordered_pair(a,y) in R & has_source(R,Y,y) &
+      not joint_source(R,X,Y,y) holds (has_source(R,X,y) iff not a in Y);
+end;
+
+:: A source in U can supply the left hit. Only one also in Y can close a gap.
+definition
+  let R, X, Y, U be set;
+  let y be object;
+  pred BatchDef: batch_gap(R,X,Y,U,y) means
+    has_source(R,Y,y) & (has_source(R,X,y) or has_source(R,U,y)) &
+    not joint_source(R,X,Y,y) & not joint_source(R,U,Y,y);
+  pred BirthDef: creates_gap(R,X,Y,U,y) means
+    batch_gap(R,X,Y,U,y) & not split_output(R,X,Y,y);
+  pred LossDef: removes_gap(R,X,Y,U,y) means
+    split_output(R,X,Y,y) & not batch_gap(R,X,Y,U,y);
+end;
+
+definition
+  let R, U, Y be set;
+  let y be object;
+  pred OutsideDef: outside_source(R,U,Y,y) means
+    ex b being object st b in U & not b in Y & ordered_pair(b,y) in R;
+end;
+
+definition
+  let Y be set;
+  let b, c be object;
+  pred SidesDef: opposite_sides(Y,b,c) means
+    not b in Y & c in Y & b <> c;
+end;
+
+definition
+  let R, U, Y be set;
+  let y, z be object;
+  pred PairDef: opposing_sources(R,U,Y,y,z) means
+    ex b, c being object st b in U & c in U & opposite_sides(Y,b,c) &
+      ordered_pair(b,y) in R & ordered_pair(c,z) in R;
+end;
+
+theorem GapDirection:
+  for R, X, Y being set holds
+    (for a being object holds
+      (for y being object holds
+        (a in Y implies (point_gap(R,X,Y,a,y) implies split_output(R,X,Y,y))) &
+        (not a in Y implies (split_output(R,X,Y,y) implies point_gap(R,X,Y,a,y)))) &
+      (for y, z being object st point_gap(R,X,Y,a,y) & not split_output(R,X,Y,y) &
+        split_output(R,X,Y,z) holds point_gap(R,X,Y,a,z)) &
+      (stable_gaps(R,X,Y,a) iff matches_left(R,X,Y,a))) &
+    (for U being set holds
+      (for y being object st creates_gap(R,X,Y,U,y) holds
+        not joint_source(R,U,Y,y) & outside_source(R,U,Y,y)) &
+      (for z being object st removes_gap(R,X,Y,U,z) holds joint_source(R,U,Y,z)) &
+      (for y, z being object st creates_gap(R,X,Y,U,y) & removes_gap(R,X,Y,U,z)
+        holds opposing_sources(R,U,Y,y,z)))
+proof
+  let R, X, Y be set;
+  Single: (for a being object holds
+    (for y being object holds
+      (a in Y implies (point_gap(R,X,Y,a,y) implies split_output(R,X,Y,y))) &
+      (not a in Y implies (split_output(R,X,Y,y) implies point_gap(R,X,Y,a,y)))) &
+    (for y, z being object st point_gap(R,X,Y,a,y) & not split_output(R,X,Y,y) &
+      split_output(R,X,Y,z) holds point_gap(R,X,Y,a,z)) &
+    (stable_gaps(R,X,Y,a) iff matches_left(R,X,Y,a)))
+  proof
+    let a be object;
+    Direction: (for y being object holds
+      (a in Y implies (point_gap(R,X,Y,a,y) implies split_output(R,X,Y,y))) &
+      (not a in Y implies (split_output(R,X,Y,y) implies point_gap(R,X,Y,a,y))))
+    proof
+      let y be object;
+      thus thesis by PointDef, SplitDef;
+    end;
+    :: Creation at y fixes the direction at every z.
+    Retain: (for y, z being object st point_gap(R,X,Y,a,y) & not split_output(R,X,Y,y) &
+      split_output(R,X,Y,z) holds point_gap(R,X,Y,a,z))
+    proof
+      let y, z be object;
+      AtY: (a in Y implies (point_gap(R,X,Y,a,y) implies split_output(R,X,Y,y))) &
+        (not a in Y implies (split_output(R,X,Y,y) implies point_gap(R,X,Y,a,y)))
+      proof
+        thus thesis by Direction;
+      end;
+      AtZ: (a in Y implies (point_gap(R,X,Y,a,z) implies split_output(R,X,Y,z))) &
+        (not a in Y implies (split_output(R,X,Y,z) implies point_gap(R,X,Y,a,z)))
+      proof
+        thus thesis by Direction;
+      end;
+      thus thesis by AtY, AtZ;
+    end;
+    :: Where the edge, right hit and lack of a common source coincide,
+    :: the old gap bit is the left hit and the new bit is nonmembership.
+    Need: (stable_gaps(R,X,Y,a) implies matches_left(R,X,Y,a))
+    proof
+      assume Stable: stable_gaps(R,X,Y,a);
+      AllSame: (for y being object holds (point_gap(R,X,Y,a,y) iff split_output(R,X,Y,y)))
+      proof
+        thus thesis by Stable, StableDef;
+      end;
+      Check: (for y being object st ordered_pair(a,y) in R & has_source(R,Y,y) &
+        not joint_source(R,X,Y,y) holds (has_source(R,X,y) iff not a in Y))
+      proof
+        let y be object;
+        Same: (point_gap(R,X,Y,a,y) iff split_output(R,X,Y,y))
+        proof
+          thus thesis by AllSame;
+        end;
+        thus thesis by Same, PointDef, SplitDef;
+      end;
+      thus thesis by Check, MatchDef;
+    end;
+    Enough: (matches_left(R,X,Y,a) implies stable_gaps(R,X,Y,a))
+    proof
+      assume Match: matches_left(R,X,Y,a);
+      Rule: (for y being object st ordered_pair(a,y) in R & has_source(R,Y,y) &
+        not joint_source(R,X,Y,y) holds (has_source(R,X,y) iff not a in Y))
+      proof
+        thus thesis by Match, MatchDef;
+      end;
+      Equal: (for y being object holds (point_gap(R,X,Y,a,y) iff split_output(R,X,Y,y)))
+      proof
+        let y be object;
+        Test: (ordered_pair(a,y) in R & has_source(R,Y,y) & not joint_source(R,X,Y,y)
+          implies (has_source(R,X,y) iff not a in Y))
+        proof
+          thus thesis by Rule;
+        end;
+        thus thesis by Test, PointDef, SplitDef;
+      end;
+      thus thesis by Equal, StableDef;
+    end;
+    thus thesis by Direction, Retain, Need, Enough;
+  end;
+  Multiple: (for U being set holds
+    (for y being object st creates_gap(R,X,Y,U,y) holds
+      not joint_source(R,U,Y,y) & outside_source(R,U,Y,y)) &
+    (for z being object st removes_gap(R,X,Y,U,z) holds joint_source(R,U,Y,z)) &
+    (for y, z being object st creates_gap(R,X,Y,U,y) & removes_gap(R,X,Y,U,z)
+      holds opposing_sources(R,U,Y,y,z)))
+  proof
+    let U be set;
+    Created: (for y being object st creates_gap(R,X,Y,U,y) holds
+      not joint_source(R,U,Y,y) & outside_source(R,U,Y,y))
+    proof
+      let y be object;
+      assume New: creates_gap(R,X,Y,U,y);
+      Block: not joint_source(R,U,Y,y)
+      proof
+        thus thesis by New, BirthDef, BatchDef;
+      end;
+      Supply: has_source(R,U,y)
+      proof
+        thus thesis by New, BirthDef, BatchDef, SplitDef;
+      end;
+      FromU: (for b being object st b in U holds
+        (ordered_pair(b,y) in R implies outside_source(R,U,Y,y)))
+      proof
+        let b be object;
+        assume InU: b in U;
+        assume Edge: ordered_pair(b,y) in R;
+        Conflict: (b in Y implies joint_source(R,U,Y,y))
+        proof
+          assume InY: b in Y;
+          Common: (ex x being object st x in U & x in Y & ordered_pair(x,y) in R)
+          proof
+            take b;
+            thus thesis by InU, InY, Edge;
+          end;
+          thus thesis by Common, JointSourceDef;
+        end;
+        Witness: (ex x being object st x in U & not x in Y & ordered_pair(x,y) in R)
+        proof
+          take b;
+          thus thesis by InU, Edge, Conflict, Block;
+        end;
+        thus thesis by Witness, OutsideDef;
+      end;
+      thus thesis by Block, Supply, SourceDef, FromU;
+    end;
+    Removed: (for z being object st removes_gap(R,X,Y,U,z) holds joint_source(R,U,Y,z))
+    proof
+      let z be object;
+      thus thesis by LossDef, SplitDef, BatchDef;
+    end;
+    Mixed: (for y, z being object st creates_gap(R,X,Y,U,y) & removes_gap(R,X,Y,U,z)
+      holds opposing_sources(R,U,Y,y,z))
+    proof
+      let y, z be object;
+      assume Change: creates_gap(R,X,Y,U,y) & removes_gap(R,X,Y,U,z);
+      Gain: (creates_gap(R,X,Y,U,y) implies
+        not joint_source(R,U,Y,y) & outside_source(R,U,Y,y))
+      proof
+        thus thesis by Created;
+      end;
+      Loss: (removes_gap(R,X,Y,U,z) implies joint_source(R,U,Y,z))
+      proof
+        thus thesis by Removed;
+      end;
+      Left: outside_source(R,U,Y,y)
+      proof
+        thus thesis by Change, Gain;
+      end;
+      Right: joint_source(R,U,Y,z)
+      proof
+        thus thesis by Change, Loss;
+      end;
+      :: Choose the two witnesses independently from the same supplied U.
+      First: (for b being object st b in U holds
+        (not b in Y & ordered_pair(b,y) in R implies opposing_sources(R,U,Y,y,z)))
+      proof
+        let b be object;
+        assume MemberB: b in U;
+        assume FromB: not b in Y & ordered_pair(b,y) in R;
+        Second: (for c being object st c in U holds
+          (c in Y & ordered_pair(c,z) in R implies opposing_sources(R,U,Y,y,z)))
+        proof
+          let c be object;
+          assume MemberC: c in U;
+          assume FromC: c in Y & ordered_pair(c,z) in R;
+          Transfer: (b = c implies b in Y)
+          proof
+            thus thesis by FromC;
+          end;
+          Sides: opposite_sides(Y,b,c)
+          proof
+            thus thesis by FromB, FromC, Transfer, SidesDef;
+          end;
+          EdgeB: ordered_pair(b,y) in R
+          proof
+            thus thesis by FromB;
+          end;
+          Pair: (ex p, q being object st p in U & q in U & opposite_sides(Y,p,q) &
+            ordered_pair(p,y) in R & ordered_pair(q,z) in R)
+          proof
+            take b, c;
+            thus thesis by MemberB, MemberC, Sides, EdgeB, FromC;
+          end;
+          thus thesis by Pair, PairDef;
+        end;
+        thus thesis by Right, JointSourceDef, Second;
+      end;
+      thus thesis by Left, OutsideDef, First;
+    end;
+    thus thesis by Created, Removed, Mixed;
+  end;
+  thus thesis by Single, Multiple;
+end;
