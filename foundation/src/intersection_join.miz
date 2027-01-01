@@ -1,0 +1,381 @@
+:: JX09. Original join tests using the B142 order and join definitions.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+definition
+  let A, R be set;
+  let a, c, p be object;
+  pred JoinDef: join_in(A,R,a,c,p) means
+    p in A & ordered_pair(a,p) in R & ordered_pair(c,p) in R &
+    (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(c,x) in R
+      holds ordered_pair(p,x) in R);
+end;
+
+definition
+  let R be set;
+  let a, b, x be object;
+  pred AboveBothDef: above_both(R,a,b,x) means
+    ordered_pair(a,x) in R & ordered_pair(b,x) in R;
+end;
+
+:: Only upper bounds for the first order that are lost in the second need testing.
+definition
+  let A, R, S be set;
+  let a, b, p be object;
+  pred ExtraBoundsDef: below_extra_bounds(A,R,S,a,b,p) means
+    for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R &
+      not above_both(S,a,b,x) holds ordered_pair(p,x) in R;
+end;
+
+theorem IntersectionJoin:
+  for A, R, S being set st partial_order_on(A,R) & partial_order_on(A,S) holds
+    ex T being set st T = set_intersection(R,S) & partial_order_on(A,T) &
+      (for a, b, p being object st a in A & b in A holds
+        (join_in(A,R,a,b,p) & join_in(A,S,a,b,p) implies join_in(A,T,a,b,p)) &
+        (join_in(A,T,a,b,p) implies
+          (join_in(A,R,a,b,p) iff below_extra_bounds(A,R,S,a,b,p)) &
+          (join_in(A,S,a,b,p) iff below_extra_bounds(A,S,R,a,b,p))))
+proof
+  let A, R, S be set;
+  assume Orders: partial_order_on(A,R) & partial_order_on(A,S);
+  take set_intersection(R,S);
+
+  :: A path projects to both relations. Antisymmetry needs only one.
+  CommonOrder: (partial_order_on(A,set_intersection(R,S)))
+  proof
+    First: (partial_order_on(A,R))
+    proof
+      thus thesis by Orders;
+    end;
+    Second: (partial_order_on(A,S))
+    proof
+      thus thesis by Orders;
+    end;
+    Bound: (set_intersection(R,S) c= cartesian_product(A,A))
+    proof
+      Included: (R c= cartesian_product(A,A))
+      proof
+        thus thesis by First, PartialOrderDef;
+      end;
+      thus thesis by Included, SetIntersectionDef, SubsetDef;
+    end;
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in set_intersection(R,S))
+    proof
+      let x be object;
+      assume Point: x in A;
+      Left: (ordered_pair(x,x) in R)
+      proof
+        Rule: (for y being object st y in A holds ordered_pair(y,y) in R)
+        proof
+          thus thesis by First, PartialOrderDef;
+        end;
+        thus thesis by Rule, Point;
+      end;
+      Right: (ordered_pair(x,x) in S)
+      proof
+        Rule: (for y being object st y in A holds ordered_pair(y,y) in S)
+        proof
+          thus thesis by Second, PartialOrderDef;
+        end;
+        thus thesis by Rule, Point;
+      end;
+      thus thesis by Left, Right, SetIntersectionDef;
+    end;
+    Compose: (for x, y, z being object st ordered_pair(x,y) in set_intersection(R,S) &
+      ordered_pair(y,z) in set_intersection(R,S) holds ordered_pair(x,z) in set_intersection(R,S))
+    proof
+      let x, y, z be object;
+      assume Path: ordered_pair(x,y) in set_intersection(R,S) & ordered_pair(y,z) in set_intersection(R,S);
+      Left: (ordered_pair(x,z) in R)
+      proof
+        Rule: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R)
+        proof
+          Law: (for i, j, k being object st ordered_pair(i,j) in R & ordered_pair(j,k) in R
+            holds ordered_pair(i,k) in R)
+          proof
+            thus thesis by First, PartialOrderDef;
+          end;
+          thus thesis by Law;
+        end;
+        thus thesis by Path, Rule, SetIntersectionDef;
+      end;
+      Right: (ordered_pair(x,z) in S)
+      proof
+        Rule: (ordered_pair(x,y) in S & ordered_pair(y,z) in S implies ordered_pair(x,z) in S)
+        proof
+          Law: (for i, j, k being object st ordered_pair(i,j) in S & ordered_pair(j,k) in S
+            holds ordered_pair(i,k) in S)
+          proof
+            thus thesis by Second, PartialOrderDef;
+          end;
+          thus thesis by Law;
+        end;
+        thus thesis by Path, Rule, SetIntersectionDef;
+      end;
+      thus thesis by Left, Right, SetIntersectionDef;
+    end;
+    Anti: (for x, y being object st ordered_pair(x,y) in set_intersection(R,S) &
+      ordered_pair(y,x) in set_intersection(R,S) holds x = y)
+    proof
+      let x, y be object;
+      assume Cycle: ordered_pair(x,y) in set_intersection(R,S) & ordered_pair(y,x) in set_intersection(R,S);
+      Rule: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+      proof
+        Law: (for i, j being object st ordered_pair(i,j) in R & ordered_pair(j,i) in R holds i = j)
+        proof
+          thus thesis by First, PartialOrderDef;
+        end;
+        thus thesis by Law;
+      end;
+      thus thesis by Cycle, Rule, SetIntersectionDef;
+    end;
+    thus thesis by Bound, Loops, Compose, Anti, PartialOrderDef;
+  end;
+
+  JoinTests: (for a, b, p being object st a in A & b in A holds
+    (join_in(A,R,a,b,p) & join_in(A,S,a,b,p) implies join_in(A,set_intersection(R,S),a,b,p)) &
+    (join_in(A,set_intersection(R,S),a,b,p) implies
+      (join_in(A,R,a,b,p) iff below_extra_bounds(A,R,S,a,b,p)) &
+      (join_in(A,S,a,b,p) iff below_extra_bounds(A,S,R,a,b,p))))
+  proof
+    let a, b, p be object;
+    assume Points: a in A & b in A;
+    Forward: (join_in(A,R,a,b,p) & join_in(A,S,a,b,p) implies join_in(A,set_intersection(R,S),a,b,p))
+    proof
+      assume Both: join_in(A,R,a,b,p) & join_in(A,S,a,b,p);
+      Left: (join_in(A,R,a,b,p))
+      proof
+        thus thesis by Both;
+      end;
+      Right: (join_in(A,S,a,b,p))
+      proof
+        thus thesis by Both;
+      end;
+      Upper: (p in A & ordered_pair(a,p) in set_intersection(R,S) &
+        ordered_pair(b,p) in set_intersection(R,S))
+      proof
+        InR: (p in A & ordered_pair(a,p) in R & ordered_pair(b,p) in R)
+        proof
+          thus thesis by Left, JoinDef;
+        end;
+        InS: (ordered_pair(a,p) in S & ordered_pair(b,p) in S)
+        proof
+          thus thesis by Right, JoinDef;
+        end;
+        thus thesis by InR, InS, SetIntersectionDef;
+      end;
+      Least: (for x being object st x in A & ordered_pair(a,x) in set_intersection(R,S) &
+        ordered_pair(b,x) in set_intersection(R,S) holds ordered_pair(p,x) in set_intersection(R,S))
+      proof
+        let x be object;
+        assume Bound: x in A & ordered_pair(a,x) in set_intersection(R,S) &
+          ordered_pair(b,x) in set_intersection(R,S);
+        InR: (ordered_pair(p,x) in R)
+        proof
+          Rule: (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R implies ordered_pair(p,x) in R)
+          proof
+            Law: (for t being object st t in A & ordered_pair(a,t) in R & ordered_pair(b,t) in R
+              holds ordered_pair(p,t) in R)
+            proof
+              thus thesis by Left, JoinDef;
+            end;
+            thus thesis by Law;
+          end;
+          thus thesis by Bound, Rule, SetIntersectionDef;
+        end;
+        InS: (ordered_pair(p,x) in S)
+        proof
+          Rule: (x in A & ordered_pair(a,x) in S & ordered_pair(b,x) in S implies ordered_pair(p,x) in S)
+          proof
+            Law: (for t being object st t in A & ordered_pair(a,t) in S & ordered_pair(b,t) in S
+              holds ordered_pair(p,t) in S)
+            proof
+              thus thesis by Right, JoinDef;
+            end;
+            thus thesis by Law;
+          end;
+          thus thesis by Bound, Rule, SetIntersectionDef;
+        end;
+        thus thesis by InR, InS, SetIntersectionDef;
+      end;
+      thus thesis by Upper, Least, JoinDef;
+    end;
+
+    Reverse: (join_in(A,set_intersection(R,S),a,b,p) implies
+      (join_in(A,R,a,b,p) iff below_extra_bounds(A,R,S,a,b,p)) &
+      (join_in(A,S,a,b,p) iff below_extra_bounds(A,S,R,a,b,p)))
+    proof
+      assume Joint: join_in(A,set_intersection(R,S),a,b,p);
+      Bound: (p in A & ordered_pair(a,p) in set_intersection(R,S) &
+        ordered_pair(b,p) in set_intersection(R,S))
+      proof
+        thus thesis by Joint, JoinDef;
+      end;
+      Least: (for x being object st x in A & ordered_pair(a,x) in set_intersection(R,S) &
+        ordered_pair(b,x) in set_intersection(R,S) holds ordered_pair(p,x) in set_intersection(R,S))
+      proof
+        thus thesis by Joint, JoinDef;
+      end;
+
+      :: Split the R-upper bounds according to whether they survive in S.
+      Left: (join_in(A,R,a,b,p) iff below_extra_bounds(A,R,S,a,b,p))
+      proof
+        Necessary: (join_in(A,R,a,b,p) implies below_extra_bounds(A,R,S,a,b,p))
+        proof
+          assume Original: join_in(A,R,a,b,p);
+          Law: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+            holds ordered_pair(p,x) in R)
+          proof
+            thus thesis by Original, JoinDef;
+          end;
+          Extra: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R &
+            not above_both(S,a,b,x) holds ordered_pair(p,x) in R)
+          proof
+            let x be object;
+            assume Only: x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R &
+              not above_both(S,a,b,x);
+            Rule: (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R implies ordered_pair(p,x) in R)
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Only, Rule;
+          end;
+          thus thesis by Extra, ExtraBoundsDef;
+        end;
+        Sufficient: (below_extra_bounds(A,R,S,a,b,p) implies join_in(A,R,a,b,p))
+        proof
+          assume Test: below_extra_bounds(A,R,S,a,b,p);
+          Upper: (p in A & ordered_pair(a,p) in R & ordered_pair(b,p) in R)
+          proof
+            thus thesis by Bound, SetIntersectionDef;
+          end;
+          Full: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+            holds ordered_pair(p,x) in R)
+          proof
+            let x be object;
+            assume Candidate: x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R;
+            Lost: (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R &
+              not above_both(S,a,b,x) implies ordered_pair(p,x) in R)
+            proof
+              Extra: (for y being object st y in A & ordered_pair(a,y) in R & ordered_pair(b,y) in R &
+                not above_both(S,a,b,y) holds ordered_pair(p,y) in R)
+              proof
+                thus thesis by Test, ExtraBoundsDef;
+              end;
+              thus thesis by Extra;
+            end;
+            Kept: (ordered_pair(a,x) in S & ordered_pair(b,x) in S implies ordered_pair(p,x) in R)
+            proof
+              assume Other: ordered_pair(a,x) in S & ordered_pair(b,x) in S;
+              Common: (x in A & ordered_pair(a,x) in set_intersection(R,S) &
+                ordered_pair(b,x) in set_intersection(R,S))
+              proof
+                thus thesis by Candidate, Other, SetIntersectionDef;
+              end;
+              Step: (x in A & ordered_pair(a,x) in set_intersection(R,S) &
+                ordered_pair(b,x) in set_intersection(R,S) implies ordered_pair(p,x) in set_intersection(R,S))
+              proof
+                thus thesis by Least;
+              end;
+              Edge: (ordered_pair(p,x) in set_intersection(R,S))
+              proof
+                thus thesis by Common, Step;
+              end;
+              thus thesis by Edge, SetIntersectionDef;
+            end;
+            thus thesis by Candidate, Lost, Kept, AboveBothDef;
+          end;
+          thus thesis by Upper, Full, JoinDef;
+        end;
+        thus thesis by Necessary, Sufficient;
+      end;
+
+      :: Split the S-upper bounds according to whether they survive in R.
+      Right: (join_in(A,S,a,b,p) iff below_extra_bounds(A,S,R,a,b,p))
+      proof
+        Necessary: (join_in(A,S,a,b,p) implies below_extra_bounds(A,S,R,a,b,p))
+        proof
+          assume Original: join_in(A,S,a,b,p);
+          Law: (for x being object st x in A & ordered_pair(a,x) in S & ordered_pair(b,x) in S
+            holds ordered_pair(p,x) in S)
+          proof
+            thus thesis by Original, JoinDef;
+          end;
+          Extra: (for x being object st x in A & ordered_pair(a,x) in S & ordered_pair(b,x) in S &
+            not above_both(R,a,b,x) holds ordered_pair(p,x) in S)
+          proof
+            let x be object;
+            assume Only: x in A & ordered_pair(a,x) in S & ordered_pair(b,x) in S &
+              not above_both(R,a,b,x);
+            Rule: (x in A & ordered_pair(a,x) in S & ordered_pair(b,x) in S implies ordered_pair(p,x) in S)
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Only, Rule;
+          end;
+          thus thesis by Extra, ExtraBoundsDef;
+        end;
+        Sufficient: (below_extra_bounds(A,S,R,a,b,p) implies join_in(A,S,a,b,p))
+        proof
+          assume Test: below_extra_bounds(A,S,R,a,b,p);
+          Upper: (p in A & ordered_pair(a,p) in S & ordered_pair(b,p) in S)
+          proof
+            thus thesis by Bound, SetIntersectionDef;
+          end;
+          Full: (for x being object st x in A & ordered_pair(a,x) in S & ordered_pair(b,x) in S
+            holds ordered_pair(p,x) in S)
+          proof
+            let x be object;
+            assume Candidate: x in A & ordered_pair(a,x) in S & ordered_pair(b,x) in S;
+            Lost: (x in A & ordered_pair(a,x) in S & ordered_pair(b,x) in S &
+              not above_both(R,a,b,x) implies ordered_pair(p,x) in S)
+            proof
+              Extra: (for y being object st y in A & ordered_pair(a,y) in S & ordered_pair(b,y) in S &
+                not above_both(R,a,b,y) holds ordered_pair(p,y) in S)
+              proof
+                thus thesis by Test, ExtraBoundsDef;
+              end;
+              thus thesis by Extra;
+            end;
+            Kept: (ordered_pair(a,x) in R & ordered_pair(b,x) in R implies ordered_pair(p,x) in S)
+            proof
+              assume Other: ordered_pair(a,x) in R & ordered_pair(b,x) in R;
+              Common: (x in A & ordered_pair(a,x) in set_intersection(R,S) &
+                ordered_pair(b,x) in set_intersection(R,S))
+              proof
+                thus thesis by Candidate, Other, SetIntersectionDef;
+              end;
+              Step: (x in A & ordered_pair(a,x) in set_intersection(R,S) &
+                ordered_pair(b,x) in set_intersection(R,S) implies ordered_pair(p,x) in set_intersection(R,S))
+              proof
+                thus thesis by Least;
+              end;
+              Edge: (ordered_pair(p,x) in set_intersection(R,S))
+              proof
+                thus thesis by Common, Step;
+              end;
+              thus thesis by Edge, SetIntersectionDef;
+            end;
+            thus thesis by Candidate, Lost, Kept, AboveBothDef;
+          end;
+          thus thesis by Upper, Full, JoinDef;
+        end;
+        thus thesis by Necessary, Sufficient;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+  thus thesis by CommonOrder, JoinTests;
+end;

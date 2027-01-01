@@ -1,0 +1,490 @@
+:: JX08. Original endpoint tests using B113 rays and the B142 interval law.
+import .relations;
+import .subset;
+
+definition
+  let A, P, U be set;
+  func UpperDef: generated_upper(A,P,U) -> set means
+    for x being object holds x in it iff x in A &
+      (ex u being object st u in U & ordered_pair(u,x) in P);
+end;
+
+definition
+  let A, P, U be set;
+  func LowerDef: generated_lower(A,P,U) -> set means
+    for x being object holds x in it iff x in A &
+      (ex v being object st v in U & ordered_pair(x,v) in P);
+end;
+
+definition
+  let A, R, I be set;
+  let p, q be object;
+  pred IntervalLawDef: interval_law(A,R,I,p,q) means
+    for x being object holds
+      (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R);
+end;
+
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+definition
+  let R, I be set;
+  let c, d be object;
+  pred EnclosesDef: encloses(R,I,c,d) means
+    for x being object st x in I holds ordered_pair(c,x) in R & ordered_pair(x,d) in R;
+end;
+
+definition
+  let R be set;
+  let a, b, c, d be object;
+  pred WithinDef: within_endpoints(R,a,b,c,d) means
+    ordered_pair(c,a) in R & ordered_pair(b,d) in R;
+end;
+
+definition
+  let A, R, I be set;
+  let a, b be object;
+  pred EndpointTestsDef: endpoint_tests(A,R,I,a,b) means
+    for c, d being object st c in A & d in A holds
+      (encloses(R,I,c,d) iff (has_point(I) implies within_endpoints(R,a,b,c,d))) &
+      (has_point(I) & interval_law(A,R,I,c,d) implies a = c & b = d);
+end;
+
+definition
+  let I be set;
+  let a, b be object;
+  pred ContainsEndsDef: contains_ends(I,a,b) means a in I & b in I;
+end;
+
+definition
+  let A, R be set;
+  private pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+:: The two singleton seeds are independent. They need not be comparable.
+theorem IntervalEndpoints:
+  for A, R being set st
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R holds x = y)
+  holds for a, b being object st a in A & b in A holds
+    ex I being set st
+      I = set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+        generated_lower(A,R,unordered_pair(b,b))) &
+      interval_law(A,R,I,a,b) &
+      (has_point(I) iff ordered_pair(a,b) in R) &
+      (has_point(I) implies contains_ends(I,a,b)) &
+      endpoint_tests(A,R,I,a,b)
+proof
+  Result: (for A, R being set st partial_order_on(A,R) holds for a, b being object st a in A & b in A holds
+      ex I being set st
+        I = set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+          generated_lower(A,R,unordered_pair(b,b))) &
+        interval_law(A,R,I,a,b) &
+        (has_point(I) iff ordered_pair(a,b) in R) &
+        (has_point(I) implies contains_ends(I,a,b)) &
+        endpoint_tests(A,R,I,a,b))
+  proof
+    let A, R be set;
+    assume Order: partial_order_on(A,R);
+    let a, b be object;
+    assume Ends: a in A & b in A;
+    take set_intersection(generated_upper(A,R,unordered_pair(a,a)),generated_lower(A,R,unordered_pair(b,b)));
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in R)
+    proof
+      thus thesis by Order, PartialOrderDef;
+    end;
+    Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R)
+    proof
+      thus thesis by Order, PartialOrderDef;
+    end;
+    Anti: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R holds x = y)
+    proof
+      thus thesis by Order, PartialOrderDef;
+    end;
+
+    Cut: (interval_law(A,R,set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+      generated_lower(A,R,unordered_pair(b,b))),a,b))
+    proof
+      Members: (for x being object holds
+        (x in set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+          generated_lower(A,R,unordered_pair(b,b))) iff
+          x in A & ordered_pair(a,x) in R & ordered_pair(x,b) in R))
+      proof
+        let x be object;
+        Above: (x in generated_upper(A,R,unordered_pair(a,a)) iff x in A & ordered_pair(a,x) in R)
+        proof
+          Reduce: (x in generated_upper(A,R,unordered_pair(a,a)) implies x in A & ordered_pair(a,x) in R)
+          proof
+            assume Member: x in generated_upper(A,R,unordered_pair(a,a));
+            Found: (ex u being object st u in unordered_pair(a,a) & ordered_pair(u,x) in R)
+            proof
+              thus thesis by Member, UpperDef;
+            end;
+            Each: (for u being object st u in unordered_pair(a,a) holds
+              (ordered_pair(u,x) in R implies ordered_pair(a,x) in R))
+            proof
+              let u be object;
+              assume Seed: u in unordered_pair(a,a);
+              assume Edge: ordered_pair(u,x) in R;
+              Same: (u = a)
+              proof
+                thus thesis by Seed, UnorderedPairDef;
+              end;
+              thus thesis by Edge, Same;
+            end;
+            EdgeAtSeed: (ordered_pair(a,x) in R)
+            proof
+              thus thesis by Found, Each;
+            end;
+            thus thesis by Member, UpperDef, EdgeAtSeed;
+          end;
+          Supply: (x in A & ordered_pair(a,x) in R implies x in generated_upper(A,R,unordered_pair(a,a)))
+          proof
+            assume Given: x in A & ordered_pair(a,x) in R;
+            Found: (ex u being object st u in unordered_pair(a,a) & ordered_pair(u,x) in R)
+            proof
+              take a;
+              thus thesis by Given, UnorderedPairDef;
+            end;
+            thus thesis by Given, Found, UpperDef;
+          end;
+          thus thesis by Reduce, Supply;
+        end;
+        Below: (x in generated_lower(A,R,unordered_pair(b,b)) iff x in A & ordered_pair(x,b) in R)
+        proof
+          Reduce: (x in generated_lower(A,R,unordered_pair(b,b)) implies x in A & ordered_pair(x,b) in R)
+          proof
+            assume Member: x in generated_lower(A,R,unordered_pair(b,b));
+            Found: (ex v being object st v in unordered_pair(b,b) & ordered_pair(x,v) in R)
+            proof
+              thus thesis by Member, LowerDef;
+            end;
+            Each: (for v being object st v in unordered_pair(b,b) holds
+              (ordered_pair(x,v) in R implies ordered_pair(x,b) in R))
+            proof
+              let v be object;
+              assume Seed: v in unordered_pair(b,b);
+              assume Edge: ordered_pair(x,v) in R;
+              Same: (v = b)
+              proof
+                thus thesis by Seed, UnorderedPairDef;
+              end;
+              thus thesis by Edge, Same;
+            end;
+            EdgeAtSeed: (ordered_pair(x,b) in R)
+            proof
+              thus thesis by Found, Each;
+            end;
+            thus thesis by Member, LowerDef, EdgeAtSeed;
+          end;
+          Supply: (x in A & ordered_pair(x,b) in R implies x in generated_lower(A,R,unordered_pair(b,b)))
+          proof
+            assume Given: x in A & ordered_pair(x,b) in R;
+            Found: (ex v being object st v in unordered_pair(b,b) & ordered_pair(x,v) in R)
+            proof
+              take b;
+              thus thesis by Given, UnorderedPairDef;
+            end;
+            thus thesis by Given, Found, LowerDef;
+          end;
+          thus thesis by Reduce, Supply;
+        end;
+        thus thesis by Above, Below, SetIntersectionDef;
+      end;
+      thus thesis by Members, IntervalLawDef;
+    end;
+
+    :: Separate the argument for arbitrary intervals from the construction.
+    Tests: (for I being set st interval_law(A,R,I,a,b) holds
+      (has_point(I) iff ordered_pair(a,b) in R) &
+      (has_point(I) implies contains_ends(I,a,b)) &
+      endpoint_tests(A,R,I,a,b))
+    proof
+      let I be set;
+      assume Law: interval_law(A,R,I,a,b);
+      Inside: (for x being object holds
+        (x in I iff x in A & ordered_pair(a,x) in R & ordered_pair(x,b) in R))
+      proof
+        thus thesis by Law, IntervalLawDef;
+      end;
+      Compare: (for x being object st x in I holds ordered_pair(a,b) in R)
+      proof
+        let x be object;
+        assume Hit: x in I;
+        Path: (ordered_pair(a,x) in R & ordered_pair(x,b) in R)
+        proof
+          AtPoint: (x in I iff x in A & ordered_pair(a,x) in R & ordered_pair(x,b) in R)
+          proof
+            thus thesis by Inside;
+          end;
+          thus thesis by Hit, AtPoint;
+        end;
+        Step: (ordered_pair(a,x) in R & ordered_pair(x,b) in R implies ordered_pair(a,b) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Path, Step;
+      end;
+      Ordered: (has_point(I) implies ordered_pair(a,b) in R)
+      proof
+        assume Point: has_point(I);
+        thus thesis by Point, HasPointDef, Compare;
+      end;
+      Include: (ordered_pair(a,b) in R implies a in I & b in I)
+      proof
+        assume Edge: ordered_pair(a,b) in R;
+        First: (a in I)
+        proof
+          Loop: (ordered_pair(a,a) in R)
+          proof
+            thus thesis by Ends, Loops;
+          end;
+          Rule: (a in I iff a in A & ordered_pair(a,a) in R & ordered_pair(a,b) in R)
+          proof
+            thus thesis by Inside;
+          end;
+          thus thesis by Ends, Edge, Loop, Rule;
+        end;
+        Last: (b in I)
+        proof
+          Loop: (ordered_pair(b,b) in R)
+          proof
+            thus thesis by Ends, Loops;
+          end;
+          Rule: (b in I iff b in A & ordered_pair(a,b) in R & ordered_pair(b,b) in R)
+          proof
+            thus thesis by Inside;
+          end;
+          thus thesis by Ends, Edge, Loop, Rule;
+        end;
+        thus thesis by First, Last;
+      end;
+      Inhabited: (ordered_pair(a,b) in R implies has_point(I))
+      proof
+        assume Edge: ordered_pair(a,b) in R;
+        Witness: (ex x being object st x in I)
+        proof
+          take a;
+          thus thesis by Edge, Include;
+        end;
+        thus thesis by Witness, HasPointDef;
+      end;
+      Enclosure: (for c, d being object st c in A & d in A holds
+        (encloses(R,I,c,d)
+          iff (has_point(I) implies within_endpoints(R,a,b,c,d))) &
+        (has_point(I) & interval_law(A,R,I,c,d) implies a = c & b = d))
+      proof
+        let c, d be object;
+        assume Other: c in A & d in A;
+        Necessary: (encloses(R,I,c,d)
+          implies (has_point(I) implies within_endpoints(R,a,b,c,d)))
+        proof
+          assume Cover: encloses(R,I,c,d);
+          assume Point: has_point(I);
+          All: (for x being object st x in I holds ordered_pair(c,x) in R & ordered_pair(x,d) in R)
+          proof
+            thus thesis by Cover, EnclosesDef;
+          end;
+          Both: (a in I & b in I)
+          proof
+            thus thesis by Point, Ordered, Include;
+          end;
+          Left: (ordered_pair(c,a) in R)
+          proof
+            thus thesis by Both, All;
+          end;
+          Right: (ordered_pair(b,d) in R)
+          proof
+            thus thesis by Both, All;
+          end;
+          thus thesis by Left, Right, WithinDef;
+        end;
+        Sufficient: ((has_point(I) implies within_endpoints(R,a,b,c,d))
+          implies encloses(R,I,c,d))
+        proof
+          assume Test: has_point(I) implies within_endpoints(R,a,b,c,d);
+          All: (for x being object st x in I holds ordered_pair(c,x) in R & ordered_pair(x,d) in R)
+          proof
+            let x be object;
+            assume Hit: x in I;
+            Point: (ex t being object st t in I)
+            proof
+              take x;
+              thus thesis by Hit;
+            end;
+            Nonempty: (has_point(I))
+            proof
+              thus thesis by Point, HasPointDef;
+            end;
+            Outer: (ordered_pair(c,a) in R & ordered_pair(b,d) in R)
+            proof
+              thus thesis by Test, Nonempty, WithinDef;
+            end;
+            Inner: (ordered_pair(a,x) in R & ordered_pair(x,b) in R)
+            proof
+              AtPoint: (x in I iff x in A & ordered_pair(a,x) in R & ordered_pair(x,b) in R)
+              proof
+                thus thesis by Inside;
+              end;
+              thus thesis by Hit, AtPoint;
+            end;
+            Left: (ordered_pair(c,x) in R)
+            proof
+              Rule: (ordered_pair(c,a) in R & ordered_pair(a,x) in R implies ordered_pair(c,x) in R)
+              proof
+                thus thesis by Chain;
+              end;
+              thus thesis by Outer, Inner, Rule;
+            end;
+            Right: (ordered_pair(x,d) in R)
+            proof
+              Rule: (ordered_pair(x,b) in R & ordered_pair(b,d) in R implies ordered_pair(x,d) in R)
+              proof
+                thus thesis by Chain;
+              end;
+              thus thesis by Outer, Inner, Rule;
+            end;
+            thus thesis by Left, Right;
+          end;
+          thus thesis by All, EnclosesDef;
+        end;
+        :: A second presentation of the same nonempty cut encloses it both ways.
+        Recover: (has_point(I) & interval_law(A,R,I,c,d) implies a = c & b = d)
+        proof
+          assume Same: has_point(I) & interval_law(A,R,I,c,d);
+          View: (for x being object holds
+            (x in I iff x in A & ordered_pair(c,x) in R & ordered_pair(x,d) in R))
+          proof
+            thus thesis by Same, IntervalLawDef;
+          end;
+          Here: (a in I & b in I)
+          proof
+            thus thesis by Same, Ordered, Include;
+          end;
+          Lower: (ordered_pair(c,a) in R)
+          proof
+            AtPoint: (a in I iff a in A & ordered_pair(c,a) in R & ordered_pair(a,d) in R)
+            proof
+              thus thesis by View;
+            end;
+            thus thesis by Here, AtPoint;
+          end;
+          Upper: (ordered_pair(b,d) in R)
+          proof
+            AtPoint: (b in I iff b in A & ordered_pair(c,b) in R & ordered_pair(b,d) in R)
+            proof
+              thus thesis by View;
+            end;
+            thus thesis by Here, AtPoint;
+          end;
+          Span: (ordered_pair(c,d) in R)
+          proof
+            Across: (ordered_pair(a,d) in R)
+            proof
+              AtPoint: (a in I iff a in A & ordered_pair(c,a) in R & ordered_pair(a,d) in R)
+              proof
+                thus thesis by View;
+              end;
+              thus thesis by Here, AtPoint;
+            end;
+            Step: (ordered_pair(c,a) in R & ordered_pair(a,d) in R implies ordered_pair(c,d) in R)
+            proof
+              thus thesis by Chain;
+            end;
+            thus thesis by Lower, Across, Step;
+          end;
+          First: (a = c)
+          proof
+            Loop: (ordered_pair(c,c) in R)
+            proof
+              thus thesis by Other, Loops;
+            end;
+            Rule: (c in I iff c in A & ordered_pair(c,c) in R & ordered_pair(c,d) in R)
+            proof
+              thus thesis by View;
+            end;
+            Hit: (c in I)
+            proof
+              thus thesis by Rule, Other, Span, Loop;
+            end;
+            Back: (ordered_pair(a,c) in R)
+            proof
+              AtPoint: (c in I iff c in A & ordered_pair(a,c) in R & ordered_pair(c,b) in R)
+              proof
+                thus thesis by Inside;
+              end;
+              thus thesis by Hit, AtPoint;
+            end;
+            Test: (ordered_pair(a,c) in R & ordered_pair(c,a) in R implies a = c)
+            proof
+              thus thesis by Anti;
+            end;
+            thus thesis by Lower, Back, Test;
+          end;
+          Last: (b = d)
+          proof
+            Loop: (ordered_pair(d,d) in R)
+            proof
+              thus thesis by Other, Loops;
+            end;
+            Rule: (d in I iff d in A & ordered_pair(c,d) in R & ordered_pair(d,d) in R)
+            proof
+              thus thesis by View;
+            end;
+            Hit: (d in I)
+            proof
+              thus thesis by Rule, Other, Span, Loop;
+            end;
+            Back: (ordered_pair(d,b) in R)
+            proof
+              AtPoint: (d in I iff d in A & ordered_pair(a,d) in R & ordered_pair(d,b) in R)
+              proof
+                thus thesis by Inside;
+              end;
+              thus thesis by Hit, AtPoint;
+            end;
+            Test: (ordered_pair(b,d) in R & ordered_pair(d,b) in R implies b = d)
+            proof
+              thus thesis by Anti;
+            end;
+            thus thesis by Upper, Back, Test;
+          end;
+          thus thesis by First, Last;
+        end;
+        thus thesis by Necessary, Sufficient, Recover;
+      end;
+      Criteria: (endpoint_tests(A,R,I,a,b))
+      proof
+        thus thesis by Enclosure, EndpointTestsDef;
+      end;
+      thus thesis by Ordered, Inhabited, Include, Criteria, ContainsEndsDef;
+    end;
+    Apply: (interval_law(A,R,set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+          generated_lower(A,R,unordered_pair(b,b))),a,b) implies
+      (has_point(set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+          generated_lower(A,R,unordered_pair(b,b)))) iff ordered_pair(a,b) in R) &
+      (has_point(set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+          generated_lower(A,R,unordered_pair(b,b)))) implies
+        contains_ends(set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+          generated_lower(A,R,unordered_pair(b,b))),a,b)) &
+      endpoint_tests(A,R,set_intersection(generated_upper(A,R,unordered_pair(a,a)),
+          generated_lower(A,R,unordered_pair(b,b))),a,b))
+    proof
+      thus thesis by Tests;
+    end;
+    thus thesis by Cut, Apply;
+  end;
+  thus thesis by Result, PartialOrderDef;
+end;
