@@ -1,0 +1,648 @@
+:: Original Base theorem. Joint preimage constraints, Formal #39 N4M09.
+import .relations;
+import .subset;
+
+definition
+  let A, B, F be set;
+  pred TotalFunctionDef: total_function(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds
+      ex y being object st y in B & ordered_pair(x,y) in F) &
+    (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z);
+end;
+
+definition
+  let B, F, U be set;
+  func ImageDef: image_in(B,F,U) -> set means
+    for y being object holds y in it iff y in B &
+      (ex u being object st u in U & ordered_pair(u,y) in F);
+end;
+
+definition
+  let A, F, V be set;
+  func InverseImageDef: inverse_image(A,F,V) -> set means
+    for x being object holds x in it iff x in A &
+      (ex y being object st y in V & ordered_pair(x,y) in F);
+end;
+
+:: A target may include y precisely when its whole fiber lies in H.
+definition
+  let A, B, F, H be set;
+  func AllowedDef: allowed(A,B,F,H) -> set means
+    for y being object holds y in it iff y in B &
+      (for x being object st x in A & ordered_pair(x,y) in F holds x in H);
+end;
+
+definition
+  let A, U, H be set;
+  pred BoundsDef: source_bounds(A,U,H) means U c= A & H c= A;
+end;
+
+definition
+  let A, F, U, H, V be set;
+  pred FitsDef: fits(A,F,U,H,V) means
+    U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H;
+end;
+
+definition
+  let A, B, F, U1, H1, U2, H2, V be set;
+  pred JointDef: joint(A,B,F,U1,H1,U2,H2,V) means
+    V c= B & fits(A,F,U1,H1,V) & fits(A,F,U2,H2,V);
+end;
+
+definition
+  let A, B, F, U1, H1, U2, H2 be set;
+  pred IncompatibleDef: incompatible(A,B,F,U1,H1,U2,H2) means
+    for V being set holds not joint(A,B,F,U1,H1,U2,H2,V);
+end;
+
+definition
+  let A, B, F, U1, H1, U2, H2 be set;
+  pred CrossDef: cross_bounds(A,B,F,U1,H1,U2,H2) means
+    image_in(B,F,U1) c= allowed(A,B,F,H2) & image_in(B,F,U2) c= allowed(A,B,F,H1);
+end;
+
+definition
+  let A, B, F, U1, H1, U2, H2, L, G be set;
+  pred ExtremaDef: joint_extrema(A,B,F,U1,H1,U2,H2,L,G) means
+    joint(A,B,F,U1,H1,U2,H2,L) & joint(A,B,F,U1,H1,U2,H2,G) &
+    (for V being set st joint(A,B,F,U1,H1,U2,H2,V) holds L c= V & V c= G) &
+    (ex V being set st joint(A,B,F,U1,H1,U2,H2,V));
+end;
+
+definition
+  let X, Y, L be set;
+  pred UnionDef: union_of(X,Y,L) means
+    for y being object holds y in L iff (y in X or y in Y);
+end;
+
+definition
+  let X, Y, G be set;
+  pred IntersectionDef: intersection_of(X,Y,G) means
+    for y being object holds y in G iff y in X & y in Y;
+end;
+
+:: The lower and exterior witnesses may be the same input.
+definition
+  let A, B, F, U, H be set;
+  pred ClashDef: clash(A,B,F,U,H) means
+    ex u, x, y being object st u in U & x in A & not x in H &
+      y in B & ordered_pair(u,y) in F & ordered_pair(x,y) in F;
+end;
+
+theorem JointPreimageConstraints:
+  for A, B, F being set st total_function(A,B,F) holds
+  for U1, H1, U2, H2 being set st U1 c= A & H1 c= A & U2 c= A & H2 c= A holds
+  for V1, V2 being set st V1 c= B & fits(A,F,U1,H1,V1) & V2 c= B & fits(A,F,U2,H2,V2) holds
+  for L, G being set st union_of(image_in(B,F,U1),image_in(B,F,U2),L) &
+    intersection_of(allowed(A,B,F,H1),allowed(A,B,F,H2),G) holds
+    (not incompatible(A,B,F,U1,H1,U2,H2) iff cross_bounds(A,B,F,U1,H1,U2,H2)) &
+    (cross_bounds(A,B,F,U1,H1,U2,H2) implies joint_extrema(A,B,F,U1,H1,U2,H2,L,G)) &
+    (incompatible(A,B,F,U1,H1,U2,H2) implies (clash(A,B,F,U1,H2) or clash(A,B,F,U2,H1)))
+proof
+  let A, B, F be set;
+  assume Data: total_function(A,B,F);
+  Total: (for x being object st x in A holds
+    ex y being object st y in B & ordered_pair(x,y) in F)
+  proof
+    thus thesis by Data, TotalFunctionDef;
+  end;
+  Single: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+    holds y = z)
+  proof
+    thus thesis by Data, TotalFunctionDef;
+  end;
+
+  :: #135 PreimageAllSolutions, interval clause with both source guards.
+  Interval: (for U, H, V being set st source_bounds(A,U,H) & V c= B holds
+    (fits(A,F,U,H,V) iff image_in(B,F,U) c= V & V c= allowed(A,B,F,H)))
+  proof
+    let U, H, V be set;
+    assume Limits: source_bounds(A,U,H) & V c= B;
+    Source: (U c= A)
+    proof thus thesis by Limits, BoundsDef; end;
+    Forward: (U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H implies
+      image_in(B,F,U) c= V & V c= allowed(A,B,F,H))
+    proof
+      assume Fits: U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H;
+      Forced: (for y being object st y in image_in(B,F,U) holds y in V)
+      proof
+        let y be object;
+        assume Value: y in image_in(B,F,U);
+        Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+        proof
+          thus thesis by Value, ImageDef;
+        end;
+        Each: (for u being object st u in U holds (ordered_pair(u,y) in F implies y in V))
+        proof
+          let u be object;
+          assume Member: u in U;
+          assume Edge: ordered_pair(u,y) in F;
+          Selected: (u in inverse_image(A,F,V))
+          proof
+            thus thesis by Fits, Member, SubsetDef;
+          end;
+          Output: (ex z being object st z in V & ordered_pair(u,z) in F)
+          proof
+            thus thesis by Selected, InverseImageDef;
+          end;
+          Match: (for z being object st z in V holds (ordered_pair(u,z) in F implies y in V))
+          proof
+            let z be object;
+            assume Label: z in V;
+            assume Other: ordered_pair(u,z) in F;
+            Same: (y = z)
+            proof
+              Rule: (ordered_pair(u,y) in F & ordered_pair(u,z) in F implies y = z)
+              proof
+                thus thesis by Single;
+              end;
+              thus thesis by Edge, Other, Rule;
+            end;
+            thus thesis by Same, Label;
+          end;
+          thus thesis by Output, Match;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Permitted: (for y being object st y in V holds y in allowed(A,B,F,H))
+      proof
+        let y be object;
+        assume Label: y in V;
+        Value: (y in B)
+        proof
+          thus thesis by Label, Limits, SubsetDef;
+        end;
+        Fiber: (for x being object st x in A & ordered_pair(x,y) in F holds x in H)
+        proof
+          let x be object;
+          assume Row: x in A & ordered_pair(x,y) in F;
+          Hit: (ex z being object st z in V & ordered_pair(x,z) in F)
+          proof
+            take y;
+            thus thesis by Row, Label;
+          end;
+          Selected: (x in inverse_image(A,F,V))
+          proof
+            thus thesis by Row, Hit, InverseImageDef;
+          end;
+          thus thesis by Selected, Fits, SubsetDef;
+        end;
+        thus thesis by Value, Fiber, AllowedDef;
+      end;
+      thus thesis by Forced, Permitted, SubsetDef;
+    end;
+    Backward: (image_in(B,F,U) c= V & V c= allowed(A,B,F,H) implies
+      U c= inverse_image(A,F,V) & inverse_image(A,F,V) c= H)
+    proof
+      assume Between: image_in(B,F,U) c= V & V c= allowed(A,B,F,H);
+      Cover: (for x being object st x in U holds x in inverse_image(A,F,V))
+      proof
+        let x be object;
+        assume Member: x in U;
+        Point: (x in A)
+        proof
+          thus thesis by Source, Member, SubsetDef;
+        end;
+        Output: (ex y being object st y in B & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Point, Total;
+        end;
+        Each: (for y being object st y in B holds (ordered_pair(x,y) in F implies
+          x in inverse_image(A,F,V)))
+        proof
+          let y be object;
+          assume Value: y in B;
+          assume Edge: ordered_pair(x,y) in F;
+          Forced: (y in image_in(B,F,U))
+          proof
+            Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+            proof
+              take x;
+              thus thesis by Member, Edge;
+            end;
+            thus thesis by Value, Hit, ImageDef;
+          end;
+          Selected: (ex z being object st z in V & ordered_pair(x,z) in F)
+          proof
+            take y;
+            thus thesis by Forced, Between, Edge, SubsetDef;
+          end;
+          thus thesis by Point, Selected, InverseImageDef;
+        end;
+        thus thesis by Output, Each;
+      end;
+      Restrict: (for x being object st x in inverse_image(A,F,V) holds x in H)
+      proof
+        let x be object;
+        assume Selected: x in inverse_image(A,F,V);
+        Point: (x in A)
+        proof
+          thus thesis by Selected, InverseImageDef;
+        end;
+        Hit: (ex y being object st y in V & ordered_pair(x,y) in F)
+        proof
+          thus thesis by Selected, InverseImageDef;
+        end;
+        Each: (for y being object st y in V holds (ordered_pair(x,y) in F implies x in H))
+        proof
+          let y be object;
+          assume Label: y in V;
+          assume Edge: ordered_pair(x,y) in F;
+          Permitted: (y in allowed(A,B,F,H))
+          proof
+            thus thesis by Label, Between, SubsetDef;
+          end;
+          Fiber: (for u being object st u in A & ordered_pair(u,y) in F holds u in H)
+          proof
+            thus thesis by Permitted, AllowedDef;
+          end;
+          Rule: (x in A & ordered_pair(x,y) in F implies x in H)
+          proof
+            thus thesis by Fiber;
+          end;
+          thus thesis by Point, Edge, Rule;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Cover, Restrict, SubsetDef;
+    end;
+    thus thesis by Forward, Backward, FitsDef;
+  end;
+
+  :: Without a clash, every fiber hit by U lies in H.
+  Separation: (for U, H being set st not clash(A,B,F,U,H) holds
+    image_in(B,F,U) c= allowed(A,B,F,H))
+  proof
+    let U, H be set;
+    assume Clear: not clash(A,B,F,U,H);
+    Safe: (for y being object st y in image_in(B,F,U) holds y in allowed(A,B,F,H))
+    proof
+      let y be object;
+      assume Forced: y in image_in(B,F,U);
+      Value: (y in B)
+      proof thus thesis by Forced, ImageDef; end;
+      Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+      proof thus thesis by Forced, ImageDef; end;
+      Fiber: (for x being object st x in A & ordered_pair(x,y) in F holds x in H)
+      proof
+        let x be object;
+        assume Row: x in A & ordered_pair(x,y) in F;
+        Each: (for u being object st u in U holds (ordered_pair(u,y) in F implies x in H))
+        proof
+          let u be object;
+          assume Member: u in U;
+          assume Edge: ordered_pair(u,y) in F;
+          Leak: (not x in H implies clash(A,B,F,U,H))
+          proof
+            assume Outside: not x in H;
+            Witness: (ex a, b, z being object st a in U & b in A & not b in H &
+              z in B & ordered_pair(a,z) in F & ordered_pair(b,z) in F)
+            proof
+              take u, x, y;
+              thus thesis by Member, Row, Outside, Value, Edge;
+            end;
+            thus thesis by Witness, ClashDef;
+          end;
+          thus thesis by Clear, Leak;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      thus thesis by Value, Fiber, AllowedDef;
+    end;
+    thus thesis by Safe, SubsetDef;
+  end;
+
+  let U1, H1, U2, H2 be set;
+  assume Bounds: U1 c= A & H1 c= A & U2 c= A & H2 c= A;
+  let V1, V2 be set;
+  assume Given: V1 c= B & fits(A,F,U1,H1,V1) & V2 c= B & fits(A,F,U2,H2,V2);
+  let L, G be set;
+  assume Ends: union_of(image_in(B,F,U1),image_in(B,F,U2),L) &
+    intersection_of(allowed(A,B,F,H1),allowed(A,B,F,H2),G);
+
+  :: Specialize the interval twice, then use the supplied solutions on the diagonal.
+  First: (for V being set st V c= B holds
+    (fits(A,F,U1,H1,V) iff image_in(B,F,U1) c= V & V c= allowed(A,B,F,H1)))
+  proof
+    let V be set;
+    assume Target: V c= B;
+    Domain: (source_bounds(A,U1,H1))
+    proof thus thesis by Bounds, BoundsDef; end;
+    Test: (source_bounds(A,U1,H1) & V c= B implies
+      (fits(A,F,U1,H1,V) iff image_in(B,F,U1) c= V & V c= allowed(A,B,F,H1)))
+    proof thus thesis by Interval; end;
+    thus thesis by Domain, Target, Test;
+  end;
+  FirstBound: (image_in(B,F,U1) c= allowed(A,B,F,H1))
+  proof
+    Own: (V1 c= B & fits(A,F,U1,H1,V1))
+    proof thus thesis by Given; end;
+    Test: (V1 c= B implies
+      (fits(A,F,U1,H1,V1) iff image_in(B,F,U1) c= V1 & V1 c= allowed(A,B,F,H1)))
+    proof thus thesis by First; end;
+    Between: (image_in(B,F,U1) c= V1 & V1 c= allowed(A,B,F,H1))
+    proof thus thesis by Own, Test; end;
+    thus thesis by Between, SubsetDef;
+  end;
+  Second: (for V being set st V c= B holds
+    (fits(A,F,U2,H2,V) iff image_in(B,F,U2) c= V & V c= allowed(A,B,F,H2)))
+  proof
+    let V be set;
+    assume Target: V c= B;
+    Domain: (source_bounds(A,U2,H2))
+    proof thus thesis by Bounds, BoundsDef; end;
+    Test: (source_bounds(A,U2,H2) & V c= B implies
+      (fits(A,F,U2,H2,V) iff image_in(B,F,U2) c= V & V c= allowed(A,B,F,H2)))
+    proof thus thesis by Interval; end;
+    thus thesis by Domain, Target, Test;
+  end;
+  SecondBound: (image_in(B,F,U2) c= allowed(A,B,F,H2))
+  proof
+    Own: (V2 c= B & fits(A,F,U2,H2,V2))
+    proof thus thesis by Given; end;
+    Test: (V2 c= B implies
+      (fits(A,F,U2,H2,V2) iff image_in(B,F,U2) c= V2 & V2 c= allowed(A,B,F,H2)))
+    proof thus thesis by Second; end;
+    Between: (image_in(B,F,U2) c= V2 & V2 c= allowed(A,B,F,H2))
+    proof thus thesis by Own, Test; end;
+    thus thesis by Between, SubsetDef;
+  end;
+
+  :: Universal properties of the two supplied sets.
+  UnionLaw: (for y being object holds
+    (y in L iff (y in image_in(B,F,U1) or y in image_in(B,F,U2))))
+  proof thus thesis by Ends, UnionDef; end;
+  MeetLaw: (for y being object holds
+    (y in G iff y in allowed(A,B,F,H1) & y in allowed(A,B,F,H2)))
+  proof thus thesis by Ends, IntersectionDef; end;
+  Lower: (for V being set holds
+    (L c= V iff image_in(B,F,U1) c= V & image_in(B,F,U2) c= V))
+  proof
+    let V be set;
+    Split: (L c= V implies image_in(B,F,U1) c= V & image_in(B,F,U2) c= V)
+    proof
+      assume Bound: L c= V;
+      Left: (for y being object st y in image_in(B,F,U1) holds y in L)
+      proof
+        let y be object;
+        assume Member: y in image_in(B,F,U1);
+        Law: (y in L iff (y in image_in(B,F,U1) or y in image_in(B,F,U2)))
+        proof thus thesis by UnionLaw; end;
+        thus thesis by Member, Law;
+      end;
+      Right: (for y being object st y in image_in(B,F,U2) holds y in L)
+      proof
+        let y be object;
+        assume Member: y in image_in(B,F,U2);
+        Law: (y in L iff (y in image_in(B,F,U1) or y in image_in(B,F,U2)))
+        proof thus thesis by UnionLaw; end;
+        thus thesis by Member, Law;
+      end;
+      thus thesis by Left, Right, Bound, SubsetDef;
+    end;
+    Combine: (image_in(B,F,U1) c= V & image_in(B,F,U2) c= V implies L c= V)
+    proof
+      assume Pair: image_in(B,F,U1) c= V & image_in(B,F,U2) c= V;
+      Each: (for y being object holds (y in L implies y in V))
+      proof
+        let y be object;
+        Law: (y in L iff (y in image_in(B,F,U1) or y in image_in(B,F,U2)))
+        proof thus thesis by UnionLaw; end;
+        Left: (y in image_in(B,F,U1) implies y in V)
+        proof thus thesis by Pair, SubsetDef; end;
+        Right: (y in image_in(B,F,U2) implies y in V)
+        proof thus thesis by Pair, SubsetDef; end;
+        thus thesis by Left, Right, Law;
+      end;
+      thus thesis by Each, SubsetDef;
+    end;
+    thus thesis by Split, Combine;
+  end;
+  Upper: (for V being set holds
+    (V c= G iff V c= allowed(A,B,F,H1) & V c= allowed(A,B,F,H2)))
+  proof
+    let V be set;
+    Split: (V c= G implies V c= allowed(A,B,F,H1) & V c= allowed(A,B,F,H2))
+    proof
+      assume Bound: V c= G;
+      Left: (for y being object st y in G holds y in allowed(A,B,F,H1))
+      proof
+        let y be object;
+        assume Member: y in G;
+        Law: (y in G iff (y in allowed(A,B,F,H1) & y in allowed(A,B,F,H2)))
+        proof thus thesis by MeetLaw; end;
+        thus thesis by Member, Law;
+      end;
+      Right: (for y being object st y in G holds y in allowed(A,B,F,H2))
+      proof
+        let y be object;
+        assume Member: y in G;
+        Law: (y in G iff (y in allowed(A,B,F,H1) & y in allowed(A,B,F,H2)))
+        proof thus thesis by MeetLaw; end;
+        thus thesis by Member, Law;
+      end;
+      thus thesis by Left, Right, Bound, SubsetDef;
+    end;
+    Combine: (V c= allowed(A,B,F,H1) & V c= allowed(A,B,F,H2) implies V c= G)
+    proof
+      assume Pair: V c= allowed(A,B,F,H1) & V c= allowed(A,B,F,H2);
+      Each: (for y being object holds (y in V implies y in G))
+      proof
+        let y be object;
+        Law: (y in G iff y in allowed(A,B,F,H1) & y in allowed(A,B,F,H2))
+        proof thus thesis by MeetLaw; end;
+        Left: (y in V implies y in allowed(A,B,F,H1))
+        proof thus thesis by Pair, SubsetDef; end;
+        Right: (y in V implies y in allowed(A,B,F,H2))
+        proof thus thesis by Pair, SubsetDef; end;
+        thus thesis by Left, Right, Law;
+      end;
+      thus thesis by Each, SubsetDef;
+    end;
+    thus thesis by Split, Combine;
+  end;
+
+  :: The solution set is the entire target interval, possibly empty.
+  Solutions: (for V being set st V c= B holds
+    (joint(A,B,F,U1,H1,U2,H2,V) iff L c= V & V c= G))
+  proof
+    let V be set;
+    assume Target: V c= B;
+    One: (fits(A,F,U1,H1,V) iff image_in(B,F,U1) c= V & V c= allowed(A,B,F,H1))
+    proof
+      Test: (V c= B implies
+        (fits(A,F,U1,H1,V) iff image_in(B,F,U1) c= V & V c= allowed(A,B,F,H1)))
+      proof thus thesis by First; end;
+      thus thesis by Target, Test;
+    end;
+    Two: (fits(A,F,U2,H2,V) iff image_in(B,F,U2) c= V & V c= allowed(A,B,F,H2))
+    proof
+      Test: (V c= B implies
+        (fits(A,F,U2,H2,V) iff image_in(B,F,U2) c= V & V c= allowed(A,B,F,H2)))
+      proof thus thesis by Second; end;
+      thus thesis by Target, Test;
+    end;
+    Low: (L c= V iff image_in(B,F,U1) c= V & image_in(B,F,U2) c= V)
+    proof thus thesis by Lower; end;
+    High: (V c= G iff V c= allowed(A,B,F,H1) & V c= allowed(A,B,F,H2))
+    proof thus thesis by Upper; end;
+    Floors: (fits(A,F,U1,H1,V) & fits(A,F,U2,H2,V) implies L c= V)
+    proof
+      assume Both: fits(A,F,U1,H1,V) & fits(A,F,U2,H2,V);
+      Left: (image_in(B,F,U1) c= V)
+      proof thus thesis by Both, One; end;
+      Right: (image_in(B,F,U2) c= V)
+      proof thus thesis by Both, Two; end;
+      thus thesis by Left, Right, Low;
+    end;
+    Ceilings: (fits(A,F,U1,H1,V) & fits(A,F,U2,H2,V) implies V c= G)
+    proof
+      assume Both: fits(A,F,U1,H1,V) & fits(A,F,U2,H2,V);
+      Left: (V c= allowed(A,B,F,H1))
+      proof thus thesis by Both, One; end;
+      Right: (V c= allowed(A,B,F,H2))
+      proof thus thesis by Both, Two; end;
+      thus thesis by Left, Right, High;
+    end;
+    Converse: (L c= V & V c= G implies fits(A,F,U1,H1,V) & fits(A,F,U2,H2,V))
+    proof
+      assume Between: L c= V & V c= G;
+      Left: (image_in(B,F,U1) c= V & V c= allowed(A,B,F,H1))
+      proof thus thesis by Between, Low, High; end;
+      Right: (image_in(B,F,U2) c= V & V c= allowed(A,B,F,H2))
+      proof thus thesis by Between, Low, High; end;
+      FitsOne: (fits(A,F,U1,H1,V))
+      proof thus thesis by Left, One; end;
+      FitsTwo: (fits(A,F,U2,H2,V))
+      proof thus thesis by Right, Two; end;
+      thus thesis by FitsOne, FitsTwo;
+    end;
+    thus thesis by Floors, Ceilings, Converse, Target, JointDef;
+  end;
+
+  :: Each row of the four inclusions has one known diagonal entry.
+  Order: (L c= G iff cross_bounds(A,B,F,U1,H1,U2,H2))
+  proof
+    Low: (L c= G iff image_in(B,F,U1) c= G & image_in(B,F,U2) c= G)
+    proof thus thesis by Lower; end;
+    RowOne: (image_in(B,F,U1) c= G iff image_in(B,F,U1) c= allowed(A,B,F,H2))
+    proof
+      Row: (image_in(B,F,U1) c= G iff
+        image_in(B,F,U1) c= allowed(A,B,F,H1) & image_in(B,F,U1) c= allowed(A,B,F,H2))
+      proof thus thesis by Upper; end;
+      thus thesis by Row, FirstBound;
+    end;
+    RowTwo: (image_in(B,F,U2) c= G iff image_in(B,F,U2) c= allowed(A,B,F,H1))
+    proof
+      Row: (image_in(B,F,U2) c= G iff
+        image_in(B,F,U2) c= allowed(A,B,F,H1) & image_in(B,F,U2) c= allowed(A,B,F,H2))
+      proof thus thesis by Upper; end;
+      thus thesis by Row, SecondBound;
+    end;
+    thus thesis by Low, RowOne, RowTwo, CrossDef;
+  end;
+  Necessary: (for V being set st joint(A,B,F,U1,H1,U2,H2,V) holds
+    L c= V & V c= G & cross_bounds(A,B,F,U1,H1,U2,H2))
+  proof
+    let V be set;
+    assume Common: joint(A,B,F,U1,H1,U2,H2,V);
+    Target: (V c= B)
+    proof thus thesis by Common, JointDef; end;
+    Test: (V c= B implies (joint(A,B,F,U1,H1,U2,H2,V) iff L c= V & V c= G))
+    proof thus thesis by Solutions; end;
+    Between: (L c= V & V c= G)
+    proof thus thesis by Common, Target, Test; end;
+    Ordered: (L c= G)
+    proof thus thesis by Between, SubsetDef; end;
+    thus thesis by Between, Ordered, Order;
+  end;
+  Sufficient: (cross_bounds(A,B,F,U1,H1,U2,H2) implies joint_extrema(A,B,F,U1,H1,U2,H2,L,G))
+  proof
+    assume Cross: cross_bounds(A,B,F,U1,H1,U2,H2);
+    Ordered: (L c= G)
+    proof thus thesis by Cross, Order; end;
+    Top: (G c= B)
+    proof
+      Self: (G c= G)
+      proof thus thesis by SubsetDef; end;
+      Test: (G c= G iff G c= allowed(A,B,F,H1) & G c= allowed(A,B,F,H2))
+      proof thus thesis by Upper; end;
+      Bound: (G c= allowed(A,B,F,H1))
+      proof thus thesis by Self, Test; end;
+      Range: (allowed(A,B,F,H1) c= B)
+      proof thus thesis by AllowedDef, SubsetDef; end;
+      thus thesis by Bound, Range, SubsetDef;
+    end;
+    Bottom: (L c= B)
+    proof thus thesis by Ordered, Top, SubsetDef; end;
+    Least: (joint(A,B,F,U1,H1,U2,H2,L))
+    proof
+      Self: (L c= L)
+      proof thus thesis by SubsetDef; end;
+      Test: (L c= B implies (joint(A,B,F,U1,H1,U2,H2,L) iff L c= L & L c= G))
+      proof thus thesis by Solutions; end;
+      thus thesis by Bottom, Test, Self, Ordered;
+    end;
+    Greatest: (joint(A,B,F,U1,H1,U2,H2,G))
+    proof
+      Self: (G c= G)
+      proof thus thesis by SubsetDef; end;
+      Test: (G c= B implies (joint(A,B,F,U1,H1,U2,H2,G) iff L c= G & G c= G))
+      proof thus thesis by Solutions; end;
+      thus thesis by Top, Test, Ordered, Self;
+    end;
+    Witness: (ex V being set st joint(A,B,F,U1,H1,U2,H2,V))
+    proof
+      take L;
+      thus thesis by Least;
+    end;
+    Enclosed: (for V being set st joint(A,B,F,U1,H1,U2,H2,V) holds L c= V & V c= G)
+    proof
+      let V be set;
+      assume Common: joint(A,B,F,U1,H1,U2,H2,V);
+      Test: (joint(A,B,F,U1,H1,U2,H2,V) implies
+        L c= V & V c= G & cross_bounds(A,B,F,U1,H1,U2,H2))
+      proof thus thesis by Necessary; end;
+      thus thesis by Common, Test;
+    end;
+    thus thesis by Least, Greatest, Enclosed, Witness, ExtremaDef;
+  end;
+  Criterion: (not incompatible(A,B,F,U1,H1,U2,H2) iff cross_bounds(A,B,F,U1,H1,U2,H2))
+  proof
+    Failure: (not cross_bounds(A,B,F,U1,H1,U2,H2) implies incompatible(A,B,F,U1,H1,U2,H2))
+    proof
+      assume Miss: not cross_bounds(A,B,F,U1,H1,U2,H2);
+      None: (for V being set holds not joint(A,B,F,U1,H1,U2,H2,V))
+      proof
+        let V be set;
+        Test: (joint(A,B,F,U1,H1,U2,H2,V) implies
+          L c= V & V c= G & cross_bounds(A,B,F,U1,H1,U2,H2))
+        proof thus thesis by Necessary; end;
+        thus thesis by Test, Miss;
+      end;
+      thus thesis by None, IncompatibleDef;
+    end;
+    Exclusion: (incompatible(A,B,F,U1,H1,U2,H2) implies not joint_extrema(A,B,F,U1,H1,U2,H2,L,G))
+    proof
+      assume Impossible: incompatible(A,B,F,U1,H1,U2,H2);
+      None: (for V being set holds not joint(A,B,F,U1,H1,U2,H2,V))
+      proof thus thesis by Impossible, IncompatibleDef; end;
+      Missing: (not joint(A,B,F,U1,H1,U2,H2,L))
+      proof thus thesis by None; end;
+      thus thesis by Missing, ExtremaDef;
+    end;
+    thus thesis by Failure, Exclusion, Sufficient;
+  end;
+  Obstruction: (incompatible(A,B,F,U1,H1,U2,H2) implies
+    (clash(A,B,F,U1,H2) or clash(A,B,F,U2,H1)))
+  proof
+    Left: (not clash(A,B,F,U1,H2) implies image_in(B,F,U1) c= allowed(A,B,F,H2))
+    proof thus thesis by Separation; end;
+    Right: (not clash(A,B,F,U2,H1) implies image_in(B,F,U2) c= allowed(A,B,F,H1))
+    proof thus thesis by Separation; end;
+    thus thesis by Left, Right, Criterion, CrossDef;
+  end;
+  thus thesis by Criterion, Sufficient, Obstruction;
+end;
