@@ -1,0 +1,563 @@
+:: N3M06. Pairwise criterion for a supplied family of individual additions.
+import .relations;
+import .subset;
+
+:: Local definitions from #195 and #192.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AllowedDef: point_allowed(I,J,K,L,x,y) means
+    x in I & y in J & not (x in K & y in L);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred GroupDef: allowed_group(G,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y);
+end;
+
+definition
+  let G, K be set;
+  pred RowsDef: rows_outside(G,K) means
+    for x, y being object st ordered_pair(x,y) in G holds not x in K;
+end;
+
+definition
+  let G, L be set;
+  pred ColumnsDef: columns_outside(G,L) means
+    for x, y being object st ordered_pair(x,y) in G holds not y in L;
+end;
+
+definition
+  let G, I, J, K, L be set;
+  let a, b be object;
+  pred MixesDef: mixes(G,I,J,K,L,a,b) means
+    for x, y being object st ordered_pair(x,y) in G holds
+      point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred CrossDef: cross_safe(G,I,J,K,L) means
+    for a, b being object st ordered_pair(a,b) in G holds mixes(G,I,J,K,L,a,b);
+end;
+
+definition
+  let G, K, L be set;
+  let a, b be object;
+  pred HitsDef: respects_hits(G,K,L,a,b) means
+    (a in K implies columns_outside(G,L)) & (b in L implies rows_outside(G,K));
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred SafeGroupDef: safe_group(G,I,J,K,L) means
+    allowed_group(G,I,J,K,L) & cross_safe(G,I,J,K,L);
+end;
+
+:: All internal crosses and both singleton tests, then the two remaining crosses.
+definition
+  let G, I, J, K, L be set;
+  let a, b, c, d be object;
+  pred SeparateDef: separately_addable(G,I,J,K,L,a,b,c,d) means
+    safe_group(G,I,J,K,L) &
+    point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b) &
+    point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  let a, b, c, d be object;
+  pred TogetherDef: jointly_addable(G,I,J,K,L,a,b,c,d) means
+    separately_addable(G,I,J,K,L,a,b,c,d) &
+    point_allowed(I,J,K,L,a,d) & point_allowed(I,J,K,L,c,b);
+end;
+
+definition
+  let K, L be set;
+  let a, b, c, d be object;
+  pred HitDef: mixed_hit(K,L,a,b,c,d) means
+    (a in K & d in L) or (c in K & b in L);
+end;
+
+definition
+  let G, K, L be set;
+  let a, b, c, d be object;
+  pred OppositeDef: opposite_choices(G,K,L,a,b,c,d) means
+    rows_outside(G,K) & columns_outside(G,L) &
+    ((a in K & not b in L & not c in K & d in L) or
+     (not a in K & b in L & c in K & not d in L));
+end;
+
+:: A supplies the row and B the column. Keep the source points explicit.
+definition
+  let A, B be set;
+  let a, b, x, y be object;
+  pred SourcesDef: source_points(A,B,a,b,x,y) means
+    ordered_pair(a,b) in A & ordered_pair(x,y) in B;
+end;
+
+definition
+  let A, B, K, L be set;
+  pred ClearDef: clear_cross(A,B,K,L) means
+    rows_outside(A,K) or columns_outside(B,L);
+  pred CommonDef: common_side(A,B,K,L) means
+    (rows_outside(A,K) & rows_outside(B,K)) or
+    (columns_outside(A,L) & columns_outside(B,L));
+end;
+
+definition
+  let A, G, I, J, K, L be set;
+  pred MixingDef: mixes_with_base(A,G,I,J,K,L) means
+    for a, b being object st ordered_pair(a,b) in A holds mixes(G,I,J,K,L,a,b);
+end;
+
+:: The base remains safe even if no candidate is supplied.
+definition
+  let G, H, I, J, K, L be set;
+  pred SinglesDef: individual_additions(G,H,I,J,K,L) means
+    safe_group(G,I,J,K,L) & allowed_group(H,I,J,K,L) & mixes_with_base(H,G,I,J,K,L);
+end;
+
+:: Membership in the union, without constructing any set.
+definition
+  let G, H be set;
+  let a, b be object;
+  pred EitherDef: in_either(G,H,a,b) means
+    ordered_pair(a,b) in G or ordered_pair(a,b) in H;
+end;
+
+definition
+  let G, I, J, K, L be set;
+  let a, b, c, d be object;
+  pred ClashDef: conflicting_pair(G,I,J,K,L,a,b,c,d) means
+    a <> c & b <> d & not jointly_addable(G,I,J,K,L,a,b,c,d) &
+    mixed_hit(K,L,a,b,c,d) & opposite_choices(G,K,L,a,b,c,d);
+end;
+
+:: All ordered crosses, including the diagonal. The pair test omits it.
+definition
+  let G, H, I, J, K, L be set;
+  pred UnionDef: compatible_union(G,H,I,J,K,L) means
+    for a, b, c, d being object st in_either(G,H,a,b) & in_either(G,H,c,d)
+    holds point_allowed(I,J,K,L,a,d);
+  pred PairsDef: pairwise_additions(G,H,I,J,K,L) means
+    for a, b, c, d being object st source_points(H,H,a,b,c,d) & (a <> c or b <> d)
+    holds jointly_addable(G,I,J,K,L,a,b,c,d);
+  pred ConflictDef: insertion_conflict(G,H,I,J,K,L) means
+    ex a, b, c, d being object st source_points(H,H,a,b,c,d) &
+      conflicting_pair(G,I,J,K,L,a,b,c,d);
+end;
+
+theorem SafeAdditions:
+  for G, H, I, J, K1, L1, K2, L2 being set st
+    G c= cartesian_product(I,J) & H c= cartesian_product(I,J) &
+    individual_additions(G,H,I,J,K1,L1) & individual_additions(G,H,I,J,K2,L2)
+  holds
+    ((compatible_union(G,H,I,J,K1,L1) & compatible_union(G,H,I,J,K2,L2)) iff
+      (pairwise_additions(G,H,I,J,K1,L1) & pairwise_additions(G,H,I,J,K2,L2))) &
+    (not (compatible_union(G,H,I,J,K1,L1) & compatible_union(G,H,I,J,K2,L2)) implies
+      (insertion_conflict(G,H,I,J,K1,L1) or insertion_conflict(G,H,I,J,K2,L2)))
+proof
+  let G, H, I, J, K1, L1, K2, L2 be set;
+  assume Data: G c= cartesian_product(I,J) & H c= cartesian_product(I,J) &
+    individual_additions(G,H,I,J,K1,L1) & individual_additions(G,H,I,J,K2,L2);
+
+  :: #195. Each coordinate hit forces the other direction throughout G.
+  HitRule: (for K, L being set holds for u, v being object st mixes(G,I,J,K,L,u,v)
+    holds respects_hits(G,K,L,u,v))
+  proof
+    let K, L be set;
+    let u, v be object;
+    assume Mixed: mixes(G,I,J,K,L,u,v);
+    All: (for x, y being object st ordered_pair(x,y) in G holds
+      point_allowed(I,J,K,L,u,y) & point_allowed(I,J,K,L,x,v))
+    proof thus thesis by Mixed, MixesDef; end;
+    Columns: (u in K implies columns_outside(G,L))
+    proof
+      assume Hit: u in K;
+      Outside: (for x, y being object st ordered_pair(x,y) in G holds not y in L)
+      proof
+        let x, y be object;
+        assume Member: ordered_pair(x,y) in G;
+        Here: (ordered_pair(x,y) in G implies point_allowed(I,J,K,L,u,y) & point_allowed(I,J,K,L,x,v))
+        proof thus thesis by All; end;
+        Left: point_allowed(I,J,K,L,u,y)
+        proof thus thesis by Here, Member; end;
+        thus thesis by Left, Hit, AllowedDef;
+      end;
+      thus thesis by Outside, ColumnsDef;
+    end;
+    Rows: (v in L implies rows_outside(G,K))
+    proof
+      assume Hit: v in L;
+      Outside: (for x, y being object st ordered_pair(x,y) in G holds not x in K)
+      proof
+        let x, y be object;
+        assume Member: ordered_pair(x,y) in G;
+        Here: (ordered_pair(x,y) in G implies point_allowed(I,J,K,L,u,y) & point_allowed(I,J,K,L,x,v))
+        proof thus thesis by All; end;
+        Right: point_allowed(I,J,K,L,x,v)
+        proof thus thesis by Here, Member; end;
+        thus thesis by Right, Hit, AllowedDef;
+      end;
+      thus thesis by Outside, RowsDef;
+    end;
+    thus thesis by Columns, Rows, HitsDef;
+  end;
+
+  :: #192. Obtain the two directed clearances for any group mixing with G.
+  Clearances: (for A, K, L being set st mixes_with_base(A,G,I,J,K,L)
+    holds clear_cross(A,G,K,L) & clear_cross(G,A,K,L))
+  proof
+    let A, K, L be set;
+    assume Mixed: mixes_with_base(A,G,I,J,K,L);
+    Every: (for u, v being object st ordered_pair(u,v) in A holds mixes(G,I,J,K,L,u,v))
+    proof thus thesis by Mixed, MixingDef; end;
+    Hits: (for u, v being object st ordered_pair(u,v) in A holds respects_hits(G,K,L,u,v))
+    proof
+      let u, v be object;
+      assume Member: ordered_pair(u,v) in A;
+      AtPoint: (ordered_pair(u,v) in A implies mixes(G,I,J,K,L,u,v))
+      proof thus thesis by Every; end;
+      Rule: (mixes(G,I,J,K,L,u,v) implies respects_hits(G,K,L,u,v))
+      proof thus thesis by HitRule; end;
+      thus thesis by Member, AtPoint, Rule;
+    end;
+    Forward: (not columns_outside(G,L) implies rows_outside(A,K))
+    proof
+      assume Blocked: not columns_outside(G,L);
+      Outside: (for u, v being object st ordered_pair(u,v) in A holds not u in K)
+      proof
+        let u, v be object;
+        assume Member: ordered_pair(u,v) in A;
+        Here: (ordered_pair(u,v) in A implies respects_hits(G,K,L,u,v))
+        proof thus thesis by Hits; end;
+        thus thesis by Blocked, Here, Member, HitsDef;
+      end;
+      thus thesis by Outside, RowsDef;
+    end;
+    Reverse: (not rows_outside(G,K) implies columns_outside(A,L))
+    proof
+      assume Blocked: not rows_outside(G,K);
+      Outside: (for u, v being object st ordered_pair(u,v) in A holds not v in L)
+      proof
+        let u, v be object;
+        assume Member: ordered_pair(u,v) in A;
+        Here: (ordered_pair(u,v) in A implies respects_hits(G,K,L,u,v))
+        proof thus thesis by Hits; end;
+        thus thesis by Blocked, Here, Member, HitsDef;
+      end;
+      thus thesis by Outside, ColumnsDef;
+    end;
+    thus thesis by Forward, Reverse, ClearDef;
+  end;
+
+  OneBox: (for K, L being set st individual_additions(G,H,I,J,K,L) holds
+    (compatible_union(G,H,I,J,K,L) iff pairwise_additions(G,H,I,J,K,L)) &
+    (not compatible_union(G,H,I,J,K,L) implies insertion_conflict(G,H,I,J,K,L)))
+  proof
+    let K, L be set;
+    assume Singles: individual_additions(G,H,I,J,K,L);
+    Base: safe_group(G,I,J,K,L)
+    proof thus thesis by Singles, SinglesDef; end;
+    Candidates: allowed_group(H,I,J,K,L)
+    proof thus thesis by Singles, SinglesDef; end;
+    Mixed: mixes_with_base(H,G,I,J,K,L)
+    proof thus thesis by Singles, SinglesDef; end;
+    AllowedH: (for u, v being object st ordered_pair(u,v) in H holds point_allowed(I,J,K,L,u,v))
+    proof thus thesis by Candidates, GroupDef; end;
+    AllowedG: (for u, v being object st ordered_pair(u,v) in G holds point_allowed(I,J,K,L,u,v))
+    proof thus thesis by Base, SafeGroupDef, GroupDef; end;
+    Each: (for u, v being object st ordered_pair(u,v) in H holds
+      point_allowed(I,J,K,L,u,v) & mixes(G,I,J,K,L,u,v))
+    proof
+      let u, v be object;
+      assume Member: ordered_pair(u,v) in H;
+      All: (for x, y being object st ordered_pair(x,y) in H holds mixes(G,I,J,K,L,x,y))
+      proof thus thesis by Mixed, MixingDef; end;
+      P: (ordered_pair(u,v) in H implies point_allowed(I,J,K,L,u,v))
+      proof thus thesis by AllowedH; end;
+      M: (ordered_pair(u,v) in H implies mixes(G,I,J,K,L,u,v))
+      proof thus thesis by All; end;
+      thus thesis by Member, P, M;
+    end;
+    Separate: (for a, b, c, d being object st source_points(H,H,a,b,c,d)
+      holds separately_addable(G,I,J,K,L,a,b,c,d))
+    proof
+      let a, b, c, d be object;
+      assume Pair: source_points(H,H,a,b,c,d);
+      First: (ordered_pair(a,b) in H implies point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b))
+      proof thus thesis by Each; end;
+      Second: (ordered_pair(c,d) in H implies point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d))
+      proof thus thesis by Each; end;
+      Both: point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b) &
+        point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d)
+      proof thus thesis by Pair, SourcesDef, First, Second; end;
+      thus thesis by Base, Both, SeparateDef;
+    end;
+
+    Necessity: (compatible_union(G,H,I,J,K,L) implies pairwise_additions(G,H,I,J,K,L))
+    proof
+      assume Safe: compatible_union(G,H,I,J,K,L);
+      All: (for u, v, x, y being object st in_either(G,H,u,v) & in_either(G,H,x,y)
+        holds point_allowed(I,J,K,L,u,y))
+      proof thus thesis by Safe, UnionDef; end;
+      Pairs: (for a, b, c, d being object st source_points(H,H,a,b,c,d) & (a <> c or b <> d)
+        holds jointly_addable(G,I,J,K,L,a,b,c,d))
+      proof
+        let a, b, c, d be object;
+        assume Distinct: source_points(H,H,a,b,c,d) & (a <> c or b <> d);
+        Pair: source_points(H,H,a,b,c,d)
+        proof thus thesis by Distinct; end;
+        Members: in_either(G,H,a,b) & in_either(G,H,c,d)
+        proof thus thesis by Pair, SourcesDef, EitherDef; end;
+        Forward: (in_either(G,H,a,b) & in_either(G,H,c,d) implies point_allowed(I,J,K,L,a,d))
+        proof thus thesis by All; end;
+        Reverse: (in_either(G,H,c,d) & in_either(G,H,a,b) implies point_allowed(I,J,K,L,c,b))
+        proof thus thesis by All; end;
+        Rule: (source_points(H,H,a,b,c,d) implies separately_addable(G,I,J,K,L,a,b,c,d))
+        proof thus thesis by Separate; end;
+        thus thesis by Pair, Members, Forward, Reverse, Rule, TogetherDef;
+      end;
+      thus thesis by Pairs, PairsDef;
+    end;
+
+    :: #195, specialized to the offending orientation. No outer bounds
+    :: are needed to disallow a cross already inside K times L.
+    SBR: (for a, b, c, d being object st source_points(H,H,a,b,c,d) & a in K & d in L
+      holds conflicting_pair(G,I,J,K,L,a,b,c,d))
+    proof
+      let a, b, c, d be object;
+      assume Hit: source_points(H,H,a,b,c,d) & a in K & d in L;
+      Both: separately_addable(G,I,J,K,L,a,b,c,d)
+      proof
+        Rule: (source_points(H,H,a,b,c,d) implies separately_addable(G,I,J,K,L,a,b,c,d))
+        proof thus thesis by Separate; end;
+        thus thesis by Hit, Rule;
+      end;
+      Coordinates: a in K & d in L
+      proof thus thesis by Hit; end;
+      First: point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b)
+      proof thus thesis by Both, SeparateDef; end;
+      Second: point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d)
+      proof thus thesis by Both, SeparateDef; end;
+      Left: not b in L
+      proof thus thesis by First, Coordinates, AllowedDef; end;
+      Right: not c in K
+      proof thus thesis by Second, Coordinates, AllowedDef; end;
+      Columns: columns_outside(G,L)
+      proof
+        Rule: (mixes(G,I,J,K,L,a,b) implies respects_hits(G,K,L,a,b))
+        proof thus thesis by HitRule; end;
+        Inside: a in K
+        proof thus thesis by Coordinates; end;
+        thus thesis by First, Rule, HitsDef, Inside;
+      end;
+      Rows: rows_outside(G,K)
+      proof
+        Rule: (mixes(G,I,J,K,L,c,d) implies respects_hits(G,K,L,c,d))
+        proof thus thesis by HitRule; end;
+        Inside: d in L
+        proof thus thesis by Coordinates; end;
+        thus thesis by Second, Rule, HitsDef, Inside;
+      end;
+      Opposite: opposite_choices(G,K,L,a,b,c,d)
+      proof thus thesis by Rows, Columns, Coordinates, Left, Right, OppositeDef; end;
+      Different: a <> c & b <> d
+      proof
+        SameRow: (a = c implies c in K)
+        proof thus thesis by Coordinates; end;
+        SameColumn: (b = d implies b in L)
+        proof thus thesis by Coordinates; end;
+        thus thesis by SameRow, SameColumn, Left, Right;
+      end;
+      Violation: mixed_hit(K,L,a,b,c,d)
+      proof thus thesis by Coordinates, HitDef; end;
+      Forbidden: not point_allowed(I,J,K,L,a,d)
+      proof thus thesis by Coordinates, AllowedDef; end;
+      Fails: not jointly_addable(G,I,J,K,L,a,b,c,d)
+      proof thus thesis by Forbidden, TogetherDef; end;
+      thus thesis by Different, Fails, Violation, Opposite, ClashDef;
+    end;
+
+    :: #192, OneWay with both sources in H. Only an actual hit requires
+    :: a witness. Either the pair test or absence of a conflict rules it out.
+    Forced: (not columns_outside(H,L) &
+      (pairwise_additions(G,H,I,J,K,L) or not insertion_conflict(G,H,I,J,K,L))
+      implies rows_outside(H,K))
+    proof
+      assume Given: not columns_outside(H,L) &
+        (pairwise_additions(G,H,I,J,K,L) or not insertion_conflict(G,H,I,J,K,L));
+      Rows: (for a, b being object st ordered_pair(a,b) in H holds not a in K)
+      proof
+        let a, b be object;
+        assume Member: ordered_pair(a,b) in H;
+        Force: (a in K implies columns_outside(H,L))
+        proof
+          assume InK: a in K;
+          Columns: (for c, d being object st ordered_pair(c,d) in H holds not d in L)
+          proof
+            let c, d be object;
+            assume Other: ordered_pair(c,d) in H;
+            Pair: source_points(H,H,a,b,c,d)
+            proof thus thesis by Member, Other, SourcesDef; end;
+            Obstruction: (d in L implies
+              not pairwise_additions(G,H,I,J,K,L) & insertion_conflict(G,H,I,J,K,L))
+            proof
+              assume InL: d in L;
+              :: Keep all five conclusions attached to the same two sources.
+              Clash: conflicting_pair(G,I,J,K,L,a,b,c,d)
+              proof
+                Rule: (source_points(H,H,a,b,c,d) & a in K & d in L implies
+                  conflicting_pair(G,I,J,K,L,a,b,c,d))
+                proof thus thesis by SBR; end;
+                thus thesis by Rule, Pair, InK, InL;
+              end;
+              PairTest: (pairwise_additions(G,H,I,J,K,L) implies
+                jointly_addable(G,I,J,K,L,a,b,c,d))
+              proof
+                assume Good: pairwise_additions(G,H,I,J,K,L);
+                All: (for u, v, x, y being object st source_points(H,H,u,v,x,y) & (u <> x or v <> y)
+                  holds jointly_addable(G,I,J,K,L,u,v,x,y))
+                proof thus thesis by Good, PairsDef; end;
+                Here: (source_points(H,H,a,b,c,d) & (a <> c or b <> d) implies
+                  jointly_addable(G,I,J,K,L,a,b,c,d))
+                proof thus thesis by All; end;
+                Different: a <> c
+                proof thus thesis by Clash, ClashDef; end;
+                thus thesis by Here, Pair, Different;
+              end;
+              Bad: not jointly_addable(G,I,J,K,L,a,b,c,d)
+              proof thus thesis by Clash, ClashDef; end;
+              Witness: (ex u, v, x, y being object st source_points(H,H,u,v,x,y) &
+                conflicting_pair(G,I,J,K,L,u,v,x,y))
+              proof
+                take a, b, c, d;
+                thus thesis by Pair, Clash;
+              end;
+              Conflict: insertion_conflict(G,H,I,J,K,L)
+              proof thus thesis by Witness, ConflictDef; end;
+              thus thesis by PairTest, Bad, Conflict;
+            end;
+            thus thesis by Given, Obstruction;
+          end;
+          thus thesis by Columns, ColumnsDef;
+        end;
+        thus thesis by Given, Force;
+      end;
+      thus thesis by Rows, RowsDef;
+    end;
+
+    :: #192 SG1. Four directed clearances yield one direction shared
+    :: throughout this box. H's internal clearance comes only from Forced.
+    Shared: ((pairwise_additions(G,H,I,J,K,L) or not insertion_conflict(G,H,I,J,K,L))
+      implies common_side(G,H,K,L))
+    proof
+      Internal: clear_cross(G,G,K,L)
+      proof
+        Within: cross_safe(G,I,J,K,L)
+        proof thus thesis by Base, SafeGroupDef; end;
+        Self: mixes_with_base(G,G,I,J,K,L)
+        proof thus thesis by Within, CrossDef, MixingDef; end;
+        Rule: (mixes_with_base(G,G,I,J,K,L) implies clear_cross(G,G,K,L) & clear_cross(G,G,K,L))
+        proof thus thesis by Clearances; end;
+        thus thesis by Self, Rule;
+      end;
+      Between: clear_cross(H,G,K,L) & clear_cross(G,H,K,L)
+      proof
+        Rule: (mixes_with_base(H,G,I,J,K,L) implies clear_cross(H,G,K,L) & clear_cross(G,H,K,L))
+        proof thus thesis by Clearances; end;
+        thus thesis by Mixed, Rule;
+      end;
+      thus thesis by Internal, Between, Forced, ClearDef, CommonDef;
+    end;
+
+    :: A common direction protects every ordered cross, in either order.
+    Protect: (common_side(G,H,K,L) implies compatible_union(G,H,I,J,K,L))
+    proof
+      assume Common: common_side(G,H,K,L);
+      Bounds: (for u, v being object st in_either(G,H,u,v) holds u in I & v in J)
+      proof
+        let u, v be object;
+        assume Member: in_either(G,H,u,v);
+        FromG: (ordered_pair(u,v) in G implies point_allowed(I,J,K,L,u,v))
+        proof thus thesis by AllowedG; end;
+        FromH: (ordered_pair(u,v) in H implies point_allowed(I,J,K,L,u,v))
+        proof thus thesis by AllowedH; end;
+        Point: point_allowed(I,J,K,L,u,v)
+        proof thus thesis by FromG, FromH, Member, EitherDef; end;
+        thus thesis by Point, AllowedDef;
+      end;
+      All: (for a, b, c, d being object st in_either(G,H,a,b) & in_either(G,H,c,d)
+        holds point_allowed(I,J,K,L,a,d))
+      proof
+        let a, b, c, d be object;
+        assume Pair: in_either(G,H,a,b) & in_either(G,H,c,d);
+        Inside: a in I & d in J
+        proof
+          First: (in_either(G,H,a,b) implies a in I & b in J)
+          proof thus thesis by Bounds; end;
+          Second: (in_either(G,H,c,d) implies c in I & d in J)
+          proof thus thesis by Bounds; end;
+          thus thesis by Pair, First, Second;
+        end;
+        Row: (rows_outside(G,K) & rows_outside(H,K) implies not a in K)
+        proof
+          assume Clear: rows_outside(G,K) & rows_outside(H,K);
+          InG: (for u, v being object st ordered_pair(u,v) in G holds not u in K)
+          proof thus thesis by Clear, RowsDef; end;
+          InH: (for u, v being object st ordered_pair(u,v) in H holds not u in K)
+          proof thus thesis by Clear, RowsDef; end;
+          FromG: (ordered_pair(a,b) in G implies not a in K)
+          proof thus thesis by InG; end;
+          FromH: (ordered_pair(a,b) in H implies not a in K)
+          proof thus thesis by InH; end;
+          thus thesis by FromG, FromH, Pair, EitherDef;
+        end;
+        Column: (columns_outside(G,L) & columns_outside(H,L) implies not d in L)
+        proof
+          assume Clear: columns_outside(G,L) & columns_outside(H,L);
+          InG: (for u, v being object st ordered_pair(u,v) in G holds not v in L)
+          proof thus thesis by Clear, ColumnsDef; end;
+          InH: (for u, v being object st ordered_pair(u,v) in H holds not v in L)
+          proof thus thesis by Clear, ColumnsDef; end;
+          FromG: (ordered_pair(c,d) in G implies not d in L)
+          proof thus thesis by InG; end;
+          FromH: (ordered_pair(c,d) in H implies not d in L)
+          proof thus thesis by InH; end;
+          thus thesis by FromG, FromH, Pair, EitherDef;
+        end;
+        Outside: not (a in K & d in L)
+        proof thus thesis by Common, CommonDef, Row, Column; end;
+        thus thesis by Inside, Outside, AllowedDef;
+      end;
+      thus thesis by All, UnionDef;
+    end;
+    thus thesis by Necessity, Shared, Protect;
+  end;
+
+  BoxOne: (compatible_union(G,H,I,J,K1,L1) iff pairwise_additions(G,H,I,J,K1,L1)) &
+    (not compatible_union(G,H,I,J,K1,L1) implies insertion_conflict(G,H,I,J,K1,L1))
+  proof
+    Rule: (individual_additions(G,H,I,J,K1,L1) implies
+      (compatible_union(G,H,I,J,K1,L1) iff pairwise_additions(G,H,I,J,K1,L1)) &
+      (not compatible_union(G,H,I,J,K1,L1) implies insertion_conflict(G,H,I,J,K1,L1)))
+    proof thus thesis by OneBox; end;
+    Given: individual_additions(G,H,I,J,K1,L1)
+    proof thus thesis by Data; end;
+    thus thesis by Given, Rule;
+  end;
+  BoxTwo: (compatible_union(G,H,I,J,K2,L2) iff pairwise_additions(G,H,I,J,K2,L2)) &
+    (not compatible_union(G,H,I,J,K2,L2) implies insertion_conflict(G,H,I,J,K2,L2))
+  proof
+    Rule: (individual_additions(G,H,I,J,K2,L2) implies
+      (compatible_union(G,H,I,J,K2,L2) iff pairwise_additions(G,H,I,J,K2,L2)) &
+      (not compatible_union(G,H,I,J,K2,L2) implies insertion_conflict(G,H,I,J,K2,L2)))
+    proof thus thesis by OneBox; end;
+    Given: individual_additions(G,H,I,J,K2,L2)
+    proof thus thesis by Data; end;
+    thus thesis by Given, Rule;
+  end;
+  thus thesis by BoxOne, BoxTwo;
+end;
