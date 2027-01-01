@@ -1,0 +1,562 @@
+:: N2M12. Original Base result. Order and witness predicates from #186.
+import .relations;
+import .subset;
+
+:: The carrier and distinct-point test of OC1.
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+definition
+  let R, C be set;
+  pred AntichainDef: antichain(R,C) means
+    for x, y being object st x in C & y in C & comparable(R,x,y) holds x = y;
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred UpperDef: has_upper(R,C,x) means
+    ex y being object st y in C & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, S, C be set;
+  let x be object;
+  pred CommonDef: has_common_upper(R,S,C,x) means
+    ex y being object st y in C & ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+end;
+
+definition
+  let R, U, C be set;
+  pred CofinalDef: cofinal_in(R,U,C) means
+    for x being object st x in U holds has_upper(R,C,x);
+end;
+
+:: Strict comparisons are point tests on the supplied orders.
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: strictly_below(R,x,y) means ordered_pair(x,y) in R & x <> y;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred MaximalDef: maximal_in(R,U,x) means x in U &
+    (for y being object st y in U holds not strictly_below(R,x,y));
+end;
+
+definition
+  let R, U, C be set;
+  pred ExactDef: exactly_maximal(R,U,C) means
+    for x being object holds (x in C iff maximal_in(R,U,x));
+end;
+
+:: The witness may be x itself.
+definition
+  let R, B be set;
+  let x be object;
+  pred PeerDef: has_peer(R,B,x) means
+    ex y being object st y in B & comparable(R,x,y);
+end;
+
+definition
+  let R, V, B be set;
+  pred CoveredDef: covered(R,V,B) means
+    for x being object st x in V holds has_peer(R,B,x);
+end;
+
+definition
+  let R, S, V, C be set;
+  let x be object;
+  pred LostDef: all_lost(R,S,V,C,x) means
+    for y being object st y in C holds
+      ((comparable(R,x,y) or comparable(S,x,y)) implies not y in V);
+end;
+
+definition
+  let R, S, V, C be set;
+  pred LossDef: has_loss(R,S,V,C) means
+    ex x being object st x in V & has_common_upper(R,S,C,x) & all_lost(R,S,V,C,x);
+end;
+
+theorem CommonCofinalRestriction:
+  for A, R, S, U, C, V being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A & C c= U & antichain(R,C) holds
+    (cofinal_in(R,U,C) & cofinal_in(S,U,C) & V c= U implies
+      ((cofinal_in(R,V,set_intersection(C,V)) & cofinal_in(S,V,set_intersection(C,V)))
+        iff covered(R,V,set_intersection(C,V))) &
+      (covered(R,V,set_intersection(C,V)) implies
+        exactly_maximal(R,V,set_intersection(C,V)) & exactly_maximal(S,V,set_intersection(C,V))) &
+      (not (cofinal_in(R,V,set_intersection(C,V)) & cofinal_in(S,V,set_intersection(C,V)))
+        implies has_loss(R,S,V,C)))
+proof
+  let A, R, S, U, C, V be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A & C c= U & antichain(R,C);
+  assume Given: cofinal_in(R,U,C) & cofinal_in(S,U,C) & V c= U;
+  OrderR: (partial_order_on(A,R))
+  proof thus thesis by Data; end;
+  OrderS: (partial_order_on(A,S))
+  proof thus thesis by Data; end;
+  Smaller: (V c= U)
+  proof thus thesis by Given; end;
+  :: Transfer the antichain using only distinct pairs, as in #186.
+  Inside: (C c= U)
+  proof thus thesis by Data; end;
+  Domain: (U c= A)
+  proof thus thesis by Data; end;
+  Agreement: (same_comparability(A,R,S))
+  proof thus thesis by Data; end;
+  Pairs: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Agreement, AgreementDef; end;
+  Thin: (antichain(R,C))
+  proof thus thesis by Data; end;
+  ThinR: (for x, y being object st x in C & y in C & comparable(R,x,y) holds x = y)
+  proof thus thesis by Thin, AntichainDef; end;
+  ThinS: (for x, y being object st x in C & y in C & comparable(S,x,y) holds x = y)
+  proof
+    let x, y be object;
+    assume Linked: x in C & y in C & comparable(S,x,y);
+    Members: (x in C & y in C)
+    proof thus thesis by Linked; end;
+    Carrier: (x in A & y in A)
+    proof thus thesis by Members, Inside, Domain, SubsetDef; end;
+    Rule: (x in A & y in A & x <> y implies
+      (comparable(R,x,y) iff comparable(S,x,y)))
+    proof thus thesis by Pairs; end;
+    InS: (comparable(S,x,y))
+    proof thus thesis by Linked; end;
+    Link: (comparable(R,x,y) or x = y)
+    proof thus thesis by Carrier, Rule, InS; end;
+    Unique: (x in C & y in C & comparable(R,x,y) implies x = y)
+    proof thus thesis by ThinR; end;
+    thus thesis by Linked, Link, Unique;
+  end;
+  Other: (antichain(S,C))
+  proof thus thesis by ThinS, AntichainDef; end;
+
+  :: #171, guarded forward implication, on the strict part of T.
+  :: Apply it on U before orienting pairs, then on V after proving coverage.
+  Criterion: (for T, D, B being set st partial_order_on(A,T) & B c= D &
+    antichain(T,B) & cofinal_in(T,D,B) holds exactly_maximal(T,D,B))
+  proof
+    let T, D, B be set;
+    assume Facts: partial_order_on(A,T) & B c= D & antichain(T,B) & cofinal_in(T,D,B);
+    Order: (partial_order_on(A,T))
+    proof thus thesis by Facts; end;
+    Include: (B c= D)
+    proof thus thesis by Facts; end;
+    Separate: (for a, b being object st a in B & b in B & comparable(T,a,b) holds a = b)
+    proof thus thesis by Facts, AntichainDef; end;
+    Cover: (for a being object st a in D holds has_upper(T,B,a))
+    proof thus thesis by Facts, CofinalDef; end;
+    Anti: (for a, b being object st ordered_pair(a,b) in T & ordered_pair(b,a) in T
+      holds a = b)
+    proof thus thesis by Order, PartialOrderDef; end;
+    Trans: (for a, b, c being object st ordered_pair(a,b) in T & ordered_pair(b,c) in T
+      holds ordered_pair(a,c) in T)
+    proof thus thesis by Order, PartialOrderDef; end;
+    Exact: (for x being object holds (x in B iff maximal_in(T,D,x)))
+    proof
+      let x be object;
+      Forward: (x in B implies maximal_in(T,D,x))
+      proof
+        assume Start: x in B;
+        Here: (x in D)
+        proof thus thesis by Start, Include, SubsetDef; end;
+        Limit: (for y being object st y in D holds not strictly_below(T,x,y))
+        proof
+          let y be object;
+          assume Above: y in D;
+          Further: (has_upper(T,B,y))
+          proof thus thesis by Above, Cover; end;
+          Found: (ex z being object st z in B & ordered_pair(y,z) in T)
+          proof thus thesis by Further, UpperDef; end;
+          Return: (for z being object st z in B holds
+            (ordered_pair(y,z) in T implies not strictly_below(T,x,y)))
+          proof
+            let z be object;
+            assume EndPoint: z in B;
+            assume Edge: ordered_pair(y,z) in T;
+            Back: (ordered_pair(x,y) in T implies ordered_pair(y,x) in T)
+            proof
+              assume Step: ordered_pair(x,y) in T;
+              Compose: (ordered_pair(x,y) in T & ordered_pair(y,z) in T implies
+                ordered_pair(x,z) in T)
+              proof thus thesis by Trans; end;
+              Reach: (ordered_pair(x,z) in T)
+              proof thus thesis by Step, Edge, Compose; end;
+              Unique: (x in B & z in B & comparable(T,x,z) implies x = z)
+              proof thus thesis by Separate; end;
+              Same: (x = z)
+              proof thus thesis by Start, EndPoint, Reach, Unique, ComparableDef; end;
+              thus thesis by Same, Edge;
+            end;
+            Equal: (ordered_pair(x,y) in T & ordered_pair(y,x) in T implies x = y)
+            proof thus thesis by Anti; end;
+            thus thesis by Back, Equal, StrictDef;
+          end;
+          thus thesis by Found, Return;
+        end;
+        thus thesis by Here, Limit, MaximalDef;
+      end;
+      Backward: (maximal_in(T,D,x) implies x in B)
+      proof
+        assume Max: maximal_in(T,D,x);
+        Here: (x in D)
+        proof thus thesis by Max, MaximalDef; end;
+        Upper: (has_upper(T,B,x))
+        proof thus thesis by Here, Cover; end;
+        Found: (ex y being object st y in B & ordered_pair(x,y) in T)
+        proof thus thesis by Upper, UpperDef; end;
+        Identify: (for y being object st y in B holds (ordered_pair(x,y) in T implies x in B))
+        proof
+          let y be object;
+          assume Member: y in B;
+          assume Edge: ordered_pair(x,y) in T;
+          Included: (y in D)
+          proof thus thesis by Member, Include, SubsetDef; end;
+          NoRise: (not strictly_below(T,x,y))
+          proof thus thesis by Included, Max, MaximalDef; end;
+          Same: (x = y)
+          proof thus thesis by Edge, NoRise, StrictDef; end;
+          thus thesis by Same, Member;
+        end;
+        thus thesis by Found, Identify;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Exact, ExactDef;
+  end;
+
+  OriginalR: (exactly_maximal(R,U,C))
+  proof
+    Apply: (partial_order_on(A,R) & C c= U & antichain(R,C) & cofinal_in(R,U,C)
+      implies exactly_maximal(R,U,C))
+    proof thus thesis by Criterion; end;
+    Cofinal: (cofinal_in(R,U,C))
+    proof thus thesis by Given; end;
+    thus thesis by Apply, OrderR, Inside, Thin, Cofinal;
+  end;
+  OriginalS: (exactly_maximal(S,U,C))
+  proof
+    Apply: (partial_order_on(A,S) & C c= U & antichain(S,C) & cofinal_in(S,U,C)
+      implies exactly_maximal(S,U,C))
+    proof thus thesis by Criterion; end;
+    Cofinal: (cofinal_in(S,U,C))
+    proof thus thesis by Given; end;
+    thus thesis by Apply, OrderS, Inside, Other, Cofinal;
+  end;
+  Retained: (set_intersection(C,V) c= C)
+  proof thus thesis by SubsetDef, SetIntersectionDef; end;
+  InDomain: (set_intersection(C,V) c= V)
+  proof thus thesis by SubsetDef, SetIntersectionDef; end;
+
+  Points: (for x being object st x in V holds
+    (has_peer(R,set_intersection(C,V),x) iff
+      has_upper(R,set_intersection(C,V),x) & has_upper(S,set_intersection(C,V),x)) &
+    (not has_peer(R,set_intersection(C,V),x) implies has_loss(R,S,V,C)))
+  proof
+    let x be object;
+    assume Here: x in V;
+    Old: (x in U)
+    proof thus thesis by Here, Smaller, SubsetDef; end;
+    Carrier: (x in A)
+    proof thus thesis by Old, Domain, SubsetDef; end;
+
+    :: #186 CF1. Maximality in U rules out either strict reverse edge.
+    :: Keep all of C here, including points outside V.
+    Transfer: (for y being object st y in C holds
+      (comparable(R,x,y) iff comparable(S,x,y)) &
+      (comparable(R,x,y) implies ordered_pair(x,y) in R & ordered_pair(x,y) in S))
+    proof
+      let y be object;
+      assume Member: y in C;
+      Point: (y in A)
+      proof thus thesis by Member, Inside, Domain, SubsetDef; end;
+      Rule: (x in A & y in A & x <> y implies
+        (comparable(R,x,y) iff comparable(S,x,y)))
+      proof thus thesis by Pairs; end;
+      Distinct: (x <> y implies (comparable(R,x,y) iff comparable(S,x,y)))
+      proof thus thesis by Carrier, Point, Rule; end;
+      EqualR: (x = y implies ordered_pair(x,y) in R)
+      proof
+        assume Same: x = y;
+        Refl: (for a being object st a in A holds ordered_pair(a,a) in R)
+        proof thus thesis by OrderR, PartialOrderDef; end;
+        thus thesis by Same, Carrier, Refl;
+      end;
+      EqualS: (x = y implies ordered_pair(x,y) in S)
+      proof
+        assume Same: x = y;
+        Refl: (for a being object st a in A holds ordered_pair(a,a) in S)
+        proof thus thesis by OrderS, PartialOrderDef; end;
+        thus thesis by Same, Carrier, Refl;
+      end;
+      Related: (comparable(R,x,y) iff comparable(S,x,y))
+      proof thus thesis by Distinct, EqualR, EqualS, ComparableDef; end;
+      MaxR: (maximal_in(R,U,y))
+      proof
+        Test: (y in C iff maximal_in(R,U,y))
+        proof thus thesis by OriginalR, ExactDef; end;
+        thus thesis by Member, Test;
+      end;
+      MaxS: (maximal_in(S,U,y))
+      proof
+        Test: (y in C iff maximal_in(S,U,y))
+        proof thus thesis by OriginalS, ExactDef; end;
+        thus thesis by Member, Test;
+      end;
+      LimitR: (not strictly_below(R,y,x))
+      proof thus thesis by MaxR, Old, MaximalDef; end;
+      LimitS: (not strictly_below(S,y,x))
+      proof thus thesis by MaxS, Old, MaximalDef; end;
+      ForwardR: (comparable(R,x,y) implies ordered_pair(x,y) in R)
+      proof thus thesis by LimitR, EqualR, StrictDef, ComparableDef; end;
+      ForwardS: (comparable(S,x,y) implies ordered_pair(x,y) in S)
+      proof thus thesis by LimitS, EqualS, StrictDef, ComparableDef; end;
+      thus thesis by Related, ForwardR, ForwardS;
+    end;
+
+    :: Use the same point for both orders. Apply first to the intersection,
+    :: then to C to ensure that a loss witness really had a common upper point.
+    Witnesses: (for B being set st B c= C holds
+      (has_upper(R,B,x) implies has_peer(R,B,x)) &
+      (has_peer(R,B,x) implies has_common_upper(R,S,B,x)) &
+      (has_common_upper(R,S,B,x) implies has_upper(R,B,x) & has_upper(S,B,x)))
+    proof
+      let B be set;
+      assume Part: B c= C;
+      Necessary: (has_upper(R,B,x) implies has_peer(R,B,x))
+      proof
+        assume Upper: has_upper(R,B,x);
+        Found: (ex y being object st y in B & ordered_pair(x,y) in R)
+        proof thus thesis by Upper, UpperDef; end;
+        UsePoint: (for y being object st y in B holds
+          (ordered_pair(x,y) in R implies has_peer(R,B,x)))
+        proof
+          let y be object;
+          assume Member: y in B;
+          assume Edge: ordered_pair(x,y) in R;
+          Peer: (ex z being object st z in B & comparable(R,x,z))
+          proof
+            take y;
+            thus thesis by Member, Edge, ComparableDef;
+          end;
+          thus thesis by Peer, PeerDef;
+        end;
+        thus thesis by Found, UsePoint;
+      end;
+      Combine: (has_peer(R,B,x) implies has_common_upper(R,S,B,x))
+      proof
+        assume Peer: has_peer(R,B,x);
+        Found: (ex y being object st y in B & comparable(R,x,y))
+        proof thus thesis by Peer, PeerDef; end;
+        UsePoint: (for y being object st y in B holds
+          (comparable(R,x,y) implies has_common_upper(R,S,B,x)))
+        proof
+          let y be object;
+          assume Member: y in B;
+          assume Link: comparable(R,x,y);
+          Selected: (y in C)
+          proof thus thesis by Member, Part, SubsetDef; end;
+          Edges: (ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+          proof thus thesis by Selected, Link, Transfer; end;
+          Joint: (ex z being object st z in B & ordered_pair(x,z) in R & ordered_pair(x,z) in S)
+          proof
+            take y;
+            thus thesis by Member, Edges;
+          end;
+          thus thesis by Joint, CommonDef;
+        end;
+        thus thesis by Found, UsePoint;
+      end;
+      Separate: (has_common_upper(R,S,B,x) implies has_upper(R,B,x) & has_upper(S,B,x))
+      proof
+        assume Joint: has_common_upper(R,S,B,x);
+        Found: (ex y being object st y in B & ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+        proof thus thesis by Joint, CommonDef; end;
+        Project: (for y being object st y in B holds
+          (ordered_pair(x,y) in R & ordered_pair(x,y) in S implies
+            has_upper(R,B,x) & has_upper(S,B,x)))
+        proof
+          let y be object;
+          assume Member: y in B;
+          assume Edges: ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+          WitnessR: (ex z being object st z in B & ordered_pair(x,z) in R)
+          proof
+            take y;
+            thus thesis by Member, Edges;
+          end;
+          WitnessS: (ex z being object st z in B & ordered_pair(x,z) in S)
+          proof
+            take y;
+            thus thesis by Member, Edges;
+          end;
+          thus thesis by WitnessR, WitnessS, UpperDef;
+        end;
+        thus thesis by Found, Project;
+      end;
+      thus thesis by Necessary, Combine, Separate;
+    end;
+    Kept: (has_peer(R,set_intersection(C,V),x) iff
+      has_upper(R,set_intersection(C,V),x) & has_upper(S,set_intersection(C,V),x))
+    proof
+      Apply: (set_intersection(C,V) c= C implies
+        (has_upper(R,set_intersection(C,V),x) implies has_peer(R,set_intersection(C,V),x)) &
+        (has_peer(R,set_intersection(C,V),x) implies has_common_upper(R,S,set_intersection(C,V),x)) &
+        (has_common_upper(R,S,set_intersection(C,V),x) implies
+          has_upper(R,set_intersection(C,V),x) & has_upper(S,set_intersection(C,V),x)))
+      proof thus thesis by Witnesses; end;
+      thus thesis by Apply, Retained;
+    end;
+    Missing: (not has_peer(R,set_intersection(C,V),x) implies has_loss(R,S,V,C))
+    proof
+      assume Absent: not has_peer(R,set_intersection(C,V),x);
+      Former: (has_common_upper(R,S,C,x))
+      proof
+        Self: (C c= C)
+        proof thus thesis by SubsetDef; end;
+        Apply: (C c= C implies
+          (has_upper(R,C,x) implies has_peer(R,C,x)) &
+          (has_peer(R,C,x) implies has_common_upper(R,S,C,x)) &
+          (has_common_upper(R,S,C,x) implies has_upper(R,C,x) & has_upper(S,C,x)))
+        proof thus thesis by Witnesses; end;
+        Upper: (has_upper(R,C,x))
+        proof thus thesis by Old, Given, CofinalDef; end;
+        thus thesis by Self, Apply, Upper;
+      end;
+      Outside: (for y being object st y in C holds
+        ((comparable(R,x,y) or comparable(S,x,y)) implies not y in V))
+      proof
+        let y be object;
+        assume Member: y in C;
+        Related: (comparable(R,x,y) iff comparable(S,x,y))
+        proof thus thesis by Member, Transfer; end;
+        Supply: (y in V & comparable(R,x,y) implies has_peer(R,set_intersection(C,V),x))
+        proof
+          assume Survives: y in V & comparable(R,x,y);
+          Peer: (ex z being object st z in set_intersection(C,V) & comparable(R,x,z))
+          proof
+            take y;
+            thus thesis by Member, Survives, SetIntersectionDef;
+          end;
+          thus thesis by Peer, PeerDef;
+        end;
+        thus thesis by Absent, Related, Supply;
+      end;
+      Lost: (all_lost(R,S,V,C,x))
+      proof thus thesis by Outside, LostDef; end;
+      Failure: (ex u being object st u in V & has_common_upper(R,S,C,u) & all_lost(R,S,V,C,u))
+      proof
+        take x;
+        thus thesis by Here, Former, Lost;
+      end;
+      thus thesis by Failure, LossDef;
+    end;
+    thus thesis by Kept, Missing;
+  end;
+
+  :: #186 CF2, now quantifying the common witness test over V.
+  Coverage: (cofinal_in(R,V,set_intersection(C,V)) & cofinal_in(S,V,set_intersection(C,V))
+    iff covered(R,V,set_intersection(C,V)))
+  proof
+    Each: (for x being object st x in V holds
+      (has_peer(R,set_intersection(C,V),x) iff
+        has_upper(R,set_intersection(C,V),x) & has_upper(S,set_intersection(C,V),x)))
+    proof thus thesis by Points; end;
+    thus thesis by Each, CofinalDef, CoveredDef;
+  end;
+
+  :: Only now is the cofinality guard available on the smaller domain.
+  Restrict: (for T being set st partial_order_on(A,T) & antichain(T,C) &
+    cofinal_in(T,V,set_intersection(C,V)) holds exactly_maximal(T,V,set_intersection(C,V)))
+  proof
+    let T be set;
+    assume Facts: partial_order_on(A,T) & antichain(T,C) & cofinal_in(T,V,set_intersection(C,V));
+    Original: (for x, y being object st x in C & y in C & comparable(T,x,y) holds x = y)
+    proof thus thesis by Facts, AntichainDef; end;
+    Distinct: (for x, y being object st x in set_intersection(C,V) &
+      y in set_intersection(C,V) & comparable(T,x,y) holds x = y)
+    proof
+      let x, y be object;
+      assume Linked: x in set_intersection(C,V) & y in set_intersection(C,V) & comparable(T,x,y);
+      Members: (x in C & y in C & comparable(T,x,y))
+      proof thus thesis by Linked, SetIntersectionDef; end;
+      Rule: (x in C & y in C & comparable(T,x,y) implies x = y)
+      proof thus thesis by Original; end;
+      thus thesis by Members, Rule;
+    end;
+    Restricted: (antichain(T,set_intersection(C,V)))
+    proof thus thesis by Distinct, AntichainDef; end;
+    Apply: (partial_order_on(A,T) & set_intersection(C,V) c= V &
+      antichain(T,set_intersection(C,V)) & cofinal_in(T,V,set_intersection(C,V))
+      implies exactly_maximal(T,V,set_intersection(C,V)))
+    proof thus thesis by Criterion; end;
+    thus thesis by Apply, Facts, InDomain, Restricted;
+  end;
+  Maxima: (covered(R,V,set_intersection(C,V)) implies
+    exactly_maximal(R,V,set_intersection(C,V)) & exactly_maximal(S,V,set_intersection(C,V)))
+  proof
+    assume All: covered(R,V,set_intersection(C,V));
+    Both: (cofinal_in(R,V,set_intersection(C,V)) & cofinal_in(S,V,set_intersection(C,V)))
+    proof thus thesis by All, Coverage; end;
+    First: (exactly_maximal(R,V,set_intersection(C,V)))
+    proof
+      Apply: (partial_order_on(A,R) & antichain(R,C) & cofinal_in(R,V,set_intersection(C,V))
+        implies exactly_maximal(R,V,set_intersection(C,V)))
+      proof thus thesis by Restrict; end;
+      thus thesis by Apply, OrderR, Thin, Both;
+    end;
+    Second: (exactly_maximal(S,V,set_intersection(C,V)))
+    proof
+      Apply: (partial_order_on(A,S) & antichain(S,C) & cofinal_in(S,V,set_intersection(C,V))
+        implies exactly_maximal(S,V,set_intersection(C,V)))
+      proof thus thesis by Restrict; end;
+      thus thesis by Apply, OrderS, Other, Both;
+    end;
+    thus thesis by First, Second;
+  end;
+
+  NoLoss: (not has_loss(R,S,V,C) implies covered(R,V,set_intersection(C,V)))
+  proof
+    assume Clear: not has_loss(R,S,V,C);
+    All: (for x being object st x in V holds has_peer(R,set_intersection(C,V),x))
+    proof
+      let x be object;
+      assume Here: x in V;
+      Missing: (not has_peer(R,set_intersection(C,V),x) implies has_loss(R,S,V,C))
+      proof thus thesis by Here, Points; end;
+      thus thesis by Missing, Clear;
+    end;
+    thus thesis by All, CoveredDef;
+  end;
+  Failure: (not (cofinal_in(R,V,set_intersection(C,V)) & cofinal_in(S,V,set_intersection(C,V)))
+    implies has_loss(R,S,V,C))
+  proof thus thesis by Coverage, NoLoss; end;
+  thus thesis by Coverage, Maxima, Failure;
+end;
