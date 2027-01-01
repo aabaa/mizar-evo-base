@@ -1,0 +1,224 @@
+:: GAP3. Three supplied domains at a single output y.
+import .relations;
+import .subset;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred HitDef: has_source(R,U,y) means
+    ex x being object st x in U & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, U, V be set;
+  let y be object;
+  pred SharedDef: shared_source(R,U,V,y) means
+    ex x being object st x in U & x in V & ordered_pair(x,y) in R;
+  pred GapDef: gap_at(R,U,V,y) means
+    has_source(R,U,y) & has_source(R,V,y) & not shared_source(R,U,V,y);
+end;
+
+definition
+  let R, U be set;
+  let y, u be object;
+  pred SourceDef: source_at(R,U,y,u) means u in U & ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, X, Y, Z be set;
+  let y, a, b, c be object;
+  pred SourcesDef: domain_sources(R,X,Y,Z,y,a,b,c) means
+    source_at(R,X,y,a) & source_at(R,Y,y,b) & source_at(R,Z,y,c);
+end;
+
+definition
+  let a, b, c be object;
+  pred ApartDef: apart(a,b,c) means a <> b & a <> c & b <> c;
+end;
+
+definition
+  let R, X, Y, Z be set;
+  let y be object;
+  pred TripleDef: distinct_sources(R,X,Y,Z,y) means
+    ex a, b, c being object st domain_sources(R,X,Y,Z,y,a,b,c) & apart(a,b,c);
+end;
+
+:: The bound concerns the entire column, independently of the three domains.
+definition
+  let R be set;
+  let y be object;
+  pred BoundDef: at_most_two_sources(R,y) means
+    for a, b, c being object st ordered_pair(a,y) in R &
+      ordered_pair(b,y) in R & ordered_pair(c,y) in R
+    holds not apart(a,b,c);
+end;
+
+theorem GapTriangle:
+  for R, X, Y, Z being set holds
+  for y being object st gap_at(R,X,Y,y) & gap_at(R,Y,Z,y) holds
+    (gap_at(R,X,Z,y) iff not shared_source(R,X,Z,y)) &
+    (for a, b, c being object st gap_at(R,X,Z,y) & domain_sources(R,X,Y,Z,y,a,b,c)
+      holds apart(a,b,c)) &
+    (gap_at(R,X,Z,y) implies distinct_sources(R,X,Y,Z,y) & not at_most_two_sources(R,y))
+proof
+  let R, X, Y, Z be set;
+  let y be object;
+  assume Path: gap_at(R,X,Y,y) & gap_at(R,Y,Z,y);
+  Left: (gap_at(R,X,Y,y))
+  proof
+    thus thesis by Path;
+  end;
+  Right: (gap_at(R,Y,Z,y))
+  proof
+    thus thesis by Path;
+  end;
+  Exact: (gap_at(R,X,Z,y) iff not shared_source(R,X,Z,y))
+  proof
+    thus thesis by Path, GapDef;
+  end;
+
+  :: Equal witnesses would exhibit the forbidden common source.
+  Separate: (for U, V being set holds for u, v being object st
+    gap_at(R,U,V,y) & source_at(R,U,y,u) & source_at(R,V,y,v) holds u <> v)
+  proof
+    let U, V be set;
+    let u, v be object;
+    assume Pair: gap_at(R,U,V,y) & source_at(R,U,y,u) & source_at(R,V,y,v);
+    Missing: (not shared_source(R,U,V,y))
+    proof
+      thus thesis by Pair, GapDef;
+    end;
+    Collision: (u = v implies shared_source(R,U,V,y))
+    proof
+      assume Same: u = v;
+      InV: (u in V)
+      proof
+        Member: (v in V)
+        proof
+          thus thesis by Pair, SourceDef;
+        end;
+        thus thesis by Member, Same;
+      end;
+      Common: (ex x being object st x in U & x in V & ordered_pair(x,y) in R)
+      proof
+        take u;
+        thus thesis by Pair, InV, SourceDef;
+      end;
+      thus thesis by Common, SharedDef;
+    end;
+    thus thesis by Missing, Collision;
+  end;
+
+  Choices: (for a, b, c being object st gap_at(R,X,Z,y) & domain_sources(R,X,Y,Z,y,a,b,c)
+    holds apart(a,b,c))
+  proof
+    let a, b, c be object;
+    assume Data: gap_at(R,X,Z,y) & domain_sources(R,X,Y,Z,y,a,b,c);
+    XY: (a <> b)
+    proof
+      Test: (gap_at(R,X,Y,y) & source_at(R,X,y,a) & source_at(R,Y,y,b) implies a <> b)
+      proof
+        thus thesis by Separate;
+      end;
+      thus thesis by Test, Left, Data, SourcesDef;
+    end;
+    YZ: (b <> c)
+    proof
+      Test: (gap_at(R,Y,Z,y) & source_at(R,Y,y,b) & source_at(R,Z,y,c) implies b <> c)
+      proof
+        thus thesis by Separate;
+      end;
+      thus thesis by Test, Right, Data, SourcesDef;
+    end;
+    XZ: (a <> c)
+    proof
+      Test: (gap_at(R,X,Z,y) & source_at(R,X,y,a) & source_at(R,Z,y,c) implies a <> c)
+      proof
+        thus thesis by Separate;
+      end;
+      thus thesis by Test, Data, SourcesDef;
+    end;
+    thus thesis by XY, YZ, XZ, ApartDef;
+  end;
+
+  :: Open each hit once. The same three witnesses refute the column bound.
+  Count: (gap_at(R,X,Z,y) implies distinct_sources(R,X,Y,Z,y) & not at_most_two_sources(R,y))
+  proof
+    assume Third: gap_at(R,X,Z,y);
+    HitX: (ex a being object st a in X & ordered_pair(a,y) in R)
+    proof
+      thus thesis by Left, GapDef, HitDef;
+    end;
+    HitY: (ex b being object st b in Y & ordered_pair(b,y) in R)
+    proof
+      thus thesis by Left, GapDef, HitDef;
+    end;
+    HitZ: (ex c being object st c in Z & ordered_pair(c,y) in R)
+    proof
+      thus thesis by Right, GapDef, HitDef;
+    end;
+    EachA: (for a being object st a in X holds (ordered_pair(a,y) in R implies
+      distinct_sources(R,X,Y,Z,y) & not at_most_two_sources(R,y)))
+    proof
+      let a be object;
+      assume InX: a in X;
+      assume EdgeA: ordered_pair(a,y) in R;
+      EachB: (for b being object st b in Y holds (ordered_pair(b,y) in R implies
+        distinct_sources(R,X,Y,Z,y) & not at_most_two_sources(R,y)))
+      proof
+        let b be object;
+        assume InY: b in Y;
+        assume EdgeB: ordered_pair(b,y) in R;
+        EachC: (for c being object st c in Z holds (ordered_pair(c,y) in R implies
+          distinct_sources(R,X,Y,Z,y) & not at_most_two_sources(R,y)))
+        proof
+          let c be object;
+          assume InZ: c in Z;
+          assume EdgeC: ordered_pair(c,y) in R;
+          Sources: (domain_sources(R,X,Y,Z,y,a,b,c))
+          proof
+            thus thesis by InX, InY, InZ, EdgeA, EdgeB, EdgeC, SourcesDef, SourceDef;
+          end;
+          Different: (apart(a,b,c))
+          proof
+            Test: (gap_at(R,X,Z,y) & domain_sources(R,X,Y,Z,y,a,b,c) implies apart(a,b,c))
+            proof
+              thus thesis by Choices;
+            end;
+            thus thesis by Third, Sources, Test;
+          end;
+          Triple: (ex u, v, w being object st domain_sources(R,X,Y,Z,y,u,v,w) & apart(u,v,w))
+          proof
+            take a, b, c;
+            thus thesis by Sources, Different;
+          end;
+          Found: (distinct_sources(R,X,Y,Z,y))
+          proof
+            thus thesis by Triple, TripleDef;
+          end;
+          Repeat: (at_most_two_sources(R,y) implies not apart(a,b,c))
+          proof
+            assume Bound: at_most_two_sources(R,y);
+            Rule: (for u, v, w being object st ordered_pair(u,y) in R &
+              ordered_pair(v,y) in R & ordered_pair(w,y) in R
+              holds not apart(u,v,w))
+            proof
+              thus thesis by Bound, BoundDef;
+            end;
+            Test: (ordered_pair(a,y) in R & ordered_pair(b,y) in R &
+              ordered_pair(c,y) in R implies not apart(a,b,c))
+            proof
+              thus thesis by Rule;
+            end;
+            thus thesis by Test, EdgeA, EdgeB, EdgeC;
+          end;
+          thus thesis by Found, Different, Repeat;
+        end;
+        thus thesis by HitZ, EachC;
+      end;
+      thus thesis by HitY, EachB;
+    end;
+    thus thesis by HitX, EachA;
+  end;
+  thus thesis by Exact, Choices, Count;
+end;
