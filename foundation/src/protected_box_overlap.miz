@@ -1,0 +1,434 @@
+:: N4M06. Original Base result on the least overlap with two supplied boxes.
+import .relations;
+import .subset;
+
+:: #196. Supplied boxes, pointwise missing regions and coverage.
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+:: All equalities of boxes are tested at ordered pairs.
+definition
+  let R, I, J be set;
+  pred BoxDef: box_on(R,I,J) means
+    for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J));
+end;
+
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AxesDef: on_axes(I,J,K,L,x,y) means
+    (x in I or x in K) & (y in J or y in L);
+end;
+
+:: The four coordinate tests inside BX1 MissingCrossDef, at a fixed pair.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred GapDef: cross_gap(I,J,K,L,x,y) means
+    x in I & not x in K & y in L & not y in J;
+end;
+
+definition
+  let D, I, J, K, L be set;
+  pred ContainsGapsDef: contains_gaps(D,I,J,K,L) means
+    for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+    holds ordered_pair(x,y) in D;
+end;
+
+:: No restriction on D outside the axes.
+definition
+  let D, R, S, I, J, K, L be set;
+  pred CoversDef: covers_axes(D,R,S,I,J,K,L) means
+    for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D);
+end;
+
+definition
+  let A, B be set;
+  let x be object;
+  pred DeltaDef: in_delta(A,B,x) means
+    (x in A & not x in B) or (x in B & not x in A);
+end;
+
+:: #206. The pair test for the symmetric difference product.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred PatchDef: in_patch(I,J,K,L,x,y) means
+    in_delta(I,K,x) & in_delta(J,L,y);
+end;
+
+:: A corner uses the two exclusive coordinates of the same box.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred CornerDef: corner(I,J,K,L,x,y) means
+    x in I & not x in K & y in J & not y in L;
+end;
+
+definition
+  let U, I, K be set;
+  pred DeltaAxisDef: delta_axis(U,I,K) means
+    for x being object holds (x in U iff in_delta(I,K,x));
+end;
+
+definition
+  let B, R, S be set;
+  pred ProtectedDef: protected_by(B,R,S) means
+    for x, y being object st ordered_pair(x,y) in B holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S);
+end;
+
+definition
+  let D, B be set;
+  pred AvoidsDef: avoids(D,B) means
+    for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D;
+end;
+
+definition
+  let B, I, J, K, L be set;
+  pred ClearDef: misses_corners(B,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in B holds
+      (not corner(I,J,K,L,x,y) & not corner(K,L,I,J,x,y));
+end;
+
+definition
+  let B, R, S, I, J, K, L be set;
+  pred FeasibleDef: can_avoid(B,R,S,I,J,K,L) means
+    ex X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & avoids(D,B);
+end;
+
+theorem ProtectedBoxOverlap:
+  for I, J, K, L being set st has_point(I) & has_point(J) & has_point(K) & has_point(L) holds
+  for R, S being set st box_on(R,I,J) & box_on(S,K,L) holds
+  for a, b, c, d being object st cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d) holds
+    (for X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) holds
+      (for x, y being object holds
+        (corner(I,J,K,L,x,y) implies (ordered_pair(x,y) in R & ordered_pair(x,y) in D)) &
+        (corner(K,L,I,J,x,y) implies (ordered_pair(x,y) in S & ordered_pair(x,y) in D))) &
+      (for B being set st avoids(D,B) holds misses_corners(B,I,J,K,L))) &
+    (for U, V, M being set st delta_axis(U,I,K) & delta_axis(V,J,L) & box_on(M,U,V) holds
+      covers_axes(M,R,S,I,J,K,L) &
+      (for x, y being object holds
+        ((ordered_pair(x,y) in R & ordered_pair(x,y) in M) iff corner(I,J,K,L,x,y)) &
+        ((ordered_pair(x,y) in S & ordered_pair(x,y) in M) iff corner(K,L,I,J,x,y))) &
+      (for B being set st protected_by(B,R,S) holds
+        (avoids(M,B) iff misses_corners(B,I,J,K,L)) &
+        (misses_corners(B,I,J,K,L) implies can_avoid(B,R,S,I,J,K,L))))
+proof
+  let I, J, K, L be set;
+  assume Points: has_point(I) & has_point(J) & has_point(K) & has_point(L);
+  let R, S be set;
+  assume Boxes: box_on(R,I,J) & box_on(S,K,L);
+  let a, b, c, d be object;
+  assume Witnesses: cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d);
+
+  LawR: (for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J)))
+  proof thus thesis by Boxes, BoxDef; end;
+  LawS: (for x, y being object holds (ordered_pair(x,y) in S iff (x in K & y in L)))
+  proof thus thesis by Boxes, BoxDef; end;
+
+  :: Recover the pointwise equivalence in #196 Split from the two laws.
+  Missing: (for x, y being object holds
+    ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+      (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)))
+  proof
+    let x, y be object;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    thus thesis by InR, InS, AxesDef, GapDef;
+  end;
+
+  :: Intersect the #206 pair test with each original separately.
+  Traces: (for x, y being object holds
+    ((ordered_pair(x,y) in R & in_patch(I,J,K,L,x,y)) iff corner(I,J,K,L,x,y)) &
+    ((ordered_pair(x,y) in S & in_patch(I,J,K,L,x,y)) iff corner(K,L,I,J,x,y)))
+  proof
+    let x, y be object;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    thus thesis by InR, InS, PatchDef, DeltaDef, CornerDef;
+  end;
+
+  :: Both gap witnesses are needed to force all the rows and columns.
+  FirstGap: cross_gap(I,J,K,L,a,b)
+  proof thus thesis by Witnesses; end;
+  SecondGap: cross_gap(K,L,I,J,c,d)
+  proof thus thesis by Witnesses; end;
+  RowI: (a in I & not a in K)
+  proof thus thesis by FirstGap, GapDef; end;
+  ColL: (b in L & not b in J)
+  proof thus thesis by FirstGap, GapDef; end;
+  RowK: (c in K & not c in I)
+  proof thus thesis by SecondGap, GapDef; end;
+  ColJ: (d in J & not d in L)
+  proof thus thesis by SecondGap, GapDef; end;
+
+  Candidates: (for X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) holds
+      (for x, y being object holds
+        (corner(I,J,K,L,x,y) implies (ordered_pair(x,y) in R & ordered_pair(x,y) in D)) &
+        (corner(K,L,I,J,x,y) implies (ordered_pair(x,y) in S & ordered_pair(x,y) in D))) &
+      (for B being set st avoids(D,B) holds misses_corners(B,I,J,K,L)))
+  proof
+    let X, Y, D be set;
+    assume Repair: box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L);
+    LawD: (for x, y being object holds (ordered_pair(x,y) in D iff (x in X & y in Y)))
+    proof thus thesis by Repair, BoxDef; end;
+
+    :: The necessary direction of #196 for this arbitrary addition.
+    Full: covers_axes(D,R,S,I,J,K,L)
+    proof thus thesis by Repair; end;
+    Both: contains_gaps(D,I,J,K,L)
+    proof
+      Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+      proof thus thesis by Full, CoversDef; end;
+      AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+        holds ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Here: (on_axes(I,J,K,L,x,y) implies
+          (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+        proof thus thesis by Cover; end;
+        Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+          (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+        proof thus thesis by Missing; end;
+        thus thesis by Here, Exact;
+      end;
+      thus thesis by AllGaps, ContainsGapsDef;
+    end;
+    AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+      holds ordered_pair(x,y) in D)
+    proof thus thesis by Both, ContainsGapsDef; end;
+
+    :: Project as in #206 using the opposite exclusive partners.
+    Rows: (for x being object st in_delta(I,K,x) holds x in X)
+    proof
+      let x be object;
+      assume Edge: in_delta(I,K,x);
+      Either: (cross_gap(I,J,K,L,x,b) or cross_gap(K,L,I,J,x,d))
+      proof thus thesis by Edge, ColL, ColJ, DeltaDef, GapDef; end;
+      AtB: ((cross_gap(I,J,K,L,x,b) or cross_gap(K,L,I,J,x,b)) implies ordered_pair(x,b) in D)
+      proof thus thesis by AllGaps; end;
+      AtD: ((cross_gap(I,J,K,L,x,d) or cross_gap(K,L,I,J,x,d)) implies ordered_pair(x,d) in D)
+      proof thus thesis by AllGaps; end;
+      Found: (ordered_pair(x,b) in D or ordered_pair(x,d) in D)
+      proof thus thesis by Either, AtB, AtD; end;
+      WithB: (ordered_pair(x,b) in D iff (x in X & b in Y))
+      proof thus thesis by LawD; end;
+      WithD: (ordered_pair(x,d) in D iff (x in X & d in Y))
+      proof thus thesis by LawD; end;
+      thus thesis by Found, WithB, WithD;
+    end;
+
+    :: For an arbitrary exclusive column the two possible rows are a and c.
+    Columns: (for y being object st in_delta(J,L,y) holds y in Y)
+    proof
+      let y be object;
+      assume Edge: in_delta(J,L,y);
+      Either: (cross_gap(I,J,K,L,a,y) or cross_gap(K,L,I,J,c,y))
+      proof thus thesis by Edge, RowI, RowK, DeltaDef, GapDef; end;
+      AtA: ((cross_gap(I,J,K,L,a,y) or cross_gap(K,L,I,J,a,y)) implies ordered_pair(a,y) in D)
+      proof thus thesis by AllGaps; end;
+      AtC: ((cross_gap(I,J,K,L,c,y) or cross_gap(K,L,I,J,c,y)) implies ordered_pair(c,y) in D)
+      proof thus thesis by AllGaps; end;
+      Found: (ordered_pair(a,y) in D or ordered_pair(c,y) in D)
+      proof thus thesis by Either, AtA, AtC; end;
+      WithA: (ordered_pair(a,y) in D iff (a in X & y in Y))
+      proof thus thesis by LawD; end;
+      WithC: (ordered_pair(c,y) in D iff (c in X & y in Y))
+      proof thus thesis by LawD; end;
+      thus thesis by Found, WithA, WithC;
+    end;
+
+    Every: (for x, y being object st in_patch(I,J,K,L,x,y) holds ordered_pair(x,y) in D)
+    proof
+      let x, y be object;
+      Row: (in_delta(I,K,x) implies x in X)
+      proof thus thesis by Rows; end;
+      Column: (in_delta(J,L,y) implies y in Y)
+      proof thus thesis by Columns; end;
+      Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+      proof thus thesis by LawD; end;
+      thus thesis by Row, Column, Here, PatchDef;
+    end;
+
+    Forced: (for x, y being object holds
+        (corner(I,J,K,L,x,y) implies (ordered_pair(x,y) in R & ordered_pair(x,y) in D)) &
+        (corner(K,L,I,J,x,y) implies (ordered_pair(x,y) in S & ordered_pair(x,y) in D)))
+    proof
+      let x, y be object;
+      Here: (in_patch(I,J,K,L,x,y) implies ordered_pair(x,y) in D)
+      proof thus thesis by Every; end;
+      Parts: (((ordered_pair(x,y) in R & in_patch(I,J,K,L,x,y)) iff corner(I,J,K,L,x,y)) &
+        ((ordered_pair(x,y) in S & in_patch(I,J,K,L,x,y)) iff corner(K,L,I,J,x,y)))
+      proof thus thesis by Traces; end;
+      thus thesis by Here, Parts;
+    end;
+
+    :: Necessity even without a bound on B.
+    Necessary: (for B being set st avoids(D,B) holds misses_corners(B,I,J,K,L))
+    proof
+      let B be set;
+      assume Safe: avoids(D,B);
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof thus thesis by Safe, AvoidsDef; end;
+      Clear: (for x, y being object st ordered_pair(x,y) in B holds
+        (not corner(I,J,K,L,x,y) & not corner(K,L,I,J,x,y)))
+      proof
+        let x, y be object;
+        Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in D)
+        proof thus thesis by Apart; end;
+        Must: ((corner(I,J,K,L,x,y) implies (ordered_pair(x,y) in R & ordered_pair(x,y) in D)) &
+          (corner(K,L,I,J,x,y) implies (ordered_pair(x,y) in S & ordered_pair(x,y) in D)))
+        proof thus thesis by Forced; end;
+        thus thesis by Out, Must;
+      end;
+      thus thesis by Clear, ClearDef;
+    end;
+    thus thesis by Forced, Necessary;
+  end;
+
+  :: Attainment and sufficiency use a supplied product with exact axes.
+  Attained: (for U, V, M being set st delta_axis(U,I,K) & delta_axis(V,J,L) & box_on(M,U,V) holds
+      covers_axes(M,R,S,I,J,K,L) &
+      (for x, y being object holds
+        ((ordered_pair(x,y) in R & ordered_pair(x,y) in M) iff corner(I,J,K,L,x,y)) &
+        ((ordered_pair(x,y) in S & ordered_pair(x,y) in M) iff corner(K,L,I,J,x,y))) &
+      (for B being set st protected_by(B,R,S) holds
+        (avoids(M,B) iff misses_corners(B,I,J,K,L)) &
+        (misses_corners(B,I,J,K,L) implies can_avoid(B,R,S,I,J,K,L))))
+  proof
+    let U, V, M be set;
+    assume Product: delta_axis(U,I,K) & delta_axis(V,J,L) & box_on(M,U,V);
+    Rows: (for x being object holds (x in U iff in_delta(I,K,x)))
+    proof thus thesis by Product, DeltaAxisDef; end;
+    Columns: (for y being object holds (y in V iff in_delta(J,L,y)))
+    proof thus thesis by Product, DeltaAxisDef; end;
+    LawM: (for x, y being object holds (ordered_pair(x,y) in M iff (x in U & y in V)))
+    proof thus thesis by Product, BoxDef; end;
+    Patch: (for x, y being object holds (ordered_pair(x,y) in M iff in_patch(I,J,K,L,x,y)))
+    proof
+      let x, y be object;
+      Row: (x in U iff in_delta(I,K,x))
+      proof thus thesis by Rows; end;
+      Column: (y in V iff in_delta(J,L,y))
+      proof thus thesis by Columns; end;
+      Here: (ordered_pair(x,y) in M iff (x in U & y in V))
+      proof thus thesis by LawM; end;
+      thus thesis by Row, Column, Here, PatchDef;
+    end;
+
+    :: Both missing portions lie in M, so #196 gives coverage.
+    Complete: covers_axes(M,R,S,I,J,K,L)
+    proof
+      Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in M))
+      proof
+        let x, y be object;
+        Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+          (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+        proof thus thesis by Missing; end;
+        Inside: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies in_patch(I,J,K,L,x,y))
+        proof thus thesis by GapDef, PatchDef, DeltaDef; end;
+        Here: (ordered_pair(x,y) in M iff in_patch(I,J,K,L,x,y))
+        proof thus thesis by Patch; end;
+        Fill: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies ordered_pair(x,y) in M)
+        proof thus thesis by Inside, Here; end;
+        thus thesis by Exact, Fill;
+      end;
+      thus thesis by Cover, CoversDef;
+    end;
+    Tight: (for x, y being object holds
+        ((ordered_pair(x,y) in R & ordered_pair(x,y) in M) iff corner(I,J,K,L,x,y)) &
+        ((ordered_pair(x,y) in S & ordered_pair(x,y) in M) iff corner(K,L,I,J,x,y)))
+    proof
+      let x, y be object;
+      Here: (ordered_pair(x,y) in M iff in_patch(I,J,K,L,x,y))
+      proof thus thesis by Patch; end;
+      Parts: (((ordered_pair(x,y) in R & in_patch(I,J,K,L,x,y)) iff corner(I,J,K,L,x,y)) &
+        ((ordered_pair(x,y) in S & in_patch(I,J,K,L,x,y)) iff corner(K,L,I,J,x,y)))
+      proof thus thesis by Traces; end;
+      thus thesis by Here, Parts;
+    end;
+
+    Protection: (for B being set st protected_by(B,R,S) holds
+        (avoids(M,B) iff misses_corners(B,I,J,K,L)) &
+        (misses_corners(B,I,J,K,L) implies can_avoid(B,R,S,I,J,K,L)))
+    proof
+      let B be set;
+      assume Bound: protected_by(B,R,S);
+      Old: (for x, y being object st ordered_pair(x,y) in B holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+      proof thus thesis by Bound, ProtectedDef; end;
+      Within: (for x, y being object st ordered_pair(x,y) in B holds
+        (not ordered_pair(x,y) in M iff (not corner(I,J,K,L,x,y) & not corner(K,L,I,J,x,y))))
+      proof
+        let x, y be object;
+        InOld: (ordered_pair(x,y) in B implies (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+        proof thus thesis by Old; end;
+        Parts: (((ordered_pair(x,y) in R & ordered_pair(x,y) in M) iff corner(I,J,K,L,x,y)) &
+          ((ordered_pair(x,y) in S & ordered_pair(x,y) in M) iff corner(K,L,I,J,x,y)))
+        proof thus thesis by Tight; end;
+        thus thesis by InOld, Parts;
+      end;
+      Forward: (avoids(M,B) implies misses_corners(B,I,J,K,L))
+      proof
+        assume Safe: avoids(M,B);
+        Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in M)
+        proof thus thesis by Safe, AvoidsDef; end;
+        Clear: (for x, y being object st ordered_pair(x,y) in B holds
+          (not corner(I,J,K,L,x,y) & not corner(K,L,I,J,x,y)))
+        proof
+          let x, y be object;
+          Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in M)
+          proof thus thesis by Apart; end;
+          Test: (ordered_pair(x,y) in B implies
+            (not ordered_pair(x,y) in M iff (not corner(I,J,K,L,x,y) & not corner(K,L,I,J,x,y))))
+          proof thus thesis by Within; end;
+          thus thesis by Out, Test;
+        end;
+        thus thesis by Clear, ClearDef;
+      end;
+      Reverse: (misses_corners(B,I,J,K,L) implies avoids(M,B))
+      proof
+        assume Free: misses_corners(B,I,J,K,L);
+        Clear: (for x, y being object st ordered_pair(x,y) in B holds
+          (not corner(I,J,K,L,x,y) & not corner(K,L,I,J,x,y)))
+        proof thus thesis by Free, ClearDef; end;
+        Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in M)
+        proof
+          let x, y be object;
+          Out: (ordered_pair(x,y) in B implies (not corner(I,J,K,L,x,y) & not corner(K,L,I,J,x,y)))
+          proof thus thesis by Clear; end;
+          Test: (ordered_pair(x,y) in B implies
+            (not ordered_pair(x,y) in M iff (not corner(I,J,K,L,x,y) & not corner(K,L,I,J,x,y))))
+          proof thus thesis by Within; end;
+          thus thesis by Out, Test;
+        end;
+        thus thesis by Apart, AvoidsDef;
+      end;
+      Supply: (misses_corners(B,I,J,K,L) implies can_avoid(B,R,S,I,J,K,L))
+      proof
+        assume Free: misses_corners(B,I,J,K,L);
+        Safe: avoids(M,B)
+        proof thus thesis by Free, Reverse; end;
+        Witness: (ex X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & avoids(D,B))
+        proof
+          take U, V, M;
+          thus thesis by Product, Complete, Safe;
+        end;
+        thus thesis by Witness, FeasibleDef;
+      end;
+      thus thesis by Forward, Reverse, Supply;
+    end;
+    thus thesis by Complete, Tight, Protection;
+  end;
+  thus thesis by Candidates, Attained;
+end;
