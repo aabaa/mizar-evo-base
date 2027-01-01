@@ -1,0 +1,266 @@
+:: AF2. Original result for two supplied subsets of a strict partial order.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred StrictOrderDef: strict_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds not ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred HigherDef: has_higher(R,U,x) means
+    ex t being object st t in U & ordered_pair(x,t) in R;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred MaximalDef: maximal_in(R,U,x) means x in U & not has_higher(R,U,x);
+end;
+
+definition
+  let R, C be set;
+  pred AntichainDef: antichain(R,C) means
+    for x being object st x in C holds not has_higher(R,C,x);
+end;
+
+definition
+  let R, U, C be set;
+  pred CofinalDef: cofinal_in(R,U,C) means
+    for x being object st x in U holds (x in C or has_higher(R,C,x));
+  pred ExactDef: exactly_maximal(R,U,C) means
+    for x being object holds (x in C iff maximal_in(R,U,x));
+end;
+
+:: This extra condition on U is needed to recover cofinality from equality.
+definition
+  let R, U be set;
+  let x be object;
+  pred HigherMaximalDef: higher_maximal(R,U,x) means
+    ex y being object st y in U & maximal_in(R,U,y) & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, U be set;
+  pred CoverageDef: maximal_points_cofinal(R,U) means
+    for x being object st x in U holds (maximal_in(R,U,x) or higher_maximal(R,U,x));
+end;
+
+theorem CofinalAntichain:
+  for A, R, U, C being set st strict_order_on(A,R) & U c= A & C c= U holds
+    (cofinal_in(R,U,C) implies (antichain(R,C) iff exactly_maximal(R,U,C))) &
+    (exactly_maximal(R,U,C) implies antichain(R,C)) &
+    (maximal_points_cofinal(R,U) implies
+      ((antichain(R,C) & cofinal_in(R,U,C)) iff exactly_maximal(R,U,C)))
+proof
+  let A, R, U, C be set;
+  assume Data: strict_order_on(A,R) & U c= A & C c= U;
+  Inside: (C c= U)
+  proof
+    thus thesis by Data;
+  end;
+  Order: (strict_order_on(A,R))
+  proof
+    thus thesis by Data;
+  end;
+  Trans: (for a, b, c being object st ordered_pair(a,b) in R & ordered_pair(b,c) in R
+    holds ordered_pair(a,c) in R)
+  proof
+    thus thesis by Order, StrictOrderDef;
+  end;
+
+  :: Any strict successor in C also witnesses nonmaximality in U.
+  Lift: (for x being object st has_higher(R,C,x) holds has_higher(R,U,x))
+  proof
+    let x be object;
+    assume Rise: has_higher(R,C,x);
+    Found: (ex y being object st y in C & ordered_pair(x,y) in R)
+    proof
+      thus thesis by Rise, HigherDef;
+    end;
+    UsePoint: (for y being object st y in C holds
+      (ordered_pair(x,y) in R implies has_higher(R,U,x)))
+    proof
+      let y be object;
+      assume Member: y in C;
+      assume Edge: ordered_pair(x,y) in R;
+      Include: (y in C implies y in U)
+      proof
+        thus thesis by Inside, SubsetDef;
+      end;
+      Witness: (ex z being object st z in U & ordered_pair(x,z) in R)
+      proof
+        take y;
+        thus thesis by Member, Include, Edge;
+      end;
+      thus thesis by Witness, HigherDef;
+    end;
+    thus thesis by Found, UsePoint;
+  end;
+
+  Forward: (antichain(R,C) & cofinal_in(R,U,C) implies exactly_maximal(R,U,C))
+  proof
+    assume Both: antichain(R,C) & cofinal_in(R,U,C);
+    Cover: (for u being object st u in U holds (u in C or has_higher(R,C,u)))
+    proof
+      thus thesis by Both, CofinalDef;
+    end;
+    Separate: (for u being object st u in C holds not has_higher(R,C,u))
+    proof
+      thus thesis by Both, AntichainDef;
+    end;
+    Points: (for x being object holds (x in C iff maximal_in(R,U,x)))
+    proof
+      let x be object;
+      :: If x < y in U, cofinality gives either y itself or some z > y in C.
+      Extend: (has_higher(R,U,x) implies has_higher(R,C,x))
+      proof
+        assume Rise: has_higher(R,U,x);
+        Found: (ex y being object st y in U & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Rise, HigherDef;
+        end;
+        UsePoint: (for y being object st y in U holds
+          (ordered_pair(x,y) in R implies has_higher(R,C,x)))
+        proof
+          let y be object;
+          assume Member: y in U;
+          assume Edge: ordered_pair(x,y) in R;
+          Options: (y in U implies (y in C or has_higher(R,C,y)))
+          proof
+            thus thesis by Cover;
+          end;
+          Direct: (y in C implies has_higher(R,C,x))
+          proof
+            assume Selected: y in C;
+            Witness: (ex z being object st z in C & ordered_pair(x,z) in R)
+            proof
+              take y;
+              thus thesis by Selected, Edge;
+            end;
+            thus thesis by Witness, HigherDef;
+          end;
+          Indirect: (has_higher(R,C,y) implies has_higher(R,C,x))
+          proof
+            assume Further: has_higher(R,C,y);
+            NextPoint: (ex z being object st z in C & ordered_pair(y,z) in R)
+            proof
+              thus thesis by Further, HigherDef;
+            end;
+            Compose: (for z being object st z in C holds
+              (ordered_pair(y,z) in R implies has_higher(R,C,x)))
+            proof
+              let z be object;
+              assume Selected: z in C;
+              assume NextEdge: ordered_pair(y,z) in R;
+              Rule: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies
+                ordered_pair(x,z) in R)
+              proof
+                thus thesis by Trans;
+              end;
+              Witness: (ex w being object st w in C & ordered_pair(x,w) in R)
+              proof
+                take z;
+                thus thesis by Selected, Edge, NextEdge, Rule;
+              end;
+              thus thesis by Witness, HigherDef;
+            end;
+            thus thesis by NextPoint, Compose;
+          end;
+          thus thesis by Member, Options, Direct, Indirect;
+        end;
+        thus thesis by Found, UsePoint;
+      end;
+      Include: (x in C implies x in U)
+      proof
+        thus thesis by Inside, SubsetDef;
+      end;
+      Thin: (x in C implies not has_higher(R,C,x))
+      proof
+        thus thesis by Separate;
+      end;
+      Left: (x in C implies maximal_in(R,U,x))
+      proof
+        thus thesis by Include, Thin, Extend, MaximalDef;
+      end;
+      Options: (x in U implies (x in C or has_higher(R,C,x)))
+      proof
+        thus thesis by Cover;
+      end;
+      Restrict: (has_higher(R,C,x) implies has_higher(R,U,x))
+      proof
+        thus thesis by Lift;
+      end;
+      thus thesis by Left, Options, Restrict, MaximalDef;
+    end;
+    thus thesis by Points, ExactDef;
+  end;
+
+  Backward: (exactly_maximal(R,U,C) implies
+    antichain(R,C) & (maximal_points_cofinal(R,U) implies cofinal_in(R,U,C)))
+  proof
+    assume Exact: exactly_maximal(R,U,C);
+    Thin: (for x being object st x in C holds not has_higher(R,C,x))
+    proof
+      let x be object;
+      Test: (x in C iff maximal_in(R,U,x))
+      proof
+        thus thesis by Exact, ExactDef;
+      end;
+      Restrict: (has_higher(R,C,x) implies has_higher(R,U,x))
+      proof
+        thus thesis by Lift;
+      end;
+      thus thesis by Test, Restrict, MaximalDef;
+    end;
+    Transfer: (maximal_points_cofinal(R,U) implies cofinal_in(R,U,C))
+    proof
+      assume Coverage: maximal_points_cofinal(R,U);
+      Cover: (for x being object st x in U holds (x in C or has_higher(R,C,x)))
+      proof
+        let x be object;
+        assume Member: x in U;
+        Options: (x in U implies (maximal_in(R,U,x) or higher_maximal(R,U,x)))
+        proof
+          thus thesis by Coverage, CoverageDef;
+        end;
+        Test: (x in C iff maximal_in(R,U,x))
+        proof
+          thus thesis by Exact, ExactDef;
+        end;
+        Above: (higher_maximal(R,U,x) implies has_higher(R,C,x))
+        proof
+          assume Rise: higher_maximal(R,U,x);
+          UsePoint: (for y being object st y in U holds
+            (maximal_in(R,U,y) & ordered_pair(x,y) in R implies has_higher(R,C,x)))
+          proof
+            let y be object;
+            assume Point: y in U;
+            assume Higher: maximal_in(R,U,y) & ordered_pair(x,y) in R;
+            Selected: (y in C iff maximal_in(R,U,y))
+            proof
+              thus thesis by Exact, ExactDef;
+            end;
+            Witness: (ex z being object st z in C & ordered_pair(x,z) in R)
+            proof
+              take y;
+              thus thesis by Higher, Selected;
+            end;
+            thus thesis by Witness, HigherDef;
+          end;
+          thus thesis by Rise, HigherMaximalDef, UsePoint;
+        end;
+        thus thesis by Member, Options, Test, Above;
+      end;
+      thus thesis by Cover, CofinalDef;
+    end;
+    thus thesis by Thin, AntichainDef, Transfer;
+  end;
+  thus thesis by Forward, Backward;
+end;
