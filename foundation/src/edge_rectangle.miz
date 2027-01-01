@@ -1,0 +1,310 @@
+:: Y08. Original Base result for a single Cartesian rectangle.
+import .relations;
+import .subset;
+
+:: The two bounded sections from B133, with no map hypothesis.
+definition
+  let A, q be set;
+  let u be object;
+  private func FiberDef: source_fiber(A,q,u) -> set means
+    for x being object holds x in it iff x in A & ordered_pair(x,u) in q;
+end;
+
+definition
+  let B, q be set;
+  let x be object;
+  private func ValuesDef: target_values(B,q,x) -> set means
+    for u being object holds u in it iff u in B & ordered_pair(x,u) in q;
+end;
+
+definition
+  let R be set;
+  private pred CrossDef: crosses(R) means
+    for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in R;
+end;
+
+definition
+  let C, D, R be set;
+  let a, b be object;
+  private pred SectionsDef: sections_at(C,D,R,a,b) means
+    (for x being object holds (x in C iff ordered_pair(x,b) in R)) &
+    (for y being object holds (y in D iff ordered_pair(a,y) in R));
+end;
+
+definition
+  let C, D, R be set;
+  private pred AllSectionsDef: same_sections(C,D,R) means
+    for u, v being object st ordered_pair(u,v) in R holds sections_at(C,D,R,u,v);
+end;
+
+theorem EdgeRectangleRecovery:
+  for A, B, R being set st R c= cartesian_product(A,B) holds
+    for a, b being object st ordered_pair(a,b) in R holds
+      ex C, D being set st
+        ((for x being object holds (x in C iff ordered_pair(x,b) in R)) &
+         (for y being object holds (y in D iff ordered_pair(a,y) in R))) &
+        (R = cartesian_product(C,D) iff
+          (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+            holds ordered_pair(x,w) in R)) &
+        (R = cartesian_product(C,D) iff
+          (for u, v being object st ordered_pair(u,v) in R holds
+            (for x being object holds (x in C iff ordered_pair(x,v) in R)) &
+            (for y being object holds (y in D iff ordered_pair(u,y) in R))))
+proof
+  let A, B, R be set;
+  assume Bound: R c= cartesian_product(A,B);
+  let a, b be object;
+  assume Anchor: ordered_pair(a,b) in R;
+  Grid: (for p being object st p in R holds p in cartesian_product(A,B))
+  proof
+    thus thesis by Bound, SubsetDef;
+  end;
+  Ends: (for x, y being object st ordered_pair(x,y) in R holds x in A & y in B)
+  proof
+    let x, y be object;
+    assume Edge: ordered_pair(x,y) in R;
+    InGrid: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Grid;
+    end;
+    thus thesis by Edge, InGrid, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Column: (for x being object holds (x in source_fiber(A,R,b) iff ordered_pair(x,b) in R))
+  proof
+    let x be object;
+    Limit: (ordered_pair(x,b) in R implies x in A & b in B)
+    proof
+      thus thesis by Ends;
+    end;
+    thus thesis by Limit, FiberDef;
+  end;
+  Row: (for y being object holds (y in target_values(B,R,a) iff ordered_pair(a,y) in R))
+  proof
+    let y be object;
+    Limit: (ordered_pair(a,y) in R implies a in A & y in B)
+    proof
+      thus thesis by Ends;
+    end;
+    thus thesis by Limit, ValuesDef;
+  end;
+
+  Criterion: (for C, D being set st sections_at(C,D,R,a,b) holds
+    (R = cartesian_product(C,D) iff crosses(R)) &
+    (R = cartesian_product(C,D) iff same_sections(C,D,R)))
+  proof
+    let C, D be set;
+    assume Axes: sections_at(C,D,R,a,b);
+    FirstSection: (for x being object holds (x in C iff ordered_pair(x,b) in R))
+    proof
+      thus thesis by Axes, SectionsDef;
+    end;
+    SecondSection: (for y being object holds (y in D iff ordered_pair(a,y) in R))
+    proof
+      thus thesis by Axes, SectionsDef;
+    end;
+    Pair: (for x, y being object holds
+      (ordered_pair(x,y) in cartesian_product(C,D) iff x in C & y in D))
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    :: Cross each edge with the specified edge in both orders.
+    Recover: (crosses(R) implies R = cartesian_product(C,D))
+    proof
+      assume Closed: crosses(R);
+      Rule: (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        thus thesis by Closed, CrossDef;
+      end;
+      Read: (for x, y being object holds (ordered_pair(x,y) in R iff x in C & y in D))
+      proof
+        let x, y be object;
+        First: (ordered_pair(x,y) in R & ordered_pair(a,b) in R implies ordered_pair(x,b) in R)
+        proof
+          thus thesis by Rule;
+        end;
+        Second: (ordered_pair(a,b) in R & ordered_pair(x,y) in R implies ordered_pair(a,y) in R)
+        proof
+          thus thesis by Rule;
+        end;
+        Join: (ordered_pair(x,b) in R & ordered_pair(a,y) in R implies ordered_pair(x,y) in R)
+        proof
+          thus thesis by Rule;
+        end;
+        Left: (x in C iff ordered_pair(x,b) in R)
+        proof
+          thus thesis by FirstSection;
+        end;
+        Right: (y in D iff ordered_pair(a,y) in R)
+        proof
+          thus thesis by SecondSection;
+        end;
+        thus thesis by Anchor, First, Second, Join, Left, Right;
+      end;
+
+      :: The bound rules out nonpair members of R.
+      Agree: (for x, y being object holds
+        (ordered_pair(x,y) in R iff ordered_pair(x,y) in cartesian_product(C,D)))
+      proof
+        let x, y be object;
+        One: (ordered_pair(x,y) in R iff x in C & y in D)
+        proof
+          thus thesis by Read;
+        end;
+        Two: (ordered_pair(x,y) in cartesian_product(C,D) iff x in C & y in D)
+        proof
+          thus thesis by Pair;
+        end;
+        thus thesis by One, Two;
+      end;
+      Members: (for p being object holds (p in R iff p in cartesian_product(C,D)))
+      proof
+        let p be object;
+        Limit: (p in R implies p in cartesian_product(A,B))
+        proof
+          thus thesis by Grid;
+        end;
+        Inside: (p in cartesian_product(A,B) implies (p in R iff p in cartesian_product(C,D)))
+        proof
+          assume Hit: p in cartesian_product(A,B);
+          Form: (ex x, y being object st x in A & y in B & p = ordered_pair(x,y))
+          proof
+            thus thesis by Hit, CartesianProductDef;
+          end;
+          thus thesis by Form, Agree;
+        end;
+        FromProduct: (p in cartesian_product(C,D) implies p in R)
+        proof
+          assume Hit: p in cartesian_product(C,D);
+          Form: (ex x, y being object st x in C & y in D & p = ordered_pair(x,y))
+          proof
+            thus thesis by Hit, CartesianProductDef;
+          end;
+          Match: (p in R iff p in cartesian_product(C,D))
+          proof
+            thus thesis by Form, Agree;
+          end;
+          thus thesis by Hit, Match;
+        end;
+        thus thesis by Limit, Inside, FromProduct;
+      end;
+      thus thesis by Members;
+    end;
+
+    :: Every other edge reads back the very same two sets.
+    Independent: (R = cartesian_product(C,D) implies same_sections(C,D,R))
+    proof
+      assume Product: R = cartesian_product(C,D);
+      Read: (for x, y being object holds (ordered_pair(x,y) in R iff x in C & y in D))
+      proof
+        let x, y be object;
+        Test: (ordered_pair(x,y) in cartesian_product(C,D) iff x in C & y in D)
+        proof
+          thus thesis by Pair;
+        end;
+        thus thesis by Product, Test;
+      end;
+      Every: (for u, v being object st ordered_pair(u,v) in R holds sections_at(C,D,R,u,v))
+      proof
+        let u, v be object;
+        assume Edge: ordered_pair(u,v) in R;
+        Test: (ordered_pair(u,v) in R iff u in C & v in D)
+        proof
+          thus thesis by Read;
+        end;
+        AtColumn: (for x being object holds (x in C iff ordered_pair(x,v) in R))
+        proof
+          let x be object;
+          Entry: (ordered_pair(x,v) in R iff x in C & v in D)
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Edge, Test, Entry;
+        end;
+        AtRow: (for y being object holds (y in D iff ordered_pair(u,y) in R))
+        proof
+          let y be object;
+          Entry: (ordered_pair(u,y) in R iff u in C & y in D)
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Edge, Test, Entry;
+        end;
+        thus thesis by AtColumn, AtRow, SectionsDef;
+      end;
+      thus thesis by Every, AllSectionsDef;
+    end;
+
+    :: For the converse, agreement of the occupied rows alone suffices.
+    Complete: (same_sections(C,D,R) implies crosses(R))
+    proof
+      assume Stable: same_sections(C,D,R);
+      Every: (for u, v being object st ordered_pair(u,v) in R holds sections_at(C,D,R,u,v))
+      proof
+        thus thesis by Stable, AllSectionsDef;
+      end;
+      Rule: (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+        holds ordered_pair(x,w) in R)
+      proof
+        let x, y, z, w be object;
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(z,w) in R;
+        First: (ordered_pair(x,y) in R implies sections_at(C,D,R,x,y))
+        proof
+          thus thesis by Every;
+        end;
+        Second: (ordered_pair(z,w) in R implies sections_at(C,D,R,z,w))
+        proof
+          thus thesis by Every;
+        end;
+        Left: (w in D iff ordered_pair(x,w) in R)
+        proof
+          Known: (sections_at(C,D,R,x,y))
+          proof
+            thus thesis by Edges, First;
+          end;
+          Values: (for t being object holds (t in D iff ordered_pair(x,t) in R))
+          proof
+            thus thesis by Known, SectionsDef;
+          end;
+          thus thesis by Values;
+        end;
+        Right: (w in D iff ordered_pair(z,w) in R)
+        proof
+          Known: (sections_at(C,D,R,z,w))
+          proof
+            thus thesis by Edges, Second;
+          end;
+          Values: (for t being object holds (t in D iff ordered_pair(z,t) in R))
+          proof
+            thus thesis by Known, SectionsDef;
+          end;
+          thus thesis by Values;
+        end;
+        thus thesis by Edges, Left, Right;
+      end;
+      thus thesis by Rule, CrossDef;
+    end;
+    thus thesis by Recover, Independent, Complete;
+  end;
+  Result: (ex C, D being set st sections_at(C,D,R,a,b) &
+    (R = cartesian_product(C,D) iff crosses(R)) &
+    (R = cartesian_product(C,D) iff same_sections(C,D,R)))
+  proof
+    take source_fiber(A,R,b), target_values(B,R,a);
+    Chosen: (sections_at(source_fiber(A,R,b),target_values(B,R,a),R,a,b))
+    proof
+      thus thesis by Column, Row, SectionsDef;
+    end;
+    Apply: (sections_at(source_fiber(A,R,b),target_values(B,R,a),R,a,b) implies
+      (R = cartesian_product(source_fiber(A,R,b),target_values(B,R,a)) iff crosses(R)) &
+      (R = cartesian_product(source_fiber(A,R,b),target_values(B,R,a)) iff
+        same_sections(source_fiber(A,R,b),target_values(B,R,a),R)))
+    proof
+      thus thesis by Criterion;
+    end;
+    thus thesis by Chosen, Apply;
+  end;
+  thus thesis by Result, SectionsDef, CrossDef, AllSectionsDef;
+end;
