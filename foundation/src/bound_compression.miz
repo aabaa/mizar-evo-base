@@ -1,0 +1,434 @@
+:: UB1/UB2. Original Base results. Order and join follow W25.
+:: As in SU3, a failed comparison includes incomparability.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+definition
+  let R, X be set;
+  let s be object;
+  pred BoundFailureDef: bound_failure(R,X,s) means
+    ex x being object st x in X & not ordered_pair(x,s) in R;
+end;
+
+definition
+  let A, R, X be set;
+  let s be object;
+  pred UpperDef: is_upper(A,R,X,s) means
+    s in A & not bound_failure(R,X,s);
+end;
+
+definition
+  let A, R, X be set;
+  let s be object;
+  pred LubDef: is_lub(A,R,X,s) means
+    is_upper(A,R,X,s) &
+    (for t being object st is_upper(A,R,X,t) holds ordered_pair(s,t) in R);
+end;
+
+:: Test the disjunction at each point, without forming a union.
+definition
+  let A, R, U, V be set;
+  let z be object;
+  pred UnionUpperDef: union_upper(A,R,U,V,z) means
+    z in A & (for x being object st (x in U or x in V) holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let A, R, U, V be set;
+  let r be object;
+  pred UnionLubDef: union_lub(A,R,U,V,r) means
+    union_upper(A,R,U,V,r) &
+    (for z being object st union_upper(A,R,U,V,z) holds ordered_pair(r,z) in R);
+end;
+
+definition
+  let A, R be set;
+  let p, q, r be object;
+  pred JoinDef: join_in(A,R,p,q,r) means
+    r in A & ordered_pair(p,r) in R & ordered_pair(q,r) in R &
+    (for z being object st z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R
+      holds ordered_pair(r,z) in R);
+end;
+
+:: Competing points for the one-sided test only need to bound V and p.
+definition
+  let A, R, V be set;
+  let p, r be object;
+  pred PointFamilyLubDef: point_family_lub(A,R,V,p,r) means
+    ordered_pair(p,r) in R & is_upper(A,R,V,r) &
+    (for z being object st ordered_pair(p,z) in R & is_upper(A,R,V,z)
+      holds ordered_pair(r,z) in R);
+end;
+
+:: UB2 uses strict comparison in the form a <= z and not z <= a.
+definition
+  let A, R, U, V be set;
+  let p, q be object;
+  pred RepresentativeCasesDef: representative_cases(A,R,U,V,p,q) means
+    (ordered_pair(p,q) in R implies union_lub(A,R,U,V,q)) &
+    (ordered_pair(q,p) in R implies union_lub(A,R,U,V,p)) &
+    (for z being object st union_upper(A,R,U,V,z) &
+      not ordered_pair(p,q) in R & not ordered_pair(q,p) in R holds
+      ordered_pair(p,z) in R & not ordered_pair(z,p) in R &
+      ordered_pair(q,z) in R & not ordered_pair(z,q) in R);
+end;
+
+:: Only the final clause needs a representative of V.
+theorem UnionBoundCompression:
+  for A, R, U, V being set st partial_order_on(A,R) & U c= A & V c= A holds
+  for p being object st is_lub(A,R,U,p) holds
+    (for z being object holds
+      (union_upper(A,R,U,V,z) iff ordered_pair(p,z) in R & is_upper(A,R,V,z))) &
+    (for r being object holds (union_lub(A,R,U,V,r) iff point_family_lub(A,R,V,p,r))) &
+    (for q being object st is_lub(A,R,V,q) holds
+      (for z being object holds (union_upper(A,R,U,V,z) iff
+        z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R)) &
+      (for r being object holds (union_lub(A,R,U,V,r) iff join_in(A,R,p,q,r))) &
+      representative_cases(A,R,U,V,p,q))
+proof
+  let A, R, U, V be set;
+  assume Data: partial_order_on(A,R) & U c= A & V c= A;
+  let p be object;
+  assume Left: is_lub(A,R,U,p);
+  Chain: (for a, b, c being object st ordered_pair(a,b) in R & ordered_pair(b,c) in R
+    holds ordered_pair(a,c) in R)
+  proof thus thesis by Data, PartialOrderDef; end;
+
+  :: An offending point on either side refutes the union test.
+  Split: (for z being object holds
+    (union_upper(A,R,U,V,z) iff is_upper(A,R,U,z) & is_upper(A,R,V,z)))
+  proof
+    let z be object;
+    Restrict: (union_upper(A,R,U,V,z) implies is_upper(A,R,U,z) & is_upper(A,R,V,z))
+    proof
+      assume Bound: union_upper(A,R,U,V,z);
+      All: (for x being object st (x in U or x in V) holds ordered_pair(x,z) in R)
+      proof thus thesis by Bound, UnionUpperDef; end;
+      InA: z in A
+      proof thus thesis by Bound, UnionUpperDef; end;
+      First: (for x being object st x in U holds ordered_pair(x,z) in R)
+      proof
+        let x be object;
+        Test: ((x in U or x in V) implies ordered_pair(x,z) in R)
+        proof thus thesis by All; end;
+        thus thesis by Test;
+      end;
+      Second: (for x being object st x in V holds ordered_pair(x,z) in R)
+      proof
+        let x be object;
+        Test: ((x in U or x in V) implies ordered_pair(x,z) in R)
+        proof thus thesis by All; end;
+        thus thesis by Test;
+      end;
+      NoLeft: (bound_failure(R,U,z) implies not union_upper(A,R,U,V,z))
+      proof thus thesis by First, BoundFailureDef; end;
+      NoRight: (bound_failure(R,V,z) implies not union_upper(A,R,U,V,z))
+      proof thus thesis by Second, BoundFailureDef; end;
+      thus thesis by Bound, InA, NoLeft, NoRight, UpperDef;
+    end;
+    Combine: (is_upper(A,R,U,z) & is_upper(A,R,V,z) implies union_upper(A,R,U,V,z))
+    proof
+      assume Bounds: is_upper(A,R,U,z) & is_upper(A,R,V,z);
+      InA: z in A
+      proof thus thesis by Bounds, UpperDef; end;
+      All: (for x being object st (x in U or x in V) holds ordered_pair(x,z) in R)
+      proof
+        let x be object;
+        First: (x in U & not ordered_pair(x,z) in R implies bound_failure(R,U,z))
+        proof
+          assume Miss: x in U & not ordered_pair(x,z) in R;
+          Witness: (ex y being object st y in U & not ordered_pair(y,z) in R)
+          proof
+            take x;
+            thus thesis by Miss;
+          end;
+          thus thesis by Witness, BoundFailureDef;
+        end;
+        Second: (x in V & not ordered_pair(x,z) in R implies bound_failure(R,V,z))
+        proof
+          assume Miss: x in V & not ordered_pair(x,z) in R;
+          Witness: (ex y being object st y in V & not ordered_pair(y,z) in R)
+          proof
+            take x;
+            thus thesis by Miss;
+          end;
+          thus thesis by Witness, BoundFailureDef;
+        end;
+        thus thesis by Bounds, UpperDef, First, Second;
+      end;
+      thus thesis by InA, All, UnionUpperDef;
+    end;
+    thus thesis by Restrict, Combine;
+  end;
+
+  :: Leastness gives one direction. In the other direction a point
+  :: failing at z would already fail at s by transitivity.
+  Compress: (for X being set holds for s, z being object st is_lub(A,R,X,s) holds
+    (is_upper(A,R,X,z) iff z in A & ordered_pair(s,z) in R))
+  proof
+    let X be set;
+    let s, z be object;
+    assume Sup: is_lub(A,R,X,s);
+    Bound: is_upper(A,R,X,s)
+    proof thus thesis by Sup, LubDef; end;
+    Least: (for t being object st is_upper(A,R,X,t) holds ordered_pair(s,t) in R)
+    proof thus thesis by Sup, LubDef; end;
+    Necessary: (is_upper(A,R,X,z) implies ordered_pair(s,z) in R)
+    proof thus thesis by Least; end;
+    Carrier: (is_upper(A,R,X,z) implies z in A)
+    proof thus thesis by UpperDef; end;
+    Sufficient: (z in A & ordered_pair(s,z) in R implies is_upper(A,R,X,z))
+    proof
+      assume Above: z in A & ordered_pair(s,z) in R;
+      Transfer: (bound_failure(R,X,z) implies bound_failure(R,X,s))
+      proof
+        assume Failure: bound_failure(R,X,z);
+        Each: (for x being object st x in X holds
+          (not ordered_pair(x,z) in R implies bound_failure(R,X,s)))
+        proof
+          let x be object;
+          assume Member: x in X;
+          assume Miss: not ordered_pair(x,z) in R;
+          Step: (ordered_pair(x,s) in R & ordered_pair(s,z) in R implies ordered_pair(x,z) in R)
+          proof thus thesis by Chain; end;
+          Witness: (ex y being object st y in X & not ordered_pair(y,s) in R)
+          proof
+            take x;
+            thus thesis by Member, Miss, Step, Above;
+          end;
+          thus thesis by Witness, BoundFailureDef;
+        end;
+        thus thesis by Failure, BoundFailureDef, Each;
+      end;
+      thus thesis by Above, Bound, UpperDef, Transfer;
+    end;
+    thus thesis by Necessary, Carrier, Sufficient;
+  end;
+
+  OneSide: (for z being object holds
+    (union_upper(A,R,U,V,z) iff ordered_pair(p,z) in R & is_upper(A,R,V,z)))
+  proof
+    let z be object;
+    AtUnion: (union_upper(A,R,U,V,z) iff is_upper(A,R,U,z) & is_upper(A,R,V,z))
+    proof thus thesis by Split; end;
+    AtLeft: (is_lub(A,R,U,p) implies
+      (is_upper(A,R,U,z) iff z in A & ordered_pair(p,z) in R))
+    proof thus thesis by Compress; end;
+    Carrier: (is_upper(A,R,V,z) implies z in A)
+    proof thus thesis by UpperDef; end;
+    thus thesis by AtUnion, Left, AtLeft, Carrier;
+  end;
+
+  :: Transfer leastness even if V has no least upper bound.
+  OneLeast: (for r being object holds (union_lub(A,R,U,V,r) iff point_family_lub(A,R,V,p,r)))
+  proof
+    let r be object;
+    Candidate: (union_upper(A,R,U,V,r) iff ordered_pair(p,r) in R & is_upper(A,R,V,r))
+    proof thus thesis by OneSide; end;
+    Forward: (union_lub(A,R,U,V,r) implies point_family_lub(A,R,V,p,r))
+    proof
+      assume Sup: union_lub(A,R,U,V,r);
+      Bound: union_upper(A,R,U,V,r)
+      proof thus thesis by Sup, UnionLubDef; end;
+      Least: (for z being object st union_upper(A,R,U,V,z) holds ordered_pair(r,z) in R)
+      proof thus thesis by Sup, UnionLubDef; end;
+      Compare: (for z being object st ordered_pair(p,z) in R & is_upper(A,R,V,z)
+        holds ordered_pair(r,z) in R)
+      proof
+        let z be object;
+        Competitor: (union_upper(A,R,U,V,z) iff ordered_pair(p,z) in R & is_upper(A,R,V,z))
+        proof thus thesis by OneSide; end;
+        Rule: (union_upper(A,R,U,V,z) implies ordered_pair(r,z) in R)
+        proof thus thesis by Least; end;
+        thus thesis by Competitor, Rule;
+      end;
+      thus thesis by Candidate, Bound, Compare, PointFamilyLubDef;
+    end;
+    Backward: (point_family_lub(A,R,V,p,r) implies union_lub(A,R,U,V,r))
+    proof
+      assume Given: point_family_lub(A,R,V,p,r);
+      Bound: (ordered_pair(p,r) in R & is_upper(A,R,V,r))
+      proof thus thesis by Given, PointFamilyLubDef; end;
+      Least: (for z being object st ordered_pair(p,z) in R & is_upper(A,R,V,z)
+        holds ordered_pair(r,z) in R)
+      proof thus thesis by Given, PointFamilyLubDef; end;
+      Compare: (for z being object st union_upper(A,R,U,V,z) holds ordered_pair(r,z) in R)
+      proof
+        let z be object;
+        Competitor: (union_upper(A,R,U,V,z) iff ordered_pair(p,z) in R & is_upper(A,R,V,z))
+        proof thus thesis by OneSide; end;
+        Rule: (ordered_pair(p,z) in R & is_upper(A,R,V,z) implies ordered_pair(r,z) in R)
+        proof thus thesis by Least; end;
+        thus thesis by Competitor, Rule;
+      end;
+      thus thesis by Candidate, Bound, Compare, UnionLubDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  Both: (for q being object st is_lub(A,R,V,q) holds
+    (for z being object holds (union_upper(A,R,U,V,z) iff
+      z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R)) &
+    (for r being object holds (union_lub(A,R,U,V,r) iff join_in(A,R,p,q,r))) &
+    representative_cases(A,R,U,V,p,q))
+  proof
+    let q be object;
+    assume Right: is_lub(A,R,V,q);
+    Test: (for z being object holds (union_upper(A,R,U,V,z) iff
+      z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R))
+    proof
+      let z be object;
+      First: (union_upper(A,R,U,V,z) iff ordered_pair(p,z) in R & is_upper(A,R,V,z))
+      proof thus thesis by OneSide; end;
+      Second: (is_lub(A,R,V,q) implies
+        (is_upper(A,R,V,z) iff z in A & ordered_pair(q,z) in R))
+      proof thus thesis by Compress; end;
+      thus thesis by First, Right, Second;
+    end;
+
+    :: Use the same test at the candidate and at every competitor.
+    Join: (for r being object holds (union_lub(A,R,U,V,r) iff join_in(A,R,p,q,r)))
+    proof
+      let r be object;
+      Candidate: (union_upper(A,R,U,V,r) iff
+        r in A & ordered_pair(p,r) in R & ordered_pair(q,r) in R)
+      proof thus thesis by Test; end;
+      Forward: (union_lub(A,R,U,V,r) implies join_in(A,R,p,q,r))
+      proof
+        assume Sup: union_lub(A,R,U,V,r);
+        Bound: union_upper(A,R,U,V,r)
+        proof thus thesis by Sup, UnionLubDef; end;
+        Least: (for z being object st union_upper(A,R,U,V,z) holds ordered_pair(r,z) in R)
+        proof thus thesis by Sup, UnionLubDef; end;
+        Compare: (for z being object st z in A & ordered_pair(p,z) in R &
+          ordered_pair(q,z) in R holds ordered_pair(r,z) in R)
+        proof
+          let z be object;
+          Competitor: (union_upper(A,R,U,V,z) iff
+            z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R)
+          proof thus thesis by Test; end;
+          Rule: (union_upper(A,R,U,V,z) implies ordered_pair(r,z) in R)
+          proof thus thesis by Least; end;
+          thus thesis by Competitor, Rule;
+        end;
+        thus thesis by Candidate, Bound, Compare, JoinDef;
+      end;
+      Backward: (join_in(A,R,p,q,r) implies union_lub(A,R,U,V,r))
+      proof
+        assume Given: join_in(A,R,p,q,r);
+        Bound: (r in A & ordered_pair(p,r) in R & ordered_pair(q,r) in R)
+        proof thus thesis by Given, JoinDef; end;
+        Least: (for z being object st z in A & ordered_pair(p,z) in R &
+          ordered_pair(q,z) in R holds ordered_pair(r,z) in R)
+        proof thus thesis by Given, JoinDef; end;
+        Compare: (for z being object st union_upper(A,R,U,V,z) holds ordered_pair(r,z) in R)
+        proof
+          let z be object;
+          Competitor: (union_upper(A,R,U,V,z) iff
+            z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R)
+          proof thus thesis by Test; end;
+          Rule: (z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R
+            implies ordered_pair(r,z) in R)
+          proof thus thesis by Least; end;
+          thus thesis by Competitor, Rule;
+        end;
+        thus thesis by Candidate, Bound, Compare, UnionLubDef;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+
+    :: UB2. Each representative is already below every competing bound.
+    Reflexive: (for a being object st a in A holds ordered_pair(a,a) in R)
+    proof thus thesis by Data, PartialOrderDef; end;
+    GreaterRight: (ordered_pair(p,q) in R implies union_lub(A,R,U,V,q))
+    proof
+      assume Le: ordered_pair(p,q) in R;
+      Member: q in A
+      proof thus thesis by Right, LubDef, UpperDef; end;
+      Self: (q in A implies ordered_pair(q,q) in R)
+      proof thus thesis by Reflexive; end;
+      AtRight: (union_upper(A,R,U,V,q) iff
+        q in A & ordered_pair(p,q) in R & ordered_pair(q,q) in R)
+      proof thus thesis by Test; end;
+      Bound: union_upper(A,R,U,V,q)
+      proof thus thesis by AtRight, Member, Le, Self; end;
+      Least: (for z being object st union_upper(A,R,U,V,z) holds ordered_pair(q,z) in R)
+      proof
+        let z be object;
+        AtBound: (union_upper(A,R,U,V,z) iff
+          z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R)
+        proof thus thesis by Test; end;
+        thus thesis by AtBound;
+      end;
+      thus thesis by Bound, Least, UnionLubDef;
+    end;
+    GreaterLeft: (ordered_pair(q,p) in R implies union_lub(A,R,U,V,p))
+    proof
+      assume Le: ordered_pair(q,p) in R;
+      Member: p in A
+      proof thus thesis by Left, LubDef, UpperDef; end;
+      Self: (p in A implies ordered_pair(p,p) in R)
+      proof thus thesis by Reflexive; end;
+      AtLeft: (union_upper(A,R,U,V,p) iff
+        p in A & ordered_pair(p,p) in R & ordered_pair(q,p) in R)
+      proof thus thesis by Test; end;
+      Bound: union_upper(A,R,U,V,p)
+      proof thus thesis by AtLeft, Member, Le, Self; end;
+      Least: (for z being object st union_upper(A,R,U,V,z) holds ordered_pair(p,z) in R)
+      proof
+        let z be object;
+        AtBound: (union_upper(A,R,U,V,z) iff
+          z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R)
+        proof thus thesis by Test; end;
+        thus thesis by AtBound;
+      end;
+      thus thesis by Bound, Least, UnionLubDef;
+    end;
+
+    :: A reverse edge through any common bound would compare p and q.
+    Strict: (for z being object st union_upper(A,R,U,V,z) &
+      not ordered_pair(p,q) in R & not ordered_pair(q,p) in R holds
+      ordered_pair(p,z) in R & not ordered_pair(z,p) in R &
+      ordered_pair(q,z) in R & not ordered_pair(z,q) in R)
+    proof
+      let z be object;
+      assume Incomparable: union_upper(A,R,U,V,z) &
+        not ordered_pair(p,q) in R & not ordered_pair(q,p) in R;
+      Above: (ordered_pair(p,z) in R & ordered_pair(q,z) in R)
+      proof
+        AtBound: (union_upper(A,R,U,V,z) iff
+          z in A & ordered_pair(p,z) in R & ordered_pair(q,z) in R)
+        proof thus thesis by Test; end;
+        thus thesis by Incomparable, AtBound;
+      end;
+      NoLeft: not ordered_pair(z,p) in R
+      proof
+        Path: (ordered_pair(q,z) in R & ordered_pair(z,p) in R implies ordered_pair(q,p) in R)
+        proof thus thesis by Chain; end;
+        thus thesis by Incomparable, Above, Path;
+      end;
+      NoRight: not ordered_pair(z,q) in R
+      proof
+        Path: (ordered_pair(p,z) in R & ordered_pair(z,q) in R implies ordered_pair(p,q) in R)
+        proof thus thesis by Chain; end;
+        thus thesis by Incomparable, Above, Path;
+      end;
+      thus thesis by Above, NoLeft, NoRight;
+    end;
+    Cases: representative_cases(A,R,U,V,p,q)
+    proof thus thesis by GreaterRight, GreaterLeft, Strict, RepresentativeCasesDef; end;
+    thus thesis by Test, Join, Cases;
+  end;
+  thus thesis by OneSide, OneLeast, Both;
+end;
