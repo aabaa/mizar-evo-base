@@ -1,0 +1,192 @@
+:: Original pointwise classification of distinct singleton-pair gaps.
+import .relations;
+import .subset;
+
+:: Distinct singleton inputs have no common source. On the diagonal
+:: the gap is always false, even if the edge is present.
+definition
+  let R be set;
+  let a, b, y be object;
+  pred PairGapDef: pair_gap(R,a,b,y) means
+    a <> b & ordered_pair(a,y) in R & ordered_pair(b,y) in R;
+end;
+
+definition
+  let R be set;
+  let y be object;
+  pred ThinDef: at_most_one_source(R,y) means
+    for a, b being object st ordered_pair(a,y) in R & ordered_pair(b,y) in R
+    holds a = b;
+  pred TwoDef: has_two_sources(R,y) means
+    ex a, b being object st pair_gap(R,a,b,y);
+end;
+
+definition
+  let R, S be set;
+  let y be object;
+  pred ProfileDef: same_gap_profile(R,S,y) means
+    for a, b being object holds (pair_gap(R,a,b,y) iff pair_gap(S,a,b,y));
+  pred ColumnDef: same_column(R,S,y) means
+    for x being object holds (ordered_pair(x,y) in R iff ordered_pair(x,y) in S);
+end;
+
+theorem SingletonPairProfile:
+  for R, S being set holds for y being object holds
+    (same_gap_profile(R,S,y) iff
+      ((at_most_one_source(R,y) & at_most_one_source(S,y)) or
+       (has_two_sources(R,y) & has_two_sources(S,y) & same_column(R,S,y))))
+proof
+  let R, S be set;
+  let y be object;
+  Forward: (same_gap_profile(R,S,y) implies
+    ((at_most_one_source(R,y) & at_most_one_source(S,y)) or
+     (has_two_sources(R,y) & has_two_sources(S,y) & same_column(R,S,y))))
+  proof
+    assume Match: same_gap_profile(R,S,y);
+    Tests: (for a, b being object holds (pair_gap(R,a,b,y) iff pair_gap(S,a,b,y)))
+    proof
+      thus thesis by Match, ProfileDef;
+    end;
+
+    :: The very same pair witnesses both lower bounds.
+    Recover: (for a, b being object st pair_gap(R,a,b,y) or pair_gap(S,a,b,y)
+      holds has_two_sources(R,y) & has_two_sources(S,y) & same_column(R,S,y))
+    proof
+      let a, b be object;
+      assume Seen: pair_gap(R,a,b,y) or pair_gap(S,a,b,y);
+      Both: (pair_gap(R,a,b,y) & pair_gap(S,a,b,y))
+      proof
+        Test: (pair_gap(R,a,b,y) iff pair_gap(S,a,b,y))
+        proof
+          thus thesis by Tests;
+        end;
+        thus thesis by Seen, Test;
+      end;
+      First: (ex u, v being object st pair_gap(R,u,v,y))
+      proof
+        take a, b;
+        thus thesis by Both;
+      end;
+      Second: (ex u, v being object st pair_gap(S,u,v,y))
+      proof
+        take a, b;
+        thus thesis by Both;
+      end;
+
+      :: The pair (a,b) settles a itself. For x different from a,
+      :: the test at (x,a) now reads exactly the edge at x.
+      Anchor: (ordered_pair(a,y) in R & ordered_pair(a,y) in S)
+      proof
+        thus thesis by Both, PairGapDef;
+      end;
+      Edges: (for x being object holds (ordered_pair(x,y) in R iff ordered_pair(x,y) in S))
+      proof
+        let x be object;
+        Here: (x = a implies (ordered_pair(x,y) in R iff ordered_pair(x,y) in S))
+        proof
+          assume Same: x = a;
+          thus thesis by Same, Anchor;
+        end;
+        Away: (x <> a implies (ordered_pair(x,y) in R iff ordered_pair(x,y) in S))
+        proof
+          assume Different: x <> a;
+          Test: (pair_gap(R,x,a,y) iff pair_gap(S,x,a,y))
+          proof
+            thus thesis by Tests;
+          end;
+          thus thesis by Different, Anchor, Test, PairGapDef;
+        end;
+        thus thesis by Here, Away;
+      end;
+      thus thesis by First, Second, Edges, TwoDef, ColumnDef;
+    end;
+
+    :: If recovery fails, no pair in either column can be positive.
+    Small: (not (has_two_sources(R,y) & has_two_sources(S,y) & same_column(R,S,y))
+      implies at_most_one_source(R,y) & at_most_one_source(S,y))
+    proof
+      assume Missing: not (has_two_sources(R,y) & has_two_sources(S,y) & same_column(R,S,y));
+      Absent: (for a, b being object holds not (pair_gap(R,a,b,y) or pair_gap(S,a,b,y)))
+      proof
+        let a, b be object;
+        Step: ((pair_gap(R,a,b,y) or pair_gap(S,a,b,y)) implies
+          has_two_sources(R,y) & has_two_sources(S,y) & same_column(R,S,y))
+        proof
+          thus thesis by Recover;
+        end;
+        thus thesis by Step, Missing;
+      end;
+      Left: (for a, b being object st ordered_pair(a,y) in R & ordered_pair(b,y) in R
+        holds a = b)
+      proof
+        let a, b be object;
+        Neither: (not (pair_gap(R,a,b,y) or pair_gap(S,a,b,y)))
+        proof
+          thus thesis by Absent;
+        end;
+        thus thesis by Neither, PairGapDef;
+      end;
+      Right: (for a, b being object st ordered_pair(a,y) in S & ordered_pair(b,y) in S
+        holds a = b)
+      proof
+        let a, b be object;
+        Neither: (not (pair_gap(R,a,b,y) or pair_gap(S,a,b,y)))
+        proof
+          thus thesis by Absent;
+        end;
+        thus thesis by Neither, PairGapDef;
+      end;
+      thus thesis by Left, Right, ThinDef;
+    end;
+    thus thesis by Small;
+  end;
+
+  Invisible: (at_most_one_source(R,y) & at_most_one_source(S,y) implies same_gap_profile(R,S,y))
+  proof
+    assume Small: at_most_one_source(R,y) & at_most_one_source(S,y);
+    UniqueR: (for a, b being object st ordered_pair(a,y) in R & ordered_pair(b,y) in R
+      holds a = b)
+    proof
+      thus thesis by Small, ThinDef;
+    end;
+    UniqueS: (for a, b being object st ordered_pair(a,y) in S & ordered_pair(b,y) in S
+      holds a = b)
+    proof
+      thus thesis by Small, ThinDef;
+    end;
+    Tests: (for a, b being object holds (pair_gap(R,a,b,y) iff pair_gap(S,a,b,y)))
+    proof
+      let a, b be object;
+      Left: (ordered_pair(a,y) in R & ordered_pair(b,y) in R implies a = b)
+      proof
+        thus thesis by UniqueR;
+      end;
+      Right: (ordered_pair(a,y) in S & ordered_pair(b,y) in S implies a = b)
+      proof
+        thus thesis by UniqueS;
+      end;
+      thus thesis by Left, Right, PairGapDef;
+    end;
+    thus thesis by Tests, ProfileDef;
+  end;
+
+  Exact: (same_column(R,S,y) implies same_gap_profile(R,S,y))
+  proof
+    assume Equal: same_column(R,S,y);
+    Tests: (for a, b being object holds (pair_gap(R,a,b,y) iff pair_gap(S,a,b,y)))
+    proof
+      let a, b be object;
+      First: (ordered_pair(a,y) in R iff ordered_pair(a,y) in S)
+      proof
+        thus thesis by Equal, ColumnDef;
+      end;
+      Second: (ordered_pair(b,y) in R iff ordered_pair(b,y) in S)
+      proof
+        thus thesis by Equal, ColumnDef;
+      end;
+      thus thesis by First, Second, PairGapDef;
+    end;
+    thus thesis by Tests, ProfileDef;
+  end;
+  thus thesis by Forward, Invisible, Exact;
+end;
