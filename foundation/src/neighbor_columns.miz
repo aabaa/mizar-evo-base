@@ -1,0 +1,745 @@
+:: Original pointwise proofs for the punctured neighborhood of m.
+import .relations;
+import .subset;
+
+definition
+  let S be set;
+  let x, y be object;
+  pred DistinctInDef: distinct_in(S,x,y) means x in S & y in S & x <> y;
+end;
+
+definition
+  let R, B be set;
+  let x, b be object;
+  pred ReachesDef: reaches(R,B,x,b) means b in B & ordered_pair(x,b) in R;
+end;
+
+definition
+  let R, B be set;
+  let x, y, b be object;
+  pred LinkDef: link(R,B,x,y,b) means reaches(R,B,x,b) & reaches(R,B,y,b);
+end;
+
+definition
+  let R, B be set;
+  let x, y be object;
+  pred SharesDef: shares(R,B,x,y) means
+    ex b being object st b in B & ordered_pair(x,b) in R & ordered_pair(y,b) in R;
+end;
+
+definition
+  let R, A, B be set;
+  pred UniqueOnPairsDef: unique_on_pairs(R,A,B) means
+    for x, y, b, c being object st distinct_in(A,x,y) &
+      link(R,B,x,y,b) & link(R,B,x,y,c) holds b = c;
+end;
+
+definition
+  let R, B, S be set;
+  let x, b, c be object;
+  pred InBothDef: in_both(R,B,S,x,b,c) means
+    x in S & reaches(R,B,x,b) & reaches(R,B,x,c);
+end;
+
+definition
+  let R, B, S be set;
+  let m, x be object;
+  pred NeighborDef: neighbor(R,B,S,m,x) means
+    distinct_in(S,m,x) & shares(R,B,m,x);
+end;
+
+:: Membership in the b-column through m, with m removed.
+definition
+  let R, B, S be set;
+  let m, x, b be object;
+  pred SpokeDef: spoke(R,B,S,m,x,b) means
+    distinct_in(S,m,x) & link(R,B,m,x,b);
+end;
+
+definition
+  let R, B, S be set;
+  let m, x, y, b, c be object;
+  pred CrossingDef: crossing(R,B,S,m,x,y,b,c) means
+    spoke(R,B,S,m,x,b) & spoke(R,B,S,m,y,c) & b <> c;
+end;
+
+:: m,b,x,d,y,c,m. The two sides have separate distinctness tests.
+definition
+  let R, B, S be set;
+  let m, x, y, b, c, d be object;
+  pred SixDef: alternating_six(R,B,S,m,x,y,b,c,d) means
+    crossing(R,B,S,m,x,y,b,c) & x <> y & link(R,B,x,y,d) &
+    b <> d & c <> d;
+end;
+
+definition
+  let R, B, S be set;
+  let m, x, y, b, c be object;
+  pred ClosesDef: closes(R,B,S,m,x,y,b,c) means
+    ex d being object st d in B & alternating_six(R,B,S,m,x,y,b,c,d);
+end;
+
+definition
+  let R, B, S be set;
+  let m be object;
+  pred ExclusionDef: locally_excluded(R,B,S,m) means
+    for x, y, b, c being object holds not closes(R,B,S,m,x,y,b,c);
+end;
+
+definition
+  let R, B, S be set;
+  let m, x, b be object;
+  pred ClassColumnDef: class_column(R,B,S,m,x,b) means
+    for w being object holds
+      ((neighbor(R,B,S,m,w) & shares(R,B,x,w)) iff spoke(R,B,S,m,w,b));
+end;
+
+definition
+  let R, B, S be set;
+  let m, x be object;
+  pred CoveredDef: has_class_column(R,B,S,m,x) means
+    ex b being object st spoke(R,B,S,m,x,b) & class_column(R,B,S,m,x,b);
+end;
+
+:: Each represented column contains its representative. Every neighbor
+:: has such a column. Neither assertion requires a neighbor to exist.
+definition
+  let R, B, S be set;
+  let m be object;
+  pred PartitionDef: neighbor_partition(R,B,S,m) means
+    (for x, y, b, c being object st spoke(R,B,S,m,x,b) & spoke(R,B,S,m,y,c)
+      holds (shares(R,B,x,y) iff b = c)) &
+    (for x, b being object st spoke(R,B,S,m,x,b) holds
+      neighbor(R,B,S,m,x) & shares(R,B,x,x) & class_column(R,B,S,m,x,b)) &
+    (for x being object st neighbor(R,B,S,m,x) holds
+      shares(R,B,x,x) & has_class_column(R,B,S,m,x)) &
+    (for x, y being object st neighbor(R,B,S,m,x) & neighbor(R,B,S,m,y)
+      holds (shares(R,B,x,y) implies shares(R,B,y,x))) &
+    (for x, y, z being object st neighbor(R,B,S,m,x) & neighbor(R,B,S,m,y) &
+      neighbor(R,B,S,m,z) holds
+      ((shares(R,B,x,y) & shares(R,B,y,z)) implies shares(R,B,x,z)));
+end;
+
+:: With m,b,c fixed, equality of closing outputs is equivalent to
+:: equality of ordered endpoint pairs. Only the last clause uses exclusion.
+theorem NeighborColumns:
+  for R, A, B, S being set st S c= A & unique_on_pairs(R,A,B)
+  holds for m being object st m in S holds
+    (for x, y, b, c being object st in_both(R,B,S,x,b,c) & in_both(R,B,S,y,b,c)
+      holds (x = y or b = c)) &
+    (for x, y, b, c being object st crossing(R,B,S,m,x,y,b,c) holds
+      x <> y & (shares(R,B,x,y) iff closes(R,B,S,m,x,y,b,c)) &
+      (for d being object st link(R,B,x,y,d) holds alternating_six(R,B,S,m,x,y,b,c,d))) &
+    (for x, y, u, v, b, c, d, e being object st
+      alternating_six(R,B,S,m,x,y,b,c,d) & alternating_six(R,B,S,m,u,v,b,c,e)
+      holds ((x = u & y = v) iff d = e)) &
+    (locally_excluded(R,B,S,m) implies neighbor_partition(R,B,S,m))
+proof
+  let R, A, B, S be set;
+  assume Region: S c= A & unique_on_pairs(R,A,B);
+  let m be object;
+  assume Center: m in S;
+
+  Bound: (for x, y, b, c being object st distinct_in(S,x,y) &
+    link(R,B,x,y,b) & link(R,B,x,y,c) holds b = c)
+  proof
+    let x, y, b, c be object;
+    assume Two: distinct_in(S,x,y) & link(R,B,x,y,b) & link(R,B,x,y,c);
+    Inside: distinct_in(S,x,y)
+    proof
+      thus thesis by Two;
+    end;
+    Domain: distinct_in(A,x,y)
+    proof
+      First: x in A
+      proof
+        thus thesis by Inside, Region, SubsetDef, DistinctInDef;
+      end;
+      Second: y in A
+      proof
+        thus thesis by Inside, Region, SubsetDef, DistinctInDef;
+      end;
+      thus thesis by Inside, First, Second, DistinctInDef;
+    end;
+    Global: (for i, j, p, q being object st distinct_in(A,i,j) &
+      link(R,B,i,j,p) & link(R,B,i,j,q) holds p = q)
+    proof
+      thus thesis by Region, UniqueOnPairsDef;
+    end;
+    Here: ((distinct_in(A,x,y) & link(R,B,x,y,b) & link(R,B,x,y,c)) implies b = c)
+    proof
+      thus thesis by Global;
+    end;
+    thus thesis by Here, Domain, Two;
+  end;
+
+  :: Two different columns have at most one point in common.
+  Intersection: (for x, y, b, c being object st
+    in_both(R,B,S,x,b,c) & in_both(R,B,S,y,b,c) holds (x = y or b = c))
+  proof
+    let x, y, b, c be object;
+    assume Both: in_both(R,B,S,x,b,c) & in_both(R,B,S,y,b,c);
+    Points: (x in S & y in S)
+    proof
+      thus thesis by Both, InBothDef;
+    end;
+    Links: (link(R,B,x,y,b) & link(R,B,x,y,c))
+    proof
+      thus thesis by Both, InBothDef, LinkDef;
+    end;
+    Limit: ((distinct_in(S,x,y) & link(R,B,x,y,b) & link(R,B,x,y,c)) implies b = c)
+    proof
+      thus thesis by Bound;
+    end;
+    thus thesis by Points, Links, Limit, DistinctInDef;
+  end;
+
+  Witness: (for x, y, b being object st link(R,B,x,y,b) holds shares(R,B,x,y))
+  proof
+    let x, y, b be object;
+    assume Ends: link(R,B,x,y,b);
+    Found: (ex p being object st p in B & ordered_pair(x,p) in R & ordered_pair(y,p) in R)
+    proof
+      take b;
+      thus thesis by Ends, LinkDef, ReachesDef;
+    end;
+    thus thesis by Found, SharesDef;
+  end;
+
+  :: A spoke endpoint misses every other column through m.
+  Miss: (for x, b, c being object st spoke(R,B,S,m,x,b) &
+    reaches(R,B,m,c) & b <> c holds not reaches(R,B,x,c))
+  proof
+    let x, b, c be object;
+    assume Data: spoke(R,B,S,m,x,b) & reaches(R,B,m,c) & b <> c;
+    Limit: ((distinct_in(S,m,x) & link(R,B,m,x,b) & link(R,B,m,x,c)) implies b = c)
+    proof
+      thus thesis by Bound;
+    end;
+    thus thesis by Data, Limit, SpokeDef, LinkDef;
+  end;
+
+  :: Q-D. Detect closure starting with just the four given edges.
+  Test: (for x, y, b, c being object st crossing(R,B,S,m,x,y,b,c) holds
+      x <> y & (shares(R,B,x,y) iff closes(R,B,S,m,x,y,b,c)) &
+      (for d being object st link(R,B,x,y,d) holds alternating_six(R,B,S,m,x,y,b,c,d)))
+  proof
+    let x, y, b, c be object;
+    assume Cross: crossing(R,B,S,m,x,y,b,c);
+    Legs: (spoke(R,B,S,m,x,b) & spoke(R,B,S,m,y,c) & b <> c)
+    proof
+      thus thesis by Cross, CrossingDef;
+    end;
+    AtB: reaches(R,B,m,b)
+    proof
+      LeftLeg: spoke(R,B,S,m,x,b)
+      proof
+        thus thesis by Legs;
+      end;
+      thus thesis by LeftLeg, SpokeDef, LinkDef;
+    end;
+    AtC: (reaches(R,B,m,c) & reaches(R,B,y,c))
+    proof
+      RightLeg: spoke(R,B,S,m,y,c)
+      proof
+        thus thesis by Legs;
+      end;
+      thus thesis by RightLeg, SpokeDef, LinkDef;
+    end;
+    Left: ((spoke(R,B,S,m,x,b) & reaches(R,B,m,c) & b <> c) implies
+      not reaches(R,B,x,c))
+    proof
+      thus thesis by Miss;
+    end;
+    Right: ((spoke(R,B,S,m,y,c) & reaches(R,B,m,b) & c <> b) implies
+      not reaches(R,B,y,b))
+    proof
+      thus thesis by Miss;
+    end;
+    Missing: (not reaches(R,B,x,c) & not reaches(R,B,y,b))
+    proof
+      NotC: not reaches(R,B,x,c)
+      proof
+        thus thesis by Legs, Left, AtC;
+      end;
+      NotB: not reaches(R,B,y,b)
+      proof
+        Reversed: (spoke(R,B,S,m,y,c) & c <> b)
+        proof
+          Swap: (c = b implies b = c)
+          proof
+            thus thesis by Legs;
+          end;
+          thus thesis by Legs, Swap;
+        end;
+        thus thesis by Reversed, Right, AtB;
+      end;
+      thus thesis by NotC, NotB;
+    end;
+    Apart: x <> y
+    proof
+      Equal: (x = y implies reaches(R,B,x,c))
+      proof
+        thus thesis by AtC;
+      end;
+      thus thesis by Equal, Missing;
+    end;
+    EveryLink: (for d being object st link(R,B,x,y,d)
+      holds alternating_six(R,B,S,m,x,y,b,c,d))
+    proof
+      let d be object;
+      assume Last: link(R,B,x,y,d);
+      First: (b = d implies reaches(R,B,y,b))
+      proof
+        thus thesis by Last, LinkDef;
+      end;
+      Second: (c = d implies reaches(R,B,x,c))
+      proof
+        thus thesis by Last, LinkDef;
+      end;
+      Different: (b <> d & c <> d)
+      proof
+        thus thesis by First, Second, Missing;
+      end;
+      thus thesis by Cross, Apart, Last, Different, SixDef;
+    end;
+    Forward: (for d being object st d in B holds
+      ((ordered_pair(x,d) in R & ordered_pair(y,d) in R) implies closes(R,B,S,m,x,y,b,c)))
+    proof
+      let d be object;
+      assume Output: d in B;
+      assume Edges: ordered_pair(x,d) in R & ordered_pair(y,d) in R;
+      Last: link(R,B,x,y,d)
+      proof
+        thus thesis by Output, Edges, LinkDef, ReachesDef;
+      end;
+      Close: (link(R,B,x,y,d) implies alternating_six(R,B,S,m,x,y,b,c,d))
+      proof
+        thus thesis by EveryLink;
+      end;
+      Cycle: (ex t being object st t in B & alternating_six(R,B,S,m,x,y,b,c,t))
+      proof
+        take d;
+        thus thesis by Output, Last, Close;
+      end;
+      thus thesis by Cycle, ClosesDef;
+    end;
+    Necessity: (shares(R,B,x,y) implies closes(R,B,S,m,x,y,b,c))
+    proof
+      assume Common: shares(R,B,x,y);
+      thus thesis by Forward, Common, SharesDef;
+    end;
+    Back: (for d being object st d in B holds
+      (alternating_six(R,B,S,m,x,y,b,c,d) implies shares(R,B,x,y)))
+    proof
+      let d be object;
+      assume Output: d in B;
+      assume Cycle: alternating_six(R,B,S,m,x,y,b,c,d);
+      Last: link(R,B,x,y,d)
+      proof
+        thus thesis by Cycle, SixDef;
+      end;
+      Join: (link(R,B,x,y,d) implies shares(R,B,x,y))
+      proof
+        thus thesis by Witness;
+      end;
+      thus thesis by Last, Join;
+    end;
+    Sufficiency: (closes(R,B,S,m,x,y,b,c) implies shares(R,B,x,y))
+    proof
+      assume Closed: closes(R,B,S,m,x,y,b,c);
+      thus thesis by Back, Closed, ClosesDef;
+    end;
+    thus thesis by Apart, Necessity, Sufficiency, EveryLink;
+  end;
+
+  :: Recover the ordered pair from the closing column, and conversely.
+  Rigidity: (for x, y, u, v, b, c, d, e being object st
+    alternating_six(R,B,S,m,x,y,b,c,d) & alternating_six(R,B,S,m,u,v,b,c,e)
+    holds ((x = u & y = v) iff d = e))
+  proof
+    let x, y, u, v, b, c, d, e be object;
+    assume Cycles: alternating_six(R,B,S,m,x,y,b,c,d) & alternating_six(R,B,S,m,u,v,b,c,e);
+    Recover: (for i, j, t being object st alternating_six(R,B,S,m,i,j,b,c,t)
+      holds in_both(R,B,S,i,b,t) & in_both(R,B,S,j,c,t))
+    proof
+      let i, j, t be object;
+      assume Cycle: alternating_six(R,B,S,m,i,j,b,c,t);
+      Parts: (crossing(R,B,S,m,i,j,b,c) & link(R,B,i,j,t))
+      proof
+        thus thesis by Cycle, SixDef;
+      end;
+      Side: (spoke(R,B,S,m,i,b) & spoke(R,B,S,m,j,c))
+      proof
+        thus thesis by Parts, CrossingDef;
+      end;
+      Start: (i in S & reaches(R,B,i,b))
+      proof
+        One: spoke(R,B,S,m,i,b)
+        proof
+          thus thesis by Side;
+        end;
+        thus thesis by One, SpokeDef, DistinctInDef, LinkDef;
+      end;
+      Finish: (j in S & reaches(R,B,j,c))
+      proof
+        Two: spoke(R,B,S,m,j,c)
+        proof
+          thus thesis by Side;
+        end;
+        thus thesis by Two, SpokeDef, DistinctInDef, LinkDef;
+      end;
+      Ends: (reaches(R,B,i,t) & reaches(R,B,j,t))
+      proof
+        thus thesis by Parts, LinkDef;
+      end;
+      thus thesis by Start, Finish, Ends, InBothDef;
+    end;
+    AtD: (alternating_six(R,B,S,m,x,y,b,c,d) implies
+      (in_both(R,B,S,x,b,d) & in_both(R,B,S,y,c,d)))
+    proof
+      thus thesis by Recover;
+    end;
+    AtE: (alternating_six(R,B,S,m,u,v,b,c,e) implies
+      (in_both(R,B,S,u,b,e) & in_both(R,B,S,v,c,e)))
+    proof
+      thus thesis by Recover;
+    end;
+    OneCycle: alternating_six(R,B,S,m,x,y,b,c,d)
+    proof
+      thus thesis by Cycles;
+    end;
+    Third: (b <> d & c <> d)
+    proof
+      thus thesis by OneCycle, SixDef;
+    end;
+    FromOutput: (d = e implies (x = u & y = v))
+    proof
+      assume Same: d = e;
+      Original: (in_both(R,B,S,x,b,d) & in_both(R,B,S,y,c,d))
+      proof
+        thus thesis by Cycles, AtD;
+      end;
+      Other: (in_both(R,B,S,u,b,d) & in_both(R,B,S,v,c,d))
+      proof
+        AtOther: (in_both(R,B,S,u,b,e) & in_both(R,B,S,v,c,e))
+        proof
+          thus thesis by Cycles, AtE;
+        end;
+        thus thesis by AtOther, Same;
+      end;
+      Left: ((in_both(R,B,S,x,b,d) & in_both(R,B,S,u,b,d)) implies (x = u or b = d))
+      proof
+        thus thesis by Intersection;
+      end;
+      Right: ((in_both(R,B,S,y,c,d) & in_both(R,B,S,v,c,d)) implies (y = v or c = d))
+      proof
+        thus thesis by Intersection;
+      end;
+      LeftChoice: (x = u or b = d)
+      proof
+        thus thesis by Original, Other, Left;
+      end;
+      RightChoice: (y = v or c = d)
+      proof
+        thus thesis by Original, Other, Right;
+      end;
+      thus thesis by LeftChoice, RightChoice, Third;
+    end;
+    FromPair: ((x = u & y = v) implies d = e)
+    proof
+      assume Same: x = u & y = v;
+      Members: (x in S & y in S)
+      proof
+        AtBoth: (in_both(R,B,S,x,b,d) & in_both(R,B,S,y,c,d))
+        proof
+          thus thesis by OneCycle, AtD;
+        end;
+        thus thesis by AtBoth, InBothDef;
+      end;
+      Info: (x <> y & link(R,B,x,y,d))
+      proof
+        thus thesis by OneCycle, SixDef;
+      end;
+      Endpoints: distinct_in(S,x,y)
+      proof
+        thus thesis by Members, Info, DistinctInDef;
+      end;
+      Second: link(R,B,x,y,e)
+      proof
+        Another: alternating_six(R,B,S,m,u,v,b,c,e)
+        proof
+          thus thesis by Cycles;
+        end;
+        Last: link(R,B,u,v,e)
+        proof
+          thus thesis by Another, SixDef;
+        end;
+        thus thesis by Same, Last;
+      end;
+      Limit: ((distinct_in(S,x,y) & link(R,B,x,y,d) & link(R,B,x,y,e)) implies d = e)
+      proof
+        thus thesis by Bound;
+      end;
+      thus thesis by Limit, Endpoints, Info, Second;
+    end;
+    thus thesis by FromOutput, FromPair;
+  end;
+
+  :: Q-C. Restrict sharing to the neighbors, never adding m to a class.
+  Classes: (locally_excluded(R,B,S,m) implies neighbor_partition(R,B,S,m))
+  proof
+    assume Excluded: locally_excluded(R,B,S,m);
+    NoClosure: (for x, y, b, c being object holds not closes(R,B,S,m,x,y,b,c))
+    proof
+      thus thesis by Excluded, ExclusionDef;
+    end;
+    Column: (for x, y, b, c being object st spoke(R,B,S,m,x,b) & spoke(R,B,S,m,y,c)
+      holds (shares(R,B,x,y) iff b = c))
+    proof
+      let x, y, b, c be object;
+      assume Legs: spoke(R,B,S,m,x,b) & spoke(R,B,S,m,y,c);
+      Criterion: (crossing(R,B,S,m,x,y,b,c) implies
+        (x <> y & (shares(R,B,x,y) iff closes(R,B,S,m,x,y,b,c)) &
+         (for d being object st link(R,B,x,y,d) holds alternating_six(R,B,S,m,x,y,b,c,d))))
+      proof
+        thus thesis by Test;
+      end;
+      Forbidden: not closes(R,B,S,m,x,y,b,c)
+      proof
+        thus thesis by NoClosure;
+      end;
+      Separation: (crossing(R,B,S,m,x,y,b,c) implies not shares(R,B,x,y))
+      proof
+        thus thesis by Criterion, Forbidden;
+      end;
+      Together: (b = c implies shares(R,B,x,y))
+      proof
+        assume Same: b = c;
+        Edges: (reaches(R,B,x,b) & reaches(R,B,y,c))
+        proof
+          thus thesis by Legs, SpokeDef, LinkDef;
+        end;
+        Common: link(R,B,x,y,b)
+        proof
+          thus thesis by Same, Edges, LinkDef;
+        end;
+        Join: (link(R,B,x,y,b) implies shares(R,B,x,y))
+        proof
+          thus thesis by Witness;
+        end;
+        thus thesis by Common, Join;
+      end;
+      thus thesis by Legs, Separation, Together, CrossingDef;
+    end;
+    Occupied: (for x, b being object st spoke(R,B,S,m,x,b)
+      holds neighbor(R,B,S,m,x) & shares(R,B,x,x))
+    proof
+      let x, b be object;
+      assume Given: spoke(R,B,S,m,x,b);
+      Through: (link(R,B,m,x,b) implies shares(R,B,m,x))
+      proof
+        thus thesis by Witness;
+      end;
+      Diagonal: (link(R,B,x,x,b) implies shares(R,B,x,x))
+      proof
+        thus thesis by Witness;
+      end;
+      Self: link(R,B,x,x,b)
+      proof
+        thus thesis by Given, SpokeDef, LinkDef;
+      end;
+      thus thesis by Given, Through, Self, Diagonal, NeighborDef, SpokeDef;
+    end;
+    Exact: (for x, b being object st spoke(R,B,S,m,x,b) holds
+      neighbor(R,B,S,m,x) & shares(R,B,x,x) & class_column(R,B,S,m,x,b))
+    proof
+      let x, b be object;
+      assume Given: spoke(R,B,S,m,x,b);
+      AtPoint: (spoke(R,B,S,m,x,b) implies (neighbor(R,B,S,m,x) & shares(R,B,x,x)))
+      proof
+        thus thesis by Occupied;
+      end;
+      Members: (for y being object holds
+        ((neighbor(R,B,S,m,y) & shares(R,B,x,y)) iff spoke(R,B,S,m,y,b)))
+      proof
+        let y be object;
+        Include: (spoke(R,B,S,m,y,b) implies (neighbor(R,B,S,m,y) & shares(R,B,x,y)))
+        proof
+          Self: (spoke(R,B,S,m,y,b) implies (neighbor(R,B,S,m,y) & shares(R,B,y,y)))
+          proof
+            thus thesis by Occupied;
+          end;
+          Same: ((spoke(R,B,S,m,x,b) & spoke(R,B,S,m,y,b)) implies
+            (shares(R,B,x,y) iff b = b))
+          proof
+            thus thesis by Column;
+          end;
+          thus thesis by Given, Self, Same;
+        end;
+        Only: ((neighbor(R,B,S,m,y) & shares(R,B,x,y)) implies spoke(R,B,S,m,y,b))
+        proof
+          assume Joined: neighbor(R,B,S,m,y) & shares(R,B,x,y);
+          Proper: distinct_in(S,m,y)
+          proof
+            thus thesis by Joined, NeighborDef;
+          end;
+          Choose: (for c being object st c in B holds
+            ((ordered_pair(m,c) in R & ordered_pair(y,c) in R) implies spoke(R,B,S,m,y,b)))
+          proof
+            let c be object;
+            assume Output: c in B;
+            assume Edges: ordered_pair(m,c) in R & ordered_pair(y,c) in R;
+            Leg: spoke(R,B,S,m,y,c)
+            proof
+              thus thesis by Output, Edges, Proper, SpokeDef, LinkDef, ReachesDef;
+            end;
+            Classify: ((spoke(R,B,S,m,x,b) & spoke(R,B,S,m,y,c)) implies
+              (shares(R,B,x,y) iff b = c))
+            proof
+              thus thesis by Column;
+            end;
+            Same: b = c
+            proof
+              thus thesis by Classify, Given, Leg, Joined;
+            end;
+            thus thesis by Leg, Same;
+          end;
+          Near: shares(R,B,m,y)
+          proof
+            thus thesis by Joined, NeighborDef;
+          end;
+          thus thesis by Near, Choose, SharesDef;
+        end;
+        thus thesis by Include, Only;
+      end;
+      thus thesis by Given, AtPoint, Members, ClassColumnDef;
+    end;
+    Reflexive: (for x being object st neighbor(R,B,S,m,x) holds
+      shares(R,B,x,x) & has_class_column(R,B,S,m,x))
+    proof
+      let x be object;
+      assume Near: neighbor(R,B,S,m,x);
+      Each: (for b being object st b in B holds
+        ((ordered_pair(m,b) in R & ordered_pair(x,b) in R) implies
+          (shares(R,B,x,x) & has_class_column(R,B,S,m,x))))
+      proof
+        let b be object;
+        assume Output: b in B;
+        assume Edges: ordered_pair(m,b) in R & ordered_pair(x,b) in R;
+        Leg: spoke(R,B,S,m,x,b)
+        proof
+          thus thesis by Near, Output, Edges, SpokeDef, LinkDef, ReachesDef, NeighborDef;
+        end;
+        Match: (spoke(R,B,S,m,x,b) implies
+          (neighbor(R,B,S,m,x) & shares(R,B,x,x) & class_column(R,B,S,m,x,b)))
+        proof
+          thus thesis by Exact;
+        end;
+        Found: (ex t being object st spoke(R,B,S,m,x,t) & class_column(R,B,S,m,x,t))
+        proof
+          take b;
+          thus thesis by Leg, Match;
+        end;
+        Covered: has_class_column(R,B,S,m,x)
+        proof
+          thus thesis by Found, CoveredDef;
+        end;
+        thus thesis by Leg, Match, Covered;
+      end;
+      thus thesis by Near, Each, NeighborDef, SharesDef;
+    end;
+    Symmetric: (for x, y being object st neighbor(R,B,S,m,x) & neighbor(R,B,S,m,y)
+      holds (shares(R,B,x,y) implies shares(R,B,y,x)))
+    proof
+      let x, y be object;
+      assume Near: neighbor(R,B,S,m,x) & neighbor(R,B,S,m,y);
+      assume Joined: shares(R,B,x,y);
+      Each: (for b being object st b in B holds
+        ((ordered_pair(x,b) in R & ordered_pair(y,b) in R) implies shares(R,B,y,x)))
+      proof
+        let b be object;
+        assume Output: b in B;
+        assume Edges: ordered_pair(x,b) in R & ordered_pair(y,b) in R;
+        Reverse: (link(R,B,y,x,b) implies shares(R,B,y,x))
+        proof
+          thus thesis by Witness;
+        end;
+        thus thesis by Output, Edges, Reverse, LinkDef, ReachesDef;
+      end;
+      thus thesis by Joined, Each, SharesDef;
+    end;
+    Transitive: (for x, y, z being object st neighbor(R,B,S,m,x) & neighbor(R,B,S,m,y) &
+      neighbor(R,B,S,m,z) holds
+      ((shares(R,B,x,y) & shares(R,B,y,z)) implies shares(R,B,x,z)))
+    proof
+      let x, y, z be object;
+      assume Near: neighbor(R,B,S,m,x) & neighbor(R,B,S,m,y) & neighbor(R,B,S,m,z);
+      assume Chain: shares(R,B,x,y) & shares(R,B,y,z);
+      Flip: ((neighbor(R,B,S,m,x) & neighbor(R,B,S,m,y)) implies
+        (shares(R,B,x,y) implies shares(R,B,y,x)))
+      proof
+        thus thesis by Symmetric;
+      end;
+      Start: (neighbor(R,B,S,m,x) & shares(R,B,y,x))
+      proof
+        thus thesis by Near, Chain, Flip;
+      end;
+      Finish: (neighbor(R,B,S,m,z) & shares(R,B,y,z))
+      proof
+        thus thesis by Near, Chain;
+      end;
+      Middle: neighbor(R,B,S,m,y)
+      proof
+        thus thesis by Near;
+      end;
+      :: One witness for the middle neighbor suffices for both ends.
+      Each: (for b being object st b in B holds
+        ((ordered_pair(m,b) in R & ordered_pair(y,b) in R) implies shares(R,B,x,z)))
+      proof
+        let b be object;
+        assume Output: b in B;
+        assume Edges: ordered_pair(m,b) in R & ordered_pair(y,b) in R;
+        Leg: spoke(R,B,S,m,y,b)
+        proof
+          thus thesis by Middle, Output, Edges, SpokeDef, LinkDef, ReachesDef, NeighborDef;
+        end;
+        AtMiddle: (spoke(R,B,S,m,y,b) implies
+          (neighbor(R,B,S,m,y) & shares(R,B,y,y) & class_column(R,B,S,m,y,b)))
+        proof
+          thus thesis by Exact;
+        end;
+        Matches: class_column(R,B,S,m,y,b)
+        proof
+          thus thesis by Leg, AtMiddle;
+        end;
+        Members: (for t being object holds
+          ((neighbor(R,B,S,m,t) & shares(R,B,y,t)) iff spoke(R,B,S,m,t,b)))
+        proof
+          thus thesis by Matches, ClassColumnDef;
+        end;
+        Left: ((neighbor(R,B,S,m,x) & shares(R,B,y,x)) iff spoke(R,B,S,m,x,b))
+        proof
+          thus thesis by Members;
+        end;
+        Right: ((neighbor(R,B,S,m,z) & shares(R,B,y,z)) iff spoke(R,B,S,m,z,b))
+        proof
+          thus thesis by Members;
+        end;
+        Same: ((spoke(R,B,S,m,x,b) & spoke(R,B,S,m,z,b)) implies
+          (shares(R,B,x,z) iff b = b))
+        proof
+          thus thesis by Column;
+        end;
+        Ends: (spoke(R,B,S,m,x,b) & spoke(R,B,S,m,z,b))
+        proof
+          thus thesis by Start, Finish, Left, Right;
+        end;
+        thus thesis by Ends, Same;
+      end;
+      thus thesis by Middle, Each, NeighborDef, SharesDef;
+    end;
+    thus thesis by Column, Exact, Reflexive, Symmetric, Transitive, PartitionDef;
+  end;
+  thus thesis by Intersection, Test, Rigidity, Classes;
+end;
