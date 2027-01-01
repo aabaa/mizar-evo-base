@@ -1,0 +1,328 @@
+:: PX2 and PX3. Original Base results for supplied thresholds and points.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred WeakDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: strictly_before(R,x,y) means le(R,x,y) & not le(R,y,x);
+end;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for u being object st u in A holds le(R,u,u)) &
+    (for u, v, w being object st le(R,u,v) & le(R,v,w) holds le(R,u,w)) &
+    (for u, v being object st le(R,u,v) & le(R,v,u) holds u = v) &
+    (for u, v being object st u in A & v in A holds (le(R,u,v) or le(R,v,u)));
+end;
+
+:: The threshold a and the candidate x vary independently.
+definition
+  let A, R be set;
+  let a, x be object;
+  pred EligibleDef: eligible(A,R,a,x) means x in A & le(R,a,x);
+end;
+
+definition
+  let A, R, S be set;
+  let a, x be object;
+  pred SelectionDef: selected(A,R,S,a,x) means
+    eligible(A,R,a,x) &
+    (for w being object st eligible(A,R,a,w) holds le(S,w,x));
+  pred BetterDef: has_better(A,R,S,a,x) means
+    ex w being object st w in A & le(R,a,w) & strictly_before(S,x,w);
+end;
+
+theorem ThresholdStability:
+  for A, R, S being set st total_order_on(A,R) & total_order_on(A,S) holds
+  for a being object st a in A holds
+    (for b, x, y being object st b in A & le(R,a,b) &
+      selected(A,R,S,a,x) & selected(A,R,S,b,y) holds
+      (eligible(A,R,b,x) implies x = y) &
+      (x <> y implies not le(R,b,x) & strictly_before(R,x,y) & strictly_before(S,y,x))) &
+    (for x being object holds
+      (selected(A,R,S,a,x) iff eligible(A,R,a,x) & not has_better(A,R,S,a,x))) &
+    (for b, c, x being object st b in A & c in A & le(R,a,b) & le(R,b,c) &
+      selected(A,R,S,a,x) & selected(A,R,S,c,x) holds selected(A,R,S,b,x))
+proof
+  let A, R, S be set;
+  assume Orders: total_order_on(A,R) & total_order_on(A,S);
+  let a be object;
+  assume Start: a in A;
+  First: (total_order_on(A,R))
+  proof
+    thus thesis by Orders;
+  end;
+  Second: (total_order_on(A,S))
+  proof
+    thus thesis by Orders;
+  end;
+
+  :: Every eligible point at a stronger threshold meets the weaker one.
+  Nested: (for p, q, z being object st le(R,p,q) & eligible(A,R,q,z)
+    holds eligible(A,R,p,z))
+  proof
+    let p, q, z be object;
+    assume Data: le(R,p,q) & eligible(A,R,q,z);
+    Chain: (for u, v, w being object st le(R,u,v) & le(R,v,w) holds le(R,u,w))
+    proof
+      thus thesis by First, TotalOrderDef;
+    end;
+    Step: (le(R,p,q) & le(R,q,z) implies le(R,p,z))
+    proof
+      thus thesis by Chain;
+    end;
+    thus thesis by Data, Step, EligibleDef;
+  end;
+
+  AtPoint: (for p, x, z being object st selected(A,R,S,p,x) & eligible(A,R,p,z)
+    holds le(S,z,x))
+  proof
+    let p, x, z be object;
+    assume Data: selected(A,R,S,p,x) & eligible(A,R,p,z);
+    All: (for w being object st eligible(A,R,p,w) holds le(S,w,x))
+    proof
+      thus thesis by Data, SelectionDef;
+    end;
+    Step: (eligible(A,R,p,z) implies le(S,z,x))
+    proof
+      thus thesis by All;
+    end;
+    thus thesis by Data, Step;
+  end;
+
+  :: The old S bound still applies to every remaining competitor.
+  Bound: (for b, x, z being object st le(R,a,b) & selected(A,R,S,a,x) &
+    eligible(A,R,b,z) holds le(S,z,x))
+  proof
+    let b, x, z be object;
+    assume Data: le(R,a,b) & selected(A,R,S,a,x) & eligible(A,R,b,z);
+    Earlier: (eligible(A,R,a,z))
+    proof
+      Step: (le(R,a,b) & eligible(A,R,b,z) implies eligible(A,R,a,z))
+      proof
+        thus thesis by Nested;
+      end;
+      thus thesis by Data, Step;
+    end;
+    Apply: (selected(A,R,S,a,x) & eligible(A,R,a,z) implies le(S,z,x))
+    proof
+      thus thesis by AtPoint;
+    end;
+    thus thesis by Data, Earlier, Apply;
+  end;
+
+  Stability: (for b, x, y being object st b in A & le(R,a,b) &
+    selected(A,R,S,a,x) & selected(A,R,S,b,y) holds
+    (eligible(A,R,b,x) implies x = y) &
+    (x <> y implies not le(R,b,x) & strictly_before(R,x,y) & strictly_before(S,y,x)))
+  proof
+    let b, x, y be object;
+    assume Data: b in A & le(R,a,b) & selected(A,R,S,a,x) & selected(A,R,S,b,y);
+    Old: (le(R,a,b) & selected(A,R,S,a,x))
+    proof
+      thus thesis by Data;
+    end;
+    New: (selected(A,R,S,b,y))
+    proof
+      thus thesis by Data;
+    end;
+    Kept: (eligible(A,R,b,y))
+    proof
+      thus thesis by New, SelectionDef;
+    end;
+    Back: (le(S,y,x))
+    proof
+      Step: (le(R,a,b) & selected(A,R,S,a,x) & eligible(A,R,b,y) implies le(S,y,x))
+      proof
+        thus thesis by Bound;
+      end;
+      thus thesis by Old, Kept, Step;
+    end;
+    Unique: (le(S,x,y) implies x = y)
+    proof
+      Anti: (for u, v being object st le(S,u,v) & le(S,v,u) holds u = v)
+      proof
+        thus thesis by Second, TotalOrderDef;
+      end;
+      Step: (le(S,x,y) & le(S,y,x) implies x = y)
+      proof
+        thus thesis by Anti;
+      end;
+      thus thesis by Back, Step;
+    end;
+    Same: (eligible(A,R,b,x) implies x = y)
+    proof
+      assume Still: eligible(A,R,b,x);
+      Forward: (selected(A,R,S,b,y) & eligible(A,R,b,x) implies le(S,x,y))
+      proof
+        thus thesis by AtPoint;
+      end;
+      thus thesis by New, Still, Forward, Unique;
+    end;
+
+    :: If y were R-below x, x would meet the new threshold.
+    Change: (x <> y implies not le(R,b,x) & strictly_before(R,x,y) & strictly_before(S,y,x))
+    proof
+      assume Different: x <> y;
+      Points: (x in A & y in A)
+      proof
+        Original: (eligible(A,R,a,x))
+        proof
+          thus thesis by Old, SelectionDef;
+        end;
+        thus thesis by Original, Kept, EligibleDef;
+      end;
+      Outside: (not le(R,b,x))
+      proof
+        thus thesis by Same, Different, Points, EligibleDef;
+      end;
+      NoReturn: (not le(R,y,x))
+      proof
+        Step: (le(R,b,y) & eligible(A,R,y,x) implies eligible(A,R,b,x))
+        proof
+          thus thesis by Nested;
+        end;
+        thus thesis by Kept, Points, Outside, Step, EligibleDef;
+      end;
+      Compare: (le(R,x,y) or le(R,y,x))
+      proof
+        Law: (for u, v being object st u in A & v in A holds (le(R,u,v) or le(R,v,u)))
+        proof
+          thus thesis by First, TotalOrderDef;
+        end;
+        Step: (x in A & y in A implies (le(R,x,y) or le(R,y,x)))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Points, Step;
+      end;
+      Decrease: (strictly_before(S,y,x))
+      proof
+        thus thesis by Back, Unique, Different, StrictDef;
+      end;
+      thus thesis by Outside, NoReturn, Compare, Decrease, StrictDef;
+    end;
+    thus thesis by Same, Change;
+  end;
+
+  :: At the supplied threshold, precisely the eligible S-larger points matter.
+  Criterion: (for x being object holds
+    (selected(A,R,S,a,x) iff eligible(A,R,a,x) & not has_better(A,R,S,a,x)))
+  proof
+    let x be object;
+    Conflict: (has_better(A,R,S,a,x) implies not selected(A,R,S,a,x))
+    proof
+      assume Higher: has_better(A,R,S,a,x);
+      Test: (for z being object st z in A holds
+        (le(R,a,z) & strictly_before(S,x,z) implies not selected(A,R,S,a,x)))
+      proof
+        let z be object;
+        assume Point: z in A;
+        assume Rise: le(R,a,z) & strictly_before(S,x,z);
+        Qualifies: (eligible(A,R,a,z))
+        proof
+          thus thesis by Point, Rise, EligibleDef;
+        end;
+        ReturnEdge: (selected(A,R,S,a,x) & eligible(A,R,a,z) implies le(S,z,x))
+        proof
+          thus thesis by AtPoint;
+        end;
+        thus thesis by Rise, Qualifies, ReturnEdge, StrictDef;
+      end;
+      thus thesis by Higher, BetterDef, Test;
+    end;
+    Necessary: (selected(A,R,S,a,x) implies eligible(A,R,a,x) & not has_better(A,R,S,a,x))
+    proof
+      assume Top: selected(A,R,S,a,x);
+      Inside: (eligible(A,R,a,x))
+      proof
+        thus thesis by Top, SelectionDef;
+      end;
+      thus thesis by Top, Inside, Conflict;
+    end;
+    Sufficient: (eligible(A,R,a,x) & not has_better(A,R,S,a,x) implies selected(A,R,S,a,x))
+    proof
+      assume Clear: eligible(A,R,a,x) & not has_better(A,R,S,a,x);
+      Greatest: (for z being object st eligible(A,R,a,z) holds le(S,z,x))
+      proof
+        let z be object;
+        assume Competitor: eligible(A,R,a,z);
+        Compare: (le(S,x,z) or le(S,z,x))
+        proof
+          Law: (for u, v being object st u in A & v in A holds (le(S,u,v) or le(S,v,u)))
+          proof
+            thus thesis by Second, TotalOrderDef;
+          end;
+          Step: (x in A & z in A implies (le(S,x,z) or le(S,z,x)))
+          proof
+            thus thesis by Law;
+          end;
+          Points: (x in A & z in A)
+          proof
+            thus thesis by Clear, Competitor, EligibleDef;
+          end;
+          thus thesis by Points, Step;
+        end;
+        Better: (strictly_before(S,x,z) implies has_better(A,R,S,a,x))
+        proof
+          assume Rise: strictly_before(S,x,z);
+          Witness: (ex w being object st w in A & le(R,a,w) & strictly_before(S,x,w))
+          proof
+            take z;
+            thus thesis by Competitor, Rise, EligibleDef;
+          end;
+          thus thesis by Witness, BetterDef;
+        end;
+        thus thesis by Clear, Compare, Better, StrictDef;
+      end;
+      thus thesis by Clear, Greatest, SelectionDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  :: The later endpoint supplies eligibility and the earlier one supplies the bound.
+  Between: (for b, c, x being object st b in A & c in A & le(R,a,b) & le(R,b,c) &
+    selected(A,R,S,a,x) & selected(A,R,S,c,x) holds selected(A,R,S,b,x))
+  proof
+    let b, c, x be object;
+    assume Ends: b in A & c in A & le(R,a,b) & le(R,b,c) &
+      selected(A,R,S,a,x) & selected(A,R,S,c,x);
+    Last: (le(R,b,c) & selected(A,R,S,c,x))
+    proof
+      thus thesis by Ends;
+    end;
+    AtMiddle: (eligible(A,R,b,x))
+    proof
+      Step: (le(R,b,c) & eligible(A,R,c,x) implies eligible(A,R,b,x))
+      proof
+        thus thesis by Nested;
+      end;
+      thus thesis by Last, SelectionDef, Step;
+    end;
+    Early: (le(R,a,b) & selected(A,R,S,a,x))
+    proof
+      thus thesis by Ends;
+    end;
+    Greatest: (for z being object st eligible(A,R,b,z) holds le(S,z,x))
+    proof
+      let z be object;
+      assume Competitor: eligible(A,R,b,z);
+      Step: (le(R,a,b) & selected(A,R,S,a,x) & eligible(A,R,b,z) implies le(S,z,x))
+      proof
+        thus thesis by Bound;
+      end;
+      thus thesis by Early, Competitor, Step;
+    end;
+    thus thesis by AtMiddle, Greatest, SelectionDef;
+  end;
+  thus thesis by Stability, Criterion, Between;
+end;
