@@ -1,0 +1,368 @@
+:: G-A and G-B. Original pointwise tests on the edges of one fixed relation.
+import .relations;
+import .subset;
+
+definition
+  let R, D be set;
+  let y be object;
+  pred ReachDef: reaches_from(R,D,y) means
+    ex x being object st x in D & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, X, Y be set;
+  let y be object;
+  pred SharedDef: shared_source(R,X,Y,y) means
+    ex x being object st x in X & x in Y & ordered_pair(x,y) in R;
+  pred OldDef: old_gap(R,X,Y,y) means
+    reaches_from(R,X,y) & reaches_from(R,Y,y) & not shared_source(R,X,Y,y);
+end;
+
+:: Test membership in each enlarged domain at the source itself.
+definition
+  let R, D, U be set;
+  let y be object;
+  pred ExtendedDef: extended_hit(R,D,U,y) means
+    ex x being object st (x in D or x in U) & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, X, Y, U be set;
+  let y be object;
+  pred JointDef: extended_common(R,X,Y,U,y) means
+    ex x being object st (x in X or x in U) & (x in Y or x in U) &
+      ordered_pair(x,y) in R;
+  pred AfterDef: remaining_gap(R,X,Y,U,y) means
+    extended_hit(R,X,U,y) & extended_hit(R,Y,U,y) & not extended_common(R,X,Y,U,y);
+end;
+
+definition
+  let R, X, Y, U be set;
+  pred RepairDef: repairs(R,X,Y,U) means
+    for y being object holds not remaining_gap(R,X,Y,U,y);
+  pred CoverDef: covers_gaps(R,X,Y,U) means
+    for y being object st old_gap(R,X,Y,y) holds reaches_from(R,U,y);
+end;
+
+:: V supplies the retained candidates. Exclude a by a point test.
+definition
+  let R, V be set;
+  let a, y be object;
+  pred RetainedDef: retained_hit(R,V,a,y) means
+    ex x being object st x in V & x <> a & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, X, Y, V be set;
+  let a be object;
+  pred FailureDef: missed_gap(R,X,Y,V,a) means
+    ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+      not retained_hit(R,V,a,y);
+end;
+
+definition
+  let R, X, Y, U be set;
+  let a be object;
+  pred SoleDef: sole_contributor(R,X,Y,U,a) means
+    a in U & (ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+      ordered_pair(a,y) in R & not retained_hit(R,U,a,y));
+end;
+
+definition
+  let R, X, Y, U be set;
+  pred ProperDef: every_reduction_fails(R,X,Y,U) means
+    for V being set holds for a being object st V c= U & a in U
+      holds missed_gap(R,X,Y,V,a);
+  pred EssentialDef: each_contributes(R,X,Y,U) means
+    for a being object st a in U holds sole_contributor(R,X,Y,U,a);
+end;
+
+theorem GapRepair:
+  for R, X, Y, U being set holds
+    (for y being object holds (remaining_gap(R,X,Y,U,y) iff
+      old_gap(R,X,Y,y) & not reaches_from(R,U,y))) &
+    (repairs(R,X,Y,U) iff covers_gaps(R,X,Y,U)) &
+    (repairs(R,X,Y,U) implies
+      (every_reduction_fails(R,X,Y,U) iff each_contributes(R,X,Y,U)))
+proof
+  let R, X, Y, U be set;
+  Local: (for y being object holds (remaining_gap(R,X,Y,U,y) iff
+    old_gap(R,X,Y,y) & not reaches_from(R,U,y)))
+  proof
+    let y be object;
+    :: A source on either side witnesses the corresponding disjunct.
+    Read: (for D being set holds for x being object st x in D holds
+      (ordered_pair(x,y) in R implies reaches_from(R,D,y)))
+    proof
+      let D be set;
+      let x be object;
+      assume Inside: x in D;
+      assume Edge: ordered_pair(x,y) in R;
+      Found: (ex t being object st t in D & ordered_pair(t,y) in R)
+      proof
+        take x;
+        thus thesis by Inside, Edge;
+      end;
+      thus thesis by Found, ReachDef;
+    end;
+    Added: (for x being object st x in U holds
+      (ordered_pair(x,y) in R implies reaches_from(R,U,y)))
+    proof
+      thus thesis by Read;
+    end;
+    Side: (for D being set holds (extended_hit(R,D,U,y) iff
+      (reaches_from(R,D,y) or reaches_from(R,U,y))))
+    proof
+      let D be set;
+      Prior: (for x being object st x in D holds
+        (ordered_pair(x,y) in R implies reaches_from(R,D,y)))
+      proof
+        thus thesis by Read;
+      end;
+      Split: (extended_hit(R,D,U,y) implies
+        (reaches_from(R,D,y) or reaches_from(R,U,y)))
+      proof
+        thus thesis by ExtendedDef, Prior, Added;
+      end;
+      Lift: ((reaches_from(R,D,y) or reaches_from(R,U,y)) implies extended_hit(R,D,U,y))
+      proof
+        thus thesis by ReachDef, ExtendedDef;
+      end;
+      thus thesis by Split, Lift;
+    end;
+    Common: (extended_common(R,X,Y,U,y) iff
+      (shared_source(R,X,Y,y) or reaches_from(R,U,y)))
+    proof
+      Both: (for x being object st x in X holds
+        (x in Y & ordered_pair(x,y) in R implies shared_source(R,X,Y,y)))
+      proof
+        let x be object;
+        assume First: x in X;
+        assume Second: x in Y & ordered_pair(x,y) in R;
+        Found: (ex t being object st t in X & t in Y & ordered_pair(t,y) in R)
+        proof
+          take x;
+          thus thesis by First, Second;
+        end;
+        thus thesis by Found, SharedDef;
+      end;
+      Split: (extended_common(R,X,Y,U,y) implies
+        (shared_source(R,X,Y,y) or reaches_from(R,U,y)))
+      proof
+        thus thesis by JointDef, Both, Added;
+      end;
+      Lift: ((shared_source(R,X,Y,y) or reaches_from(R,U,y)) implies extended_common(R,X,Y,U,y))
+      proof
+        thus thesis by SharedDef, ReachDef, JointDef;
+      end;
+      thus thesis by Split, Lift;
+    end;
+    Left: (extended_hit(R,X,U,y) iff (reaches_from(R,X,y) or reaches_from(R,U,y)))
+    proof
+      thus thesis by Side;
+    end;
+    Right: (extended_hit(R,Y,U,y) iff (reaches_from(R,Y,y) or reaches_from(R,U,y)))
+    proof
+      thus thesis by Side;
+    end;
+    Uncovered: (remaining_gap(R,X,Y,U,y) iff
+      reaches_from(R,X,y) & extended_hit(R,Y,U,y) &
+      not shared_source(R,X,Y,y) & not reaches_from(R,U,y))
+    proof
+      thus thesis by Common, Left, AfterDef;
+    end;
+    thus thesis by Right, Uncovered, OldDef;
+  end;
+
+  Global: (repairs(R,X,Y,U) iff covers_gaps(R,X,Y,U))
+  proof
+    Need: (repairs(R,X,Y,U) implies covers_gaps(R,X,Y,U))
+    proof
+      assume Fixed: repairs(R,X,Y,U);
+      All: (for y being object st old_gap(R,X,Y,y) holds reaches_from(R,U,y))
+      proof
+        let y be object;
+        assume Gap: old_gap(R,X,Y,y);
+        Clear: (not remaining_gap(R,X,Y,U,y))
+        proof
+          thus thesis by Fixed, RepairDef;
+        end;
+        Test: (remaining_gap(R,X,Y,U,y) iff old_gap(R,X,Y,y) & not reaches_from(R,U,y))
+        proof
+          thus thesis by Local;
+        end;
+        thus thesis by Clear, Gap, Test;
+      end;
+      thus thesis by All, CoverDef;
+    end;
+    Enough: (covers_gaps(R,X,Y,U) implies repairs(R,X,Y,U))
+    proof
+      assume Covered: covers_gaps(R,X,Y,U);
+      Policy: (for y being object st old_gap(R,X,Y,y) holds reaches_from(R,U,y))
+      proof
+        thus thesis by Covered, CoverDef;
+      end;
+      None: (for y being object holds not remaining_gap(R,X,Y,U,y))
+      proof
+        let y be object;
+        Rule: (old_gap(R,X,Y,y) implies reaches_from(R,U,y))
+        proof
+          thus thesis by Policy;
+        end;
+        Test: (remaining_gap(R,X,Y,U,y) iff old_gap(R,X,Y,y) & not reaches_from(R,U,y))
+        proof
+          thus thesis by Local;
+        end;
+        thus thesis by Rule, Test;
+      end;
+      thus thesis by None, RepairDef;
+    end;
+    thus thesis by Need, Enough;
+  end;
+
+  Minimal: (repairs(R,X,Y,U) implies
+    (every_reduction_fails(R,X,Y,U) iff each_contributes(R,X,Y,U)))
+  proof
+    assume Fixed: repairs(R,X,Y,U);
+    Cover: (covers_gaps(R,X,Y,U))
+    proof
+      thus thesis by Fixed, Global;
+    end;
+    Policy: (for y being object st old_gap(R,X,Y,y) holds reaches_from(R,U,y))
+    proof
+      thus thesis by Cover, CoverDef;
+    end;
+
+    :: Use the largest reduction omitting a. The original repair supplied
+    :: a source for the exposed gap, and no different source remains.
+    Necessary: (every_reduction_fails(R,X,Y,U) implies each_contributes(R,X,Y,U))
+    proof
+      assume Irredundant: every_reduction_fails(R,X,Y,U);
+      Cuts: (for V being set holds for a being object st V c= U & a in U
+        holds missed_gap(R,X,Y,V,a))
+      proof
+        thus thesis by Irredundant, ProperDef;
+      end;
+      Each: (for a being object st a in U holds sole_contributor(R,X,Y,U,a))
+      proof
+        let a be object;
+        assume Member: a in U;
+        Self: (U c= U)
+        proof
+          thus thesis by SubsetDef;
+        end;
+        Delete: (U c= U & a in U implies missed_gap(R,X,Y,U,a))
+        proof
+          thus thesis by Cuts;
+        end;
+        Lost: (missed_gap(R,X,Y,U,a))
+        proof
+          thus thesis by Delete, Self, Member;
+        end;
+        Exposed: (for y being object st y in graph_range(R) holds
+          (old_gap(R,X,Y,y) & not retained_hit(R,U,a,y) implies sole_contributor(R,X,Y,U,a)))
+        proof
+          let y be object;
+          assume Output: y in graph_range(R);
+          assume Miss: old_gap(R,X,Y,y) & not retained_hit(R,U,a,y);
+          Rule: (old_gap(R,X,Y,y) implies reaches_from(R,U,y))
+          proof
+            thus thesis by Policy;
+          end;
+          Hit: (reaches_from(R,U,y))
+          proof
+            thus thesis by Rule, Miss;
+          end;
+          Source: (ex x being object st x in U & ordered_pair(x,y) in R)
+          proof
+            thus thesis by Hit, ReachDef;
+          end;
+          Force: (for x being object st x in U holds
+            (ordered_pair(x,y) in R implies
+              (retained_hit(R,U,a,y) or ordered_pair(a,y) in R)))
+          proof
+            let x be object;
+            assume Inside: x in U;
+            assume Edge: ordered_pair(x,y) in R;
+            Other: (x <> a implies retained_hit(R,U,a,y))
+            proof
+              assume Different: x <> a;
+              Witness: (ex t being object st t in U & t <> a & ordered_pair(t,y) in R)
+              proof
+                take x;
+                thus thesis by Inside, Different, Edge;
+              end;
+              thus thesis by Witness, RetainedDef;
+            end;
+            Same: (x = a implies ordered_pair(a,y) in R)
+            proof
+              thus thesis by Edge;
+            end;
+            thus thesis by Other, Same;
+          end;
+          EdgeA: (ordered_pair(a,y) in R)
+          proof
+            thus thesis by Source, Force, Miss;
+          end;
+          Witness: (ex z being object st z in graph_range(R) & old_gap(R,X,Y,z) &
+            ordered_pair(a,z) in R & not retained_hit(R,U,a,z))
+          proof
+            take y;
+            thus thesis by Output, Miss, EdgeA;
+          end;
+          thus thesis by Member, Witness, SoleDef;
+        end;
+        thus thesis by Lost, FailureDef, Exposed;
+      end;
+      thus thesis by Each, EssentialDef;
+    end;
+
+    :: The same gap defeats every smaller choice omitting its contributor.
+    Sufficient: (each_contributes(R,X,Y,U) implies every_reduction_fails(R,X,Y,U))
+    proof
+      assume Essential: each_contributes(R,X,Y,U);
+      Each: (for a being object st a in U holds sole_contributor(R,X,Y,U,a))
+      proof
+        thus thesis by Essential, EssentialDef;
+      end;
+      Cuts: (for V being set holds for a being object st V c= U & a in U
+        holds missed_gap(R,X,Y,V,a))
+      proof
+        let V be set;
+        let a be object;
+        assume Cut: V c= U & a in U;
+        Sole: (sole_contributor(R,X,Y,U,a))
+        proof
+          thus thesis by Cut, Each;
+        end;
+        Found: (ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+          ordered_pair(a,y) in R & not retained_hit(R,U,a,y))
+        proof
+          thus thesis by Sole, SoleDef;
+        end;
+        Keep: (for y being object st y in graph_range(R) holds
+          (old_gap(R,X,Y,y) & not retained_hit(R,U,a,y) implies missed_gap(R,X,Y,V,a)))
+        proof
+          let y be object;
+          assume Output: y in graph_range(R);
+          assume Miss: old_gap(R,X,Y,y) & not retained_hit(R,U,a,y);
+          Lift: (retained_hit(R,V,a,y) implies retained_hit(R,U,a,y))
+          proof
+            thus thesis by Cut, SubsetDef, RetainedDef;
+          end;
+          Witness: (ex z being object st z in graph_range(R) & old_gap(R,X,Y,z) &
+            not retained_hit(R,V,a,z))
+          proof
+            take y;
+            thus thesis by Miss, Output, Lift;
+          end;
+          thus thesis by Witness, FailureDef;
+        end;
+        thus thesis by Found, Keep;
+      end;
+      thus thesis by Cuts, ProperDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+  thus thesis by Local, Global, Minimal;
+end;
