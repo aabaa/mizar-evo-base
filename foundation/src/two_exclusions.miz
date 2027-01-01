@@ -1,0 +1,429 @@
+:: SB1 and SB2. Original Base results for two supplied exclusions.
+import .relations;
+import .subset;
+
+:: Point and group conditions from Base #177, SafeRectangleClassification.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AllowedDef: point_allowed(I,J,K,L,x,y) means
+    x in I & y in J & not (x in K & y in L);
+end;
+
+:: Membership in a common safe strip, with the outer bounds understood.
+definition
+  let K, L be set;
+  let x, y, u, v be object;
+  pred ShareDef: share_strip(K,L,x,y,u,v) means
+    (not x in K & not u in K) or (not y in L & not v in L);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred GroupDef: allowed_group(G,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y);
+end;
+
+definition
+  let G, K be set;
+  pred RowsDef: rows_outside(G,K) means
+    for x, y being object st ordered_pair(x,y) in G holds not x in K;
+end;
+
+definition
+  let G, L be set;
+  pred ColumnsDef: columns_outside(G,L) means
+    for x, y being object st ordered_pair(x,y) in G holds not y in L;
+end;
+
+:: Both mixed points must be allowed. Neither needs to belong to G.
+definition
+  let G, I, J, K, L be set;
+  let a, b be object;
+  pred MixesDef: mixes(G,I,J,K,L,a,b) means
+    for x, y being object st ordered_pair(x,y) in G holds
+      point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred CrossDef: cross_safe(G,I,J,K,L) means
+    for a, b being object st ordered_pair(a,b) in G holds mixes(G,I,J,K,L,a,b);
+end;
+
+definition
+  let G, I, J, K1, L1, K2, L2 be set;
+  pred JointDef: jointly_safe(G,I,J,K1,L1,K2,L2) means
+    cross_safe(G,I,J,K1,L1) & cross_safe(G,I,J,K2,L2);
+end;
+
+definition
+  let G, K, L be set;
+  let a, b be object;
+  pred RetainsDef: retains_side(G,K,L,a,b) means
+    (rows_outside(G,K) & not a in K) or (columns_outside(G,L) & not b in L);
+end;
+
+:: The two restrictions imposed on G by a supplied point.
+definition
+  let G, K, L be set;
+  let a, b be object;
+  pred HitsDef: respects_hits(G,K,L,a,b) means
+    (a in K implies columns_outside(G,L)) & (b in L implies rows_outside(G,K));
+end;
+
+theorem TwoExclusions:
+  for G, I, J, K1, L1, K2, L2 being set st G c= cartesian_product(I,J) &
+    allowed_group(G,I,J,K1,L1) & allowed_group(G,I,J,K2,L2) holds
+    (jointly_safe(G,I,J,K1,L1,K2,L2) iff
+      ((rows_outside(G,K1) or columns_outside(G,L1)) &
+       (rows_outside(G,K2) or columns_outside(G,L2)))) &
+    (jointly_safe(G,I,J,K1,L1,K2,L2) iff
+      ((rows_outside(G,K1) & rows_outside(G,K2)) or
+       (rows_outside(G,K1) & columns_outside(G,L2)) or
+       (columns_outside(G,L1) & rows_outside(G,K2)) or
+       (columns_outside(G,L1) & columns_outside(G,L2)))) &
+    (for a, b being object st jointly_safe(G,I,J,K1,L1,K2,L2) &
+      point_allowed(I,J,K1,L1,a,b) & point_allowed(I,J,K2,L2,a,b) holds
+      ((mixes(G,I,J,K1,L1,a,b) & mixes(G,I,J,K2,L2,a,b)) iff
+       (retains_side(G,K1,L1,a,b) & retains_side(G,K2,L2,a,b))))
+proof
+  let G, I, J, K1, L1, K2, L2 be set;
+  assume Data: G c= cartesian_product(I,J) &
+    allowed_group(G,I,J,K1,L1) & allowed_group(G,I,J,K2,L2);
+
+  :: RX3 pair criterion, local because #177 is outside the Base prefix.
+  Pairs: (for K, L being set holds for x, y, u, v being object st
+    point_allowed(I,J,K,L,x,y) & point_allowed(I,J,K,L,u,v)
+    holds (share_strip(K,L,x,y,u,v) iff
+      (point_allowed(I,J,K,L,x,v) & point_allowed(I,J,K,L,u,y))))
+  proof
+    let K, L be set;
+    let x, y, u, v be object;
+    assume Points: point_allowed(I,J,K,L,x,y) & point_allowed(I,J,K,L,u,v);
+    First: point_allowed(I,J,K,L,x,y)
+    proof thus thesis by Points; end;
+    Second: point_allowed(I,J,K,L,u,v)
+    proof thus thesis by Points; end;
+    InX: x in I
+    proof thus thesis by First, AllowedDef; end;
+    InY: y in J
+    proof thus thesis by First, AllowedDef; end;
+    InU: u in I
+    proof thus thesis by Second, AllowedDef; end;
+    InV: v in J
+    proof thus thesis by Second, AllowedDef; end;
+    Left: not (x in K & y in L)
+    proof thus thesis by First, AllowedDef; end;
+    Right: not (u in K & v in L)
+    proof thus thesis by Second, AllowedDef; end;
+    Common: (share_strip(K,L,x,y,u,v) iff
+      (not (x in K & v in L) & not (u in K & y in L)))
+    proof thus thesis by Left, Right, ShareDef; end;
+    CrossX: (point_allowed(I,J,K,L,x,v) iff not (x in K & v in L))
+    proof thus thesis by InX, InV, AllowedDef; end;
+    CrossU: (point_allowed(I,J,K,L,u,y) iff not (u in K & y in L))
+    proof thus thesis by InU, InY, AllowedDef; end;
+    thus thesis by Common, CrossX, CrossU, ShareDef;
+  end;
+
+  AtMember: (for K, L being set holds for a, b being object st ordered_pair(a,b) in G holds
+    ((rows_outside(G,K) implies not a in K) & (columns_outside(G,L) implies not b in L)))
+  proof
+    let K, L be set;
+    let a, b be object;
+    assume Member: ordered_pair(a,b) in G;
+    Row: (rows_outside(G,K) implies not a in K)
+    proof
+      assume Clear: rows_outside(G,K);
+      All: (for x, y being object st ordered_pair(x,y) in G holds not x in K)
+      proof thus thesis by Clear, RowsDef; end;
+      AtPoint: (ordered_pair(a,b) in G implies not a in K)
+      proof thus thesis by All; end;
+      thus thesis by Member, AtPoint;
+    end;
+    Column: (columns_outside(G,L) implies not b in L)
+    proof
+      assume Clear: columns_outside(G,L);
+      All: (for x, y being object st ordered_pair(x,y) in G holds not y in L)
+      proof thus thesis by Clear, ColumnsDef; end;
+      AtPoint: (ordered_pair(a,b) in G implies not b in L)
+      proof thus thesis by All; end;
+      thus thesis by Member, AtPoint;
+    end;
+    thus thesis by Row, Column;
+  end;
+
+  :: A coordinate inside the exclusion forces the opposite side of G clear.
+  MixTest: (for K, L being set holds for a, b being object st
+    allowed_group(G,I,J,K,L) & point_allowed(I,J,K,L,a,b) holds
+    (mixes(G,I,J,K,L,a,b) iff respects_hits(G,K,L,a,b)))
+  proof
+    let K, L be set;
+    let a, b be object;
+    assume Safe: allowed_group(G,I,J,K,L) & point_allowed(I,J,K,L,a,b);
+    Members: (for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y))
+    proof thus thesis by Safe, GroupDef; end;
+    Criterion: (for x, y being object st ordered_pair(x,y) in G holds
+      (share_strip(K,L,a,b,x,y) iff (point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))))
+    proof
+      let x, y be object;
+      AtPoint: (ordered_pair(x,y) in G implies point_allowed(I,J,K,L,x,y))
+      proof thus thesis by Members; end;
+      Pair: (point_allowed(I,J,K,L,a,b) & point_allowed(I,J,K,L,x,y) implies
+        (share_strip(K,L,a,b,x,y) iff (point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))))
+      proof thus thesis by Pairs; end;
+      Given: point_allowed(I,J,K,L,a,b)
+      proof thus thesis by Safe; end;
+      thus thesis by AtPoint, Pair, Given;
+    end;
+    Necessary: (mixes(G,I,J,K,L,a,b) implies
+      ((a in K implies columns_outside(G,L)) & (b in L implies rows_outside(G,K))))
+    proof
+      assume Good: mixes(G,I,J,K,L,a,b);
+      Crosses: (for x, y being object st ordered_pair(x,y) in G holds
+        point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))
+      proof thus thesis by Good, MixesDef; end;
+      Common: (for x, y being object st ordered_pair(x,y) in G holds share_strip(K,L,a,b,x,y))
+      proof
+        let x, y be object;
+        Both: (ordered_pair(x,y) in G implies
+          point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))
+        proof thus thesis by Crosses; end;
+        Test: (ordered_pair(x,y) in G implies
+          (share_strip(K,L,a,b,x,y) iff (point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))))
+        proof thus thesis by Criterion; end;
+        thus thesis by Both, Test;
+      end;
+      Columns: (a in K implies columns_outside(G,L))
+      proof
+        assume Inside: a in K;
+        All: (for x, y being object st ordered_pair(x,y) in G holds not y in L)
+        proof
+          let x, y be object;
+          AtPoint: (ordered_pair(x,y) in G implies share_strip(K,L,a,b,x,y))
+          proof thus thesis by Common; end;
+          thus thesis by Inside, AtPoint, ShareDef;
+        end;
+        thus thesis by All, ColumnsDef;
+      end;
+      Rows: (b in L implies rows_outside(G,K))
+      proof
+        assume Inside: b in L;
+        All: (for x, y being object st ordered_pair(x,y) in G holds not x in K)
+        proof
+          let x, y be object;
+          AtPoint: (ordered_pair(x,y) in G implies share_strip(K,L,a,b,x,y))
+          proof thus thesis by Common; end;
+          thus thesis by Inside, AtPoint, ShareDef;
+        end;
+        thus thesis by All, RowsDef;
+      end;
+      thus thesis by Columns, Rows;
+    end;
+    Enough: ((a in K implies columns_outside(G,L)) & (b in L implies rows_outside(G,K))
+      implies mixes(G,I,J,K,L,a,b))
+    proof
+      assume Rules: (a in K implies columns_outside(G,L)) & (b in L implies rows_outside(G,K));
+      Crosses: (for x, y being object st ordered_pair(x,y) in G holds
+        point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))
+      proof
+        let x, y be object;
+        assume Member: ordered_pair(x,y) in G;
+        Allowed: point_allowed(I,J,K,L,x,y)
+        proof
+          AtPoint: (ordered_pair(x,y) in G implies point_allowed(I,J,K,L,x,y))
+          proof thus thesis by Members; end;
+          thus thesis by Member, AtPoint;
+        end;
+        NewSafe: not (a in K & b in L)
+        proof
+          NewPoint: point_allowed(I,J,K,L,a,b)
+          proof thus thesis by Safe; end;
+          thus thesis by NewPoint, AllowedDef;
+        end;
+        OldSafe: not (x in K & y in L)
+        proof thus thesis by Allowed, AllowedDef; end;
+        Sides: (ordered_pair(x,y) in G implies
+          ((rows_outside(G,K) implies not x in K) & (columns_outside(G,L) implies not y in L)))
+        proof thus thesis by AtMember; end;
+        Outside: (rows_outside(G,K) implies not x in K) & (columns_outside(G,L) implies not y in L)
+        proof thus thesis by Member, Sides; end;
+        Common: share_strip(K,L,a,b,x,y)
+        proof thus thesis by NewSafe, OldSafe, Rules, Outside, ShareDef; end;
+        Test: (ordered_pair(x,y) in G implies
+          (share_strip(K,L,a,b,x,y) iff (point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))))
+        proof thus thesis by Criterion; end;
+        thus thesis by Member, Common, Test;
+      end;
+      thus thesis by Crosses, MixesDef;
+    end;
+    thus thesis by Necessary, Enough, HitsDef;
+  end;
+
+  :: RX3 uniform-side condition, expressed directly with both crosses.
+  GroupTest: (for K, L being set st allowed_group(G,I,J,K,L) holds
+    (cross_safe(G,I,J,K,L) iff (rows_outside(G,K) or columns_outside(G,L))))
+  proof
+    let K, L be set;
+    assume Safe: allowed_group(G,I,J,K,L);
+    Members: (for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y))
+    proof thus thesis by Safe, GroupDef; end;
+    Rule: (for a, b being object st ordered_pair(a,b) in G holds
+      (mixes(G,I,J,K,L,a,b) iff respects_hits(G,K,L,a,b)))
+    proof
+      let a, b be object;
+      AtPoint: (ordered_pair(a,b) in G implies point_allowed(I,J,K,L,a,b))
+      proof thus thesis by Members; end;
+      Test: (allowed_group(G,I,J,K,L) & point_allowed(I,J,K,L,a,b) implies
+        (mixes(G,I,J,K,L,a,b) iff respects_hits(G,K,L,a,b)))
+      proof thus thesis by MixTest; end;
+      thus thesis by Safe, AtPoint, Test;
+    end;
+    Forced: (cross_safe(G,I,J,K,L) & not columns_outside(G,L) implies rows_outside(G,K))
+    proof
+      assume DataG: cross_safe(G,I,J,K,L) & not columns_outside(G,L);
+      Every: (for a, b being object st ordered_pair(a,b) in G holds mixes(G,I,J,K,L,a,b))
+      proof thus thesis by DataG, CrossDef; end;
+      :: A K-row at any given column forces the column restriction everywhere.
+      Outside: (for a, b being object st ordered_pair(a,b) in G holds not a in K)
+      proof
+        let a, b be object;
+        assume Member: ordered_pair(a,b) in G;
+        Force: (a in K implies columns_outside(G,L))
+        proof
+          assume Hit: a in K;
+          Occurs: (ex t being object st t in K & ordered_pair(t,b) in G)
+          proof
+            take a;
+            thus thesis by Hit, Member;
+          end;
+          Each: (for t being object st t in K holds
+            (ordered_pair(t,b) in G implies columns_outside(G,L)))
+          proof
+            let t be object;
+            Mixed: (ordered_pair(t,b) in G implies mixes(G,I,J,K,L,t,b))
+            proof thus thesis by Every; end;
+            Test: (ordered_pair(t,b) in G implies
+              (mixes(G,I,J,K,L,t,b) iff respects_hits(G,K,L,t,b)))
+            proof thus thesis by Rule; end;
+            thus thesis by Mixed, Test, HitsDef;
+          end;
+          thus thesis by Occurs, Each;
+        end;
+        thus thesis by DataG, Force;
+      end;
+      thus thesis by Outside, RowsDef;
+    end;
+    Enough: ((rows_outside(G,K) or columns_outside(G,L)) implies cross_safe(G,I,J,K,L))
+    proof
+      assume Uniform: rows_outside(G,K) or columns_outside(G,L);
+      Every: (for a, b being object st ordered_pair(a,b) in G holds mixes(G,I,J,K,L,a,b))
+      proof
+        let a, b be object;
+        assume Member: ordered_pair(a,b) in G;
+        Sides: (ordered_pair(a,b) in G implies
+          ((rows_outside(G,K) implies not a in K) & (columns_outside(G,L) implies not b in L)))
+        proof thus thesis by AtMember; end;
+        Outside: (rows_outside(G,K) implies not a in K) & (columns_outside(G,L) implies not b in L)
+        proof thus thesis by Member, Sides; end;
+        Test: (ordered_pair(a,b) in G implies
+          (mixes(G,I,J,K,L,a,b) iff respects_hits(G,K,L,a,b)))
+        proof thus thesis by Rule; end;
+        Fit: respects_hits(G,K,L,a,b)
+        proof thus thesis by Uniform, Outside, HitsDef; end;
+        thus thesis by Member, Fit, Test;
+      end;
+      thus thesis by Every, CrossDef;
+    end;
+    thus thesis by Forced, Enough;
+  end;
+
+  :: For one exclusion a safe point must preserve at least one available side.
+  PointTest: (for K, L being set holds for a, b being object st
+    allowed_group(G,I,J,K,L) & cross_safe(G,I,J,K,L) & point_allowed(I,J,K,L,a,b)
+    holds (mixes(G,I,J,K,L,a,b) iff retains_side(G,K,L,a,b)))
+  proof
+    let K, L be set;
+    let a, b be object;
+    assume Safe: allowed_group(G,I,J,K,L) & cross_safe(G,I,J,K,L) & point_allowed(I,J,K,L,a,b);
+    Group: (allowed_group(G,I,J,K,L) implies
+      (cross_safe(G,I,J,K,L) iff (rows_outside(G,K) or columns_outside(G,L))))
+    proof thus thesis by GroupTest; end;
+    Uniform: (rows_outside(G,K) or columns_outside(G,L))
+    proof thus thesis by Safe, Group; end;
+    Point: point_allowed(I,J,K,L,a,b)
+    proof thus thesis by Safe; end;
+    Outside: not (a in K & b in L)
+    proof thus thesis by Point, AllowedDef; end;
+    Test: (allowed_group(G,I,J,K,L) & point_allowed(I,J,K,L,a,b) implies
+      (mixes(G,I,J,K,L,a,b) iff respects_hits(G,K,L,a,b)))
+    proof thus thesis by MixTest; end;
+    Given: allowed_group(G,I,J,K,L) & point_allowed(I,J,K,L,a,b)
+    proof thus thesis by Safe; end;
+    Mixed: (mixes(G,I,J,K,L,a,b) iff respects_hits(G,K,L,a,b))
+    proof thus thesis by Given, Test; end;
+    thus thesis by Uniform, Outside, Mixed, HitsDef, RetainsDef;
+  end;
+
+  SB1: (jointly_safe(G,I,J,K1,L1,K2,L2) iff
+    ((rows_outside(G,K1) or columns_outside(G,L1)) &
+     (rows_outside(G,K2) or columns_outside(G,L2))))
+  proof
+    First: (cross_safe(G,I,J,K1,L1) iff (rows_outside(G,K1) or columns_outside(G,L1)))
+    proof
+      Test: (allowed_group(G,I,J,K1,L1) implies
+        (cross_safe(G,I,J,K1,L1) iff (rows_outside(G,K1) or columns_outside(G,L1))))
+      proof thus thesis by GroupTest; end;
+      thus thesis by Data, Test;
+    end;
+    Second: (cross_safe(G,I,J,K2,L2) iff (rows_outside(G,K2) or columns_outside(G,L2)))
+    proof
+      Test: (allowed_group(G,I,J,K2,L2) implies
+        (cross_safe(G,I,J,K2,L2) iff (rows_outside(G,K2) or columns_outside(G,L2))))
+      proof thus thesis by GroupTest; end;
+      thus thesis by Data, Test;
+    end;
+    thus thesis by First, Second, JointDef;
+  end;
+  Directions: (jointly_safe(G,I,J,K1,L1,K2,L2) iff
+    ((rows_outside(G,K1) & rows_outside(G,K2)) or
+     (rows_outside(G,K1) & columns_outside(G,L2)) or
+     (columns_outside(G,L1) & rows_outside(G,K2)) or
+     (columns_outside(G,L1) & columns_outside(G,L2))))
+  proof thus thesis by SB1; end;
+
+  SB2: (for a, b being object st jointly_safe(G,I,J,K1,L1,K2,L2) &
+    point_allowed(I,J,K1,L1,a,b) & point_allowed(I,J,K2,L2,a,b) holds
+    ((mixes(G,I,J,K1,L1,a,b) & mixes(G,I,J,K2,L2,a,b)) iff
+     (retains_side(G,K1,L1,a,b) & retains_side(G,K2,L2,a,b))))
+  proof
+    let a, b be object;
+    assume Safe: jointly_safe(G,I,J,K1,L1,K2,L2) &
+      point_allowed(I,J,K1,L1,a,b) & point_allowed(I,J,K2,L2,a,b);
+    First: (mixes(G,I,J,K1,L1,a,b) iff retains_side(G,K1,L1,a,b))
+    proof
+      Old: allowed_group(G,I,J,K1,L1)
+      proof thus thesis by Data; end;
+      Given: allowed_group(G,I,J,K1,L1) & cross_safe(G,I,J,K1,L1) & point_allowed(I,J,K1,L1,a,b)
+      proof thus thesis by Old, Safe, JointDef; end;
+      Test: (allowed_group(G,I,J,K1,L1) & cross_safe(G,I,J,K1,L1) & point_allowed(I,J,K1,L1,a,b)
+        implies (mixes(G,I,J,K1,L1,a,b) iff retains_side(G,K1,L1,a,b)))
+      proof thus thesis by PointTest; end;
+      thus thesis by Given, Test;
+    end;
+    Second: (mixes(G,I,J,K2,L2,a,b) iff retains_side(G,K2,L2,a,b))
+    proof
+      Old: allowed_group(G,I,J,K2,L2)
+      proof thus thesis by Data; end;
+      Given: allowed_group(G,I,J,K2,L2) & cross_safe(G,I,J,K2,L2) & point_allowed(I,J,K2,L2,a,b)
+      proof thus thesis by Old, Safe, JointDef; end;
+      Test: (allowed_group(G,I,J,K2,L2) & cross_safe(G,I,J,K2,L2) & point_allowed(I,J,K2,L2,a,b)
+        implies (mixes(G,I,J,K2,L2,a,b) iff retains_side(G,K2,L2,a,b)))
+      proof thus thesis by PointTest; end;
+      thus thesis by Given, Test;
+    end;
+    thus thesis by First, Second;
+  end;
+  thus thesis by SB1, Directions, SB2;
+end;
