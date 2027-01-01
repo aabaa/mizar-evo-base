@@ -1,0 +1,387 @@
+:: W14. Original Base result on the direct images of one input.
+import .relations;
+import .subset;
+
+:: B38 and B59. At y in B this is the membership test of B110's image_in.
+definition
+  let y be object;
+  let F, S be set;
+  private pred SelectedAtDef: selected_at(y,F,S) means
+    ex u being object st u in S & ordered_pair(u,y) in F;
+end;
+
+:: B85. Comparing two relations at the same output uses b = c.
+definition
+  let b, c be object;
+  let R, T be set;
+  private pred ColumnTransferDef: column_included(b,c,R,T) means
+    for a being object st ordered_pair(a,b) in R holds ordered_pair(a,c) in T;
+end;
+
+definition
+  let y be object;
+  let A, R, S be set;
+  private pred ImageMeetAtDef: image_meet_at(y,A,R,S) means
+    for U being set st U c= A holds
+      (selected_at(y,set_intersection(R,S),U) iff (selected_at(y,R,U) & selected_at(y,S,U)));
+end;
+
+definition
+  let A, B, R, S be set;
+  private pred SameInputMeetDef: same_input_meet(A,B,R,S) means
+    for y being object st y in B holds image_meet_at(y,A,R,S);
+end;
+
+definition
+  let B, R, S be set;
+  private pred ComparableColumnsDef: comparable_columns(B,R,S) means
+    for y being object st y in B holds (column_included(y,y,R,S) or column_included(y,y,S,R));
+end;
+
+theorem RelationalImageMeet:
+  for A, B, R, S being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(A,B) holds
+    ((for y being object st y in B holds for U being set st U c= A holds
+       ((ex u being object st u in U & ordered_pair(u,y) in set_intersection(R,S)) iff
+        ((ex u being object st u in U & ordered_pair(u,y) in R) &
+         (ex u being object st u in U & ordered_pair(u,y) in S)))) iff
+     (for y being object st y in B holds
+       ((for x being object st ordered_pair(x,y) in R holds ordered_pair(x,y) in S) or
+        (for x being object st ordered_pair(x,y) in S holds ordered_pair(x,y) in R))))
+proof
+  :: Recover the input bound from an edge, as in B39.
+  Ends: (for A, B, F being set holds for x, y being object st
+    F c= cartesian_product(A,B) & ordered_pair(x,y) in F holds x in A & y in B)
+  proof
+    let A, B, F be set;
+    let x, y be object;
+    assume Given: F c= cartesian_product(A,B) & ordered_pair(x,y) in F;
+    Rows: (for t being object st t in F holds t in cartesian_product(A,B))
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Test: (ordered_pair(x,y) in F implies ordered_pair(x,y) in cartesian_product(A,B))
+    proof
+      thus thesis by Rows;
+    end;
+    thus thesis by Given, Test, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Column inclusion keeps the very same witness in U.
+  Transfer: (for F, G, U being set holds for y being object st
+    column_included(y,y,F,G) & selected_at(y,F,U) holds selected_at(y,G,U))
+  proof
+    let F, G, U be set;
+    let y be object;
+    assume Data: column_included(y,y,F,G) & selected_at(y,F,U);
+    Column: (for x being object st ordered_pair(x,y) in F holds ordered_pair(x,y) in G)
+    proof
+      thus thesis by Data, ColumnTransferDef;
+    end;
+    Hit: (ex x being object st x in U & ordered_pair(x,y) in F)
+    proof
+      thus thesis by Data, SelectedAtDef;
+    end;
+    Each: (for x being object st x in U holds
+      (ordered_pair(x,y) in F implies selected_at(y,G,U)))
+    proof
+      let x be object;
+      assume Start: x in U;
+      assume Edge: ordered_pair(x,y) in F;
+      Move: (ordered_pair(x,y) in F implies ordered_pair(x,y) in G)
+      proof
+        thus thesis by Column;
+      end;
+      Witness: (ex t being object st t in U & ordered_pair(t,y) in G)
+      proof
+        take x;
+        thus thesis by Start, Edge, Move;
+      end;
+      thus thesis by Witness, SelectedAtDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  :: The meet column lies in both columns and contains the smaller one.
+  Sufficient: (for A, B, R, S being set st comparable_columns(B,R,S)
+    holds same_input_meet(A,B,R,S))
+  proof
+    let A, B, R, S be set;
+    assume Comparable: comparable_columns(B,R,S);
+    Columns: (for y being object st y in B holds
+      (column_included(y,y,R,S) or column_included(y,y,S,R)))
+    proof
+      thus thesis by Comparable, ComparableColumnsDef;
+    end;
+    AllOutputs: (for y being object st y in B holds image_meet_at(y,A,R,S))
+    proof
+      let y be object;
+      assume Output: y in B;
+      Choice: (column_included(y,y,R,S) or column_included(y,y,S,R))
+      proof
+        thus thesis by Output, Columns;
+      end;
+      Left: (column_included(y,y,set_intersection(R,S),R))
+      proof
+        thus thesis by ColumnTransferDef, SetIntersectionDef;
+      end;
+      Right: (column_included(y,y,set_intersection(R,S),S))
+      proof
+        thus thesis by ColumnTransferDef, SetIntersectionDef;
+      end;
+      Smaller: (column_included(y,y,R,set_intersection(R,S)) or
+        column_included(y,y,S,set_intersection(R,S)))
+      proof
+        FromR: (column_included(y,y,R,S) implies column_included(y,y,R,set_intersection(R,S)))
+        proof
+          assume Included: column_included(y,y,R,S);
+          Read: (for x being object st ordered_pair(x,y) in R holds ordered_pair(x,y) in S)
+          proof
+            thus thesis by Included, ColumnTransferDef;
+          end;
+          Into: (for x being object st ordered_pair(x,y) in R holds
+            ordered_pair(x,y) in set_intersection(R,S))
+          proof
+            let x be object;
+            assume Edge: ordered_pair(x,y) in R;
+            Step: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S)
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Edge, Step, SetIntersectionDef;
+          end;
+          thus thesis by Into, ColumnTransferDef;
+        end;
+        FromS: (column_included(y,y,S,R) implies column_included(y,y,S,set_intersection(R,S)))
+        proof
+          assume Included: column_included(y,y,S,R);
+          Read: (for x being object st ordered_pair(x,y) in S holds ordered_pair(x,y) in R)
+          proof
+            thus thesis by Included, ColumnTransferDef;
+          end;
+          Into: (for x being object st ordered_pair(x,y) in S holds
+            ordered_pair(x,y) in set_intersection(R,S))
+          proof
+            let x be object;
+            assume Edge: ordered_pair(x,y) in S;
+            Step: (ordered_pair(x,y) in S implies ordered_pair(x,y) in R)
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Edge, Step, SetIntersectionDef;
+          end;
+          thus thesis by Into, ColumnTransferDef;
+        end;
+        thus thesis by Choice, FromR, FromS;
+      end;
+      Law: (for U being set st U c= A holds
+        (selected_at(y,set_intersection(R,S),U) iff (selected_at(y,R,U) & selected_at(y,S,U))))
+      proof
+        let U be set;
+        assume Input: U c= A;
+        ProjectR: (column_included(y,y,set_intersection(R,S),R) &
+          selected_at(y,set_intersection(R,S),U) implies selected_at(y,R,U))
+        proof
+          thus thesis by Transfer;
+        end;
+        ProjectS: (column_included(y,y,set_intersection(R,S),S) &
+          selected_at(y,set_intersection(R,S),U) implies selected_at(y,S,U))
+        proof
+          thus thesis by Transfer;
+        end;
+        Split: (selected_at(y,set_intersection(R,S),U) implies
+          (selected_at(y,R,U) & selected_at(y,S,U)))
+        proof
+          thus thesis by Left, Right, ProjectR, ProjectS;
+        end;
+        UseR: (column_included(y,y,R,set_intersection(R,S)) &
+          selected_at(y,R,U) implies selected_at(y,set_intersection(R,S),U))
+        proof
+          thus thesis by Transfer;
+        end;
+        UseS: (column_included(y,y,S,set_intersection(R,S)) &
+          selected_at(y,S,U) implies selected_at(y,set_intersection(R,S),U))
+        proof
+          thus thesis by Transfer;
+        end;
+        thus thesis by Split, Smaller, UseR, UseS;
+      end;
+      thus thesis by Law, ImageMeetAtDef;
+    end;
+    thus thesis by AllOutputs, SameInputMeetDef;
+  end;
+
+  Result: (for A, B, R, S being set st
+    R c= cartesian_product(A,B) & S c= cartesian_product(A,B) holds
+    (same_input_meet(A,B,R,S) iff comparable_columns(B,R,S)))
+  proof
+    let A, B, R, S be set;
+    assume Bounds: R c= cartesian_product(A,B) & S c= cartesian_product(A,B);
+
+    :: Test just the two sources of an R-edge and an S-edge ending at y.
+    PairTest: (for x, z, y being object st
+      image_meet_at(y,A,R,S) &
+      ordered_pair(x,y) in R & ordered_pair(z,y) in S holds
+      (ordered_pair(x,y) in S or ordered_pair(z,y) in R))
+    proof
+      let x, z, y be object;
+      assume Data: image_meet_at(y,A,R,S) &
+        ordered_pair(x,y) in R & ordered_pair(z,y) in S;
+      Law: (for U being set st U c= A holds
+        (selected_at(y,set_intersection(R,S),U) iff (selected_at(y,R,U) & selected_at(y,S,U))))
+      proof
+        thus thesis by Data, ImageMeetAtDef;
+      end;
+      EndR: (R c= cartesian_product(A,B) & ordered_pair(x,y) in R implies (x in A & y in B))
+      proof
+        thus thesis by Ends;
+      end;
+      EndS: (S c= cartesian_product(A,B) & ordered_pair(z,y) in S implies (z in A & y in B))
+      proof
+        thus thesis by Ends;
+      end;
+      Edges: (ordered_pair(x,y) in R & ordered_pair(z,y) in S)
+      proof
+        thus thesis by Data;
+      end;
+      FirstSource: (x in A)
+      proof
+        thus thesis by Bounds, Edges, EndR;
+      end;
+      SecondSource: (z in A)
+      proof
+        thus thesis by Bounds, Edges, EndS;
+      end;
+      Members: (for t being object st t in unordered_pair(x,z) holds t in A)
+      proof
+        let t be object;
+        assume Member: t in unordered_pair(x,z);
+        First: (t = x implies t in A)
+        proof
+          assume Same: t = x;
+          thus thesis by Same, FirstSource;
+        end;
+        Second: (t = z implies t in A)
+        proof
+          assume Same: t = z;
+          thus thesis by Same, SecondSource;
+        end;
+        thus thesis by Member, First, Second, UnorderedPairDef;
+      end;
+      Bound: (unordered_pair(x,z) c= A)
+      proof
+        thus thesis by Members, SubsetDef;
+      end;
+      FirstHit: (selected_at(y,R,unordered_pair(x,z)))
+      proof
+        Witness: (ex t being object st t in unordered_pair(x,z) & ordered_pair(t,y) in R)
+        proof
+          take x;
+          thus thesis by Data, UnorderedPairDef;
+        end;
+        thus thesis by Witness, SelectedAtDef;
+      end;
+      SecondHit: (selected_at(y,S,unordered_pair(x,z)))
+      proof
+        Witness: (ex t being object st t in unordered_pair(x,z) & ordered_pair(t,y) in S)
+        proof
+          take z;
+          thus thesis by Data, UnorderedPairDef;
+        end;
+        thus thesis by Witness, SelectedAtDef;
+      end;
+      Apply: (unordered_pair(x,z) c= A implies
+        (selected_at(y,set_intersection(R,S),unordered_pair(x,z)) iff
+         (selected_at(y,R,unordered_pair(x,z)) & selected_at(y,S,unordered_pair(x,z)))))
+      proof
+        thus thesis by Law;
+      end;
+      Joint: (selected_at(y,set_intersection(R,S),unordered_pair(x,z)))
+      proof
+        thus thesis by Bound, Apply, FirstHit, SecondHit;
+      end;
+      Found: (ex t being object st t in unordered_pair(x,z) &
+        ordered_pair(t,y) in set_intersection(R,S))
+      proof
+        thus thesis by Joint, SelectedAtDef;
+      end;
+      Each: (for t being object st t in unordered_pair(x,z) holds
+        (ordered_pair(t,y) in set_intersection(R,S) implies
+          (ordered_pair(x,y) in S or ordered_pair(z,y) in R)))
+      proof
+        let t be object;
+        assume Member: t in unordered_pair(x,z);
+        assume Common: ordered_pair(t,y) in set_intersection(R,S);
+        First: (t = x implies ordered_pair(x,y) in S)
+        proof
+          assume Same: t = x;
+          thus thesis by Common, Same, SetIntersectionDef;
+        end;
+        Second: (t = z implies ordered_pair(z,y) in R)
+        proof
+          assume Same: t = z;
+          thus thesis by Common, Same, SetIntersectionDef;
+        end;
+        thus thesis by Member, First, Second, UnorderedPairDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+
+    Backward: (comparable_columns(B,R,S) implies same_input_meet(A,B,R,S))
+    proof
+      thus thesis by Sufficient;
+    end;
+    Forward: (same_input_meet(A,B,R,S) implies comparable_columns(B,R,S))
+    proof
+      assume Preserved: same_input_meet(A,B,R,S);
+      AllOutputs: (for y being object st y in B holds image_meet_at(y,A,R,S))
+      proof
+        thus thesis by Preserved, SameInputMeetDef;
+      end;
+      Columns: (for y being object st y in B holds
+        (column_included(y,y,R,S) or column_included(y,y,S,R)))
+      proof
+        let y be object;
+        assume Output: y in B;
+        Local: (image_meet_at(y,A,R,S))
+        proof
+          thus thesis by Output, AllOutputs;
+        end;
+
+        :: An S-edge outside R would force the entire R-column into S.
+        Reverse: (not column_included(y,y,R,S) implies column_included(y,y,S,R))
+        proof
+          assume Failure: not column_included(y,y,R,S);
+          Include: (for z being object st ordered_pair(z,y) in S holds ordered_pair(z,y) in R)
+          proof
+            let z be object;
+            assume Second: ordered_pair(z,y) in S;
+            Force: (not ordered_pair(z,y) in R implies column_included(y,y,R,S))
+            proof
+              assume Missing: not ordered_pair(z,y) in R;
+              Other: (for x being object st ordered_pair(x,y) in R holds ordered_pair(x,y) in S)
+              proof
+                let x be object;
+                assume First: ordered_pair(x,y) in R;
+                Test: (image_meet_at(y,A,R,S) &
+                  ordered_pair(x,y) in R & ordered_pair(z,y) in S implies
+                  (ordered_pair(x,y) in S or ordered_pair(z,y) in R))
+                proof
+                  thus thesis by PairTest;
+                end;
+                thus thesis by Local, First, Second, Test, Missing;
+              end;
+              thus thesis by Other, ColumnTransferDef;
+            end;
+            thus thesis by Failure, Force;
+          end;
+          thus thesis by Include, ColumnTransferDef;
+        end;
+        thus thesis by Reverse;
+      end;
+      thus thesis by Columns, ComparableColumnsDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+  thus thesis by Result, SameInputMeetDef, ImageMeetAtDef, SelectedAtDef, ComparableColumnsDef, ColumnTransferDef;
+end;
