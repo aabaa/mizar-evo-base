@@ -1,0 +1,286 @@
+:: Original Base draft. Inputs and outputs are separate vertex sorts.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  pred CompletionDef: completes_corners(R) means
+    for x, y, z, w being object st ordered_pair(x,y) in R &
+      ordered_pair(z,y) in R & ordered_pair(z,w) in R
+    holds ordered_pair(x,w) in R;
+end;
+
+:: Only a competing rectangle must contain all its cross edges.
+definition
+  let T be set;
+  pred FullDef: full_rectangle(T) means
+    for x, y, z, w being object st ordered_pair(x,y) in T &
+      ordered_pair(z,w) in T holds ordered_pair(x,w) in T;
+end;
+
+:: The two marks at x and y are read in column q and row p of S.
+definition
+  let R, S be set;
+  let p, q be object;
+  pred MarksDef: consistent_marks(R,S,p,q) means
+    for x, y being object st ordered_pair(x,y) in R holds
+      (ordered_pair(x,q) in S iff ordered_pair(p,y) in S);
+end;
+
+:: No consistent marking separates the inputs or the outputs.
+definition
+  let R be set;
+  let a, b, c, d be object;
+  pred EdgeComponentDef: same_component(R,a,b,c,d) means
+    for S being set holds for p, q being object st consistent_marks(R,S,p,q)
+    holds (ordered_pair(a,q) in S iff ordered_pair(c,q) in S) &
+      (ordered_pair(p,b) in S iff ordered_pair(p,d) in S);
+end;
+
+definition
+  let R be set;
+  let a, b, c, d be object;
+  pred OverlapDef: overlap_both(R,a,b,c,d) means
+    ex u, v being object st ordered_pair(u,b) in R & ordered_pair(u,d) in R &
+      ordered_pair(a,v) in R & ordered_pair(c,v) in R;
+end;
+
+definition
+  let R be set;
+  let a, b, c, d be object;
+  pred DisjointDef: disjoint_both(R,a,b,c,d) means
+    (for u being object st ordered_pair(u,b) in R holds not ordered_pair(u,d) in R) &
+    (for v being object st ordered_pair(a,v) in R holds not ordered_pair(c,v) in R);
+end;
+
+theorem EdgeComponent:
+  for R being set st completes_corners(R) holds
+  for a, b being object st ordered_pair(a,b) in R holds
+    (for x, y being object st ordered_pair(x,b) in R & ordered_pair(a,y) in R
+      holds ordered_pair(x,y) in R) &
+    (for T being set st T c= R & full_rectangle(T) & ordered_pair(a,b) in T
+      holds for x, y being object st ordered_pair(x,y) in T
+      holds ordered_pair(x,b) in R & ordered_pair(a,y) in R) &
+    (for c, d being object st ordered_pair(c,d) in R holds
+      (same_component(R,a,b,c,d) iff ordered_pair(a,d) in R) &
+      (same_component(R,a,b,c,d) iff ordered_pair(c,b) in R) &
+      (same_component(R,a,b,c,d) implies overlap_both(R,a,b,c,d)) &
+      (not same_component(R,a,b,c,d) implies disjoint_both(R,a,b,c,d)))
+proof
+  let R be set;
+  assume Closed: completes_corners(R);
+  let a, b be object;
+  assume Anchor: ordered_pair(a,b) in R;
+  Rule: (for x, y, z, w being object st ordered_pair(x,y) in R &
+    ordered_pair(z,y) in R & ordered_pair(z,w) in R holds ordered_pair(x,w) in R)
+  proof
+    thus thesis by Closed, CompletionDef;
+  end;
+
+  :: The column and row at the anchor give a full rectangle.
+  Feasible: (for x, y being object st ordered_pair(x,b) in R & ordered_pair(a,y) in R
+    holds ordered_pair(x,y) in R)
+  proof
+    let x, y be object;
+    assume Sides: ordered_pair(x,b) in R & ordered_pair(a,y) in R;
+    Fill: (ordered_pair(x,b) in R & ordered_pair(a,b) in R &
+      ordered_pair(a,y) in R implies ordered_pair(x,y) in R)
+    proof
+      thus thesis by Rule;
+    end;
+    thus thesis by Anchor, Sides, Fill;
+  end;
+
+  Greatest: (for T being set st T c= R & full_rectangle(T) & ordered_pair(a,b) in T
+    holds for x, y being object st ordered_pair(x,y) in T
+    holds ordered_pair(x,b) in R & ordered_pair(a,y) in R)
+  proof
+    let T be set;
+    assume Candidate: T c= R & full_rectangle(T) & ordered_pair(a,b) in T;
+    let x, y be object;
+    assume Point: ordered_pair(x,y) in T;
+    Cross: (for i, j, k, l being object st ordered_pair(i,j) in T &
+      ordered_pair(k,l) in T holds ordered_pair(i,l) in T)
+    proof
+      thus thesis by Candidate, FullDef;
+    end;
+    Inside: (for t being object st t in T holds t in R)
+    proof
+      thus thesis by Candidate, SubsetDef;
+    end;
+    Input: (ordered_pair(x,b) in R)
+    proof
+      First: (ordered_pair(x,y) in T & ordered_pair(a,b) in T implies ordered_pair(x,b) in T)
+      proof
+        thus thesis by Cross;
+      end;
+      Transfer: (ordered_pair(x,b) in T implies ordered_pair(x,b) in R)
+      proof
+        thus thesis by Inside;
+      end;
+      thus thesis by Point, Candidate, First, Transfer;
+    end;
+    Output: (ordered_pair(a,y) in R)
+    proof
+      Second: (ordered_pair(a,b) in T & ordered_pair(x,y) in T implies ordered_pair(a,y) in T)
+      proof
+        thus thesis by Cross;
+      end;
+      Transfer: (ordered_pair(a,y) in T implies ordered_pair(a,y) in R)
+      proof
+        thus thesis by Inside;
+      end;
+      thus thesis by Point, Candidate, Second, Transfer;
+    end;
+    thus thesis by Input, Output;
+  end;
+
+  :: No edge can leave either side of the rectangle.
+  Invariant: (for x, y being object st ordered_pair(x,y) in R holds
+    (ordered_pair(x,b) in R iff ordered_pair(a,y) in R))
+  proof
+    let x, y be object;
+    assume Edge: ordered_pair(x,y) in R;
+    Across: (ordered_pair(a,b) in R & ordered_pair(x,b) in R &
+      ordered_pair(x,y) in R implies ordered_pair(a,y) in R)
+    proof
+      thus thesis by Rule;
+    end;
+    Back: (ordered_pair(x,y) in R & ordered_pair(a,y) in R &
+      ordered_pair(a,b) in R implies ordered_pair(x,b) in R)
+    proof
+      thus thesis by Rule;
+    end;
+    thus thesis by Across, Back, Edge, Anchor;
+  end;
+  OwnMarks: (consistent_marks(R,R,a,b))
+  proof
+    thus thesis by Invariant, MarksDef;
+  end;
+
+  Criterion: (for c, d being object st ordered_pair(c,d) in R holds
+    (same_component(R,a,b,c,d) iff ordered_pair(a,d) in R) &
+    (same_component(R,a,b,c,d) iff ordered_pair(c,b) in R) &
+    (same_component(R,a,b,c,d) implies overlap_both(R,a,b,c,d)) &
+    (not same_component(R,a,b,c,d) implies disjoint_both(R,a,b,c,d)))
+  proof
+    let c, d be object;
+    assume Other: ordered_pair(c,d) in R;
+    Both: (ordered_pair(c,b) in R iff ordered_pair(a,d) in R)
+    proof
+      Test: (ordered_pair(c,d) in R implies
+        (ordered_pair(c,b) in R iff ordered_pair(a,d) in R))
+      proof
+        thus thesis by Invariant;
+      end;
+      thus thesis by Other, Test;
+    end;
+
+    :: R itself detects a missing cross edge.
+    Need: (same_component(R,a,b,c,d) implies ordered_pair(a,d) in R)
+    proof
+      assume Together: same_component(R,a,b,c,d);
+      AllMarks: (for S being set holds for p, q being object st consistent_marks(R,S,p,q)
+        holds (ordered_pair(a,q) in S iff ordered_pair(c,q) in S) &
+          (ordered_pair(p,b) in S iff ordered_pair(p,d) in S))
+      proof
+        thus thesis by Together, EdgeComponentDef;
+      end;
+      Test: (consistent_marks(R,R,a,b) implies
+        (ordered_pair(a,b) in R iff ordered_pair(c,b) in R) &
+        (ordered_pair(a,b) in R iff ordered_pair(a,d) in R))
+      proof
+        thus thesis by AllMarks;
+      end;
+      thus thesis by Test, OwnMarks, Anchor;
+    end;
+
+    :: The three edges along b,a,d,c transmit every consistent marking.
+    Enough: (ordered_pair(a,d) in R implies same_component(R,a,b,c,d))
+    proof
+      assume Bridge: ordered_pair(a,d) in R;
+      Agreement: (for S being set holds for p, q being object st consistent_marks(R,S,p,q)
+        holds (ordered_pair(a,q) in S iff ordered_pair(c,q) in S) &
+          (ordered_pair(p,b) in S iff ordered_pair(p,d) in S))
+      proof
+        let S be set;
+        let p, q be object;
+        assume Marks: consistent_marks(R,S,p,q);
+        Along: (for x, y being object st ordered_pair(x,y) in R holds
+          (ordered_pair(x,q) in S iff ordered_pair(p,y) in S))
+        proof
+          thus thesis by Marks, MarksDef;
+        end;
+        Start: (ordered_pair(a,q) in S iff ordered_pair(p,b) in S)
+        proof
+          Test: (ordered_pair(a,b) in R implies
+            (ordered_pair(a,q) in S iff ordered_pair(p,b) in S))
+          proof
+            thus thesis by Along;
+          end;
+          thus thesis by Anchor, Test;
+        end;
+        Middle: (ordered_pair(a,q) in S iff ordered_pair(p,d) in S)
+        proof
+          Test: (ordered_pair(a,d) in R implies
+            (ordered_pair(a,q) in S iff ordered_pair(p,d) in S))
+          proof
+            thus thesis by Along;
+          end;
+          thus thesis by Bridge, Test;
+        end;
+        Finish: (ordered_pair(c,q) in S iff ordered_pair(p,d) in S)
+        proof
+          Test: (ordered_pair(c,d) in R implies
+            (ordered_pair(c,q) in S iff ordered_pair(p,d) in S))
+          proof
+            thus thesis by Along;
+          end;
+          thus thesis by Other, Test;
+        end;
+        thus thesis by Start, Middle, Finish;
+      end;
+      thus thesis by Agreement, EdgeComponentDef;
+    end;
+    Shared: (same_component(R,a,b,c,d) implies overlap_both(R,a,b,c,d))
+    proof
+      assume Together: same_component(R,a,b,c,d);
+      Witnesses: (ex u, v being object st ordered_pair(u,b) in R & ordered_pair(u,d) in R &
+        ordered_pair(a,v) in R & ordered_pair(c,v) in R)
+      proof
+        take a, b;
+        thus thesis by Anchor, Together, Need, Both;
+      end;
+      thus thesis by Witnesses, OverlapDef;
+    end;
+    Separate: (not same_component(R,a,b,c,d) implies disjoint_both(R,a,b,c,d))
+    proof
+      assume Apart: not same_component(R,a,b,c,d);
+      Inputs: (for u being object st ordered_pair(u,b) in R holds not ordered_pair(u,d) in R)
+      proof
+        let u be object;
+        assume Left: ordered_pair(u,b) in R;
+        Test: (ordered_pair(u,d) in R implies
+          (ordered_pair(u,b) in R iff ordered_pair(a,d) in R))
+        proof
+          thus thesis by Invariant;
+        end;
+        thus thesis by Left, Test, Enough, Apart;
+      end;
+      Outputs: (for v being object st ordered_pair(a,v) in R holds not ordered_pair(c,v) in R)
+      proof
+        let v be object;
+        assume Top: ordered_pair(a,v) in R;
+        Test: (ordered_pair(c,v) in R implies
+          (ordered_pair(c,b) in R iff ordered_pair(a,v) in R))
+        proof
+          thus thesis by Invariant;
+        end;
+        thus thesis by Top, Test, Both, Enough, Apart;
+      end;
+      thus thesis by Inputs, Outputs, DisjointDef;
+    end;
+    thus thesis by Need, Enough, Both, Shared, Separate;
+  end;
+  thus thesis by Feasible, Greatest, Criterion;
+end;
