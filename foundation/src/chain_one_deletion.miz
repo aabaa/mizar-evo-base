@@ -1,0 +1,361 @@
+:: N2M08. Original Base result. Point tests from OC1 (#180) and IO1 (#185).
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+:: IO1 uses the common direction only at a pair of points.
+definition
+  let R, S be set;
+  let x, y be object;
+  pred CommonDef: common_direction(R,S,x,y) means
+    ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+  pred SharedDef: shared_link(R,S,x,y) means
+    x <> y & (common_direction(R,S,x,y) or common_direction(R,S,y,x));
+  pred AgreeDef: directions_agree(R,S,x,y) means
+    (ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+    (ordered_pair(y,x) in R iff ordered_pair(y,x) in S);
+  pred FlipDef: flipped(R,S,x,y) means
+    (ordered_pair(x,y) in R & ordered_pair(y,x) in S) or
+    (ordered_pair(y,x) in R & ordered_pair(x,y) in S);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LinkDef: linked(R,x,y) means x <> y & comparable(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred AllDef: comparable_to_all(R,C,x) means
+    for y being object st y in C holds x = y or linked(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  pred ChainDef: chain(R,C) means
+    for x being object st x in C holds comparable_to_all(R,C,x);
+end;
+
+definition
+  let C be set;
+  let x, y be object;
+  pred DistinctDef: distinct_members(C,x,y) means x in C & y in C & x <> y;
+end;
+
+definition
+  let R, S, C be set;
+  let x, y be object;
+  pred ReversalDef: reversed_pair(R,S,C,x,y) means
+    distinct_members(C,x,y) & flipped(R,S,x,y);
+end;
+
+definition
+  let x, y, p be object;
+  pred EndpointDef: endpoint(x,y,p) means x = p or y = p;
+end;
+
+definition
+  let x, y, a, b be object;
+  pred MatchingDef: same_unordered_pair(x,y,a,b) means
+    (x = a & y = b) or (x = b & y = a);
+end;
+
+:: Only distinct pairs surviving deletion have to share a direction.
+definition
+  let R, S, C be set;
+  let p be object;
+  pred AfterDef: common_after_deletion(R,S,C,p) means
+    for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+      shared_link(R,S,x,y);
+  pred IncidentDef: incident_to_all_reversals(R,S,C,p) means
+    for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,p);
+end;
+
+definition
+  let R, S, C be set;
+  pred SomeDef: contains_reversal(R,S,C) means
+    ex x, y being object st reversed_pair(R,S,C,x,y);
+end;
+
+:: Used with a fixed reversal (a,b). Accept either enumeration.
+definition
+  let R, S, C be set;
+  let a, b be object;
+  pred OnlyDef: only_reversal(R,S,C,a,b) means
+    for x, y being object st reversed_pair(R,S,C,x,y) holds
+      same_unordered_pair(x,y,a,b);
+end;
+
+theorem ChainOneDeletion:
+  for A, R, S, C being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & C c= A & chain(R,C) holds
+    (for p being object st p in C holds
+      (common_after_deletion(R,S,C,p) iff incident_to_all_reversals(R,S,C,p))) &
+    (for a, b being object st reversed_pair(R,S,C,a,b) holds
+      (for p being object st p in C & common_after_deletion(R,S,C,p) holds a = p or b = p) &
+      (common_after_deletion(R,S,C,a) & common_after_deletion(R,S,C,b) iff
+        only_reversal(R,S,C,a,b))) &
+    (for p being object st p in C holds
+      (not contains_reversal(R,S,C) implies common_after_deletion(R,S,C,p)))
+proof
+  let A, R, S, C be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & C c= A & chain(R,C);
+  Pairs: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Data, AgreementDef; end;
+  Domain: (for x being object st x in C holds x in A)
+  proof thus thesis by Data, SubsetDef; end;
+  Chain: (chain(R,C))
+  proof thus thesis by Data; end;
+  First: (partial_order_on(A,R))
+  proof thus thesis by Data; end;
+  Second: (partial_order_on(A,S))
+  proof thus thesis by Data; end;
+  UniqueR: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+    holds x = y)
+  proof thus thesis by First, PartialOrderDef; end;
+  UniqueS: (for x, y being object st ordered_pair(x,y) in S & ordered_pair(y,x) in S
+    holds x = y)
+  proof thus thesis by Second, PartialOrderDef; end;
+
+  Criterion: (for p being object st p in C holds
+    (common_after_deletion(R,S,C,p) iff incident_to_all_reversals(R,S,C,p)))
+  proof
+    let p be object;
+    assume Point: p in C;
+    Local: (for x, y being object holds
+      ((distinct_members(C,x,y) & not endpoint(x,y,p) implies shared_link(R,S,x,y)) iff
+       (reversed_pair(R,S,C,x,y) implies endpoint(x,y,p))))
+    proof
+      let x, y be object;
+      Test: (distinct_members(C,x,y) implies
+        (shared_link(R,S,x,y) iff not flipped(R,S,x,y)))
+      proof
+        assume Pair: distinct_members(C,x,y);
+        Members: (x in C & y in C & x <> y)
+        proof thus thesis by Pair, DistinctDef; end;
+        Row: (comparable_to_all(R,C,x))
+        proof thus thesis by Members, Chain, ChainDef; end;
+        Old: (linked(R,x,y))
+        proof thus thesis by Members, Row, AllDef; end;
+        :: OC1 transfers the comparison on this distinct pair.
+        Both: (x in A & y in A)
+        proof thus thesis by Members, Domain; end;
+        Rule: (x in A & y in A & x <> y implies
+          (comparable(R,x,y) iff comparable(S,x,y)))
+        proof thus thesis by Pairs; end;
+        Links: (linked(R,x,y) iff linked(S,x,y))
+        proof thus thesis by Rule, Both, LinkDef; end;
+        New: (linked(S,x,y))
+        proof thus thesis by Old, Links; end;
+        :: IO1's direction test. Each order now has exactly one direction.
+        AntiR: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+        proof thus thesis by UniqueR; end;
+        AntiS: (ordered_pair(x,y) in S & ordered_pair(y,x) in S implies x = y)
+        proof thus thesis by UniqueS; end;
+        Same: (shared_link(R,S,x,y) iff linked(R,x,y) & directions_agree(R,S,x,y))
+        proof thus thesis by AntiR, AntiS, SharedDef, CommonDef, LinkDef, ComparableDef, AgreeDef; end;
+        Choice: (directions_agree(R,S,x,y) iff not flipped(R,S,x,y))
+        proof thus thesis by Old, New, AntiR, AntiS, LinkDef, ComparableDef, AgreeDef, FlipDef; end;
+        thus thesis by Old, Same, Choice;
+      end;
+      thus thesis by Test, ReversalDef;
+    end;
+    Necessary: (common_after_deletion(R,S,C,p) implies incident_to_all_reversals(R,S,C,p))
+    proof
+      assume Good: common_after_deletion(R,S,C,p);
+      Survivors: (for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+        shared_link(R,S,x,y))
+      proof thus thesis by Good, AfterDef; end;
+      All: (for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,p))
+      proof
+        let x, y be object;
+        assume Bad: reversed_pair(R,S,C,x,y);
+        Rule: ((distinct_members(C,x,y) & not endpoint(x,y,p) implies shared_link(R,S,x,y)) iff
+          (reversed_pair(R,S,C,x,y) implies endpoint(x,y,p)))
+        proof thus thesis by Local; end;
+        Kept: (distinct_members(C,x,y) & not endpoint(x,y,p) implies shared_link(R,S,x,y))
+        proof thus thesis by Survivors; end;
+        thus thesis by Rule, Kept, Bad;
+      end;
+      thus thesis by All, IncidentDef;
+    end;
+    Sufficient: (incident_to_all_reversals(R,S,C,p) implies common_after_deletion(R,S,C,p))
+    proof
+      assume Hit: incident_to_all_reversals(R,S,C,p);
+      Incidence: (for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,p))
+      proof thus thesis by Hit, IncidentDef; end;
+      All: (for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+        shared_link(R,S,x,y))
+      proof
+        let x, y be object;
+        assume Kept: distinct_members(C,x,y) & not endpoint(x,y,p);
+        Rule: ((distinct_members(C,x,y) & not endpoint(x,y,p) implies shared_link(R,S,x,y)) iff
+          (reversed_pair(R,S,C,x,y) implies endpoint(x,y,p)))
+        proof thus thesis by Local; end;
+        Blocked: (reversed_pair(R,S,C,x,y) implies endpoint(x,y,p))
+        proof thus thesis by Incidence; end;
+        thus thesis by Rule, Kept, Blocked;
+      end;
+      thus thesis by All, AfterDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  Fixed: (for a, b being object st reversed_pair(R,S,C,a,b) holds
+    (for p being object st p in C & common_after_deletion(R,S,C,p) holds a = p or b = p) &
+    (common_after_deletion(R,S,C,a) & common_after_deletion(R,S,C,b) iff
+      only_reversal(R,S,C,a,b)))
+  proof
+    let a, b be object;
+    assume Given: reversed_pair(R,S,C,a,b);
+    Ends: (a in C & b in C & a <> b)
+    proof thus thesis by Given, ReversalDef, DistinctDef; end;
+    Candidates: (for p being object st p in C & common_after_deletion(R,S,C,p) holds
+      a = p or b = p)
+    proof
+      let p be object;
+      assume Good: p in C & common_after_deletion(R,S,C,p);
+      Rule: (p in C implies
+        (common_after_deletion(R,S,C,p) iff incident_to_all_reversals(R,S,C,p)))
+      proof thus thesis by Criterion; end;
+      Hit: (incident_to_all_reversals(R,S,C,p))
+      proof thus thesis by Good, Rule; end;
+      All: (for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,p))
+      proof thus thesis by Hit, IncidentDef; end;
+      Instance: (reversed_pair(R,S,C,a,b) implies endpoint(a,b,p))
+      proof thus thesis by All; end;
+      thus thesis by Given, Instance, EndpointDef;
+    end;
+    Left: (a in C implies
+      (common_after_deletion(R,S,C,a) iff incident_to_all_reversals(R,S,C,a)))
+    proof thus thesis by Criterion; end;
+    Right: (b in C implies
+      (common_after_deletion(R,S,C,b) iff incident_to_all_reversals(R,S,C,b)))
+    proof thus thesis by Criterion; end;
+    AtA: (common_after_deletion(R,S,C,a) iff incident_to_all_reversals(R,S,C,a))
+    proof thus thesis by Ends, Left; end;
+    AtB: (common_after_deletion(R,S,C,b) iff incident_to_all_reversals(R,S,C,b))
+    proof thus thesis by Ends, Right; end;
+
+    :: Both ends occur in every reversal. They cannot occupy the same slot.
+    Forward: (incident_to_all_reversals(R,S,C,a) & incident_to_all_reversals(R,S,C,b)
+      implies only_reversal(R,S,C,a,b))
+    proof
+      assume Both: incident_to_all_reversals(R,S,C,a) & incident_to_all_reversals(R,S,C,b);
+      HitsA: (for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,a))
+      proof thus thesis by Both, IncidentDef; end;
+      HitsB: (for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,b))
+      proof thus thesis by Both, IncidentDef; end;
+      Every: (for x, y being object st reversed_pair(R,S,C,x,y) holds
+        same_unordered_pair(x,y,a,b))
+      proof
+        let x, y be object;
+        assume Bad: reversed_pair(R,S,C,x,y);
+        FirstHit: (reversed_pair(R,S,C,x,y) implies endpoint(x,y,a))
+        proof thus thesis by HitsA; end;
+        SecondHit: (reversed_pair(R,S,C,x,y) implies endpoint(x,y,b))
+        proof thus thesis by HitsB; end;
+        ApartX: (x = a & x = b implies a = b)
+        proof
+          assume Equal: x = a & x = b;
+          thus thesis by Equal;
+        end;
+        ApartY: (y = a & y = b implies a = b)
+        proof
+          assume Equal: y = a & y = b;
+          thus thesis by Equal;
+        end;
+        Different: (a <> b)
+        proof thus thesis by Ends; end;
+        thus thesis by Bad, FirstHit, SecondHit, ApartX, ApartY, Different, EndpointDef, MatchingDef;
+      end;
+      thus thesis by Every, OnlyDef;
+    end;
+    Backward: (only_reversal(R,S,C,a,b) implies
+      incident_to_all_reversals(R,S,C,a) & incident_to_all_reversals(R,S,C,b))
+    proof
+      assume Sole: only_reversal(R,S,C,a,b);
+      Every: (for x, y being object st reversed_pair(R,S,C,x,y) holds
+        same_unordered_pair(x,y,a,b))
+      proof thus thesis by Sole, OnlyDef; end;
+      HitsA: (for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,a))
+      proof
+        let x, y be object;
+        assume Bad: reversed_pair(R,S,C,x,y);
+        Rule: (reversed_pair(R,S,C,x,y) implies same_unordered_pair(x,y,a,b))
+        proof thus thesis by Every; end;
+        thus thesis by Rule, Bad, MatchingDef, EndpointDef;
+      end;
+      HitsB: (for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,b))
+      proof
+        let x, y be object;
+        assume Bad: reversed_pair(R,S,C,x,y);
+        Rule: (reversed_pair(R,S,C,x,y) implies same_unordered_pair(x,y,a,b))
+        proof thus thesis by Every; end;
+        thus thesis by Rule, Bad, MatchingDef, EndpointDef;
+      end;
+      thus thesis by HitsA, HitsB, IncidentDef;
+    end;
+    BothEnds: (common_after_deletion(R,S,C,a) & common_after_deletion(R,S,C,b) iff
+      only_reversal(R,S,C,a,b))
+    proof thus thesis by AtA, AtB, Forward, Backward; end;
+    thus thesis by Candidates, BothEnds;
+  end;
+
+  :: Without a reversal there is no distinguished pair to fix.
+  Clear: (for p being object st p in C holds
+    (not contains_reversal(R,S,C) implies common_after_deletion(R,S,C,p)))
+  proof
+    let p be object;
+    assume Point: p in C;
+    assume None: not contains_reversal(R,S,C);
+    All: (for x, y being object st reversed_pair(R,S,C,x,y) holds endpoint(x,y,p))
+    proof
+      let x, y be object;
+      assume Bad: reversed_pair(R,S,C,x,y);
+      Witness: (ex a, b being object st reversed_pair(R,S,C,a,b))
+      proof
+        take x, y;
+        thus thesis by Bad;
+      end;
+      Present: (contains_reversal(R,S,C))
+      proof thus thesis by Witness, SomeDef; end;
+      thus thesis by None, Present;
+    end;
+    Hit: (incident_to_all_reversals(R,S,C,p))
+    proof thus thesis by All, IncidentDef; end;
+    Rule: (p in C implies
+      (common_after_deletion(R,S,C,p) iff incident_to_all_reversals(R,S,C,p)))
+    proof thus thesis by Criterion; end;
+    thus thesis by Point, Rule, Hit;
+  end;
+  thus thesis by Criterion, Fixed, Clear;
+end;
