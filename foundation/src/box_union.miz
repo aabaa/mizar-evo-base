@@ -1,0 +1,360 @@
+:: BX1. Original Base results for two supplied boxes.
+import .relations;
+import .subset;
+
+definition
+  let A, P be set;
+  pred TotalOrderDef: total_order_on(A,P) means
+    (for x being object st x in A holds ordered_pair(x,x) in P) &
+    (for x, y being object st x in A & y in A holds
+      (ordered_pair(x,y) in P or ordered_pair(y,x) in P)) &
+    (for x, y being object st x in A & y in A &
+      ordered_pair(x,y) in P & ordered_pair(y,x) in P holds x = y) &
+    (for x, y, z being object st x in A & y in A & z in A &
+      ordered_pair(x,y) in P & ordered_pair(y,z) in P holds ordered_pair(x,z) in P);
+end;
+
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+definition
+  let A, P, I be set;
+  pred IntervalDef: nonempty_interval(A,P,I) means
+    I c= A & has_point(I) &
+    (for x, y, z being object st x in I & y in A & z in I &
+      ordered_pair(x,y) in P & ordered_pair(y,z) in P holds y in I);
+end;
+
+:: All equalities of boxes are tested at ordered pairs.
+definition
+  let R, I, J be set;
+  pred BoxDef: box_on(R,I,J) means
+    for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J));
+end;
+
+definition
+  let R, S, I, J, K, L be set;
+  pred FillsDef: fills_box(R,S,I,J,K,L) means
+    for x, y being object holds
+      ((ordered_pair(x,y) in R or ordered_pair(x,y) in S) iff
+       ((x in I or x in K) & (y in J or y in L)));
+end;
+
+:: At a mixed point from I and L, either K or J must pick up the other coordinate.
+definition
+  let I, J, K, L be set;
+  pred CrossDef: cross_covered(I,J,K,L) means
+    for x, y being object st x in I & y in L holds (x in K or y in J);
+end;
+
+:: The two partners may be different. Each occurs in the indicated box.
+definition
+  let R be set;
+  let x be object;
+  pred FirstOccursDef: first_occurs(R,x) means
+    ex t being object st ordered_pair(x,t) in R;
+end;
+
+definition
+  let S be set;
+  let y be object;
+  pred SecondOccursDef: second_occurs(S,y) means
+    ex t being object st ordered_pair(t,y) in S;
+end;
+
+definition
+  let R, S be set;
+  let x, y be object;
+  pred HoleDef: hole_at(R,S,x,y) means
+    not ordered_pair(x,y) in R & not ordered_pair(x,y) in S &
+    first_occurs(R,x) & second_occurs(S,y);
+end;
+
+definition
+  let R, S, I, J, K, L be set;
+  pred MissingCrossDef: missing_cross(R,S,I,J,K,L) means
+    ex x, y being object st
+      x in I & not x in K & y in L & not y in J & hole_at(R,S,x,y);
+end;
+
+:: Each failed clause gets its own oriented witness, even if both fail.
+definition
+  let R, S, I, J, K, L be set;
+  pred FailureWitnessesDef: failure_witnesses(R,S,I,J,K,L) means
+    (not (I c= K or L c= J) implies missing_cross(R,S,I,J,K,L)) &
+    (not (K c= I or J c= L) implies missing_cross(S,R,K,L,I,J));
+end;
+
+:: Rectangularity depends only on the factor memberships. In particular,
+:: neither coordinate union is required to be an interval.
+theorem BoxUnionIff:
+  for A, B, P, Q being set st total_order_on(A,P) & total_order_on(B,Q) holds
+  for I, J, K, L being set st nonempty_interval(A,P,I) & nonempty_interval(A,P,K) &
+    nonempty_interval(B,Q,J) & nonempty_interval(B,Q,L) holds
+  for R, S being set st box_on(R,I,J) & box_on(S,K,L) holds
+    ((fills_box(R,S,I,J,K,L) iff ((I c= K or L c= J) & (K c= I or J c= L))) &
+     failure_witnesses(R,S,I,J,K,L))
+proof
+  let A, B, P, Q be set;
+  assume Orders: total_order_on(A,P) & total_order_on(B,Q);
+  let I, J, K, L be set;
+  assume Intervals: nonempty_interval(A,P,I) & nonempty_interval(A,P,K) &
+    nonempty_interval(B,Q,J) & nonempty_interval(B,Q,L);
+  let R, S be set;
+  assume Boxes: box_on(R,I,J) & box_on(S,K,L);
+
+  :: Covering one mixed product forces one of the two inclusions.
+  CrossCriterion: (for C, D, E, F being set holds
+      (cross_covered(C,D,E,F) iff (C c= E or F c= D)))
+  proof
+    let C, D, E, F be set;
+    Necessary: (cross_covered(C,D,E,F) implies (C c= E or F c= D))
+    proof
+      assume Covered: cross_covered(C,D,E,F);
+      Cross: (for x, y being object st x in C & y in F holds (x in E or y in D))
+      proof thus thesis by Covered, CrossDef; end;
+      Forced: (not F c= D implies C c= E)
+      proof
+        assume Outside: not F c= D;
+        Inclusion: (for x being object st x in C holds x in E)
+        proof
+          let x be object;
+          assume InC: x in C;
+          Other: (not x in E implies F c= D)
+          proof
+            assume OutE: not x in E;
+            AllF: (for y being object st y in F holds y in D)
+            proof
+              let y be object;
+              AtPair: (x in C & y in F implies (x in E or y in D))
+              proof thus thesis by Cross; end;
+              thus thesis by InC, OutE, AtPair;
+            end;
+            thus thesis by AllF, SubsetDef;
+          end;
+          thus thesis by Outside, Other;
+        end;
+        thus thesis by Inclusion, SubsetDef;
+      end;
+      thus thesis by Forced;
+    end;
+    Sufficient: ((C c= E or F c= D) implies cross_covered(C,D,E,F))
+    proof
+      assume Choice: C c= E or F c= D;
+      Cross: (for x, y being object st x in C & y in F holds (x in E or y in D))
+      proof
+        let x, y be object;
+        assume Mixed: x in C & y in F;
+        Left: (C c= E implies x in E)
+        proof
+          assume Included: C c= E;
+          AtX: (x in C implies x in E)
+          proof thus thesis by Included, SubsetDef; end;
+          thus thesis by Mixed, AtX;
+        end;
+        Right: (F c= D implies y in D)
+        proof
+          assume Included: F c= D;
+          AtY: (y in F implies y in D)
+          proof thus thesis by Included, SubsetDef; end;
+          thus thesis by Mixed, AtY;
+        end;
+        thus thesis by Choice, Left, Right;
+      end;
+      thus thesis by Cross, CrossDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  First: (cross_covered(I,J,K,L) iff (I c= K or L c= J))
+  proof thus thesis by CrossCriterion; end;
+  Second: (cross_covered(K,L,I,J) iff (K c= I or J c= L))
+  proof thus thesis by CrossCriterion; end;
+  LawR: (for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J)))
+  proof thus thesis by Boxes, BoxDef; end;
+  LawS: (for x, y being object holds (ordered_pair(x,y) in S iff (x in K & y in L)))
+  proof thus thesis by Boxes, BoxDef; end;
+  Necessary: (fills_box(R,S,I,J,K,L) implies ((I c= K or L c= J) & (K c= I or J c= L)))
+  proof
+    assume Full: fills_box(R,S,I,J,K,L);
+    AllPairs: (for x, y being object holds
+      ((ordered_pair(x,y) in R or ordered_pair(x,y) in S) iff
+       ((x in I or x in K) & (y in J or y in L))))
+    proof thus thesis by Full, FillsDef; end;
+    Mixed: (for x, y being object holds
+      ((x in I & y in L implies (x in K or y in J)) &
+       (x in K & y in J implies (x in I or y in L))))
+    proof
+      let x, y be object;
+      AtPair: ((ordered_pair(x,y) in R or ordered_pair(x,y) in S) iff
+        ((x in I or x in K) & (y in J or y in L)))
+      proof thus thesis by AllPairs; end;
+      InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+      proof thus thesis by LawR; end;
+      InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+      proof thus thesis by LawS; end;
+      thus thesis by AtPair, InR, InS;
+    end;
+    Forward: (for x, y being object st x in I & y in L holds (x in K or y in J))
+    proof
+      let x, y be object;
+      Both: ((x in I & y in L implies (x in K or y in J)) &
+             (x in K & y in J implies (x in I or y in L)))
+      proof thus thesis by Mixed; end;
+      thus thesis by Both;
+    end;
+    Reverse: (for x, y being object st x in K & y in J holds (x in I or y in L))
+    proof
+      let x, y be object;
+      Both: ((x in I & y in L implies (x in K or y in J)) &
+             (x in K & y in J implies (x in I or y in L)))
+      proof thus thesis by Mixed; end;
+      thus thesis by Both;
+    end;
+    Covered: (cross_covered(I,J,K,L) & cross_covered(K,L,I,J))
+    proof thus thesis by Forward, Reverse, CrossDef; end;
+    thus thesis by Covered, First, Second;
+  end;
+  Sufficient: (((I c= K or L c= J) & (K c= I or J c= L)) implies fills_box(R,S,I,J,K,L))
+  proof
+    assume Conditions: (I c= K or L c= J) & (K c= I or J c= L);
+    Covered: (cross_covered(I,J,K,L) & cross_covered(K,L,I,J))
+    proof thus thesis by Conditions, First, Second; end;
+    Forward: (for x, y being object st x in I & y in L holds (x in K or y in J))
+    proof thus thesis by Covered, CrossDef; end;
+    Reverse: (for x, y being object st x in K & y in J holds (x in I or y in L))
+    proof thus thesis by Covered, CrossDef; end;
+    AllPairs: (for x, y being object holds
+      ((ordered_pair(x,y) in R or ordered_pair(x,y) in S) iff
+       ((x in I or x in K) & (y in J or y in L))))
+    proof
+      let x, y be object;
+      One: (x in I & y in L implies (x in K or y in J))
+      proof thus thesis by Forward; end;
+      Two: (x in K & y in J implies (x in I or y in L))
+      proof thus thesis by Reverse; end;
+      InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+      proof thus thesis by LawR; end;
+      InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+      proof thus thesis by LawS; end;
+      thus thesis by One, Two, InR, InS;
+    end;
+    thus thesis by AllPairs, FillsDef;
+  end;
+  Exact: (fills_box(R,S,I,J,K,L) iff ((I c= K or L c= J) & (K c= I or J c= L)))
+  proof thus thesis by Necessary, Sufficient; end;
+
+  :: Only the two partner factors need to be inhabited for this orientation.
+  CrossFailure: (for U, V, C, D, E, F being set st
+      box_on(U,C,D) & box_on(V,E,F) & has_point(D) & has_point(E)
+    holds (not cross_covered(C,D,E,F) implies missing_cross(U,V,C,D,E,F)))
+  proof
+    let U, V, C, D, E, F be set;
+    assume Data: box_on(U,C,D) & box_on(V,E,F) & has_point(D) & has_point(E);
+    LawU: (for x, y being object holds (ordered_pair(x,y) in U iff (x in C & y in D)))
+    proof thus thesis by Data, BoxDef; end;
+    LawV: (for x, y being object holds (ordered_pair(x,y) in V iff (x in E & y in F)))
+    proof thus thesis by Data, BoxDef; end;
+    NoGap: (not missing_cross(U,V,C,D,E,F) implies cross_covered(C,D,E,F))
+    proof
+      assume None: not missing_cross(U,V,C,D,E,F);
+      Cross: (for x, y being object st x in C & y in F holds (x in E or y in D))
+      proof
+        let x, y be object;
+        assume Mixed: x in C & y in F;
+        AppearsX: first_occurs(U,x)
+        proof
+          Point: (ex t being object st t in D)
+          proof thus thesis by Data, HasPointDef; end;
+          Each: (for t being object st t in D holds first_occurs(U,x))
+          proof
+            let t be object;
+            assume Partner: t in D;
+            Row: (ordered_pair(x,t) in U iff (x in C & t in D))
+            proof thus thesis by LawU; end;
+            Found: (ex u being object st ordered_pair(x,u) in U)
+            proof
+              take t;
+              thus thesis by Mixed, Partner, Row;
+            end;
+            thus thesis by Found, FirstOccursDef;
+          end;
+          thus thesis by Point, Each;
+        end;
+        AppearsY: second_occurs(V,y)
+        proof
+          Point: (ex t being object st t in E)
+          proof thus thesis by Data, HasPointDef; end;
+          Each: (for t being object st t in E holds second_occurs(V,y))
+          proof
+            let t be object;
+            assume Partner: t in E;
+            Row: (ordered_pair(t,y) in V iff (t in E & y in F))
+            proof thus thesis by LawV; end;
+            Found: (ex u being object st ordered_pair(u,y) in V)
+            proof
+              take t;
+              thus thesis by Mixed, Partner, Row;
+            end;
+            thus thesis by Found, SecondOccursDef;
+          end;
+          thus thesis by Point, Each;
+        end;
+        Witness: (not x in E & not y in D implies missing_cross(U,V,C,D,E,F))
+        proof
+          assume Outside: not x in E & not y in D;
+          InU: (ordered_pair(x,y) in U iff (x in C & y in D))
+          proof thus thesis by LawU; end;
+          InV: (ordered_pair(x,y) in V iff (x in E & y in F))
+          proof thus thesis by LawV; end;
+          Missing: (not ordered_pair(x,y) in U & not ordered_pair(x,y) in V)
+          proof thus thesis by Outside, InU, InV; end;
+          Hole: hole_at(U,V,x,y)
+          proof thus thesis by Missing, AppearsX, AppearsY, HoleDef; end;
+          Pair: (ex a, b being object st
+            a in C & not a in E & b in F & not b in D & hole_at(U,V,a,b))
+          proof
+            take x, y;
+            thus thesis by Mixed, Outside, Hole;
+          end;
+          thus thesis by Pair, MissingCrossDef;
+        end;
+        thus thesis by None, Witness;
+      end;
+      thus thesis by Cross, CrossDef;
+    end;
+    thus thesis by NoGap;
+  end;
+
+  Forward: (not (I c= K or L c= J) implies missing_cross(R,S,I,J,K,L))
+  proof
+    Partners: (nonempty_interval(B,Q,J) & nonempty_interval(A,P,K))
+    proof thus thesis by Intervals; end;
+    Points: (has_point(J) & has_point(K))
+    proof thus thesis by Partners, IntervalDef; end;
+    Test: (box_on(R,I,J) & box_on(S,K,L) & has_point(J) & has_point(K) implies
+      (not cross_covered(I,J,K,L) implies missing_cross(R,S,I,J,K,L)))
+    proof thus thesis by CrossFailure; end;
+    Gap: (not cross_covered(I,J,K,L) implies missing_cross(R,S,I,J,K,L))
+    proof thus thesis by Boxes, Points, Test; end;
+    thus thesis by Gap, First;
+  end;
+  Reverse: (not (K c= I or J c= L) implies missing_cross(S,R,K,L,I,J))
+  proof
+    Partners: (nonempty_interval(B,Q,L) & nonempty_interval(A,P,I))
+    proof thus thesis by Intervals; end;
+    Points: (has_point(L) & has_point(I))
+    proof thus thesis by Partners, IntervalDef; end;
+    Test: (box_on(S,K,L) & box_on(R,I,J) & has_point(L) & has_point(I) implies
+      (not cross_covered(K,L,I,J) implies missing_cross(S,R,K,L,I,J)))
+    proof thus thesis by CrossFailure; end;
+    Gap: (not cross_covered(K,L,I,J) implies missing_cross(S,R,K,L,I,J))
+    proof thus thesis by Boxes, Points, Test; end;
+    thus thesis by Gap, Second;
+  end;
+  Failures: failure_witnesses(R,S,I,J,K,L)
+  proof thus thesis by Forward, Reverse, FailureWitnessesDef; end;
+  thus thesis by Exact, Failures;
+end;
