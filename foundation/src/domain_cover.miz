@@ -1,0 +1,360 @@
+:: IC1 and IC2. Original Base results on changing the domain of a fixed order.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  let x, y be object;
+  pred StrictDef: lt(P,x,y) means ordered_pair(x,y) in P & x <> y;
+end;
+
+definition
+  let U, P be set;
+  pred OrderDef: partial_order_on(U,P) means
+    P c= cartesian_product(U,U) &
+    (for u being object st u in U holds ordered_pair(u,u) in P) &
+    (for u, v being object st ordered_pair(u,v) in P & ordered_pair(v,u) in P
+      holds u = v) &
+    (for u, v, w being object st ordered_pair(u,v) in P & ordered_pair(v,w) in P
+      holds ordered_pair(u,w) in P);
+end;
+
+definition
+  let P, C, D be set;
+  let x, y be object;
+  pred EdgeDef: shared_edge(P,C,D,x,y) means
+    x in C & y in C & x in D & y in D & lt(P,x,y);
+end;
+
+definition
+  let P be set;
+  let x, z, y be object;
+  pred BetweenDef: between(P,x,z,y) means lt(P,x,z) & lt(P,z,y);
+end;
+
+definition
+  let P, C be set;
+  let x, z, y be object;
+  pred MiddleDef: middle(P,C,x,z,y) means z in C & between(P,x,z,y);
+end;
+
+:: On a supplied strict edge, a cover excludes all strict intermediates.
+:: Use the existential form for failures and the pointwise form for tests.
+definition
+  let P, C be set;
+  let x, y be object;
+  pred BlockedDef: blocked(P,C,x,y) means ex z being object st middle(P,C,x,z,y);
+  pred ClearDef: clear_in(P,C,x,y) means for z being object holds not middle(P,C,x,z,y);
+end;
+
+definition
+  let P, C be set;
+  let x, y be object;
+  pred CoverDef: covers_in(P,C,x,y) means lt(P,x,y) & not blocked(P,C,x,y);
+end;
+
+:: Neither operation requires a set as its result.
+definition
+  let P, C, D be set;
+  let x, y be object;
+  pred UnionDef: clear_union(P,C,D,x,y) means
+    for z being object st between(P,x,z,y) holds not (z in C or z in D);
+  pred IntersectionDef: clear_intersection(P,C,D,x,y) means
+    for z being object st between(P,x,z,y) holds not (z in C & z in D);
+  pred OutsideDef: all_outside(P,C,D,x,y) means
+    for z being object st middle(P,D,x,z,y) holds not z in C;
+  pred SeparateDef: separated(P,C,D,x,y) means
+    for a, b being object st middle(P,C,x,a,y) & middle(P,D,x,b,y)
+      holds not a in D & not b in C & a <> b;
+end;
+
+theorem DomainCover:
+  for U, P, C, D being set st partial_order_on(U,P) & C c= U & D c= U holds
+    (for x, y being object st C c= D & shared_edge(P,C,D,x,y) holds
+      (covers_in(P,D,x,y) implies clear_in(P,C,x,y)) &
+      ((not covers_in(P,D,x,y) & clear_in(P,C,x,y)) iff
+        blocked(P,D,x,y) & all_outside(P,C,D,x,y))) &
+    (for x, y being object st shared_edge(P,C,D,x,y) holds
+      (clear_union(P,C,D,x,y) iff clear_in(P,C,x,y) & clear_in(P,D,x,y))) &
+    (for x, y being object st shared_edge(P,C,D,x,y) holds
+      (clear_intersection(P,C,D,x,y) iff all_outside(P,C,D,x,y)) &
+      ((clear_intersection(P,C,D,x,y) & not covers_in(P,C,x,y) & not covers_in(P,D,x,y))
+        iff blocked(P,C,x,y) & blocked(P,D,x,y) & separated(P,C,D,x,y)))
+proof
+  let U, P, C, D be set;
+  assume Data: partial_order_on(U,P) & C c= U & D c= U;
+
+  Restriction: (for x, y being object st C c= D & shared_edge(P,C,D,x,y) holds
+    (covers_in(P,D,x,y) implies clear_in(P,C,x,y)) &
+    ((not covers_in(P,D,x,y) & clear_in(P,C,x,y)) iff
+      blocked(P,D,x,y) & all_outside(P,C,D,x,y)))
+  proof
+    let x, y be object;
+    assume Ends: C c= D & shared_edge(P,C,D,x,y);
+    Included: (C c= D)
+    proof
+      thus thesis by Ends;
+    end;
+    Edge: (lt(P,x,y))
+    proof
+      thus thesis by Ends, EdgeDef;
+    end;
+    Lift: (for z being object st middle(P,C,x,z,y) holds middle(P,D,x,z,y))
+    proof
+      let z be object;
+      assume Inside: middle(P,C,x,z,y);
+      Move: (z in C implies z in D)
+      proof
+        thus thesis by Included, SubsetDef;
+      end;
+      thus thesis by Inside, MiddleDef, Move;
+    end;
+    Preserve: (covers_in(P,D,x,y) implies clear_in(P,C,x,y))
+    proof
+      assume Old: covers_in(P,D,x,y);
+      None: (for z being object holds not middle(P,C,x,z,y))
+      proof
+        let z be object;
+        Obstruction: (middle(P,C,x,z,y) implies blocked(P,D,x,y))
+        proof
+          assume Inside: middle(P,C,x,z,y);
+          Move: (middle(P,C,x,z,y) implies middle(P,D,x,z,y))
+          proof
+            thus thesis by Lift;
+          end;
+          Hit: (ex w being object st middle(P,D,x,w,y))
+          proof
+            take z;
+            thus thesis by Inside, Move;
+          end;
+          thus thesis by Hit, BlockedDef;
+        end;
+        thus thesis by Old, CoverDef, Obstruction;
+      end;
+      thus thesis by None, ClearDef;
+    end;
+    Necessary: (clear_in(P,C,x,y) implies all_outside(P,C,D,x,y))
+    proof
+      assume Clear: clear_in(P,C,x,y);
+      None: (for w being object holds not middle(P,C,x,w,y))
+      proof
+        thus thesis by Clear, ClearDef;
+      end;
+      Outside: (for z being object st middle(P,D,x,z,y) holds not z in C)
+      proof
+        let z be object;
+        assume Inside: middle(P,D,x,z,y);
+        Missing: (not middle(P,C,x,z,y))
+        proof
+          thus thesis by None;
+        end;
+        thus thesis by Inside, Missing, MiddleDef;
+      end;
+      thus thesis by Outside, OutsideDef;
+    end;
+    Sufficient: (all_outside(P,C,D,x,y) implies clear_in(P,C,x,y))
+    proof
+      assume Outside: all_outside(P,C,D,x,y);
+      Each: (for w being object st middle(P,D,x,w,y) holds not w in C)
+      proof
+        thus thesis by Outside, OutsideDef;
+      end;
+      None: (for z being object holds not middle(P,C,x,z,y))
+      proof
+        let z be object;
+        Move: (middle(P,C,x,z,y) implies middle(P,D,x,z,y))
+        proof
+          thus thesis by Lift;
+        end;
+        Exclude: (middle(P,D,x,z,y) implies not z in C)
+        proof
+          thus thesis by Each;
+        end;
+        thus thesis by Move, Exclude, MiddleDef;
+      end;
+      thus thesis by None, ClearDef;
+    end;
+    thus thesis by Preserve, Necessary, Sufficient, Edge, CoverDef;
+  end;
+
+  UnionLaw: (for x, y being object st shared_edge(P,C,D,x,y) holds
+    (clear_union(P,C,D,x,y) iff clear_in(P,C,x,y) & clear_in(P,D,x,y)))
+  proof
+    let x, y be object;
+    assume Ends: shared_edge(P,C,D,x,y);
+    Project: (clear_union(P,C,D,x,y) implies clear_in(P,C,x,y) & clear_in(P,D,x,y))
+    proof
+      assume Clear: clear_union(P,C,D,x,y);
+      Each: (for w being object st between(P,x,w,y) holds not (w in C or w in D))
+      proof
+        thus thesis by Clear, UnionDef;
+      end;
+      Left: (for z being object holds not middle(P,C,x,z,y))
+      proof
+        let z be object;
+        Test: (between(P,x,z,y) implies not (z in C or z in D))
+        proof
+          thus thesis by Each;
+        end;
+        thus thesis by Test, MiddleDef;
+      end;
+      Right: (for z being object holds not middle(P,D,x,z,y))
+      proof
+        let z be object;
+        Test: (between(P,x,z,y) implies not (z in C or z in D))
+        proof
+          thus thesis by Each;
+        end;
+        thus thesis by Test, MiddleDef;
+      end;
+      thus thesis by Left, Right, ClearDef;
+    end;
+    Combine: (clear_in(P,C,x,y) & clear_in(P,D,x,y) implies clear_union(P,C,D,x,y))
+    proof
+      assume Both: clear_in(P,C,x,y) & clear_in(P,D,x,y);
+      Left: (for w being object holds not middle(P,C,x,w,y))
+      proof
+        thus thesis by Both, ClearDef;
+      end;
+      Right: (for w being object holds not middle(P,D,x,w,y))
+      proof
+        thus thesis by Both, ClearDef;
+      end;
+      Each: (for z being object st between(P,x,z,y) holds not (z in C or z in D))
+      proof
+        let z be object;
+        assume Inside: between(P,x,z,y);
+        First: (not middle(P,C,x,z,y))
+        proof
+          thus thesis by Left;
+        end;
+        Second: (not middle(P,D,x,z,y))
+        proof
+          thus thesis by Right;
+        end;
+        thus thesis by Inside, First, Second, MiddleDef;
+      end;
+      thus thesis by Each, UnionDef;
+    end;
+    thus thesis by Project, Combine;
+  end;
+
+  IntersectionLaw: (for x, y being object st shared_edge(P,C,D,x,y) holds
+    (clear_intersection(P,C,D,x,y) iff all_outside(P,C,D,x,y)) &
+    ((clear_intersection(P,C,D,x,y) & not covers_in(P,C,x,y) & not covers_in(P,D,x,y))
+      iff blocked(P,C,x,y) & blocked(P,D,x,y) & separated(P,C,D,x,y)))
+  proof
+    let x, y be object;
+    assume Ends: shared_edge(P,C,D,x,y);
+    Edge: (lt(P,x,y))
+    proof
+      thus thesis by Ends, EdgeDef;
+    end;
+    Necessary: (clear_intersection(P,C,D,x,y) implies all_outside(P,C,D,x,y))
+    proof
+      assume Clear: clear_intersection(P,C,D,x,y);
+      Each: (for w being object st between(P,x,w,y) holds not (w in C & w in D))
+      proof
+        thus thesis by Clear, IntersectionDef;
+      end;
+      Outside: (for z being object st middle(P,D,x,z,y) holds not z in C)
+      proof
+        let z be object;
+        assume Inside: middle(P,D,x,z,y);
+        Test: (between(P,x,z,y) implies not (z in C & z in D))
+        proof
+          thus thesis by Each;
+        end;
+        thus thesis by Inside, Test, MiddleDef;
+      end;
+      thus thesis by Outside, OutsideDef;
+    end;
+    Sufficient: (all_outside(P,C,D,x,y) implies clear_intersection(P,C,D,x,y))
+    proof
+      assume Outside: all_outside(P,C,D,x,y);
+      Each: (for w being object st middle(P,D,x,w,y) holds not w in C)
+      proof
+        thus thesis by Outside, OutsideDef;
+      end;
+      None: (for z being object st between(P,x,z,y) holds not (z in C & z in D))
+      proof
+        let z be object;
+        assume Inside: between(P,x,z,y);
+        Test: (middle(P,D,x,z,y) implies not z in C)
+        proof
+          thus thesis by Each;
+        end;
+        thus thesis by Inside, Test, MiddleDef;
+      end;
+      thus thesis by None, IntersectionDef;
+    end;
+
+    :: Keep the two existence assertions separate. Every pair works.
+    Apart: (clear_intersection(P,C,D,x,y) implies separated(P,C,D,x,y))
+    proof
+      assume Clear: clear_intersection(P,C,D,x,y);
+      Each: (for w being object st between(P,x,w,y) holds not (w in C & w in D))
+      proof
+        thus thesis by Clear, IntersectionDef;
+      end;
+      Pairs: (for a, b being object st middle(P,C,x,a,y) & middle(P,D,x,b,y)
+        holds not a in D & not b in C & a <> b)
+      proof
+        let a, b be object;
+        assume Both: middle(P,C,x,a,y) & middle(P,D,x,b,y);
+        Left: (not a in D)
+        proof
+          Test: (between(P,x,a,y) implies not (a in C & a in D))
+          proof
+            thus thesis by Each;
+          end;
+          thus thesis by Both, Test, MiddleDef;
+        end;
+        Right: (not b in C)
+        proof
+          Test: (between(P,x,b,y) implies not (b in C & b in D))
+          proof
+            thus thesis by Each;
+          end;
+          thus thesis by Both, Test, MiddleDef;
+        end;
+        Member: (a in C)
+        proof
+          thus thesis by Both, MiddleDef;
+        end;
+        Same: (a = b implies b in C)
+        proof
+          assume Equal: a = b;
+          thus thesis by Equal, Member;
+        end;
+        thus thesis by Left, Right, Same;
+      end;
+      thus thesis by Pairs, SeparateDef;
+    end;
+
+    :: One exclusive pair would not suffice. Test every possible diagonal.
+    Diagonal: (separated(P,C,D,x,y) implies clear_intersection(P,C,D,x,y))
+    proof
+      assume Split: separated(P,C,D,x,y);
+      Pairs: (for a, b being object st middle(P,C,x,a,y) & middle(P,D,x,b,y)
+        holds not a in D & not b in C & a <> b)
+      proof
+        thus thesis by Split, SeparateDef;
+      end;
+      None: (for z being object st between(P,x,z,y) holds not (z in C & z in D))
+      proof
+        let z be object;
+        assume Inside: between(P,x,z,y);
+        Test: (middle(P,C,x,z,y) & middle(P,D,x,z,y) implies
+          not z in D & not z in C & z <> z)
+        proof
+          thus thesis by Pairs;
+        end;
+        thus thesis by Inside, Test, MiddleDef;
+      end;
+      thus thesis by None, IntersectionDef;
+    end;
+    thus thesis by Necessary, Sufficient, Apart, Diagonal, Edge, CoverDef;
+  end;
+  thus thesis by Restriction, UnionLaw, IntersectionLaw;
+end;
