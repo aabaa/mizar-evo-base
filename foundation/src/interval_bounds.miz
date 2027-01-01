@@ -1,0 +1,870 @@
+:: Original Base results (W26). The interval and the restricted relation
+:: satisfy the B142 membership law and M16 square restriction respectively.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+definition
+  let A, R be set;
+  let a, c, p be object;
+  pred JoinDef: join_in(A,R,a,c,p) means
+    p in A & ordered_pair(a,p) in R & ordered_pair(c,p) in R &
+    (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(c,x) in R
+      holds ordered_pair(p,x) in R);
+end;
+
+definition
+  let A, R be set;
+  let b, d, q be object;
+  pred MeetDef: meet_in(A,R,b,d,q) means
+    q in A & ordered_pair(q,b) in R & ordered_pair(q,d) in R &
+    (for x being object st x in A & ordered_pair(x,b) in R & ordered_pair(x,d) in R
+      holds ordered_pair(x,q) in R);
+end;
+
+definition
+  let A, R, I be set;
+  let p, q be object;
+  pred IntervalLawDef: interval_law(A,R,I,p,q) means
+    for x being object holds
+      (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred HasJoinDef: has_join(A,R,a,b) means
+    ex p being object st p in A & join_in(A,R,a,b,p);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred HasMeetDef: has_meet(A,R,a,b) means
+    ex p being object st p in A & meet_in(A,R,a,b,p);
+end;
+
+:: Only common bounds outside the interval remain to be checked.
+definition
+  let A, R, I be set;
+  let a, b, p be object;
+  pred ExternalUpperDef: below_external_uppers(A,R,I,a,b,p) means
+    for x being object st x in A & not x in I &
+      ordered_pair(a,x) in R & ordered_pair(b,x) in R holds ordered_pair(p,x) in R;
+end;
+
+definition
+  let A, R, I be set;
+  let a, b, p be object;
+  pred ExternalLowerDef: above_external_lowers(A,R,I,a,b,p) means
+    for x being object st x in A & not x in I &
+      ordered_pair(x,a) in R & ordered_pair(x,b) in R holds ordered_pair(x,p) in R;
+end;
+
+theorem IntervalJoin:
+  for A, R, I, S being set st partial_order_on(A,R) &
+    S = set_intersection(R,cartesian_product(I,I)) holds
+  for l, u being object st l in A & u in A & interval_law(A,R,I,l,u) holds
+  for a, b being object st a in I & b in I holds
+    (for g being object st join_in(A,R,a,b,g) holds join_in(I,S,a,b,g)) &
+    (for p being object st join_in(I,S,a,b,p) holds
+      (join_in(A,R,a,b,p) iff below_external_uppers(A,R,I,a,b,p)) &
+      (has_join(A,R,a,b) iff below_external_uppers(A,R,I,a,b,p)) &
+      (for g being object st join_in(A,R,a,b,g) holds p = g))
+proof
+  let A, R, I, S be set;
+  assume Data: partial_order_on(A,R) & S = set_intersection(R,cartesian_product(I,I));
+  let l, u be object;
+  assume Interval: l in A & u in A & interval_law(A,R,I,l,u);
+  let a, b be object;
+  assume Points: a in I & b in I;
+  Order: (partial_order_on(A,R))
+  proof
+    thus thesis by Data;
+  end;
+  Members: (for x being object holds
+    (x in I iff x in A & ordered_pair(l,x) in R & ordered_pair(x,u) in R))
+  proof
+    thus thesis by Interval, IntervalLawDef;
+  end;
+  Included: (for x being object st x in I holds x in A)
+  proof
+    let x be object;
+    Test: (x in I iff x in A & ordered_pair(l,x) in R & ordered_pair(x,u) in R)
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Test;
+  end;
+
+  :: Restriction keeps exactly the edges with both endpoints in I.
+  Edges: (for x, y being object holds
+    (ordered_pair(x,y) in S iff ordered_pair(x,y) in R & x in I & y in I))
+  proof
+    let x, y be object;
+    Square: (ordered_pair(x,y) in cartesian_product(I,I) iff x in I & y in I)
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Cut: (S = set_intersection(R,cartesian_product(I,I)))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Cut, SetIntersectionDef, Square;
+  end;
+  Bounds: (for x being object st x in I holds
+    (ordered_pair(a,x) in S & ordered_pair(b,x) in S iff
+      ordered_pair(a,x) in R & ordered_pair(b,x) in R))
+  proof
+    let x be object;
+    assume Inside: x in I;
+    First: (ordered_pair(a,x) in S iff ordered_pair(a,x) in R)
+    proof
+      Rule: (ordered_pair(a,x) in S iff ordered_pair(a,x) in R & a in I & x in I)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Points, Inside, Rule;
+    end;
+    Second: (ordered_pair(b,x) in S iff ordered_pair(b,x) in R)
+    proof
+      Rule: (ordered_pair(b,x) in S iff ordered_pair(b,x) in R & b in I & x in I)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Points, Inside, Rule;
+    end;
+    thus thesis by First, Second;
+  end;
+
+  :: A global join lies above l via a and below the common upper bound u.
+  Restrict: (for g being object st join_in(A,R,a,b,g) holds join_in(I,S,a,b,g))
+  proof
+    let g be object;
+    assume Global: join_in(A,R,a,b,g);
+    Bound: (ordered_pair(a,g) in R & ordered_pair(b,g) in R)
+    proof
+      thus thesis by Global, JoinDef;
+    end;
+    Least: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+      holds ordered_pair(g,x) in R)
+    proof
+      thus thesis by Global, JoinDef;
+    end;
+    Located: (g in I)
+    proof
+      AtA: (a in I iff a in A & ordered_pair(l,a) in R & ordered_pair(a,u) in R)
+      proof
+        thus thesis by Members;
+      end;
+      AtB: (b in I iff b in A & ordered_pair(l,b) in R & ordered_pair(b,u) in R)
+      proof
+        thus thesis by Members;
+      end;
+      Start: (ordered_pair(l,g) in R)
+      proof
+        Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+          holds ordered_pair(x,z) in R)
+        proof
+          thus thesis by Order, PartialOrderDef;
+        end;
+        Step: (ordered_pair(l,a) in R & ordered_pair(a,g) in R implies ordered_pair(l,g) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        Lower: (ordered_pair(l,a) in R)
+        proof
+          thus thesis by Points, AtA;
+        end;
+        thus thesis by Lower, Bound, Step;
+      end;
+      Finish: (ordered_pair(g,u) in R)
+      proof
+        Upper: (u in A & ordered_pair(a,u) in R & ordered_pair(b,u) in R)
+        proof
+          Left: (ordered_pair(a,u) in R)
+          proof
+            thus thesis by Points, AtA;
+          end;
+          Right: (ordered_pair(b,u) in R)
+          proof
+            thus thesis by Points, AtB;
+          end;
+          thus thesis by Interval, Left, Right;
+        end;
+        Compare: (u in A & ordered_pair(a,u) in R & ordered_pair(b,u) in R
+          implies ordered_pair(g,u) in R)
+        proof
+          thus thesis by Least;
+        end;
+        thus thesis by Upper, Compare;
+      end;
+      Carrier: (g in A)
+      proof
+        thus thesis by Global, JoinDef;
+      end;
+      AtG: (g in I iff g in A & ordered_pair(l,g) in R & ordered_pair(g,u) in R)
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by AtG, Carrier, Start, Finish;
+    end;
+    LocalBound: (ordered_pair(a,g) in S & ordered_pair(b,g) in S)
+    proof
+      Test: (g in I implies (ordered_pair(a,g) in S & ordered_pair(b,g) in S iff
+        ordered_pair(a,g) in R & ordered_pair(b,g) in R))
+      proof
+        thus thesis by Bounds;
+      end;
+      thus thesis by Located, Test, Bound;
+    end;
+    LocalLeast: (for x being object st x in I & ordered_pair(a,x) in S & ordered_pair(b,x) in S
+      holds ordered_pair(g,x) in S)
+    proof
+      let x be object;
+      assume Other: x in I & ordered_pair(a,x) in S & ordered_pair(b,x) in S;
+      Ambient: (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R)
+      proof
+        Carrier: (x in I implies x in A)
+        proof
+          thus thesis by Included;
+        end;
+        Test: (x in I implies (ordered_pair(a,x) in S & ordered_pair(b,x) in S iff
+          ordered_pair(a,x) in R & ordered_pair(b,x) in R))
+        proof
+          thus thesis by Bounds;
+        end;
+        thus thesis by Other, Carrier, Test;
+      end;
+      Compare: (ordered_pair(g,x) in R)
+      proof
+        Rule: (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+          implies ordered_pair(g,x) in R)
+        proof
+          thus thesis by Least;
+        end;
+        thus thesis by Ambient, Rule;
+      end;
+      Edge: (ordered_pair(g,x) in S iff ordered_pair(g,x) in R & g in I & x in I)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Located, Other, Compare, Edge;
+    end;
+    thus thesis by Located, LocalBound, LocalLeast, JoinDef;
+  end;
+
+  Lift: (for p being object st join_in(I,S,a,b,p) holds
+    (join_in(A,R,a,b,p) iff below_external_uppers(A,R,I,a,b,p)) &
+    (has_join(A,R,a,b) iff below_external_uppers(A,R,I,a,b,p)) &
+    (for g being object st join_in(A,R,a,b,g) holds p = g))
+  proof
+    let p be object;
+    assume Local: join_in(I,S,a,b,p);
+    Member: (p in I)
+    proof
+      thus thesis by Local, JoinDef;
+    end;
+    Bound: (p in A & ordered_pair(a,p) in R & ordered_pair(b,p) in R)
+    proof
+      LocalBound: (ordered_pair(a,p) in S & ordered_pair(b,p) in S)
+      proof
+        thus thesis by Local, JoinDef;
+      end;
+      Carrier: (p in I implies p in A)
+      proof
+        thus thesis by Included;
+      end;
+      Test: (p in I implies (ordered_pair(a,p) in S & ordered_pair(b,p) in S iff
+        ordered_pair(a,p) in R & ordered_pair(b,p) in R))
+      proof
+        thus thesis by Bounds;
+      end;
+      thus thesis by Member, Carrier, LocalBound, Test;
+    end;
+    Inside: (for x being object st x in I & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+      holds ordered_pair(p,x) in R)
+    proof
+      let x be object;
+      assume Other: x in I & ordered_pair(a,x) in R & ordered_pair(b,x) in R;
+      LocalBound: (x in I & ordered_pair(a,x) in S & ordered_pair(b,x) in S)
+      proof
+        Test: (x in I implies (ordered_pair(a,x) in S & ordered_pair(b,x) in S iff
+          ordered_pair(a,x) in R & ordered_pair(b,x) in R))
+        proof
+          thus thesis by Bounds;
+        end;
+        thus thesis by Other, Test;
+      end;
+      Compare: (ordered_pair(p,x) in S)
+      proof
+        Least: (for y being object st y in I & ordered_pair(a,y) in S & ordered_pair(b,y) in S
+          holds ordered_pair(p,y) in S)
+        proof
+          thus thesis by Local, JoinDef;
+        end;
+        Rule: (x in I & ordered_pair(a,x) in S & ordered_pair(b,x) in S
+          implies ordered_pair(p,x) in S)
+        proof
+          thus thesis by Least;
+        end;
+        thus thesis by LocalBound, Rule;
+      end;
+      Edge: (ordered_pair(p,x) in S iff ordered_pair(p,x) in R & p in I & x in I)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Compare, Edge;
+    end;
+
+    :: Split the global comparison at membership in I.
+    Necessary: (join_in(A,R,a,b,p) implies below_external_uppers(A,R,I,a,b,p))
+    proof
+      assume Global: join_in(A,R,a,b,p);
+      Least: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+        holds ordered_pair(p,x) in R)
+      proof
+        thus thesis by Global, JoinDef;
+      end;
+      Outside: (for x being object st x in A & not x in I &
+        ordered_pair(a,x) in R & ordered_pair(b,x) in R holds ordered_pair(p,x) in R)
+      proof
+        let x be object;
+        Rule: (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+          implies ordered_pair(p,x) in R)
+        proof
+          thus thesis by Least;
+        end;
+        thus thesis by Rule;
+      end;
+      thus thesis by Outside, ExternalUpperDef;
+    end;
+    Sufficient: (below_external_uppers(A,R,I,a,b,p) implies join_in(A,R,a,b,p))
+    proof
+      assume Test: below_external_uppers(A,R,I,a,b,p);
+      Outside: (for x being object st x in A & not x in I &
+        ordered_pair(a,x) in R & ordered_pair(b,x) in R holds ordered_pair(p,x) in R)
+      proof
+        thus thesis by Test, ExternalUpperDef;
+      end;
+      Least: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+        holds ordered_pair(p,x) in R)
+      proof
+        let x be object;
+        Internal: (x in I & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+          implies ordered_pair(p,x) in R)
+        proof
+          thus thesis by Inside;
+        end;
+        External: (x in A & not x in I & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+          implies ordered_pair(p,x) in R)
+        proof
+          thus thesis by Outside;
+        end;
+        thus thesis by Internal, External;
+      end;
+      thus thesis by Bound, Least, JoinDef;
+    end;
+
+    :: Each join is a common bound in the other order. Apply antisymmetry in A.
+    Agree: (for g being object st join_in(A,R,a,b,g) holds p = g)
+    proof
+      let g be object;
+      assume Global: join_in(A,R,a,b,g);
+      Forward: (ordered_pair(p,g) in R)
+      proof
+        Located: (g in I)
+        proof
+          Rule: (join_in(A,R,a,b,g) implies join_in(I,S,a,b,g))
+          proof
+            thus thesis by Restrict;
+          end;
+          Restricted: (join_in(I,S,a,b,g))
+          proof
+            thus thesis by Global, Rule;
+          end;
+          thus thesis by Restricted, JoinDef;
+        end;
+        Other: (ordered_pair(a,g) in R & ordered_pair(b,g) in R)
+        proof
+          thus thesis by Global, JoinDef;
+        end;
+        Compare: (g in I & ordered_pair(a,g) in R & ordered_pair(b,g) in R
+          implies ordered_pair(p,g) in R)
+        proof
+          thus thesis by Inside;
+        end;
+        thus thesis by Located, Other, Compare;
+      end;
+      Backward: (ordered_pair(g,p) in R)
+      proof
+        Least: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+          holds ordered_pair(g,x) in R)
+        proof
+          thus thesis by Global, JoinDef;
+        end;
+        Compare: (p in A & ordered_pair(a,p) in R & ordered_pair(b,p) in R
+          implies ordered_pair(g,p) in R)
+        proof
+          thus thesis by Least;
+        end;
+        thus thesis by Bound, Compare;
+      end;
+      Anti: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+        holds x = y)
+      proof
+        thus thesis by Order, PartialOrderDef;
+      end;
+      Equal: (ordered_pair(p,g) in R & ordered_pair(g,p) in R implies p = g)
+      proof
+        thus thesis by Anti;
+      end;
+      thus thesis by Forward, Backward, Equal;
+    end;
+    Identify: (has_join(A,R,a,b) implies join_in(A,R,a,b,p))
+    proof
+      assume ExistsJoin: has_join(A,R,a,b);
+      Found: (ex g being object st g in A & join_in(A,R,a,b,g))
+      proof
+        thus thesis by ExistsJoin, HasJoinDef;
+      end;
+      Each: (for g being object st g in A holds (join_in(A,R,a,b,g) implies join_in(A,R,a,b,p)))
+      proof
+        let g be object;
+        assume Carrier: g in A;
+        assume Global: join_in(A,R,a,b,g);
+        Same: (p = g)
+        proof
+          Rule: (join_in(A,R,a,b,g) implies p = g)
+          proof
+            thus thesis by Agree;
+          end;
+          thus thesis by Global, Rule;
+        end;
+        thus thesis by Global, Same;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Exhibit: (join_in(A,R,a,b,p) implies has_join(A,R,a,b))
+    proof
+      assume Global: join_in(A,R,a,b,p);
+      Witness: (ex g being object st g in A & join_in(A,R,a,b,g))
+      proof
+        take p;
+        thus thesis by Bound, Global;
+      end;
+      thus thesis by Witness, HasJoinDef;
+    end;
+    thus thesis by Necessary, Sufficient, Agree, Identify, Exhibit;
+  end;
+  thus thesis by Restrict, Lift;
+end;
+
+theorem IntervalMeet:
+  for A, R, I, S being set st partial_order_on(A,R) &
+    S = set_intersection(R,cartesian_product(I,I)) holds
+  for l, u being object st l in A & u in A & interval_law(A,R,I,l,u) holds
+  for a, b being object st a in I & b in I holds
+    (for g being object st meet_in(A,R,a,b,g) holds meet_in(I,S,a,b,g)) &
+    (for p being object st meet_in(I,S,a,b,p) holds
+      (meet_in(A,R,a,b,p) iff above_external_lowers(A,R,I,a,b,p)) &
+      (has_meet(A,R,a,b) iff above_external_lowers(A,R,I,a,b,p)) &
+      (for g being object st meet_in(A,R,a,b,g) holds p = g))
+proof
+  let A, R, I, S be set;
+  assume Data: partial_order_on(A,R) & S = set_intersection(R,cartesian_product(I,I));
+  let l, u be object;
+  assume Interval: l in A & u in A & interval_law(A,R,I,l,u);
+  let a, b be object;
+  assume Points: a in I & b in I;
+  Order: (partial_order_on(A,R))
+  proof
+    thus thesis by Data;
+  end;
+  Members: (for x being object holds
+    (x in I iff x in A & ordered_pair(l,x) in R & ordered_pair(x,u) in R))
+  proof
+    thus thesis by Interval, IntervalLawDef;
+  end;
+  Included: (for x being object st x in I holds x in A)
+  proof
+    let x be object;
+    Test: (x in I iff x in A & ordered_pair(l,x) in R & ordered_pair(x,u) in R)
+    proof
+      thus thesis by Members;
+    end;
+    thus thesis by Test;
+  end;
+
+  :: Restriction keeps exactly the edges with both endpoints in I.
+  Edges: (for x, y being object holds
+    (ordered_pair(x,y) in S iff ordered_pair(x,y) in R & x in I & y in I))
+  proof
+    let x, y be object;
+    Square: (ordered_pair(x,y) in cartesian_product(I,I) iff x in I & y in I)
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    Cut: (S = set_intersection(R,cartesian_product(I,I)))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Cut, SetIntersectionDef, Square;
+  end;
+  Bounds: (for x being object st x in I holds
+    (ordered_pair(x,a) in S & ordered_pair(x,b) in S iff
+      ordered_pair(x,a) in R & ordered_pair(x,b) in R))
+  proof
+    let x be object;
+    assume Inside: x in I;
+    First: (ordered_pair(x,a) in S iff ordered_pair(x,a) in R)
+    proof
+      Rule: (ordered_pair(x,a) in S iff ordered_pair(x,a) in R & x in I & a in I)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Points, Inside, Rule;
+    end;
+    Second: (ordered_pair(x,b) in S iff ordered_pair(x,b) in R)
+    proof
+      Rule: (ordered_pair(x,b) in S iff ordered_pair(x,b) in R & x in I & b in I)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Points, Inside, Rule;
+    end;
+    thus thesis by First, Second;
+  end;
+
+  :: A global meet lies below u via a and above the common lower bound l.
+  Restrict: (for g being object st meet_in(A,R,a,b,g) holds meet_in(I,S,a,b,g))
+  proof
+    let g be object;
+    assume Global: meet_in(A,R,a,b,g);
+    Bound: (ordered_pair(g,a) in R & ordered_pair(g,b) in R)
+    proof
+      thus thesis by Global, MeetDef;
+    end;
+    Greatest: (for x being object st x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+      holds ordered_pair(x,g) in R)
+    proof
+      thus thesis by Global, MeetDef;
+    end;
+    Located: (g in I)
+    proof
+      AtA: (a in I iff a in A & ordered_pair(l,a) in R & ordered_pair(a,u) in R)
+      proof
+        thus thesis by Members;
+      end;
+      AtB: (b in I iff b in A & ordered_pair(l,b) in R & ordered_pair(b,u) in R)
+      proof
+        thus thesis by Members;
+      end;
+      Start: (ordered_pair(g,u) in R)
+      proof
+        Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+          holds ordered_pair(x,z) in R)
+        proof
+          thus thesis by Order, PartialOrderDef;
+        end;
+        Step: (ordered_pair(g,a) in R & ordered_pair(a,u) in R implies ordered_pair(g,u) in R)
+        proof
+          thus thesis by Chain;
+        end;
+        Upper: (ordered_pair(a,u) in R)
+        proof
+          thus thesis by Points, AtA;
+        end;
+        thus thesis by Upper, Bound, Step;
+      end;
+      Finish: (ordered_pair(l,g) in R)
+      proof
+        Lower: (l in A & ordered_pair(l,a) in R & ordered_pair(l,b) in R)
+        proof
+          Left: (ordered_pair(l,a) in R)
+          proof
+            thus thesis by Points, AtA;
+          end;
+          Right: (ordered_pair(l,b) in R)
+          proof
+            thus thesis by Points, AtB;
+          end;
+          thus thesis by Interval, Left, Right;
+        end;
+        Compare: (l in A & ordered_pair(l,a) in R & ordered_pair(l,b) in R
+          implies ordered_pair(l,g) in R)
+        proof
+          thus thesis by Greatest;
+        end;
+        thus thesis by Lower, Compare;
+      end;
+      Carrier: (g in A)
+      proof
+        thus thesis by Global, MeetDef;
+      end;
+      AtG: (g in I iff g in A & ordered_pair(l,g) in R & ordered_pair(g,u) in R)
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by AtG, Carrier, Start, Finish;
+    end;
+    LocalBound: (ordered_pair(g,a) in S & ordered_pair(g,b) in S)
+    proof
+      Test: (g in I implies (ordered_pair(g,a) in S & ordered_pair(g,b) in S iff
+        ordered_pair(g,a) in R & ordered_pair(g,b) in R))
+      proof
+        thus thesis by Bounds;
+      end;
+      thus thesis by Located, Test, Bound;
+    end;
+    LocalGreatest: (for x being object st x in I & ordered_pair(x,a) in S & ordered_pair(x,b) in S
+      holds ordered_pair(x,g) in S)
+    proof
+      let x be object;
+      assume Other: x in I & ordered_pair(x,a) in S & ordered_pair(x,b) in S;
+      Ambient: (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R)
+      proof
+        Carrier: (x in I implies x in A)
+        proof
+          thus thesis by Included;
+        end;
+        Test: (x in I implies (ordered_pair(x,a) in S & ordered_pair(x,b) in S iff
+          ordered_pair(x,a) in R & ordered_pair(x,b) in R))
+        proof
+          thus thesis by Bounds;
+        end;
+        thus thesis by Other, Carrier, Test;
+      end;
+      Compare: (ordered_pair(x,g) in R)
+      proof
+        Rule: (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+          implies ordered_pair(x,g) in R)
+        proof
+          thus thesis by Greatest;
+        end;
+        thus thesis by Ambient, Rule;
+      end;
+      Edge: (ordered_pair(x,g) in S iff ordered_pair(x,g) in R & x in I & g in I)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Located, Other, Compare, Edge;
+    end;
+    thus thesis by Located, LocalBound, LocalGreatest, MeetDef;
+  end;
+
+  Lift: (for p being object st meet_in(I,S,a,b,p) holds
+    (meet_in(A,R,a,b,p) iff above_external_lowers(A,R,I,a,b,p)) &
+    (has_meet(A,R,a,b) iff above_external_lowers(A,R,I,a,b,p)) &
+    (for g being object st meet_in(A,R,a,b,g) holds p = g))
+  proof
+    let p be object;
+    assume Local: meet_in(I,S,a,b,p);
+    Member: (p in I)
+    proof
+      thus thesis by Local, MeetDef;
+    end;
+    Bound: (p in A & ordered_pair(p,a) in R & ordered_pair(p,b) in R)
+    proof
+      LocalBound: (ordered_pair(p,a) in S & ordered_pair(p,b) in S)
+      proof
+        thus thesis by Local, MeetDef;
+      end;
+      Carrier: (p in I implies p in A)
+      proof
+        thus thesis by Included;
+      end;
+      Test: (p in I implies (ordered_pair(p,a) in S & ordered_pair(p,b) in S iff
+        ordered_pair(p,a) in R & ordered_pair(p,b) in R))
+      proof
+        thus thesis by Bounds;
+      end;
+      thus thesis by Member, Carrier, LocalBound, Test;
+    end;
+    Inside: (for x being object st x in I & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+      holds ordered_pair(x,p) in R)
+    proof
+      let x be object;
+      assume Other: x in I & ordered_pair(x,a) in R & ordered_pair(x,b) in R;
+      LocalBound: (x in I & ordered_pair(x,a) in S & ordered_pair(x,b) in S)
+      proof
+        Test: (x in I implies (ordered_pair(x,a) in S & ordered_pair(x,b) in S iff
+          ordered_pair(x,a) in R & ordered_pair(x,b) in R))
+        proof
+          thus thesis by Bounds;
+        end;
+        thus thesis by Other, Test;
+      end;
+      Compare: (ordered_pair(x,p) in S)
+      proof
+        Greatest: (for y being object st y in I & ordered_pair(y,a) in S & ordered_pair(y,b) in S
+          holds ordered_pair(y,p) in S)
+        proof
+          thus thesis by Local, MeetDef;
+        end;
+        Rule: (x in I & ordered_pair(x,a) in S & ordered_pair(x,b) in S
+          implies ordered_pair(x,p) in S)
+        proof
+          thus thesis by Greatest;
+        end;
+        thus thesis by LocalBound, Rule;
+      end;
+      Edge: (ordered_pair(x,p) in S iff ordered_pair(x,p) in R & x in I & p in I)
+      proof
+        thus thesis by Edges;
+      end;
+      thus thesis by Compare, Edge;
+    end;
+
+    :: Split the global comparison at membership in I.
+    Necessary: (meet_in(A,R,a,b,p) implies above_external_lowers(A,R,I,a,b,p))
+    proof
+      assume Global: meet_in(A,R,a,b,p);
+      Greatest: (for x being object st x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+        holds ordered_pair(x,p) in R)
+      proof
+        thus thesis by Global, MeetDef;
+      end;
+      Outside: (for x being object st x in A & not x in I &
+        ordered_pair(x,a) in R & ordered_pair(x,b) in R holds ordered_pair(x,p) in R)
+      proof
+        let x be object;
+        Rule: (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+          implies ordered_pair(x,p) in R)
+        proof
+          thus thesis by Greatest;
+        end;
+        thus thesis by Rule;
+      end;
+      thus thesis by Outside, ExternalLowerDef;
+    end;
+    Sufficient: (above_external_lowers(A,R,I,a,b,p) implies meet_in(A,R,a,b,p))
+    proof
+      assume Test: above_external_lowers(A,R,I,a,b,p);
+      Outside: (for x being object st x in A & not x in I &
+        ordered_pair(x,a) in R & ordered_pair(x,b) in R holds ordered_pair(x,p) in R)
+      proof
+        thus thesis by Test, ExternalLowerDef;
+      end;
+      Greatest: (for x being object st x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+        holds ordered_pair(x,p) in R)
+      proof
+        let x be object;
+        Internal: (x in I & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+          implies ordered_pair(x,p) in R)
+        proof
+          thus thesis by Inside;
+        end;
+        External: (x in A & not x in I & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+          implies ordered_pair(x,p) in R)
+        proof
+          thus thesis by Outside;
+        end;
+        thus thesis by Internal, External;
+      end;
+      thus thesis by Bound, Greatest, MeetDef;
+    end;
+
+    :: Each meet is a common bound in the other order. Apply antisymmetry in A.
+    Agree: (for g being object st meet_in(A,R,a,b,g) holds p = g)
+    proof
+      let g be object;
+      assume Global: meet_in(A,R,a,b,g);
+      Forward: (ordered_pair(g,p) in R)
+      proof
+        Located: (g in I)
+        proof
+          Rule: (meet_in(A,R,a,b,g) implies meet_in(I,S,a,b,g))
+          proof
+            thus thesis by Restrict;
+          end;
+          Restricted: (meet_in(I,S,a,b,g))
+          proof
+            thus thesis by Global, Rule;
+          end;
+          thus thesis by Restricted, MeetDef;
+        end;
+        Other: (ordered_pair(g,a) in R & ordered_pair(g,b) in R)
+        proof
+          thus thesis by Global, MeetDef;
+        end;
+        Compare: (g in I & ordered_pair(g,a) in R & ordered_pair(g,b) in R
+          implies ordered_pair(g,p) in R)
+        proof
+          thus thesis by Inside;
+        end;
+        thus thesis by Located, Other, Compare;
+      end;
+      Backward: (ordered_pair(p,g) in R)
+      proof
+        Greatest: (for x being object st x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+          holds ordered_pair(x,g) in R)
+        proof
+          thus thesis by Global, MeetDef;
+        end;
+        Compare: (p in A & ordered_pair(p,a) in R & ordered_pair(p,b) in R
+          implies ordered_pair(p,g) in R)
+        proof
+          thus thesis by Greatest;
+        end;
+        thus thesis by Bound, Compare;
+      end;
+      Anti: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+        holds x = y)
+      proof
+        thus thesis by Order, PartialOrderDef;
+      end;
+      Equal: (ordered_pair(p,g) in R & ordered_pair(g,p) in R implies p = g)
+      proof
+        thus thesis by Anti;
+      end;
+      thus thesis by Forward, Backward, Equal;
+    end;
+    Identify: (has_meet(A,R,a,b) implies meet_in(A,R,a,b,p))
+    proof
+      assume ExistsMeet: has_meet(A,R,a,b);
+      Found: (ex g being object st g in A & meet_in(A,R,a,b,g))
+      proof
+        thus thesis by ExistsMeet, HasMeetDef;
+      end;
+      Each: (for g being object st g in A holds (meet_in(A,R,a,b,g) implies meet_in(A,R,a,b,p)))
+      proof
+        let g be object;
+        assume Carrier: g in A;
+        assume Global: meet_in(A,R,a,b,g);
+        Same: (p = g)
+        proof
+          Rule: (meet_in(A,R,a,b,g) implies p = g)
+          proof
+            thus thesis by Agree;
+          end;
+          thus thesis by Global, Rule;
+        end;
+        thus thesis by Global, Same;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Exhibit: (meet_in(A,R,a,b,p) implies has_meet(A,R,a,b))
+    proof
+      assume Global: meet_in(A,R,a,b,p);
+      Witness: (ex g being object st g in A & meet_in(A,R,a,b,g))
+      proof
+        take p;
+        thus thesis by Bound, Global;
+      end;
+      thus thesis by Witness, HasMeetDef;
+    end;
+    thus thesis by Necessary, Sufficient, Agree, Identify, Exhibit;
+  end;
+  thus thesis by Restrict, Lift;
+end;
