@@ -1,0 +1,407 @@
+:: N3M05. Original Base proof for two supplied unions.
+:: Sharing is common to #194 and #199. Distinguish their two UnionDef labels.
+import .relations;
+import .subset;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred SharedDef: shared_by(R,U,y) means
+    for u being object st u in U holds ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, S, T be set;
+  pred EdgeUnionDef: union_edges(R,S,T) means
+    for a, b being object holds
+      (ordered_pair(a,b) in T iff (ordered_pair(a,b) in R or ordered_pair(a,b) in S));
+end;
+
+definition
+  let U, V, W be set;
+  pred InputUnionDef: input_union(U,V,W) means
+    for u being object holds (u in W iff (u in U or u in V));
+end;
+
+definition
+  let R, S, U be set;
+  let y be object;
+  pred CoverDef: covered(R,S,U,y) means
+    for u being object st u in U holds (ordered_pair(u,y) in R or ordered_pair(u,y) in S);
+  pred OnlyDef: has_only(R,S,U,y) means
+    ex u being object st u in U & ordered_pair(u,y) in R & not ordered_pair(u,y) in S;
+end;
+
+definition
+  let R, S, U be set;
+  let y be object;
+  pred MixedDef: mixed(R,S,U,y) means
+    covered(R,S,U,y) & has_only(R,S,U,y) & has_only(S,R,U,y);
+end;
+
+definition
+  let R, S, U, V be set;
+  let y be object;
+  pred OpposedDef: opposed(R,S,U,V,y) means
+    shared_by(R,U,y) & not shared_by(S,U,y) & shared_by(S,V,y) & not shared_by(R,V,y);
+  pred LocatedDef: located(R,S,U,V,y) means
+    (ex u being object st u in U & not u in V &
+      ordered_pair(u,y) in R & not ordered_pair(u,y) in S) &
+    (for u being object st (u in U or u in V) &
+      ordered_pair(u,y) in R & not ordered_pair(u,y) in S holds u in U & not u in V);
+end;
+
+theorem CrossGroupMixing:
+  for R, S, T, U, V, W being set st union_edges(R,S,T) & input_union(U,V,W) holds
+    (for y being object holds
+      (mixed(R,S,W,y) & not mixed(R,S,U,y) & not mixed(R,S,V,y) iff
+        (opposed(R,S,U,V,y) or opposed(S,R,U,V,y)))) &
+    (for A, B being set holds for y being object st opposed(A,B,U,V,y) holds
+      located(A,B,U,V,y) & located(B,A,V,U,y) &
+      (for u being object st u in U & u in V holds ordered_pair(u,y) in A & ordered_pair(u,y) in B))
+proof
+  let R, S, T, U, V, W be set;
+  assume Unions: union_edges(R,S,T) & input_union(U,V,W);
+  Edges: (for a, b being object holds
+    (ordered_pair(a,b) in T iff (ordered_pair(a,b) in R or ordered_pair(a,b) in S)))
+  proof thus thesis by Unions, EdgeUnionDef; end;
+  Members: (for u being object holds (u in W iff (u in U or u in V)))
+  proof thus thesis by Unions, InputUnionDef; end;
+
+  :: #199 Sharing, with the joint test expanded. Use this at R, S and T.
+  Groups: (for A being set holds for y being object holds
+    (shared_by(A,W,y) iff shared_by(A,U,y) & shared_by(A,V,y)))
+  proof
+    let A be set;
+    let y be object;
+    Restrict: (shared_by(A,W,y) implies shared_by(A,U,y) & shared_by(A,V,y))
+    proof
+      assume Shared: shared_by(A,W,y);
+      RowsU: (for u being object st u in U holds ordered_pair(u,y) in A)
+      proof
+        let u be object;
+        assume Member: u in U;
+        Rule: (u in W iff (u in U or u in V))
+        proof thus thesis by Members; end;
+        Inside: (u in W)
+        proof thus thesis by Member, Rule; end;
+        thus thesis by Inside, Shared, SharedDef;
+      end;
+      RowsV: (for u being object st u in V holds ordered_pair(u,y) in A)
+      proof
+        let u be object;
+        assume Member: u in V;
+        Rule: (u in W iff (u in U or u in V))
+        proof thus thesis by Members; end;
+        Inside: (u in W)
+        proof thus thesis by Member, Rule; end;
+        thus thesis by Inside, Shared, SharedDef;
+      end;
+      thus thesis by RowsU, RowsV, SharedDef;
+    end;
+    Combine: (shared_by(A,U,y) & shared_by(A,V,y) implies shared_by(A,W,y))
+    proof
+      assume Both: shared_by(A,U,y) & shared_by(A,V,y);
+      Left: (for u being object st u in U holds ordered_pair(u,y) in A)
+      proof thus thesis by Both, SharedDef; end;
+      Right: (for u being object st u in V holds ordered_pair(u,y) in A)
+      proof thus thesis by Both, SharedDef; end;
+      Rows: (for u being object st u in W holds ordered_pair(u,y) in A)
+      proof
+        let u be object;
+        Rule: (u in W iff (u in U or u in V))
+        proof thus thesis by Members; end;
+        FromU: (u in U implies ordered_pair(u,y) in A)
+        proof thus thesis by Left; end;
+        FromV: (u in V implies ordered_pair(u,y) in A)
+        proof thus thesis by Right; end;
+        thus thesis by Rule, FromU, FromV;
+      end;
+      thus thesis by Rows, SharedDef;
+    end;
+    thus thesis by Restrict, Combine;
+  end;
+
+  :: #194. Under coverage a missing B edge witnesses an A-only row.
+  Exclusive: (for A, B, D being set holds for y being object st covered(A,B,D,y)
+    holds (not shared_by(B,D,y) iff has_only(A,B,D,y)))
+  proof
+    let A, B, D be set;
+    let y be object;
+    assume Cover: covered(A,B,D,y);
+    Conflict: (has_only(A,B,D,y) & shared_by(B,D,y) implies y <> y)
+    proof
+      assume Both: has_only(A,B,D,y) & shared_by(B,D,y);
+      thus thesis by Both, OnlyDef, SharedDef;
+    end;
+    Full: (not has_only(A,B,D,y) implies shared_by(B,D,y))
+    proof
+      assume None: not has_only(A,B,D,y);
+      Rows: (for u being object st u in D holds ordered_pair(u,y) in B)
+      proof
+        let u be object;
+        assume Member: u in D;
+        Either: (ordered_pair(u,y) in A or ordered_pair(u,y) in B)
+        proof thus thesis by Cover, CoverDef, Member; end;
+        Detect: (ordered_pair(u,y) in A & not ordered_pair(u,y) in B implies has_only(A,B,D,y))
+        proof
+          assume Side: ordered_pair(u,y) in A & not ordered_pair(u,y) in B;
+          Witness: (ex a being object st a in D & ordered_pair(a,y) in A & not ordered_pair(a,y) in B)
+          proof
+            take u;
+            thus thesis by Member, Side;
+          end;
+          thus thesis by Witness, OnlyDef;
+        end;
+        thus thesis by None, Either, Detect;
+      end;
+      thus thesis by Rows, SharedDef;
+    end;
+    thus thesis by Conflict, Full;
+  end;
+
+  :: #194 Sharing for an arbitrary group D.
+  Sharing: (for D being set holds for y being object holds
+    (shared_by(T,D,y) & not shared_by(R,D,y) & not shared_by(S,D,y) iff mixed(R,S,D,y)))
+  proof
+    let D be set;
+    let y be object;
+    Forward: (shared_by(T,D,y) implies covered(R,S,D,y))
+    proof
+      assume Shared: shared_by(T,D,y);
+      Rows: (for u being object st u in D holds (ordered_pair(u,y) in R or ordered_pair(u,y) in S))
+      proof
+        let u be object;
+        assume Member: u in D;
+        Edge: (ordered_pair(u,y) in T)
+        proof thus thesis by Shared, SharedDef, Member; end;
+        Rule: (ordered_pair(u,y) in T iff (ordered_pair(u,y) in R or ordered_pair(u,y) in S))
+        proof thus thesis by Edges; end;
+        thus thesis by Edge, Rule;
+      end;
+      thus thesis by Rows, CoverDef;
+    end;
+    Backward: (covered(R,S,D,y) implies shared_by(T,D,y) & covered(S,R,D,y))
+    proof
+      assume Cover: covered(R,S,D,y);
+      Rows: (for u being object st u in D holds ordered_pair(u,y) in T)
+      proof
+        let u be object;
+        assume Member: u in D;
+        Either: (ordered_pair(u,y) in R or ordered_pair(u,y) in S)
+        proof thus thesis by Cover, CoverDef, Member; end;
+        Rule: (ordered_pair(u,y) in T iff (ordered_pair(u,y) in R or ordered_pair(u,y) in S))
+        proof thus thesis by Edges; end;
+        thus thesis by Either, Rule;
+      end;
+      Swap: (for u being object st u in D holds (ordered_pair(u,y) in S or ordered_pair(u,y) in R))
+      proof
+        let u be object;
+        assume Member: u in D;
+        Either: (ordered_pair(u,y) in R or ordered_pair(u,y) in S)
+        proof thus thesis by Cover, CoverDef, Member; end;
+        thus thesis by Either;
+      end;
+      thus thesis by Rows, Swap, SharedDef, CoverDef;
+    end;
+    Left: (covered(R,S,D,y) implies (not shared_by(S,D,y) iff has_only(R,S,D,y)))
+    proof thus thesis by Exclusive; end;
+    Right: (covered(S,R,D,y) implies (not shared_by(R,D,y) iff has_only(S,R,D,y)))
+    proof thus thesis by Exclusive; end;
+    Other: (covered(R,S,D,y) implies (not shared_by(R,D,y) iff has_only(S,R,D,y)))
+    proof thus thesis by Backward, Right; end;
+    Full: (shared_by(T,D,y) iff covered(R,S,D,y))
+    proof thus thesis by Forward, Backward; end;
+    thus thesis by Full, Left, Other, MixedDef;
+  end;
+
+  :: A single shared side suffices for T, including on the empty group.
+  Lift: (for D being set holds for y being object st shared_by(R,D,y) or shared_by(S,D,y)
+    holds shared_by(T,D,y))
+  proof
+    let D be set;
+    let y be object;
+    assume One: shared_by(R,D,y) or shared_by(S,D,y);
+    Rows: (for u being object st u in D holds ordered_pair(u,y) in T)
+    proof
+      let u be object;
+      assume Member: u in D;
+      Left: (shared_by(R,D,y) implies ordered_pair(u,y) in R)
+      proof
+        assume Shared: shared_by(R,D,y);
+        thus thesis by Member, Shared, SharedDef;
+      end;
+      Right: (shared_by(S,D,y) implies ordered_pair(u,y) in S)
+      proof
+        assume Shared: shared_by(S,D,y);
+        thus thesis by Member, Shared, SharedDef;
+      end;
+      Rule: (ordered_pair(u,y) in T iff (ordered_pair(u,y) in R or ordered_pair(u,y) in S))
+      proof thus thesis by Edges; end;
+      thus thesis by One, Left, Right, Rule;
+    end;
+    thus thesis by Rows, SharedDef;
+  end;
+
+  :: Once T is shared on a group, being unmixed forces a uniform choice.
+  Uniform: (for D being set holds for y being object holds
+    (shared_by(T,D,y) & not mixed(R,S,D,y) iff (shared_by(R,D,y) or shared_by(S,D,y))))
+  proof
+    let D be set;
+    let y be object;
+    Test: (shared_by(T,D,y) & not shared_by(R,D,y) & not shared_by(S,D,y) iff mixed(R,S,D,y))
+    proof thus thesis by Sharing; end;
+    Supply: ((shared_by(R,D,y) or shared_by(S,D,y)) implies shared_by(T,D,y))
+    proof thus thesis by Lift; end;
+    thus thesis by Test, Supply;
+  end;
+
+  Criterion: (for y being object holds
+    (mixed(R,S,W,y) & not mixed(R,S,U,y) & not mixed(R,S,V,y) iff
+      (opposed(R,S,U,V,y) or opposed(S,R,U,V,y))))
+  proof
+    let y be object;
+    Whole: (shared_by(T,W,y) & not shared_by(R,W,y) & not shared_by(S,W,y) iff mixed(R,S,W,y))
+    proof thus thesis by Sharing; end;
+    JoinT: (shared_by(T,W,y) iff shared_by(T,U,y) & shared_by(T,V,y))
+    proof thus thesis by Groups; end;
+    JoinR: (shared_by(R,W,y) iff shared_by(R,U,y) & shared_by(R,V,y))
+    proof thus thesis by Groups; end;
+    JoinS: (shared_by(S,W,y) iff shared_by(S,U,y) & shared_by(S,V,y))
+    proof thus thesis by Groups; end;
+    ChoiceU: (shared_by(T,U,y) & not mixed(R,S,U,y) iff (shared_by(R,U,y) or shared_by(S,U,y)))
+    proof thus thesis by Uniform; end;
+    ChoiceV: (shared_by(T,V,y) & not mixed(R,S,V,y) iff (shared_by(R,V,y) or shared_by(S,V,y)))
+    proof thus thesis by Uniform; end;
+    Forward: (mixed(R,S,W,y) & not mixed(R,S,U,y) & not mixed(R,S,V,y) implies
+      (opposed(R,S,U,V,y) or opposed(S,R,U,V,y)))
+    proof
+      assume New: mixed(R,S,W,y) & not mixed(R,S,U,y) & not mixed(R,S,V,y);
+      Global: (shared_by(T,W,y) & not shared_by(R,W,y) & not shared_by(S,W,y))
+      proof thus thesis by New, Whole; end;
+      Local: (shared_by(T,U,y) & shared_by(T,V,y))
+      proof thus thesis by Global, JoinT; end;
+      Left: (shared_by(R,U,y) or shared_by(S,U,y))
+      proof
+        Ready: (shared_by(T,U,y) & not mixed(R,S,U,y))
+        proof thus thesis by New, Local; end;
+        thus thesis by Ready, ChoiceU;
+      end;
+      Right: (shared_by(R,V,y) or shared_by(S,V,y))
+      proof
+        Ready: (shared_by(T,V,y) & not mixed(R,S,V,y))
+        proof thus thesis by New, Local; end;
+        thus thesis by Ready, ChoiceV;
+      end;
+      NoR: (not (shared_by(R,U,y) & shared_by(R,V,y)))
+      proof thus thesis by Global, JoinR; end;
+      NoS: (not (shared_by(S,U,y) & shared_by(S,V,y)))
+      proof thus thesis by Global, JoinS; end;
+      thus thesis by Left, Right, NoR, NoS, OpposedDef;
+    end;
+    Backward: ((opposed(R,S,U,V,y) or opposed(S,R,U,V,y)) implies
+      mixed(R,S,W,y) & not mixed(R,S,U,y) & not mixed(R,S,V,y))
+    proof
+      assume Split: opposed(R,S,U,V,y) or opposed(S,R,U,V,y);
+      Left: (shared_by(R,U,y) or shared_by(S,U,y))
+      proof thus thesis by Split, OpposedDef; end;
+      Right: (shared_by(R,V,y) or shared_by(S,V,y))
+      proof thus thesis by Split, OpposedDef; end;
+      LocalU: (shared_by(T,U,y) & not mixed(R,S,U,y))
+      proof thus thesis by Left, ChoiceU; end;
+      LocalV: (shared_by(T,V,y) & not mixed(R,S,V,y))
+      proof thus thesis by Right, ChoiceV; end;
+      Full: (shared_by(T,W,y))
+      proof thus thesis by LocalU, LocalV, JoinT; end;
+      NoR: (not shared_by(R,W,y))
+      proof thus thesis by Split, OpposedDef, JoinR; end;
+      NoS: (not shared_by(S,W,y))
+      proof thus thesis by Split, OpposedDef, JoinS; end;
+      Mix: (mixed(R,S,W,y))
+      proof thus thesis by Full, NoR, NoS, Whole; end;
+      thus thesis by Mix, LocalU, LocalV;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: Refine #199 Nonholder. A missing B edge in X excludes membership in Y.
+  Locate: (for A, B, X, Y being set holds for y being object st
+    shared_by(A,X,y) & not shared_by(B,X,y) & shared_by(B,Y,y) holds located(A,B,X,Y,y))
+  proof
+    let A, B, X, Y be set;
+    let y be object;
+    assume Sides: shared_by(A,X,y) & not shared_by(B,X,y) & shared_by(B,Y,y);
+    OnX: (for u being object st u in X holds ordered_pair(u,y) in A)
+    proof thus thesis by Sides, SharedDef; end;
+    OnY: (for u being object st u in Y holds ordered_pair(u,y) in B)
+    proof thus thesis by Sides, SharedDef; end;
+    All: (for u being object st (u in X or u in Y) &
+      ordered_pair(u,y) in A & not ordered_pair(u,y) in B holds u in X & not u in Y)
+    proof
+      let u be object;
+      assume Side: (u in X or u in Y) & ordered_pair(u,y) in A & not ordered_pair(u,y) in B;
+      Edge: (u in Y implies ordered_pair(u,y) in B)
+      proof thus thesis by OnY; end;
+      thus thesis by Side, Edge;
+    end;
+    Full: (not located(A,B,X,Y,y) implies shared_by(B,X,y))
+    proof
+      assume None: not located(A,B,X,Y,y);
+      Rows: (for u being object st u in X holds ordered_pair(u,y) in B)
+      proof
+        let u be object;
+        assume Member: u in X;
+        Detect: (not ordered_pair(u,y) in B implies located(A,B,X,Y,y))
+        proof
+          assume Absent: not ordered_pair(u,y) in B;
+          Edge: (ordered_pair(u,y) in A)
+          proof thus thesis by Member, OnX; end;
+          Other: (u in Y implies ordered_pair(u,y) in B)
+          proof thus thesis by OnY; end;
+          Witness: (ex a being object st a in X & not a in Y &
+            ordered_pair(a,y) in A & not ordered_pair(a,y) in B)
+          proof
+            take u;
+            thus thesis by Member, Edge, Other, Absent;
+          end;
+          thus thesis by Witness, All, LocatedDef;
+        end;
+        thus thesis by None, Detect;
+      end;
+      thus thesis by Rows, SharedDef;
+    end;
+    thus thesis by Sides, Full;
+  end;
+
+  :: Instantiate at (R,S) or (S,R) according to Criterion.
+  Positions: (for A, B being set holds for y being object st opposed(A,B,U,V,y) holds
+    located(A,B,U,V,y) & located(B,A,V,U,y) &
+    (for u being object st u in U & u in V holds ordered_pair(u,y) in A & ordered_pair(u,y) in B))
+  proof
+    let A, B be set;
+    let y be object;
+    assume Split: opposed(A,B,U,V,y);
+    Left: (shared_by(A,U,y) & not shared_by(B,U,y) & shared_by(B,V,y) implies located(A,B,U,V,y))
+    proof thus thesis by Locate; end;
+    Right: (shared_by(B,V,y) & not shared_by(A,V,y) & shared_by(A,U,y) implies located(B,A,V,U,y))
+    proof thus thesis by Locate; end;
+    Both: (located(A,B,U,V,y) & located(B,A,V,U,y))
+    proof thus thesis by Split, OpposedDef, Left, Right; end;
+    Common: (for u being object st u in U & u in V holds ordered_pair(u,y) in A & ordered_pair(u,y) in B)
+    proof
+      let u be object;
+      assume Member: u in U & u in V;
+      OnU: (for a being object st a in U holds ordered_pair(a,y) in A)
+      proof thus thesis by Split, OpposedDef, SharedDef; end;
+      OnV: (for a being object st a in V holds ordered_pair(a,y) in B)
+      proof thus thesis by Split, OpposedDef, SharedDef; end;
+      First: (ordered_pair(u,y) in A)
+      proof thus thesis by Member, OnU; end;
+      Second: (ordered_pair(u,y) in B)
+      proof thus thesis by Member, OnV; end;
+      thus thesis by First, Second;
+    end;
+    thus thesis by Both, Common;
+  end;
+  thus thesis by Criterion, Positions;
+end;
