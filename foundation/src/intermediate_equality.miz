@@ -1,0 +1,460 @@
+:: Original Base proof for Formal #39 N3M04. Products act left to right.
+:: Imports and definitions from Base #197, lines 3-45 and 60-80.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred LoopsDef: loops_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred SymmetryDef: symmetric_edges(R) means
+    for x, z being object st ordered_pair(x,z) in R holds ordered_pair(z,x) in R;
+end;
+
+definition
+  let R be set;
+  pred TransitivityDef: transitive_edges(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let A, R be set;
+  pred EquivalenceDef: equivalence_on(A,R) means
+    R c= cartesian_product(A,A) & loops_on(A,R) & symmetric_edges(R) & transitive_edges(R);
+end;
+
+definition
+  let x, z be object;
+  let A, R, S be set;
+  pred ViaDef: via_point(x,z,A,R,S) means
+    ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+definition
+  let A, R, S, P be set;
+  pred CompositeDef: square_composite(A,R,S,P) means
+    P c= cartesian_product(A,A) &
+    (for x, z being object holds (ordered_pair(x,z) in P iff
+      x in A & z in A & via_point(x,z,A,R,S)));
+end;
+
+definition
+  let x, z be object;
+  let A, R, S, C, D be set;
+  pred CommonPathDef: common_path(x,z,A,R,S,C,D) means
+    ex m being object st m in A & m in C & m in D &
+      ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+:: The representative m is arbitrary. Test every candidate y in the carrier.
+definition
+  let x, z be object;
+  let A, R, S, C, D be set;
+  pred MiddleClassDef: middle_class(x,z,A,R,S,C,D) means
+    (for m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S
+      holds m in C & m in D) &
+    common_path(x,z,A,R,S,C,D) &
+    (for m, y being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S &
+      y in A holds (ordered_pair(x,y) in R & ordered_pair(y,z) in S iff
+        ordered_pair(m,y) in R & ordered_pair(m,y) in S));
+end;
+
+definition
+  let x, m, z be object;
+  let A, E, F be set;
+  pred MiddleDef: middle(x,m,z,A,E,F) means
+    m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F;
+end;
+
+definition
+  let m, y be object;
+  let E, F be set;
+  pred JointDef: joint_edge(m,y,E,F) means
+    ordered_pair(m,y) in E & ordered_pair(m,y) in F;
+end;
+
+definition
+  let x, z, u, v be object;
+  let A, E, F be set;
+  pred OverlapDef: share_middle(x,z,u,v,A,E,F) means
+    ex m being object st m in A & middle(x,m,z,A,E,F) & middle(u,m,v,A,E,F);
+  pred AgreementDef: same_middles(x,z,u,v,A,E,F) means
+    for y being object holds (middle(x,y,z,A,E,F) iff middle(u,y,v,A,E,F));
+end;
+
+theorem IntermediateEquality:
+  for A, E, F, P, Q being set st equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q
+  holds for x, z, u, v being object st ordered_pair(x,z) in P & ordered_pair(u,v) in P
+  holds (share_middle(x,z,u,v,A,E,F) iff ordered_pair(x,u) in E & ordered_pair(z,v) in F) &
+    (ordered_pair(x,u) in E & ordered_pair(z,v) in F iff same_middles(x,z,u,v,A,E,F)) &
+    (not same_middles(x,z,u,v,A,E,F) implies not share_middle(x,z,u,v,A,E,F))
+proof
+  let A, E, F, P, Q be set;
+  assume Factors: equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q;
+  let x, z, u, v be object;
+  assume Edges: ordered_pair(x,z) in P & ordered_pair(u,v) in P;
+
+  First: (equivalence_on(A,E))
+  proof
+    thus thesis by Factors;
+  end;
+  Second: (equivalence_on(A,F))
+  proof
+    thus thesis by Factors;
+  end;
+  ReverseE: (for a, b being object st ordered_pair(a,b) in E holds ordered_pair(b,a) in E)
+  proof
+    thus thesis by First, EquivalenceDef, SymmetryDef;
+  end;
+  ReverseF: (for a, b being object st ordered_pair(a,b) in F holds ordered_pair(b,a) in F)
+  proof
+    thus thesis by Second, EquivalenceDef, SymmetryDef;
+  end;
+
+  :: The row and column calculations in #197, with variable endpoints.
+  Row: (for a, m, y being object st ordered_pair(a,m) in E holds
+    (ordered_pair(a,y) in E iff ordered_pair(m,y) in E))
+  proof
+    let a, m, y be object;
+    assume Edge: ordered_pair(a,m) in E;
+    Chain: (for r, s, t being object st ordered_pair(r,s) in E & ordered_pair(s,t) in E
+      holds ordered_pair(r,t) in E)
+    proof
+      thus thesis by First, EquivalenceDef, TransitivityDef;
+    end;
+    Flip: (ordered_pair(a,m) in E implies ordered_pair(m,a) in E)
+    proof
+      thus thesis by ReverseE;
+    end;
+    ToM: (ordered_pair(m,a) in E & ordered_pair(a,y) in E implies ordered_pair(m,y) in E)
+    proof
+      thus thesis by Chain;
+    end;
+    ToA: (ordered_pair(a,m) in E & ordered_pair(m,y) in E implies ordered_pair(a,y) in E)
+    proof
+      thus thesis by Chain;
+    end;
+    thus thesis by Edge, Flip, ToM, ToA;
+  end;
+  Column: (for m, b, y being object st ordered_pair(m,b) in F holds
+    (ordered_pair(y,b) in F iff ordered_pair(m,y) in F))
+  proof
+    let m, b, y be object;
+    assume Edge: ordered_pair(m,b) in F;
+    Chain: (for r, s, t being object st ordered_pair(r,s) in F & ordered_pair(s,t) in F
+      holds ordered_pair(r,t) in F)
+    proof
+      thus thesis by Second, EquivalenceDef, TransitivityDef;
+    end;
+    FlipB: (ordered_pair(y,b) in F implies ordered_pair(b,y) in F)
+    proof
+      thus thesis by ReverseF;
+    end;
+    FlipM: (ordered_pair(m,y) in F implies ordered_pair(y,m) in F)
+    proof
+      thus thesis by ReverseF;
+    end;
+    ToY: (ordered_pair(m,b) in F & ordered_pair(b,y) in F implies ordered_pair(m,y) in F)
+    proof
+      thus thesis by Chain;
+    end;
+    ToB: (ordered_pair(y,m) in F & ordered_pair(m,b) in F implies ordered_pair(y,b) in F)
+    proof
+      thus thesis by Chain;
+    end;
+    thus thesis by Edge, FlipB, FlipM, ToY, ToB;
+  end;
+
+  :: Reconstruct the forward conclusion of #197 with both cuts equal to A.
+  FullDomain: (for a, b being object st ordered_pair(a,b) in P holds middle_class(a,b,A,E,F,A,A))
+  proof
+    let a, b be object;
+    assume Edge: ordered_pair(a,b) in P;
+    Product: (square_composite(A,E,F,P))
+    proof
+      thus thesis by Factors;
+    end;
+    Law: (for r, s being object holds (ordered_pair(r,s) in P iff
+      r in A & s in A & via_point(r,s,A,E,F)))
+    proof
+      thus thesis by Product, CompositeDef;
+    end;
+    Read: (ordered_pair(a,b) in P iff a in A & b in A & via_point(a,b,A,E,F))
+    proof
+      thus thesis by Law;
+    end;
+    Path: (via_point(a,b,A,E,F))
+    proof
+      thus thesis by Edge, Read;
+    end;
+    Nonempty: (common_path(a,b,A,E,F,A,A))
+    proof
+      thus thesis by Path, ViaDef, CommonPathDef;
+    end;
+    Keep: (for m being object st m in A & ordered_pair(a,m) in E & ordered_pair(m,b) in F
+      holds m in A & m in A)
+    proof
+      let m be object;
+      assume Point: m in A & ordered_pair(a,m) in E & ordered_pair(m,b) in F;
+      thus thesis by Point;
+    end;
+    Recover: (for m, y being object st m in A & ordered_pair(a,m) in E &
+      ordered_pair(m,b) in F & y in A holds
+      (ordered_pair(a,y) in E & ordered_pair(y,b) in F iff
+        ordered_pair(m,y) in E & ordered_pair(m,y) in F))
+    proof
+      let m, y be object;
+      assume Points: m in A & ordered_pair(a,m) in E & ordered_pair(m,b) in F & y in A;
+      Left: (ordered_pair(a,y) in E iff ordered_pair(m,y) in E)
+      proof
+        Rule: (ordered_pair(a,m) in E implies (ordered_pair(a,y) in E iff ordered_pair(m,y) in E))
+        proof
+          thus thesis by Row;
+        end;
+        thus thesis by Points, Rule;
+      end;
+      Right: (ordered_pair(y,b) in F iff ordered_pair(m,y) in F)
+      proof
+        Rule: (ordered_pair(m,b) in F implies (ordered_pair(y,b) in F iff ordered_pair(m,y) in F))
+        proof
+          thus thesis by Column;
+        end;
+        thus thesis by Points, Rule;
+      end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Keep, Nonempty, Recover, MiddleClassDef;
+  end;
+
+  LeftClass: (middle_class(x,z,A,E,F,A,A))
+  proof
+    Rule: (ordered_pair(x,z) in P implies middle_class(x,z,A,E,F,A,A))
+    proof
+      thus thesis by FullDomain;
+    end;
+    thus thesis by Edges, Rule;
+  end;
+  RightClass: (middle_class(u,v,A,E,F,A,A))
+  proof
+    Rule: (ordered_pair(u,v) in P implies middle_class(u,v,A,E,F,A,A))
+    proof
+      thus thesis by FullDomain;
+    end;
+    thus thesis by Edges, Rule;
+  end;
+
+  :: At a left representative the two endpoint tests decide the right path.
+  Test: (for m being object st middle(x,m,z,A,E,F) holds
+    (middle(u,m,v,A,E,F) iff ordered_pair(x,u) in E & ordered_pair(z,v) in F))
+  proof
+    let m be object;
+    assume Point: middle(x,m,z,A,E,F);
+    Steps: (m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F)
+    proof
+      thus thesis by Point, MiddleDef;
+    end;
+    Left: (ordered_pair(u,m) in E iff ordered_pair(x,u) in E)
+    proof
+      Rule: (ordered_pair(x,m) in E implies (ordered_pair(x,u) in E iff ordered_pair(m,u) in E))
+      proof
+        thus thesis by Row;
+      end;
+      Flip: (ordered_pair(u,m) in E implies ordered_pair(m,u) in E)
+      proof
+        thus thesis by ReverseE;
+      end;
+      Back: (ordered_pair(m,u) in E implies ordered_pair(u,m) in E)
+      proof
+        thus thesis by ReverseE;
+      end;
+      thus thesis by Steps, Rule, Flip, Back;
+    end;
+    Right: (ordered_pair(m,v) in F iff ordered_pair(z,v) in F)
+    proof
+      Rule: (ordered_pair(m,z) in F implies (ordered_pair(v,z) in F iff ordered_pair(m,v) in F))
+      proof
+        thus thesis by Column;
+      end;
+      Flip: (ordered_pair(v,z) in F implies ordered_pair(z,v) in F)
+      proof
+        thus thesis by ReverseF;
+      end;
+      Back: (ordered_pair(z,v) in F implies ordered_pair(v,z) in F)
+      proof
+        thus thesis by ReverseF;
+      end;
+      thus thesis by Steps, Rule, Flip, Back;
+    end;
+    Ambient: (m in A)
+    proof
+      thus thesis by Steps;
+    end;
+    thus thesis by Ambient, Left, Right, MiddleDef;
+  end;
+
+  :: A shared representative gives the same joint class on the entire carrier.
+  FromOverlap: (share_middle(x,z,u,v,A,E,F) implies
+    ordered_pair(x,u) in E & ordered_pair(z,v) in F & same_middles(x,z,u,v,A,E,F))
+  proof
+    assume Shared: share_middle(x,z,u,v,A,E,F);
+    Hit: (ex m being object st m in A & middle(x,m,z,A,E,F) & middle(u,m,v,A,E,F))
+    proof
+      thus thesis by Shared, OverlapDef;
+    end;
+    Each: (for m being object st m in A holds
+      (middle(x,m,z,A,E,F) & middle(u,m,v,A,E,F) implies
+        ordered_pair(x,u) in E & ordered_pair(z,v) in F & same_middles(x,z,u,v,A,E,F)))
+    proof
+      let m be object;
+      assume Ambient: m in A;
+      assume Both: middle(x,m,z,A,E,F) & middle(u,m,v,A,E,F);
+      Ends: (ordered_pair(x,u) in E & ordered_pair(z,v) in F)
+      proof
+        Rule: (middle(x,m,z,A,E,F) implies
+          (middle(u,m,v,A,E,F) iff ordered_pair(x,u) in E & ordered_pair(z,v) in F))
+        proof
+          thus thesis by Test;
+        end;
+        thus thesis by Both, Rule;
+      end;
+      Same: (for y being object holds (middle(x,y,z,A,E,F) iff middle(u,y,v,A,E,F)))
+      proof
+        let y be object;
+        Compare: (y in A implies
+          (ordered_pair(x,y) in E & ordered_pair(y,z) in F iff
+            ordered_pair(u,y) in E & ordered_pair(y,v) in F))
+        proof
+          assume Inside: y in A;
+          Left: (ordered_pair(x,y) in E & ordered_pair(y,z) in F iff joint_edge(m,y,E,F))
+          proof
+            Law: (for r, s being object st middle(x,r,z,A,E,F) & s in A holds
+              (ordered_pair(x,s) in E & ordered_pair(s,z) in F iff joint_edge(r,s,E,F)))
+            proof
+              thus thesis by LeftClass, MiddleClassDef, MiddleDef, JointDef;
+            end;
+            Rule: (middle(x,m,z,A,E,F) & y in A implies
+              (ordered_pair(x,y) in E & ordered_pair(y,z) in F iff joint_edge(m,y,E,F)))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Both, Inside, Rule;
+          end;
+          Right: (ordered_pair(u,y) in E & ordered_pair(y,v) in F iff joint_edge(m,y,E,F))
+          proof
+            Law: (for r, s being object st middle(u,r,v,A,E,F) & s in A holds
+              (ordered_pair(u,s) in E & ordered_pair(s,v) in F iff joint_edge(r,s,E,F)))
+            proof
+              thus thesis by RightClass, MiddleClassDef, MiddleDef, JointDef;
+            end;
+            Rule: (middle(u,m,v,A,E,F) & y in A implies
+              (ordered_pair(u,y) in E & ordered_pair(y,v) in F iff joint_edge(m,y,E,F)))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Both, Inside, Rule;
+          end;
+          thus thesis by Left, Right;
+        end;
+        thus thesis by Compare, MiddleDef;
+      end;
+      thus thesis by Ends, Same, AgreementDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  Introduce: (for m being object st m in A & middle(x,m,z,A,E,F) & middle(u,m,v,A,E,F)
+    holds share_middle(x,z,u,v,A,E,F))
+  proof
+    let m be object;
+    assume Both: m in A & middle(x,m,z,A,E,F) & middle(u,m,v,A,E,F);
+    Witness: (ex t being object st t in A & middle(x,t,z,A,E,F) & middle(u,t,v,A,E,F))
+    proof
+      take m;
+      thus thesis by Both;
+    end;
+    thus thesis by Witness, OverlapDef;
+  end;
+
+  :: Move a left witness across both endpoint relations.
+  FromEnds: (ordered_pair(x,u) in E & ordered_pair(z,v) in F implies share_middle(x,z,u,v,A,E,F))
+  proof
+    assume Ends: ordered_pair(x,u) in E & ordered_pair(z,v) in F;
+    Path: (common_path(x,z,A,E,F,A,A))
+    proof
+      thus thesis by LeftClass, MiddleClassDef;
+    end;
+    Hit: (ex m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F)
+    proof
+      thus thesis by Path, CommonPathDef;
+    end;
+    Each: (for m being object st m in A holds
+      (ordered_pair(x,m) in E & ordered_pair(m,z) in F implies share_middle(x,z,u,v,A,E,F)))
+    proof
+      let m be object;
+      assume Ambient: m in A;
+      assume Steps: ordered_pair(x,m) in E & ordered_pair(m,z) in F;
+      Left: (middle(x,m,z,A,E,F))
+      proof
+        thus thesis by Ambient, Steps, MiddleDef;
+      end;
+      Right: (middle(u,m,v,A,E,F))
+      proof
+        Rule: (middle(x,m,z,A,E,F) implies
+          (middle(u,m,v,A,E,F) iff ordered_pair(x,u) in E & ordered_pair(z,v) in F))
+        proof
+          thus thesis by Test;
+        end;
+        thus thesis by Left, Ends, Rule;
+      end;
+      Rule: (m in A & middle(x,m,z,A,E,F) & middle(u,m,v,A,E,F) implies share_middle(x,z,u,v,A,E,F))
+      proof
+        thus thesis by Introduce;
+      end;
+      thus thesis by Ambient, Left, Right, Rule;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  :: Agreement cannot be vacuous. Use the right witness this time.
+  FromAgreement: (same_middles(x,z,u,v,A,E,F) implies share_middle(x,z,u,v,A,E,F))
+  proof
+    assume Equal: same_middles(x,z,u,v,A,E,F);
+    Path: (common_path(u,v,A,E,F,A,A))
+    proof
+      thus thesis by RightClass, MiddleClassDef;
+    end;
+    Hit: (ex m being object st m in A & ordered_pair(u,m) in E & ordered_pair(m,v) in F)
+    proof
+      thus thesis by Path, CommonPathDef;
+    end;
+    Each: (for m being object st m in A holds
+      (ordered_pair(u,m) in E & ordered_pair(m,v) in F implies share_middle(x,z,u,v,A,E,F)))
+    proof
+      let m be object;
+      assume Ambient: m in A;
+      assume Steps: ordered_pair(u,m) in E & ordered_pair(m,v) in F;
+      Right: (middle(u,m,v,A,E,F))
+      proof
+        thus thesis by Ambient, Steps, MiddleDef;
+      end;
+      Match: (middle(x,m,z,A,E,F) iff middle(u,m,v,A,E,F))
+      proof
+        thus thesis by Equal, AgreementDef;
+      end;
+      Rule: (m in A & middle(x,m,z,A,E,F) & middle(u,m,v,A,E,F) implies share_middle(x,z,u,v,A,E,F))
+      proof
+        thus thesis by Introduce;
+      end;
+      thus thesis by Ambient, Right, Match, Rule;
+    end;
+    thus thesis by Hit, Each;
+  end;
+  thus thesis by FromOverlap, FromEnds, FromAgreement;
+end;
