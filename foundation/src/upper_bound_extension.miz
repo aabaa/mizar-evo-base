@@ -1,0 +1,304 @@
+:: SU3. Original results on extending a supplied family of points.
+import .relations;
+import .subset;
+
+:: An absent comparison includes incomparability in a partial order.
+definition
+  let R, U be set;
+  let s be object;
+  pred BoundFailureDef: bound_failure(R,U,s) means
+    ex x being object st x in U & not ordered_pair(x,s) in R;
+end;
+
+definition
+  let A, R, U be set;
+  let s be object;
+  pred UpperDef: is_upper(A,R,U,s) means
+    s in A & not bound_failure(R,U,s);
+end;
+
+definition
+  let A, R, U be set;
+  let s be object;
+  pred LubDef: is_lub(A,R,U,s) means
+    is_upper(A,R,U,s) &
+    (for t being object st is_upper(A,R,U,t) holds ordered_pair(s,t) in R);
+end;
+
+definition
+  let R, U, V be set;
+  let s be object;
+  pred AdditionsDef: additions_below(R,U,V,s) means
+    for x being object st x in V & not x in U holds ordered_pair(x,s) in R;
+end;
+
+:: Leastness transfers to the smaller class of competing upper bounds
+:: without any order axioms. Only the upper bound condition can fail.
+theorem LubUnderExtension:
+  for A, R, U, V being set st U c= V & V c= A holds
+  for s being object st is_lub(A,R,U,s) holds
+    (is_lub(A,R,V,s) iff additions_below(R,U,V,s))
+proof
+  let A, R, U, V be set;
+  assume Sets: U c= V & V c= A;
+  let s be object;
+  assume Old: is_lub(A,R,U,s);
+  Inclusion: (for x being object st x in U holds x in V)
+  proof thus thesis by Sets, SubsetDef; end;
+  OldBound: is_upper(A,R,U,s)
+  proof thus thesis by Old, LubDef; end;
+  Least: (for t being object st is_upper(A,R,U,t) holds ordered_pair(s,t) in R)
+  proof thus thesis by Old, LubDef; end;
+  Compare: (for t being object st is_upper(A,R,V,t) holds ordered_pair(s,t) in R)
+  proof
+    let t be object;
+    assume Bound: is_upper(A,R,V,t);
+    Transfer: (bound_failure(R,U,t) implies bound_failure(R,V,t))
+    proof
+      assume Failure: bound_failure(R,U,t);
+      Each: (for x being object st x in U holds
+        (not ordered_pair(x,t) in R implies bound_failure(R,V,t)))
+      proof
+        let x be object;
+        assume Member: x in U;
+        assume Miss: not ordered_pair(x,t) in R;
+        InV: x in V
+        proof thus thesis by Member, Inclusion; end;
+        Witness: (ex z being object st z in V & not ordered_pair(z,t) in R)
+        proof
+          take x;
+          thus thesis by InV, Miss;
+        end;
+        thus thesis by Witness, BoundFailureDef;
+      end;
+      thus thesis by Failure, BoundFailureDef, Each;
+    end;
+    Restricted: is_upper(A,R,U,t)
+    proof thus thesis by Bound, UpperDef, Transfer; end;
+    Test: (is_upper(A,R,U,t) implies ordered_pair(s,t) in R)
+    proof thus thesis by Least; end;
+    thus thesis by Restricted, Test;
+  end;
+
+  Necessary: (is_lub(A,R,V,s) implies additions_below(R,U,V,s))
+  proof
+    assume New: is_lub(A,R,V,s);
+    Bound: is_upper(A,R,V,s)
+    proof thus thesis by New, LubDef; end;
+    All: (for x being object st x in V & not x in U holds ordered_pair(x,s) in R)
+    proof
+      let x be object;
+      assume Added: x in V & not x in U;
+      Miss: (not ordered_pair(x,s) in R implies bound_failure(R,V,s))
+      proof
+        assume Outside: not ordered_pair(x,s) in R;
+        Witness: (ex z being object st z in V & not ordered_pair(z,s) in R)
+        proof
+          take x;
+          thus thesis by Added, Outside;
+        end;
+        thus thesis by Witness, BoundFailureDef;
+      end;
+      thus thesis by Miss, Bound, UpperDef;
+    end;
+    thus thesis by All, AdditionsDef;
+  end;
+
+  Sufficient: (additions_below(R,U,V,s) implies is_lub(A,R,V,s))
+  proof
+    assume Added: additions_below(R,U,V,s);
+    Rule: (for x being object st x in V & not x in U holds ordered_pair(x,s) in R)
+    proof thus thesis by Added, AdditionsDef; end;
+    :: Any violation left in V would already have occurred in U.
+    Reflect: (bound_failure(R,V,s) implies bound_failure(R,U,s))
+    proof
+      assume Failure: bound_failure(R,V,s);
+      Each: (for x being object st x in V holds
+        (not ordered_pair(x,s) in R implies bound_failure(R,U,s)))
+      proof
+        let x be object;
+        assume Member: x in V;
+        assume Miss: not ordered_pair(x,s) in R;
+        AtPoint: (x in V & not x in U implies ordered_pair(x,s) in R)
+        proof thus thesis by Rule; end;
+        Witness: (ex z being object st z in U & not ordered_pair(z,s) in R)
+        proof
+          take x;
+          thus thesis by Member, Miss, AtPoint;
+        end;
+        thus thesis by Witness, BoundFailureDef;
+      end;
+      thus thesis by Failure, BoundFailureDef, Each;
+    end;
+    Bound: is_upper(A,R,V,s)
+    proof thus thesis by OldBound, UpperDef, Reflect; end;
+    thus thesis by Bound, Compare, LubDef;
+  end;
+  thus thesis by Necessary, Sufficient;
+end;
+
+:: Keep the two coordinate tests in the forms used in the conclusion.
+:: Neither test needs a set of projected values.
+definition
+  let A, B, R, U be set;
+  let p be object;
+  pred FirstFailureDef: first_failure(A,B,R,U,p) means
+    ex x, y being object st x in A & y in B & ordered_pair(x,y) in U &
+      not ordered_pair(x,p) in R;
+end;
+
+definition
+  let S, U be set;
+  let q be object;
+  pred SecondsBelowDef: seconds_below(S,U,q) means
+    for x, y being object st ordered_pair(x,y) in U holds ordered_pair(y,q) in S;
+end;
+
+definition
+  let A, B, R, S, U be set;
+  let p, q be object;
+  pred PairUpperDef: pair_upper(A,B,R,S,U,p,q) means
+    p in A & q in B & not first_failure(A,B,R,U,p) & seconds_below(S,U,q);
+end;
+
+definition
+  let A, B, R, S, U be set;
+  let p, q be object;
+  pred PairLubDef: pair_lub(A,B,R,S,U,p,q) means
+    pair_upper(A,B,R,S,U,p,q) &
+    (for a, b being object st pair_upper(A,B,R,S,U,a,b)
+      holds ordered_pair(p,a) in R & ordered_pair(q,b) in S);
+end;
+
+:: Of the partial order laws only antisymmetry is needed.
+definition
+  let R be set;
+  pred AntisymmetricDef: antisymmetric(R) means
+    for a, b being object st ordered_pair(a,b) in R & ordered_pair(b,a) in R
+      holds a = b;
+end;
+
+theorem OnlyFirstCoordinateChanges:
+  for A, B, R, S, U, V being set st U c= V & V c= cartesian_product(A,B) &
+    antisymmetric(R) & antisymmetric(S) holds
+  for p, q, r, t being object st pair_lub(A,B,R,S,U,p,q) & pair_lub(A,B,R,S,V,r,t)
+  holds ((r <> p & t = q) iff (first_failure(A,B,R,V,p) & seconds_below(S,V,q)))
+proof
+  let A, B, R, S, U, V be set;
+  assume Data: U c= V & V c= cartesian_product(A,B) &
+    antisymmetric(R) & antisymmetric(S);
+  let p, q, r, t be object;
+  assume Bounds: pair_lub(A,B,R,S,U,p,q) & pair_lub(A,B,R,S,V,r,t);
+  Inclusion: (for z being object st z in U holds z in V)
+  proof thus thesis by Data, SubsetDef; end;
+  Old: pair_upper(A,B,R,S,U,p,q)
+  proof thus thesis by Bounds, PairLubDef; end;
+  New: pair_upper(A,B,R,S,V,r,t)
+  proof thus thesis by Bounds, PairLubDef; end;
+  OldLeast: (for a, b being object st pair_upper(A,B,R,S,U,a,b)
+    holds ordered_pair(p,a) in R & ordered_pair(q,b) in S)
+  proof thus thesis by Bounds, PairLubDef; end;
+  NewLeast: (for a, b being object st pair_upper(A,B,R,S,V,a,b)
+    holds ordered_pair(r,a) in R & ordered_pair(t,b) in S)
+  proof thus thesis by Bounds, PairLubDef; end;
+
+  :: Restrict the new bound to U, carrying any offending pair into V.
+  Transfer: (first_failure(A,B,R,U,r) implies first_failure(A,B,R,V,r))
+  proof
+    assume Failure: first_failure(A,B,R,U,r);
+    Each: (for x being object st x in A holds
+      (for y being object st y in B holds
+        (ordered_pair(x,y) in U & not ordered_pair(x,r) in R implies
+          first_failure(A,B,R,V,r))))
+    proof
+      let x be object;
+      assume InA: x in A;
+      let y be object;
+      assume InB: y in B;
+      assume Miss: ordered_pair(x,y) in U & not ordered_pair(x,r) in R;
+      AtPair: (ordered_pair(x,y) in U implies ordered_pair(x,y) in V)
+      proof thus thesis by Inclusion; end;
+      Witness: (ex a, b being object st a in A & b in B & ordered_pair(a,b) in V &
+        not ordered_pair(a,r) in R)
+      proof
+        take x, y;
+        thus thesis by InA, InB, Miss, AtPair;
+      end;
+      thus thesis by Witness, FirstFailureDef;
+    end;
+    thus thesis by Failure, FirstFailureDef, Each;
+  end;
+  First: (r in A & not first_failure(A,B,R,U,r))
+  proof thus thesis by New, PairUpperDef, Transfer; end;
+  Second: seconds_below(S,V,t)
+  proof thus thesis by New, PairUpperDef; end;
+  Restrict: seconds_below(S,U,t)
+  proof
+    All: (for x, y being object st ordered_pair(x,y) in V holds ordered_pair(y,t) in S)
+    proof thus thesis by Second, SecondsBelowDef; end;
+    Each: (for x, y being object st ordered_pair(x,y) in U holds ordered_pair(y,t) in S)
+    proof
+      let x, y be object;
+      AtPair: (ordered_pair(x,y) in U implies ordered_pair(x,y) in V)
+      proof thus thesis by Inclusion; end;
+      AtSecond: (ordered_pair(x,y) in V implies ordered_pair(y,t) in S)
+      proof thus thesis by All; end;
+      thus thesis by AtPair, AtSecond;
+    end;
+    thus thesis by Each, SecondsBelowDef;
+  end;
+  InB: t in B
+  proof thus thesis by New, PairUpperDef; end;
+  Restricted: pair_upper(A,B,R,S,U,r,t)
+  proof thus thesis by First, InB, Restrict, PairUpperDef; end;
+  AtNew: (pair_upper(A,B,R,S,U,r,t) implies
+    ordered_pair(p,r) in R & ordered_pair(q,t) in S)
+  proof thus thesis by OldLeast; end;
+  Increase: (ordered_pair(p,r) in R & ordered_pair(q,t) in S)
+  proof thus thesis by Restricted, AtNew; end;
+
+  :: If p still bounds every first coordinate, compare (r,t) with (p,t).
+  SameFirst: (not first_failure(A,B,R,V,p) implies r = p)
+  proof
+    assume Covers: not first_failure(A,B,R,V,p);
+    InA: p in A
+    proof thus thesis by Old, PairUpperDef; end;
+    Mixed: pair_upper(A,B,R,S,V,p,t)
+    proof thus thesis by InA, InB, Covers, Second, PairUpperDef; end;
+    Test: (pair_upper(A,B,R,S,V,p,t) implies
+      ordered_pair(r,p) in R & ordered_pair(t,t) in S)
+    proof thus thesis by NewLeast; end;
+    Anti: (for a, b being object st ordered_pair(a,b) in R & ordered_pair(b,a) in R
+      holds a = b)
+    proof thus thesis by Data, AntisymmetricDef; end;
+    Equal: (ordered_pair(r,p) in R & ordered_pair(p,r) in R implies r = p)
+    proof thus thesis by Anti; end;
+    thus thesis by Mixed, Test, Increase, Equal;
+  end;
+  StillFirst: (r = p implies not first_failure(A,B,R,V,p))
+  proof thus thesis by New, PairUpperDef; end;
+
+  :: If q still bounds every second coordinate, use (r,q) instead.
+  SameSecond: (seconds_below(S,V,q) implies t = q)
+  proof
+    assume Covers: seconds_below(S,V,q);
+    Carrier: q in B
+    proof thus thesis by Old, PairUpperDef; end;
+    Left: (r in A & not first_failure(A,B,R,V,r))
+    proof thus thesis by New, PairUpperDef; end;
+    Mixed: pair_upper(A,B,R,S,V,r,q)
+    proof thus thesis by Left, Carrier, Covers, PairUpperDef; end;
+    Test: (pair_upper(A,B,R,S,V,r,q) implies
+      ordered_pair(r,r) in R & ordered_pair(t,q) in S)
+    proof thus thesis by NewLeast; end;
+    Anti: (for a, b being object st ordered_pair(a,b) in S & ordered_pair(b,a) in S
+      holds a = b)
+    proof thus thesis by Data, AntisymmetricDef; end;
+    Equal: (ordered_pair(t,q) in S & ordered_pair(q,t) in S implies t = q)
+    proof thus thesis by Anti; end;
+    thus thesis by Mixed, Test, Increase, Equal;
+  end;
+  StillSecond: (t = q implies seconds_below(S,V,q))
+  proof thus thesis by Second; end;
+  thus thesis by SameFirst, StillFirst, SameSecond, StillSecond;
+end;
