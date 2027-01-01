@@ -1,0 +1,408 @@
+:: M05. Original Base result on restricting a supplied maximal chain.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LinkDef: linked(R,x,y) means x <> y & comparable(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred AllDef: comparable_to_all(R,C,x) means
+    for y being object st y in C holds x = y or linked(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  pred ChainDef: chain(R,C) means
+    for x being object st x in C holds comparable_to_all(R,C,x);
+end;
+
+definition
+  let U, C be set;
+  let x be object;
+  pred RowDef: row_in(U,C,x) means C c= U & x in U;
+  pred OutsideDef: outside(U,C,x) means x in U & not x in C;
+end;
+
+:: Mark x in the extension D with x adjoined. Taking D = C tests one
+:: addition. Taking any x in D tests every member of a supplied superset.
+definition
+  let R, U, C be set;
+  pred MaxChainDef: maximal_chain(R,U,C) means
+    C c= U & chain(R,C) &
+    (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+      chain(R,D) & comparable_to_all(R,D,x) holds x in C);
+end;
+
+:: Only off-diagonal pairs can obstruct an addition.
+definition
+  let R be set;
+  let x, y be object;
+  pred GapPairDef: incomparable_pair(R,x,y) means x <> y & not comparable(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred GapDef: has_incomparable(R,C,x) means
+    ex y being object st y in C & incomparable_pair(R,x,y);
+end;
+
+definition
+  let T, V, B be set;
+  pred BlockedDef: blocked_outsiders(T,V,B) means
+    for x being object st x in V holds (not x in B implies has_incomparable(T,B,x));
+end;
+
+definition
+  let T, U, C be set;
+  pred SurvivalDef: witnesses_remain(T,U,C) means
+    for x being object st x in U holds
+      (not x in C implies has_incomparable(T,set_intersection(C,U),x));
+end;
+
+definition
+  let T, U, C be set;
+  let x be object;
+  pred LostDef: all_lost(T,U,C,x) means
+    for y being object st y in C holds (incomparable_pair(T,x,y) implies not y in U);
+end;
+
+theorem MaximalChainRestriction:
+  for A, R, S, C, U being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A & maximal_chain(R,A,C) & maximal_chain(S,A,C) holds
+    (maximal_chain(R,U,set_intersection(C,U)) iff witnesses_remain(R,U,C)) &
+    (maximal_chain(S,U,set_intersection(C,U)) iff witnesses_remain(S,U,C)) &
+    (maximal_chain(R,U,set_intersection(C,U)) iff maximal_chain(S,U,set_intersection(C,U))) &
+    (for x being object st x in U holds
+      (for y being object st y in C holds (incomparable_pair(R,x,y) iff incomparable_pair(S,x,y))) &
+      (has_incomparable(R,set_intersection(C,U),x) iff has_incomparable(S,set_intersection(C,U),x)) &
+      (comparable_to_all(R,set_intersection(C,U),x) iff comparable_to_all(S,set_intersection(C,U),x))) &
+    (for x being object st outside(U,C,x) holds
+      has_incomparable(R,C,x) & has_incomparable(S,C,x) &
+      (comparable_to_all(R,set_intersection(C,U),x) iff all_lost(R,U,C,x)) &
+      (comparable_to_all(S,set_intersection(C,U),x) iff all_lost(S,U,C,x)))
+proof
+  let A, R, S, C, U be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A & maximal_chain(R,A,C) & maximal_chain(S,A,C);
+  Pairs: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Data, AgreementDef; end;
+  Domain: (for x being object st x in U holds x in A)
+  proof thus thesis by Data, SubsetDef; end;
+  First: (maximal_chain(R,A,C))
+  proof thus thesis by Data; end;
+  Second: (maximal_chain(S,A,C))
+  proof thus thesis by Data; end;
+  Inside: (C c= A)
+  proof thus thesis by First, MaxChainDef; end;
+
+  :: Relate the positive row of #185 to the obstruction of #180.
+  Rows: (for T, B being set holds for x being object holds
+    (comparable_to_all(T,B,x) iff not has_incomparable(T,B,x)))
+  proof
+    let T, B be set;
+    let x be object;
+    Disjoint: (has_incomparable(T,B,x) implies not comparable_to_all(T,B,x))
+    proof
+      assume Gap: has_incomparable(T,B,x);
+      Found: (ex y being object st y in B & incomparable_pair(T,x,y))
+      proof thus thesis by Gap, GapDef; end;
+      Each: (for y being object st y in B holds
+        (incomparable_pair(T,x,y) implies not comparable_to_all(T,B,x)))
+      proof
+        let y be object;
+        assume Member: y in B;
+        Positive: (comparable_to_all(T,B,x) implies (x = y or linked(T,x,y)))
+        proof thus thesis by Member, AllDef; end;
+        thus thesis by Positive, LinkDef, GapPairDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Complete: (not has_incomparable(T,B,x) implies comparable_to_all(T,B,x))
+    proof
+      assume Clear: not has_incomparable(T,B,x);
+      All: (for y being object st y in B holds x = y or linked(T,x,y))
+      proof
+        let y be object;
+        assume Member: y in B;
+        Supply: (incomparable_pair(T,x,y) implies has_incomparable(T,B,x))
+        proof
+          assume Missing: incomparable_pair(T,x,y);
+          Witness: (ex z being object st z in B & incomparable_pair(T,x,z))
+          proof
+            take y;
+            thus thesis by Member, Missing;
+          end;
+          thus thesis by Witness, GapDef;
+        end;
+        thus thesis by Supply, Clear, GapPairDef, LinkDef;
+      end;
+      thus thesis by All, AllDef;
+    end;
+    thus thesis by Disjoint, Complete;
+  end;
+
+  :: Apply the same inclusion test on the original and restricted domains.
+  Criterion: (for T, V, B being set st B c= V & chain(T,B) holds
+    (maximal_chain(T,V,B) iff blocked_outsiders(T,V,B)))
+  proof
+    let T, V, B be set;
+    assume Given: B c= V & chain(T,B);
+    Necessary: (maximal_chain(T,V,B) implies blocked_outsiders(T,V,B))
+    proof
+      assume Maximal: maximal_chain(T,V,B);
+      Limit: (for D being set holds for x being object st B c= D & row_in(V,D,x) &
+        chain(T,D) & comparable_to_all(T,D,x) holds x in B)
+      proof thus thesis by Maximal, MaxChainDef; end;
+      Self: (B c= B)
+      proof thus thesis by SubsetDef; end;
+      Every: (for x being object st x in V holds (not x in B implies has_incomparable(T,B,x)))
+      proof
+        let x be object;
+        assume Point: x in V;
+        Here: (row_in(V,B,x))
+        proof thus thesis by Given, Point, RowDef; end;
+        Rule: (B c= B & row_in(V,B,x) & chain(T,B) & comparable_to_all(T,B,x) implies x in B)
+        proof thus thesis by Limit; end;
+        Forced: (comparable_to_all(T,B,x) implies x in B)
+        proof thus thesis by Rule, Self, Here, Given; end;
+        Test: (comparable_to_all(T,B,x) iff not has_incomparable(T,B,x))
+        proof thus thesis by Rows; end;
+        thus thesis by Forced, Test;
+      end;
+      thus thesis by Every, BlockedDef;
+    end;
+    Sufficient: (blocked_outsiders(T,V,B) implies maximal_chain(T,V,B))
+    proof
+      assume Blocked: blocked_outsiders(T,V,B);
+      Limit: (for D being set holds for x being object st B c= D & row_in(V,D,x) &
+        chain(T,D) & comparable_to_all(T,D,x) holds x in B)
+      proof
+        let D be set;
+        let x be object;
+        assume Larger: B c= D & row_in(V,D,x) & chain(T,D) & comparable_to_all(T,D,x);
+        Include: (B c= D)
+        proof thus thesis by Larger; end;
+        Point: (x in V)
+        proof thus thesis by Larger, RowDef; end;
+        New: (comparable_to_all(T,D,x))
+        proof thus thesis by Larger; end;
+        Old: (comparable_to_all(T,B,x))
+        proof thus thesis by New, Include, SubsetDef, AllDef; end;
+        Test: (comparable_to_all(T,B,x) iff not has_incomparable(T,B,x))
+        proof thus thesis by Rows; end;
+        thus thesis by Test, Old, Point, Blocked, BlockedDef;
+      end;
+      thus thesis by Given, Limit, MaxChainDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  InChain: (set_intersection(C,U) c= C)
+  proof thus thesis by SubsetDef, SetIntersectionDef; end;
+  InDomain: (set_intersection(C,U) c= U)
+  proof thus thesis by SubsetDef, SetIntersectionDef; end;
+
+  Cut: (for T being set st maximal_chain(T,A,C) holds
+    (maximal_chain(T,U,set_intersection(C,U)) iff witnesses_remain(T,U,C)))
+  proof
+    let T be set;
+    assume Maximal: maximal_chain(T,A,C);
+    Old: (chain(T,C))
+    proof thus thesis by Maximal, MaxChainDef; end;
+    Members: (for x being object st x in set_intersection(C,U) holds
+      comparable_to_all(T,set_intersection(C,U),x))
+    proof
+      let x be object;
+      assume Member: x in set_intersection(C,U);
+      Original: (comparable_to_all(T,C,x))
+      proof thus thesis by Member, InChain, Old, SubsetDef, ChainDef; end;
+      thus thesis by Original, InChain, SubsetDef, AllDef;
+    end;
+    Restricted: (chain(T,set_intersection(C,U)))
+    proof thus thesis by Members, ChainDef; end;
+    Apply: (set_intersection(C,U) c= U & chain(T,set_intersection(C,U)) implies
+      (maximal_chain(T,U,set_intersection(C,U)) iff blocked_outsiders(T,U,set_intersection(C,U))))
+    proof thus thesis by Criterion; end;
+    Test: (maximal_chain(T,U,set_intersection(C,U)) iff blocked_outsiders(T,U,set_intersection(C,U)))
+    proof thus thesis by Apply, InDomain, Restricted; end;
+    Outsiders: (blocked_outsiders(T,U,set_intersection(C,U)) iff witnesses_remain(T,U,C))
+    proof thus thesis by BlockedDef, SurvivalDef, SetIntersectionDef; end;
+    thus thesis by Test, Outsiders;
+  end;
+  Left: (maximal_chain(R,U,set_intersection(C,U)) iff witnesses_remain(R,U,C))
+  proof
+    Apply: (maximal_chain(R,A,C) implies
+      (maximal_chain(R,U,set_intersection(C,U)) iff witnesses_remain(R,U,C)))
+    proof thus thesis by Cut; end;
+    thus thesis by Apply, First;
+  end;
+  Right: (maximal_chain(S,U,set_intersection(C,U)) iff witnesses_remain(S,U,C))
+  proof
+    Apply: (maximal_chain(S,A,C) implies
+      (maximal_chain(S,U,set_intersection(C,U)) iff witnesses_remain(S,U,C)))
+    proof thus thesis by Cut; end;
+    thus thesis by Apply, Second;
+  end;
+
+  :: Agreement identifies each original witness, even one removed by the cut.
+  Same: (for x being object st x in U holds
+    (for y being object st y in C holds (incomparable_pair(R,x,y) iff incomparable_pair(S,x,y))) &
+    (has_incomparable(R,set_intersection(C,U),x) iff has_incomparable(S,set_intersection(C,U),x)) &
+    (comparable_to_all(R,set_intersection(C,U),x) iff comparable_to_all(S,set_intersection(C,U),x)))
+  proof
+    let x be object;
+    assume Point: x in U;
+    Here: (x in A)
+    proof thus thesis by Point, Domain; end;
+    AtMember: (for y being object st y in C holds
+      (incomparable_pair(R,x,y) iff incomparable_pair(S,x,y)))
+    proof
+      let y be object;
+      assume Member: y in C;
+      There: (y in A)
+      proof thus thesis by Member, Inside, SubsetDef; end;
+      Rule: (x in A & y in A & x <> y implies
+        (comparable(R,x,y) iff comparable(S,x,y)))
+      proof thus thesis by Pairs; end;
+      thus thesis by Here, There, Rule, GapPairDef;
+    end;
+    Links: (for y being object st y in set_intersection(C,U) holds
+      (linked(R,x,y) iff linked(S,x,y)))
+    proof
+      let y be object;
+      assume Member: y in set_intersection(C,U);
+      Original: (y in C)
+      proof thus thesis by Member, InChain, SubsetDef; end;
+      Equal: (incomparable_pair(R,x,y) iff incomparable_pair(S,x,y))
+      proof thus thesis by Original, AtMember; end;
+      thus thesis by Equal, GapPairDef, LinkDef;
+    end;
+    Addable: (comparable_to_all(R,set_intersection(C,U),x) iff
+      comparable_to_all(S,set_intersection(C,U),x))
+    proof thus thesis by Links, AllDef; end;
+    TestR: (comparable_to_all(R,set_intersection(C,U),x) iff
+      not has_incomparable(R,set_intersection(C,U),x))
+    proof thus thesis by Rows; end;
+    TestS: (comparable_to_all(S,set_intersection(C,U),x) iff
+      not has_incomparable(S,set_intersection(C,U),x))
+    proof thus thesis by Rows; end;
+    thus thesis by AtMember, Addable, TestR, TestS;
+  end;
+  Agreement: (witnesses_remain(R,U,C) iff witnesses_remain(S,U,C))
+  proof
+    Retained: (for x being object st x in U holds
+      (has_incomparable(R,set_intersection(C,U),x) iff has_incomparable(S,set_intersection(C,U),x)))
+    proof thus thesis by Same; end;
+    thus thesis by Retained, SurvivalDef;
+  end;
+  Transfer: (maximal_chain(R,U,set_intersection(C,U)) iff maximal_chain(S,U,set_intersection(C,U)))
+  proof thus thesis by Left, Right, Agreement; end;
+
+  :: Original maximality ensures that loss of all witnesses is nonvacuous.
+  OriginalGap: (for T being set holds for x being object st maximal_chain(T,A,C) &
+    outside(U,C,x) holds has_incomparable(T,C,x))
+  proof
+    let T be set;
+    let x be object;
+    assume Given: maximal_chain(T,A,C) & outside(U,C,x);
+    Base: (C c= A & chain(T,C))
+    proof thus thesis by Given, MaxChainDef; end;
+    Apply: (C c= A & chain(T,C) implies (maximal_chain(T,A,C) iff blocked_outsiders(T,A,C)))
+    proof thus thesis by Criterion; end;
+    Blocked: (blocked_outsiders(T,A,C))
+    proof thus thesis by Base, Apply, Given; end;
+    Point: (x in A & not x in C)
+    proof thus thesis by Given, OutsideDef, Domain; end;
+    thus thesis by Point, Blocked, BlockedDef;
+  end;
+
+  Loss: (for T being set holds for x being object holds
+    (comparable_to_all(T,set_intersection(C,U),x) iff all_lost(T,U,C,x)))
+  proof
+    let T be set;
+    let x be object;
+    Forward: (comparable_to_all(T,set_intersection(C,U),x) implies all_lost(T,U,C,x))
+    proof
+      assume Add: comparable_to_all(T,set_intersection(C,U),x);
+      Every: (for y being object st y in C holds (incomparable_pair(T,x,y) implies not y in U))
+      proof
+        let y be object;
+        assume Member: y in C;
+        Retained: (y in U implies y in set_intersection(C,U))
+        proof thus thesis by Member, SetIntersectionDef; end;
+        Positive: (y in set_intersection(C,U) implies (x = y or linked(T,x,y)))
+        proof thus thesis by Add, AllDef; end;
+        thus thesis by Retained, Positive, GapPairDef, LinkDef;
+      end;
+      thus thesis by Every, LostDef;
+    end;
+    Backward: (all_lost(T,U,C,x) implies comparable_to_all(T,set_intersection(C,U),x))
+    proof
+      assume Lost: all_lost(T,U,C,x);
+      All: (for y being object st y in set_intersection(C,U) holds x = y or linked(T,x,y))
+      proof
+        let y be object;
+        assume Member: y in set_intersection(C,U);
+        Both: (y in C & y in U)
+        proof thus thesis by Member, SetIntersectionDef; end;
+        Clear: (not incomparable_pair(T,x,y))
+        proof thus thesis by Both, Lost, LostDef; end;
+        thus thesis by Clear, GapPairDef, LinkDef;
+      end;
+      thus thesis by All, AllDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+  Failures: (for x being object st outside(U,C,x) holds
+    has_incomparable(R,C,x) & has_incomparable(S,C,x) &
+    (comparable_to_all(R,set_intersection(C,U),x) iff all_lost(R,U,C,x)) &
+    (comparable_to_all(S,set_intersection(C,U),x) iff all_lost(S,U,C,x)))
+  proof
+    let x be object;
+    assume New: outside(U,C,x);
+    RuleR: (maximal_chain(R,A,C) & outside(U,C,x) implies has_incomparable(R,C,x))
+    proof thus thesis by OriginalGap; end;
+    RuleS: (maximal_chain(S,A,C) & outside(U,C,x) implies has_incomparable(S,C,x))
+    proof thus thesis by OriginalGap; end;
+    Present: (has_incomparable(R,C,x) & has_incomparable(S,C,x))
+    proof thus thesis by First, Second, New, RuleR, RuleS; end;
+    TestR: (comparable_to_all(R,set_intersection(C,U),x) iff all_lost(R,U,C,x))
+    proof thus thesis by Loss; end;
+    TestS: (comparable_to_all(S,set_intersection(C,U),x) iff all_lost(S,U,C,x))
+    proof thus thesis by Loss; end;
+    thus thesis by Present, TestR, TestS;
+  end;
+  thus thesis by Left, Right, Transfer, Same, Failures;
+end;
