@@ -1,0 +1,741 @@
+:: IO1 and IO2. Original Base result. The first three definitions follow OC1.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+:: P is used only at a pair of points. Links exclude the diagonal.
+definition
+  let R, S be set;
+  let x, y be object;
+  pred CommonDef: common_direction(R,S,x,y) means
+    ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+  pred SharedDef: shared_link(R,S,x,y) means
+    x <> y & (common_direction(R,S,x,y) or common_direction(R,S,y,x));
+  pred AgreeDef: directions_agree(R,S,x,y) means
+    (ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+    (ordered_pair(y,x) in R iff ordered_pair(y,x) in S);
+  pred FlipDef: flipped(R,S,x,y) means
+    (ordered_pair(x,y) in R & ordered_pair(y,x) in S) or
+    (ordered_pair(y,x) in R & ordered_pair(x,y) in S);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LinkDef: linked(R,x,y) means x <> y & comparable(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred AllDef: comparable_to_all(R,C,x) means
+    for y being object st y in C holds x = y or linked(R,x,y);
+  pred PeerDef: has_link(R,C,x) means
+    ex y being object st y in C & linked(R,x,y);
+end;
+
+definition
+  let R, S, C be set;
+  let x be object;
+  pred CommonAllDef: common_to_all(R,S,C,x) means
+    for y being object st y in C holds x = y or shared_link(R,S,x,y);
+  pred AlignDef: agrees_with_all(R,S,C,x) means
+    for y being object st y in C holds x = y or directions_agree(R,S,x,y);
+  pred ReverseDef: reverses_links(R,S,C,x) means
+    for y being object st y in C holds (linked(R,x,y) implies flipped(R,S,x,y));
+  pred FlipWitnessDef: has_reversal(R,S,C,x) means
+    ex y being object st y in C & linked(R,x,y) & flipped(R,S,x,y);
+  pred SharedWitnessDef: has_shared_link(R,S,C,x) means
+    ex y being object st y in C & shared_link(R,S,x,y);
+end;
+
+definition
+  let R, S, C be set;
+  let x be object;
+  pred BlockDef: reversal_obstruction(R,S,C,x) means
+    comparable_to_all(R,C,x) & not common_to_all(R,S,C,x) implies has_reversal(R,S,C,x);
+end;
+
+definition
+  let R, C be set;
+  pred ChainDef: chain(R,C) means
+    for x being object st x in C holds comparable_to_all(R,C,x);
+  pred AntiDef: antichain(R,C) means
+    for x being object st x in C holds not has_link(R,C,x);
+end;
+
+definition
+  let R, S, C be set;
+  pred CommonChainDef: common_chain(R,S,C) means
+    for x being object st x in C holds common_to_all(R,S,C,x);
+  pred CommonAntiDef: common_antichain(R,S,C) means
+    for x being object st x in C holds not has_shared_link(R,S,C,x);
+  pred AlignedDef: same_directions(R,S,C) means
+    for x being object st x in C holds agrees_with_all(R,S,C,x);
+  pred ReversedDef: all_flipped(R,S,C) means
+    for x being object st x in C holds
+      (for y being object st y in C holds x = y or flipped(R,S,x,y));
+end;
+
+:: The old pairs and all pairs incident to the proposed point.
+definition
+  let R, S, C be set;
+  let x be object;
+  pred ChainWithDef: common_chain_with(R,S,C,x) means
+    common_chain(R,S,C) & common_to_all(R,S,C,x);
+  pred AntiWithDef: common_antichain_with(R,S,C,x) means
+    common_antichain(R,S,C) & not has_shared_link(R,S,C,x);
+end;
+
+definition
+  let U, C be set;
+  let x be object;
+  pred RowDef: row_in(U,C,x) means C c= U & x in U;
+  pred OutsideDef: outside(U,C,x) means x in U & not x in C;
+end;
+
+:: Mark x in the extension D with x adjoined. Taking D = C tests one
+:: addition. Taking any x in D tests every member of a supplied superset.
+definition
+  let R, U, C be set;
+  pred AntiInDef: antichain_in(R,U,C) means C c= U & antichain(R,C);
+  pred MaxChainDef: maximal_chain(R,U,C) means
+    C c= U & chain(R,C) &
+    (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+      chain(R,D) & comparable_to_all(R,D,x) holds x in C);
+  pred MaxAntiDef: maximal_antichain(R,U,C) means
+    C c= U & antichain(R,C) &
+    (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+      antichain(R,D) & not has_link(R,D,x) holds x in C);
+end;
+
+definition
+  let R, S, U, C be set;
+  pred CommonMaxChainDef: maximal_common_chain(R,S,U,C) means
+    C c= U & common_chain(R,S,C) &
+    (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+      common_chain_with(R,S,D,x) holds x in C);
+  pred CommonMaxAntiDef: maximal_common_antichain(R,S,U,C) means
+    C c= U & common_antichain(R,S,C) &
+    (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+      common_antichain_with(R,S,D,x) holds x in C);
+  pred CoverageDef: shared_coverage(R,S,U,C) means
+    for x being object st x in U holds (not x in C implies has_shared_link(R,S,C,x));
+  pred LossDef: reversed_outsider(R,S,U,C) means
+    ex x being object st x in U & not x in C & has_link(R,C,x) & reverses_links(R,S,C,x);
+end;
+
+theorem CommonOrientation:
+  for A, R, S, U being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A holds
+    (for C being set st C c= U & chain(R,C) holds
+      chain(S,C) & (common_chain(R,S,C) iff same_directions(R,S,C)) &
+      (common_antichain(R,S,C) iff all_flipped(R,S,C))) &
+    (for C being set st C c= U & common_chain(R,S,C) holds
+      (for x being object st outside(U,C,x) holds
+        (common_chain_with(R,S,C,x) iff comparable_to_all(R,C,x) & agrees_with_all(R,S,C,x)) &
+        (comparable_to_all(R,C,x) & not common_chain_with(R,S,C,x) implies has_reversal(R,S,C,x)))) &
+    (for C being set st antichain_in(R,U,C) holds
+      common_antichain(R,S,C) &
+      (maximal_common_antichain(R,S,U,C) iff shared_coverage(R,S,U,C)) &
+      (maximal_common_antichain(R,S,U,C) implies maximal_antichain(R,U,C))) &
+    (for C being set st maximal_antichain(R,U,C) holds
+      (not maximal_common_antichain(R,S,U,C) iff reversed_outsider(R,S,U,C)) &
+      (for x being object st outside(U,C,x) holds has_link(R,C,x) &
+        (common_antichain_with(R,S,C,x) iff reverses_links(R,S,C,x)))) &
+    (for C being set st common_chain(R,S,C) & maximal_chain(R,U,C) holds
+      maximal_common_chain(R,S,U,C))
+proof
+  let A, R, S, U be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A;
+  Agreement: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Data, AgreementDef; end;
+  Domain: (for x being object st x in U holds x in A)
+  proof thus thesis by Data, SubsetDef; end;
+  First: (partial_order_on(A,R))
+  proof thus thesis by Data; end;
+  Second: (partial_order_on(A,S))
+  proof thus thesis by Data; end;
+  UniqueR: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+    holds x = y)
+  proof thus thesis by First, PartialOrderDef; end;
+  UniqueS: (for x, y being object st ordered_pair(x,y) in S & ordered_pair(y,x) in S
+    holds x = y)
+  proof thus thesis by Second, PartialOrderDef; end;
+
+  :: Work one row at a time, for members and outsiders alike.
+  Rows: (for C being set holds for x being object st row_in(U,C,x) holds
+    (comparable_to_all(R,C,x) implies comparable_to_all(S,C,x)) &
+    (common_to_all(R,S,C,x) iff comparable_to_all(R,C,x) & agrees_with_all(R,S,C,x)))
+  proof
+    let C be set;
+    let x be object;
+    assume Row: row_in(U,C,x);
+    Here: (C c= U & x in U)
+    proof thus thesis by Row, RowDef; end;
+    Pairs: (for y being object st y in C holds
+      (linked(R,x,y) iff linked(S,x,y)) &
+      (shared_link(R,S,x,y) iff linked(R,x,y) & directions_agree(R,S,x,y)))
+    proof
+      let y be object;
+      assume Member: y in C;
+      Both: (x in A & y in A)
+      proof thus thesis by Here, Member, Domain, SubsetDef; end;
+      Rule: (x in A & y in A & x <> y implies
+        (comparable(R,x,y) iff comparable(S,x,y)))
+      proof thus thesis by Agreement; end;
+      Links: (linked(R,x,y) iff linked(S,x,y))
+      proof thus thesis by Rule, Both, LinkDef; end;
+      AntiR: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+      proof thus thesis by UniqueR; end;
+      AntiS: (ordered_pair(x,y) in S & ordered_pair(y,x) in S implies x = y)
+      proof thus thesis by UniqueS; end;
+      Same: (shared_link(R,S,x,y) iff linked(R,x,y) & directions_agree(R,S,x,y))
+      proof thus thesis by AntiR, AntiS, SharedDef, CommonDef, LinkDef, ComparableDef, AgreeDef; end;
+      thus thesis by Links, Same;
+    end;
+    Also: (comparable_to_all(R,C,x) implies comparable_to_all(S,C,x))
+    proof thus thesis by Pairs, AllDef; end;
+    Forward: (common_to_all(R,S,C,x) implies comparable_to_all(R,C,x) & agrees_with_all(R,S,C,x))
+    proof thus thesis by Pairs, CommonAllDef, AllDef, AlignDef; end;
+    Backward: (comparable_to_all(R,C,x) & agrees_with_all(R,S,C,x) implies common_to_all(R,S,C,x))
+    proof thus thesis by Pairs, CommonAllDef, AllDef, AlignDef; end;
+    thus thesis by Also, Forward, Backward;
+  end;
+
+  :: At each distinct R-comparison, the two possible S directions
+  :: are exhaustive by agreement and exclusive by antisymmetry.
+  Reversals: (for C being set holds for x being object st row_in(U,C,x) holds
+    (has_shared_link(R,S,C,x) implies has_link(R,C,x)) &
+    (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)) &
+    reversal_obstruction(R,S,C,x))
+  proof
+    let C be set;
+    let x be object;
+    assume Row: row_in(U,C,x);
+    Here: (C c= U & x in U)
+    proof thus thesis by Row, RowDef; end;
+    Test: (for y being object st y in C holds
+      (shared_link(R,S,x,y) iff linked(R,x,y) & not flipped(R,S,x,y)))
+    proof
+      let y be object;
+      assume Member: y in C;
+      Both: (x in A & y in A)
+      proof thus thesis by Here, Member, Domain, SubsetDef; end;
+      Rule: (x in A & y in A & x <> y implies
+        (comparable(R,x,y) iff comparable(S,x,y)))
+      proof thus thesis by Agreement; end;
+      Exists: (linked(R,x,y) implies comparable(S,x,y))
+      proof thus thesis by Rule, Both, LinkDef; end;
+      AntiR: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+      proof thus thesis by UniqueR; end;
+      AntiS: (ordered_pair(x,y) in S & ordered_pair(y,x) in S implies x = y)
+      proof thus thesis by UniqueS; end;
+      thus thesis by Exists, AntiR, AntiS, SharedDef, CommonDef, LinkDef, ComparableDef, FlipDef;
+    end;
+    FromShared: (has_shared_link(R,S,C,x) implies has_link(R,C,x) & not reverses_links(R,S,C,x))
+    proof
+      assume Present: has_shared_link(R,S,C,x);
+      Found: (ex y being object st y in C & shared_link(R,S,x,y))
+      proof thus thesis by Present, SharedWitnessDef; end;
+      Each: (for y being object st y in C holds
+        (shared_link(R,S,x,y) implies has_link(R,C,x) & not reverses_links(R,S,C,x)))
+      proof
+        let y be object;
+        assume Member: y in C;
+        assume Shared: shared_link(R,S,x,y);
+        Peer: (ex z being object st z in C & linked(R,x,z))
+        proof
+          take y;
+          thus thesis by Member, Shared, Test;
+        end;
+        Link: (has_link(R,C,x))
+        proof thus thesis by Peer, PeerDef; end;
+        Exclude: (reverses_links(R,S,C,x) implies not shared_link(R,S,x,y))
+        proof thus thesis by Member, Test, ReverseDef; end;
+        thus thesis by Link, Exclude, Shared;
+      end;
+      thus thesis by Found, Each;
+    end;
+    NoShared: (not has_shared_link(R,S,C,x) implies reverses_links(R,S,C,x))
+    proof
+      assume Absent: not has_shared_link(R,S,C,x);
+      All: (for y being object st y in C holds (linked(R,x,y) implies flipped(R,S,x,y)))
+      proof
+        let y be object;
+        assume Member: y in C;
+        Supply: (shared_link(R,S,x,y) implies has_shared_link(R,S,C,x))
+        proof
+          assume Shared: shared_link(R,S,x,y);
+          Witness: (ex z being object st z in C & shared_link(R,S,x,z))
+          proof
+            take y;
+            thus thesis by Member, Shared;
+          end;
+          thus thesis by Witness, SharedWitnessDef;
+        end;
+        thus thesis by Member, Test, Supply, Absent;
+      end;
+      thus thesis by All, ReverseDef;
+    end;
+    NoFlip: (comparable_to_all(R,C,x) & not has_reversal(R,S,C,x) implies common_to_all(R,S,C,x))
+    proof
+      assume Clean: comparable_to_all(R,C,x) & not has_reversal(R,S,C,x);
+      All: (for y being object st y in C holds x = y or shared_link(R,S,x,y))
+      proof
+        let y be object;
+        assume Member: y in C;
+        Supply: (linked(R,x,y) & flipped(R,S,x,y) implies has_reversal(R,S,C,x))
+        proof
+          assume Opposite: linked(R,x,y) & flipped(R,S,x,y);
+          Witness: (ex z being object st z in C & linked(R,x,z) & flipped(R,S,x,z))
+          proof
+            take y;
+            thus thesis by Member, Opposite;
+          end;
+          thus thesis by Witness, FlipWitnessDef;
+        end;
+        Comparable: (x = y or linked(R,x,y))
+        proof thus thesis by Member, Clean, AllDef; end;
+        NoOpposite: (not (linked(R,x,y) & flipped(R,S,x,y)))
+        proof thus thesis by Supply, Clean; end;
+        thus thesis by Member, Test, Comparable, NoOpposite;
+      end;
+      thus thesis by All, CommonAllDef;
+    end;
+    thus thesis by FromShared, NoShared, NoFlip, BlockDef;
+  end;
+
+  :: IO1. Apply the row tests to every member, even when there are
+  :: no distinct pairs. No point of C is chosen in advance.
+  Chains: (for C being set st C c= U & chain(R,C) holds
+    chain(S,C) & (common_chain(R,S,C) iff same_directions(R,S,C)) &
+    (common_antichain(R,S,C) iff all_flipped(R,S,C)))
+  proof
+    let C be set;
+    assume Given: C c= U & chain(R,C);
+    Members: (for x being object st x in C holds
+      comparable_to_all(S,C,x) & (common_to_all(R,S,C,x) iff agrees_with_all(R,S,C,x)))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Here: (row_in(U,C,x))
+      proof thus thesis by Given, Member, SubsetDef, RowDef; end;
+      Old: (comparable_to_all(R,C,x))
+      proof thus thesis by Given, Member, ChainDef; end;
+      Rule: (row_in(U,C,x) implies
+        (comparable_to_all(R,C,x) implies comparable_to_all(S,C,x)) &
+        (common_to_all(R,S,C,x) iff comparable_to_all(R,C,x) & agrees_with_all(R,S,C,x)))
+      proof thus thesis by Rows; end;
+      thus thesis by Here, Old, Rule;
+    end;
+    Also: (chain(S,C))
+    proof thus thesis by Members, ChainDef; end;
+    Same: (common_chain(R,S,C) iff same_directions(R,S,C))
+    proof thus thesis by Members, CommonChainDef, AlignedDef; end;
+    Opposite: (for x being object st x in C holds
+      (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Here: (row_in(U,C,x))
+      proof thus thesis by Given, Member, SubsetDef, RowDef; end;
+      Rule: (row_in(U,C,x) implies
+        (has_shared_link(R,S,C,x) implies has_link(R,C,x)) &
+        (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)) &
+        reversal_obstruction(R,S,C,x))
+      proof thus thesis by Reversals; end;
+      thus thesis by Here, Rule;
+    end;
+    Forward: (common_antichain(R,S,C) implies all_flipped(R,S,C))
+    proof
+      assume Anti: common_antichain(R,S,C);
+      Every: (for x being object st x in C holds
+        (for y being object st y in C holds x = y or flipped(R,S,x,y)))
+      proof
+        let x be object;
+        assume Member: x in C;
+        Old: (comparable_to_all(R,C,x))
+        proof thus thesis by Given, Member, ChainDef; end;
+        Reverse: (reverses_links(R,S,C,x))
+        proof thus thesis by Member, Anti, Opposite, CommonAntiDef; end;
+        thus thesis by Old, Reverse, AllDef, ReverseDef;
+      end;
+      thus thesis by Every, ReversedDef;
+    end;
+    Backward: (all_flipped(R,S,C) implies common_antichain(R,S,C))
+    proof
+      assume Reversed: all_flipped(R,S,C);
+      Every: (for x being object st x in C holds not has_shared_link(R,S,C,x))
+      proof
+        let x be object;
+        assume Member: x in C;
+        All: (for y being object st y in C holds x = y or flipped(R,S,x,y))
+        proof
+          let y be object;
+          assume Other: y in C;
+          thus thesis by Member, Other, Reversed, ReversedDef;
+        end;
+        Reverse: (reverses_links(R,S,C,x))
+        proof thus thesis by All, LinkDef, ReverseDef; end;
+        thus thesis by Member, Opposite, Reverse;
+      end;
+      thus thesis by Every, CommonAntiDef;
+    end;
+    thus thesis by Also, Same, Forward, Backward;
+  end;
+
+  Additions: (for C being set st C c= U & common_chain(R,S,C) holds
+    (for x being object st outside(U,C,x) holds
+      (common_chain_with(R,S,C,x) iff comparable_to_all(R,C,x) & agrees_with_all(R,S,C,x)) &
+      (comparable_to_all(R,C,x) & not common_chain_with(R,S,C,x) implies has_reversal(R,S,C,x))))
+  proof
+    let C be set;
+    assume Given: C c= U & common_chain(R,S,C);
+    let x be object;
+    assume New: outside(U,C,x);
+    Here: (row_in(U,C,x))
+    proof thus thesis by Given, New, RowDef, OutsideDef; end;
+    Rule: (row_in(U,C,x) implies
+      (comparable_to_all(R,C,x) implies comparable_to_all(S,C,x)) &
+      (common_to_all(R,S,C,x) iff comparable_to_all(R,C,x) & agrees_with_all(R,S,C,x)))
+    proof thus thesis by Rows; end;
+    Test: (common_to_all(R,S,C,x) iff comparable_to_all(R,C,x) & agrees_with_all(R,S,C,x))
+    proof thus thesis by Here, Rule; end;
+    Other: (row_in(U,C,x) implies
+      (has_shared_link(R,S,C,x) implies has_link(R,C,x)) &
+      (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)) &
+      reversal_obstruction(R,S,C,x))
+    proof thus thesis by Reversals; end;
+    Block: (reversal_obstruction(R,S,C,x))
+    proof thus thesis by Here, Other; end;
+    Old: (common_chain(R,S,C))
+    proof thus thesis by Given; end;
+    thus thesis by Old, Test, Block, ChainWithDef, BlockDef;
+  end;
+
+  :: IO2. Every shared comparison is an R-comparison.
+  Restrict: (for C being set holds for x being object st row_in(U,C,x) holds
+    (has_shared_link(R,S,C,x) implies has_link(R,C,x)))
+  proof
+    let C be set;
+    let x be object;
+    assume Here: row_in(U,C,x);
+    Rule: (row_in(U,C,x) implies
+      (has_shared_link(R,S,C,x) implies has_link(R,C,x)) &
+      (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)) &
+      reversal_obstruction(R,S,C,x))
+    proof thus thesis by Reversals; end;
+    thus thesis by Here, Rule;
+  end;
+  Preserve: (for C being set st C c= U & antichain(R,C) holds common_antichain(R,S,C))
+  proof
+    let C be set;
+    assume Given: C c= U & antichain(R,C);
+    All: (for x being object st x in C holds not has_shared_link(R,S,C,x))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Here: (row_in(U,C,x))
+      proof thus thesis by Given, Member, SubsetDef, RowDef; end;
+      Old: (not has_link(R,C,x))
+      proof thus thesis by Given, Member, AntiDef; end;
+      Rule: (row_in(U,C,x) implies (has_shared_link(R,S,C,x) implies has_link(R,C,x)))
+      proof thus thesis by Restrict; end;
+      thus thesis by Here, Rule, Old;
+    end;
+    thus thesis by All, CommonAntiDef;
+  end;
+
+  Antichains: (for C being set st antichain_in(R,U,C) holds
+    common_antichain(R,S,C) &
+    (maximal_common_antichain(R,S,U,C) iff shared_coverage(R,S,U,C)) &
+    (maximal_common_antichain(R,S,U,C) implies maximal_antichain(R,U,C)))
+  proof
+    let C be set;
+    assume Input: antichain_in(R,U,C);
+    Given: (C c= U & antichain(R,C))
+    proof thus thesis by Input, AntiInDef; end;
+    Inside: (C c= U)
+    proof thus thesis by Given; end;
+    Old: (common_antichain(R,S,C))
+    proof
+      Apply: (C c= U & antichain(R,C) implies common_antichain(R,S,C))
+      proof thus thesis by Preserve; end;
+      thus thesis by Given, Apply;
+    end;
+    Necessary: (maximal_common_antichain(R,S,U,C) implies shared_coverage(R,S,U,C))
+    proof
+      assume Maximal: maximal_common_antichain(R,S,U,C);
+      Limit: (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+        common_antichain_with(R,S,D,x) holds x in C)
+      proof thus thesis by Maximal, CommonMaxAntiDef; end;
+      Self: (C c= C)
+      proof thus thesis by SubsetDef; end;
+      Every: (for x being object st x in U holds (not x in C implies has_shared_link(R,S,C,x)))
+      proof
+        let x be object;
+        assume Point: x in U;
+        Rule: (C c= C & row_in(U,C,x) & common_antichain_with(R,S,C,x) implies x in C)
+        proof thus thesis by Limit; end;
+        Forced: (common_antichain_with(R,S,C,x) implies x in C)
+        proof thus thesis by Rule, Self, Inside, Point, RowDef; end;
+        thus thesis by Forced, Old, AntiWithDef;
+      end;
+      thus thesis by Every, CoverageDef;
+    end;
+    Sufficient: (shared_coverage(R,S,U,C) implies maximal_common_antichain(R,S,U,C))
+    proof
+      assume Covered: shared_coverage(R,S,U,C);
+      Limit: (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+        common_antichain_with(R,S,D,x) holds x in C)
+      proof
+        let D be set;
+        let x be object;
+        assume Larger: C c= D & row_in(U,D,x) & common_antichain_with(R,S,D,x);
+        Include: (C c= D)
+        proof thus thesis by Larger; end;
+        Point: (x in U)
+        proof thus thesis by Larger, RowDef; end;
+        Block: (not has_shared_link(R,S,D,x))
+        proof thus thesis by Larger, AntiWithDef; end;
+        Transfer: (has_shared_link(R,S,C,x) implies has_shared_link(R,S,D,x))
+        proof
+          assume Present: has_shared_link(R,S,C,x);
+          Found: (ex y being object st y in C & shared_link(R,S,x,y))
+          proof thus thesis by Present, SharedWitnessDef; end;
+          Each: (for y being object st y in C holds
+            (shared_link(R,S,x,y) implies has_shared_link(R,S,D,x)))
+          proof
+            let y be object;
+            assume Member: y in C;
+            assume Link: shared_link(R,S,x,y);
+            Witness: (ex z being object st z in D & shared_link(R,S,x,z))
+            proof
+              take y;
+              thus thesis by Member, Include, Link, SubsetDef;
+            end;
+            thus thesis by Witness, SharedWitnessDef;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by Transfer, Block, Point, Covered, CoverageDef;
+      end;
+      thus thesis by Inside, Old, Limit, CommonMaxAntiDef;
+    end;
+    Converse: (maximal_common_antichain(R,S,U,C) implies maximal_antichain(R,U,C))
+    proof
+      assume Maximal: maximal_common_antichain(R,S,U,C);
+      Limit: (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+        antichain(R,D) & not has_link(R,D,x) holds x in C)
+      proof
+        let D be set;
+        let x be object;
+        assume Larger: C c= D & row_in(U,D,x) & antichain(R,D) & not has_link(R,D,x);
+        Here: (row_in(U,D,x))
+        proof thus thesis by Larger, RowDef; end;
+        Apply: (D c= U & antichain(R,D) implies common_antichain(R,S,D))
+        proof thus thesis by Preserve; end;
+        Base: (common_antichain(R,S,D))
+        proof thus thesis by Larger, Apply, RowDef; end;
+        Rule: (row_in(U,D,x) implies (has_shared_link(R,S,D,x) implies has_link(R,D,x)))
+        proof thus thesis by Restrict; end;
+        Absent: (not has_link(R,D,x))
+        proof thus thesis by Larger; end;
+        Extension: (common_antichain_with(R,S,D,x))
+        proof thus thesis by Base, Absent, Rule, Here, AntiWithDef; end;
+        Bound: (for E being set holds for z being object st C c= E & row_in(U,E,z) &
+          common_antichain_with(R,S,E,z) holds z in C)
+        proof thus thesis by Maximal, CommonMaxAntiDef; end;
+        Instance: (C c= D & row_in(U,D,x) & common_antichain_with(R,S,D,x) implies x in C)
+        proof thus thesis by Bound; end;
+        Region: (C c= D & row_in(U,D,x))
+        proof thus thesis by Larger; end;
+        thus thesis by Instance, Region, Extension;
+      end;
+      thus thesis by Given, Limit, MaxAntiDef;
+    end;
+    thus thesis by Old, Necessary, Sufficient, Converse;
+  end;
+
+  :: Under R-maximality the outside point already has a comparison.
+  :: Exactly the comparisons with members of C must be reversed.
+  Loss: (for C being set st maximal_antichain(R,U,C) holds
+    (not maximal_common_antichain(R,S,U,C) iff reversed_outsider(R,S,U,C)) &
+    (for x being object st outside(U,C,x) holds has_link(R,C,x) &
+      (common_antichain_with(R,S,C,x) iff reverses_links(R,S,C,x))))
+  proof
+    let C be set;
+    assume Maximal: maximal_antichain(R,U,C);
+    Given: (C c= U & antichain(R,C))
+    proof thus thesis by Maximal, MaxAntiDef; end;
+    Input: (antichain_in(R,U,C))
+    proof thus thesis by Given, AntiInDef; end;
+    Apply: (antichain_in(R,U,C) implies
+      common_antichain(R,S,C) &
+      (maximal_common_antichain(R,S,U,C) iff shared_coverage(R,S,U,C)) &
+      (maximal_common_antichain(R,S,U,C) implies maximal_antichain(R,U,C)))
+    proof thus thesis by Antichains; end;
+    Old: (common_antichain(R,S,C))
+    proof thus thesis by Input, Apply; end;
+    Criterion: (maximal_common_antichain(R,S,U,C) iff shared_coverage(R,S,U,C))
+    proof thus thesis by Input, Apply; end;
+    Limit: (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+      antichain(R,D) & not has_link(R,D,x) holds x in C)
+    proof thus thesis by Maximal, MaxAntiDef; end;
+    Self: (C c= C)
+    proof thus thesis by SubsetDef; end;
+    Points: (for x being object st outside(U,C,x) holds has_link(R,C,x) &
+      (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)))
+    proof
+      let x be object;
+      assume New: outside(U,C,x);
+      Here: (row_in(U,C,x))
+      proof thus thesis by New, Given, RowDef, OutsideDef; end;
+      Rule: (C c= C & row_in(U,C,x) & antichain(R,C) & not has_link(R,C,x) implies x in C)
+      proof thus thesis by Limit; end;
+      Forced: (not has_link(R,C,x) implies x in C)
+      proof thus thesis by Given, Rule, Here, Self; end;
+      Present: (has_link(R,C,x))
+      proof thus thesis by New, Forced, OutsideDef; end;
+      Test: (row_in(U,C,x) implies
+        (has_shared_link(R,S,C,x) implies has_link(R,C,x)) &
+        (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)) &
+        reversal_obstruction(R,S,C,x))
+      proof thus thesis by Reversals; end;
+      thus thesis by Present, Here, Test;
+    end;
+    Addable: (for x being object st outside(U,C,x) holds has_link(R,C,x) &
+      (common_antichain_with(R,S,C,x) iff reverses_links(R,S,C,x)))
+    proof
+      let x be object;
+      assume New: outside(U,C,x);
+      Rule: (outside(U,C,x) implies has_link(R,C,x) &
+        (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)))
+      proof thus thesis by Points; end;
+      thus thesis by Rule, New, Old, AntiWithDef;
+    end;
+    Keep: (not reversed_outsider(R,S,U,C) implies shared_coverage(R,S,U,C))
+    proof
+      assume None: not reversed_outsider(R,S,U,C);
+      All: (for x being object st x in U holds (not x in C implies has_shared_link(R,S,C,x)))
+      proof
+        let x be object;
+        assume Point: x in U;
+        assume Missing: not x in C;
+        Rule: (outside(U,C,x) implies has_link(R,C,x) &
+          (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)))
+        proof thus thesis by Points; end;
+        Supply: (has_link(R,C,x) & reverses_links(R,S,C,x) implies reversed_outsider(R,S,U,C))
+        proof
+          assume Lost: has_link(R,C,x) & reverses_links(R,S,C,x);
+          Witness: (ex z being object st z in U & not z in C & has_link(R,C,z) & reverses_links(R,S,C,z))
+          proof
+            take x;
+            thus thesis by Point, Missing, Lost;
+          end;
+          thus thesis by Witness, LossDef;
+        end;
+        thus thesis by Rule, Point, Missing, Supply, None, OutsideDef;
+      end;
+      thus thesis by All, CoverageDef;
+    end;
+    Fail: (reversed_outsider(R,S,U,C) implies not shared_coverage(R,S,U,C))
+    proof
+      assume Lost: reversed_outsider(R,S,U,C);
+      Found: (ex x being object st x in U & not x in C & has_link(R,C,x) & reverses_links(R,S,C,x))
+      proof thus thesis by Lost, LossDef; end;
+      Each: (for x being object st x in U holds
+        (not x in C & has_link(R,C,x) & reverses_links(R,S,C,x) implies not shared_coverage(R,S,U,C)))
+      proof
+        let x be object;
+        assume Point: x in U;
+        assume Bad: not x in C & has_link(R,C,x) & reverses_links(R,S,C,x);
+        Rule: (outside(U,C,x) implies has_link(R,C,x) &
+          (not has_shared_link(R,S,C,x) iff reverses_links(R,S,C,x)))
+        proof thus thesis by Points; end;
+        Absent: (not has_shared_link(R,S,C,x))
+        proof thus thesis by Point, Bad, Rule, OutsideDef; end;
+        Forced: (shared_coverage(R,S,U,C) implies has_shared_link(R,S,C,x))
+        proof thus thesis by Point, Bad, CoverageDef; end;
+        thus thesis by Absent, Forced;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Keep, Fail, Criterion, Addable;
+  end;
+
+  :: A common chain extension would be an R-chain extension.
+  MaxChains: (for C being set st common_chain(R,S,C) & maximal_chain(R,U,C) holds
+    maximal_common_chain(R,S,U,C))
+  proof
+    let C be set;
+    assume Given: common_chain(R,S,C) & maximal_chain(R,U,C);
+    Inside: (C c= U)
+    proof thus thesis by Given, MaxChainDef; end;
+    Limit: (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+      chain(R,D) & comparable_to_all(R,D,x) holds x in C)
+    proof thus thesis by Given, MaxChainDef; end;
+    Return: (for D being set holds for x being object st C c= D & row_in(U,D,x) &
+      common_chain_with(R,S,D,x) holds x in C)
+    proof
+      let D be set;
+      let x be object;
+      assume Larger: C c= D & row_in(U,D,x) & common_chain_with(R,S,D,x);
+      Transfer: (for y being object st y in U holds
+        (common_to_all(R,S,D,y) implies comparable_to_all(R,D,y)))
+      proof
+        let y be object;
+        assume Member: y in U;
+        Here: (row_in(U,D,y))
+        proof thus thesis by Member, Larger, RowDef; end;
+        Rule: (row_in(U,D,y) implies
+          (comparable_to_all(R,D,y) implies comparable_to_all(S,D,y)) &
+          (common_to_all(R,S,D,y) iff comparable_to_all(R,D,y) & agrees_with_all(R,S,D,y)))
+        proof thus thesis by Rows; end;
+        thus thesis by Here, Rule;
+      end;
+      Old: (common_chain(R,S,D))
+      proof thus thesis by Larger, ChainWithDef; end;
+      Bound: (D c= U)
+      proof thus thesis by Larger, RowDef; end;
+      Chain: (chain(R,D))
+      proof thus thesis by Bound, Old, Transfer, SubsetDef, CommonChainDef, ChainDef; end;
+      New: (common_to_all(R,S,D,x) & x in U)
+      proof thus thesis by Larger, ChainWithDef, RowDef; end;
+      Mark: (comparable_to_all(R,D,x))
+      proof thus thesis by New, Transfer; end;
+      Rule: (C c= D & row_in(U,D,x) & chain(R,D) & comparable_to_all(R,D,x) implies x in C)
+      proof thus thesis by Limit; end;
+      thus thesis by Larger, Rule, Chain, Mark;
+    end;
+    thus thesis by Inside, Given, Return, CommonMaxChainDef;
+  end;
+  thus thesis by Chains, Additions, Antichains, Loss, MaxChains;
+end;
