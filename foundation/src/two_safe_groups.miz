@@ -1,0 +1,388 @@
+:: SG1 and SG2. Original Base results for two supplied groups.
+import .relations;
+import .subset;
+
+:: Local point and internal safety conditions from Base #177 and #187.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AllowedDef: point_allowed(I,J,K,L,x,y) means
+    x in I & y in J & not (x in K & y in L);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred GroupDef: allowed_group(G,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y);
+end;
+
+definition
+  let G, K be set;
+  pred RowsDef: rows_outside(G,K) means
+    for x, y being object st ordered_pair(x,y) in G holds not x in K;
+end;
+
+definition
+  let G, L be set;
+  pred ColumnsDef: columns_outside(G,L) means
+    for x, y being object st ordered_pair(x,y) in G holds not y in L;
+end;
+
+:: Both mixed points must be allowed. Neither needs to belong to G.
+definition
+  let G, I, J, K, L be set;
+  let a, b be object;
+  pred MixesDef: mixes(G,I,J,K,L,a,b) means
+    for x, y being object st ordered_pair(x,y) in G holds
+      point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred CrossDef: cross_safe(G,I,J,K,L) means
+    for a, b being object st ordered_pair(a,b) in G holds mixes(G,I,J,K,L,a,b);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred SafeGroupDef: safe_group(G,I,J,K,L) means
+    allowed_group(G,I,J,K,L) & cross_safe(G,I,J,K,L);
+end;
+
+:: A supplies the row and B the column. Keep the source points explicit.
+definition
+  let A, B be set;
+  let a, b, x, y be object;
+  pred SourcesDef: source_points(A,B,a,b,x,y) means
+    ordered_pair(a,b) in A & ordered_pair(x,y) in B;
+end;
+
+definition
+  let A, B, I, J, K, L be set;
+  pred AcrossDef: safe_across(A,B,I,J,K,L) means
+    for a, b, x, y being object st source_points(A,B,a,b,x,y) holds
+      point_allowed(I,J,K,L,a,y);
+  pred HitDef: forbidden_mix(A,B,I,J,K,L) means
+    ex a, b, x, y being object st a in K & b in J & x in I & y in L &
+      source_points(A,B,a,b,x,y);
+end;
+
+definition
+  let A, B, K, L be set;
+  pred ClearDef: clear_cross(A,B,K,L) means
+    rows_outside(A,K) or columns_outside(B,L);
+  pred CommonDef: common_side(A,B,K,L) means
+    (rows_outside(A,K) & rows_outside(B,K)) or
+    (columns_outside(A,L) & columns_outside(B,L));
+end;
+
+definition
+  let G, H, I, J, K, L be set;
+  pred BetweenDef: safe_between(G,H,I,J,K,L) means
+    safe_across(G,H,I,J,K,L) & safe_across(H,G,I,J,K,L);
+  pred ViolationDef: cross_violation(G,H,I,J,K,L) means
+    forbidden_mix(G,H,I,J,K,L) or forbidden_mix(H,G,I,J,K,L);
+end;
+
+theorem TwoSafeGroups:
+  for G, H, I, J, K1, L1, K2, L2 being set st
+    G c= cartesian_product(I,J) & H c= cartesian_product(I,J) &
+    safe_group(G,I,J,K1,L1) & safe_group(H,I,J,K1,L1) &
+    safe_group(G,I,J,K2,L2) & safe_group(H,I,J,K2,L2) holds
+    ((safe_between(G,H,I,J,K1,L1) & safe_between(G,H,I,J,K2,L2)) iff
+      (common_side(G,H,K1,L1) & common_side(G,H,K2,L2))) &
+    (not common_side(G,H,K1,L1) iff cross_violation(G,H,I,J,K1,L1)) &
+    (not common_side(G,H,K2,L2) iff cross_violation(G,H,I,J,K2,L2))
+proof
+  let G, H, I, J, K1, L1, K2, L2 be set;
+  assume Data: G c= cartesian_product(I,J) & H c= cartesian_product(I,J) &
+    safe_group(G,I,J,K1,L1) & safe_group(H,I,J,K1,L1) &
+    safe_group(G,I,J,K2,L2) & safe_group(H,I,J,K2,L2);
+
+  :: Analyze a single orientation, also usable within a group.
+  OneWay: (for A, B, K, L being set st allowed_group(A,I,J,K,L) & allowed_group(B,I,J,K,L)
+    holds (safe_across(A,B,I,J,K,L) iff clear_cross(A,B,K,L)) &
+      (not clear_cross(A,B,K,L) iff forbidden_mix(A,B,I,J,K,L)))
+  proof
+    let A, B, K, L be set;
+    assume Groups: allowed_group(A,I,J,K,L) & allowed_group(B,I,J,K,L);
+    Left: (for a, b being object st ordered_pair(a,b) in A holds point_allowed(I,J,K,L,a,b))
+    proof thus thesis by Groups, GroupDef; end;
+    Right: (for x, y being object st ordered_pair(x,y) in B holds point_allowed(I,J,K,L,x,y))
+    proof thus thesis by Groups, GroupDef; end;
+    Bounds: (for a, b, x, y being object st source_points(A,B,a,b,x,y) holds
+      a in I & b in J & x in I & y in J)
+    proof
+      let a, b, x, y be object;
+      assume Pair: source_points(A,B,a,b,x,y);
+      First: point_allowed(I,J,K,L,a,b)
+      proof
+        AtA: (ordered_pair(a,b) in A implies point_allowed(I,J,K,L,a,b))
+        proof thus thesis by Left; end;
+        thus thesis by Pair, SourcesDef, AtA;
+      end;
+      Second: point_allowed(I,J,K,L,x,y)
+      proof
+        AtB: (ordered_pair(x,y) in B implies point_allowed(I,J,K,L,x,y))
+        proof thus thesis by Right; end;
+        thus thesis by Pair, SourcesDef, AtB;
+      end;
+      InA: a in I & b in J
+      proof thus thesis by First, AllowedDef; end;
+      InB: x in I & y in J
+      proof thus thesis by Second, AllowedDef; end;
+      thus thesis by InA, InB;
+    end;
+
+    :: A clear side excludes a hit for every actual pair of sources.
+    Protect: (for a, b, x, y being object st source_points(A,B,a,b,x,y) holds
+      (clear_cross(A,B,K,L) implies not (a in K & y in L)))
+    proof
+      let a, b, x, y be object;
+      assume Pair: source_points(A,B,a,b,x,y);
+      Row: (rows_outside(A,K) implies not a in K)
+      proof
+        assume Clear: rows_outside(A,K);
+        All: (for u, v being object st ordered_pair(u,v) in A holds not u in K)
+        proof thus thesis by Clear, RowsDef; end;
+        Here: (ordered_pair(a,b) in A implies not a in K)
+        proof thus thesis by All; end;
+        thus thesis by Here, Pair, SourcesDef;
+      end;
+      Column: (columns_outside(B,L) implies not y in L)
+      proof
+        assume Clear: columns_outside(B,L);
+        All: (for u, v being object st ordered_pair(u,v) in B holds not v in L)
+        proof thus thesis by Clear, ColumnsDef; end;
+        Here: (ordered_pair(x,y) in B implies not y in L)
+        proof thus thesis by All; end;
+        thus thesis by Here, Pair, SourcesDef;
+      end;
+      thus thesis by Row, Column, ClearDef;
+    end;
+    Enough: (clear_cross(A,B,K,L) implies safe_across(A,B,I,J,K,L))
+    proof
+      assume Clear: clear_cross(A,B,K,L);
+      Every: (for a, b, x, y being object st source_points(A,B,a,b,x,y) holds
+        point_allowed(I,J,K,L,a,y))
+      proof
+        let a, b, x, y be object;
+        assume Pair: source_points(A,B,a,b,x,y);
+        Inside: a in I & y in J
+        proof
+          Rule: (source_points(A,B,a,b,x,y) implies a in I & b in J & x in I & y in J)
+          proof thus thesis by Bounds; end;
+          thus thesis by Pair, Rule;
+        end;
+        Test: (source_points(A,B,a,b,x,y) implies
+          (clear_cross(A,B,K,L) implies not (a in K & y in L)))
+        proof thus thesis by Protect; end;
+        thus thesis by Inside, Pair, Clear, Test, AllowedDef;
+      end;
+      thus thesis by Every, AcrossDef;
+    end;
+    Obstruction: (forbidden_mix(A,B,I,J,K,L) implies not clear_cross(A,B,K,L))
+    proof
+      assume Hit: forbidden_mix(A,B,I,J,K,L);
+      Each: (for a being object st a in K holds
+        for b being object st b in J holds
+        for x being object st x in I holds
+        for y being object st y in L holds
+          (source_points(A,B,a,b,x,y) implies not clear_cross(A,B,K,L)))
+      proof
+        let a be object;
+        assume InK: a in K;
+        let b be object;
+        assume InJ: b in J;
+        let x be object;
+        assume InI: x in I;
+        let y be object;
+        assume InL: y in L;
+        Test: (source_points(A,B,a,b,x,y) implies
+          (clear_cross(A,B,K,L) implies not (a in K & y in L)))
+        proof thus thesis by Protect; end;
+        thus thesis by Test, InK, InL;
+      end;
+      thus thesis by Hit, HitDef, Each;
+    end;
+
+    :: A row hit forces every opposite column outside L if no violation occurs.
+    Forced: (not columns_outside(B,L) &
+      (safe_across(A,B,I,J,K,L) or not forbidden_mix(A,B,I,J,K,L)) implies rows_outside(A,K))
+    proof
+      assume Given: not columns_outside(B,L) &
+        (safe_across(A,B,I,J,K,L) or not forbidden_mix(A,B,I,J,K,L));
+      Rows: (for a, b being object st ordered_pair(a,b) in A holds not a in K)
+      proof
+        let a, b be object;
+        assume Member: ordered_pair(a,b) in A;
+        Force: (a in K implies columns_outside(B,L))
+        proof
+          assume InK: a in K;
+          Columns: (for x, y being object st ordered_pair(x,y) in B holds not y in L)
+          proof
+            let x, y be object;
+            assume Other: ordered_pair(x,y) in B;
+            Pair: source_points(A,B,a,b,x,y)
+            proof thus thesis by Member, Other, SourcesDef; end;
+            Safe: (safe_across(A,B,I,J,K,L) implies not y in L)
+            proof
+              assume Good: safe_across(A,B,I,J,K,L);
+              All: (for u, v, s, t being object st source_points(A,B,u,v,s,t) holds
+                point_allowed(I,J,K,L,u,t))
+              proof thus thesis by Good, AcrossDef; end;
+              Here: (source_points(A,B,a,b,x,y) implies point_allowed(I,J,K,L,a,y))
+              proof thus thesis by All; end;
+              thus thesis by Here, Pair, InK, AllowedDef;
+            end;
+            Bad: (y in L implies forbidden_mix(A,B,I,J,K,L))
+            proof
+              assume InL: y in L;
+              Partners: b in J & x in I
+              proof
+                Rule: (source_points(A,B,a,b,x,y) implies a in I & b in J & x in I & y in J)
+                proof thus thesis by Bounds; end;
+                thus thesis by Pair, Rule;
+              end;
+              Witness: (ex u, v, s, t being object st u in K & v in J & s in I & t in L &
+                source_points(A,B,u,v,s,t))
+              proof
+                take a, b, x, y;
+                thus thesis by Pair, InK, Partners, InL;
+              end;
+              thus thesis by Witness, HitDef;
+            end;
+            thus thesis by Given, Bad, Safe;
+          end;
+          thus thesis by Columns, ColumnsDef;
+        end;
+        thus thesis by Given, Force;
+      end;
+      thus thesis by Rows, RowsDef;
+    end;
+    thus thesis by Forced, Enough, Obstruction, ClearDef;
+  end;
+
+  :: The internal hypothesis supplies the SB1 / RX3 uniform side.
+  Internal: (for A, K, L being set st safe_group(A,I,J,K,L) holds
+    (rows_outside(A,K) or columns_outside(A,L)))
+  proof
+    let A, K, L be set;
+    assume Good: safe_group(A,I,J,K,L);
+    Members: allowed_group(A,I,J,K,L)
+    proof thus thesis by Good, SafeGroupDef; end;
+    Within: cross_safe(A,I,J,K,L)
+    proof thus thesis by Good, SafeGroupDef; end;
+    All: (for a, b being object st ordered_pair(a,b) in A holds mixes(A,I,J,K,L,a,b))
+    proof thus thesis by Within, CrossDef; end;
+    Every: (for a, b, x, y being object st source_points(A,A,a,b,x,y) holds
+      point_allowed(I,J,K,L,a,y))
+    proof
+      let a, b, x, y be object;
+      assume Pair: source_points(A,A,a,b,x,y);
+      Mixed: mixes(A,I,J,K,L,a,b)
+      proof
+        Here: (ordered_pair(a,b) in A implies mixes(A,I,J,K,L,a,b))
+        proof thus thesis by All; end;
+        thus thesis by Here, Pair, SourcesDef;
+      end;
+      Both: (for u, v being object st ordered_pair(u,v) in A holds
+        point_allowed(I,J,K,L,a,v) & point_allowed(I,J,K,L,u,b))
+      proof thus thesis by Mixed, MixesDef; end;
+      AtOther: (ordered_pair(x,y) in A implies
+        point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))
+      proof thus thesis by Both; end;
+      thus thesis by AtOther, Pair, SourcesDef;
+    end;
+    Same: safe_across(A,A,I,J,K,L)
+    proof thus thesis by Every, AcrossDef; end;
+    Rule: (allowed_group(A,I,J,K,L) & allowed_group(A,I,J,K,L) implies
+      (safe_across(A,A,I,J,K,L) iff clear_cross(A,A,K,L)) &
+      (not clear_cross(A,A,K,L) iff forbidden_mix(A,A,I,J,K,L)))
+    proof thus thesis by OneWay; end;
+    thus thesis by Rule, Members, Same, ClearDef;
+  end;
+
+  FixedBox: (for K, L being set st safe_group(G,I,J,K,L) & safe_group(H,I,J,K,L) holds
+    (not common_side(G,H,K,L) iff cross_violation(G,H,I,J,K,L)) &
+    (safe_between(G,H,I,J,K,L) iff common_side(G,H,K,L)))
+  proof
+    let K, L be set;
+    assume Inside: safe_group(G,I,J,K,L) & safe_group(H,I,J,K,L);
+    :: Each group excludes the same-group combination of a K-row and an L-column.
+    Directions: (common_side(G,H,K,L) iff (clear_cross(G,H,K,L) & clear_cross(H,G,K,L)))
+    proof
+      SideG: (safe_group(G,I,J,K,L) implies (rows_outside(G,K) or columns_outside(G,L)))
+      proof thus thesis by Internal; end;
+      SideH: (safe_group(H,I,J,K,L) implies (rows_outside(H,K) or columns_outside(H,L)))
+      proof thus thesis by Internal; end;
+      thus thesis by Inside, SideG, SideH, CommonDef, ClearDef;
+    end;
+    Points: allowed_group(G,I,J,K,L) & allowed_group(H,I,J,K,L)
+    proof thus thesis by Inside, SafeGroupDef; end;
+    Forward: (safe_across(G,H,I,J,K,L) iff clear_cross(G,H,K,L)) &
+      (not clear_cross(G,H,K,L) iff forbidden_mix(G,H,I,J,K,L))
+    proof
+      Rule: (allowed_group(G,I,J,K,L) & allowed_group(H,I,J,K,L) implies
+        (safe_across(G,H,I,J,K,L) iff clear_cross(G,H,K,L)) &
+        (not clear_cross(G,H,K,L) iff forbidden_mix(G,H,I,J,K,L)))
+      proof thus thesis by OneWay; end;
+      thus thesis by Rule, Points;
+    end;
+    Backward: (safe_across(H,G,I,J,K,L) iff clear_cross(H,G,K,L)) &
+      (not clear_cross(H,G,K,L) iff forbidden_mix(H,G,I,J,K,L))
+    proof
+      Rule: (allowed_group(H,I,J,K,L) & allowed_group(G,I,J,K,L) implies
+        (safe_across(H,G,I,J,K,L) iff clear_cross(H,G,K,L)) &
+        (not clear_cross(H,G,K,L) iff forbidden_mix(H,G,I,J,K,L)))
+      proof thus thesis by OneWay; end;
+      thus thesis by Rule, Points;
+    end;
+
+    :: SG2 uses only the two directional witness tests and internal safety.
+    SG2: (not common_side(G,H,K,L) iff cross_violation(G,H,I,J,K,L))
+    proof
+      FromG: (not clear_cross(G,H,K,L) iff forbidden_mix(G,H,I,J,K,L))
+      proof thus thesis by Forward; end;
+      FromH: (not clear_cross(H,G,K,L) iff forbidden_mix(H,G,I,J,K,L))
+      proof thus thesis by Backward; end;
+      thus thesis by FromG, FromH, Directions, ViolationDef;
+    end;
+    Compatible: (safe_between(G,H,I,J,K,L) iff common_side(G,H,K,L))
+    proof
+      FromG: (safe_across(G,H,I,J,K,L) iff clear_cross(G,H,K,L))
+      proof thus thesis by Forward; end;
+      FromH: (safe_across(H,G,I,J,K,L) iff clear_cross(H,G,K,L))
+      proof thus thesis by Backward; end;
+      thus thesis by FromG, FromH, Directions, BetweenDef;
+    end;
+    thus thesis by SG2, Compatible;
+  end;
+
+  First: (not common_side(G,H,K1,L1) iff cross_violation(G,H,I,J,K1,L1)) &
+    (safe_between(G,H,I,J,K1,L1) iff common_side(G,H,K1,L1))
+  proof
+    Inside: safe_group(G,I,J,K1,L1) & safe_group(H,I,J,K1,L1)
+    proof thus thesis by Data; end;
+    Rule: (safe_group(G,I,J,K1,L1) & safe_group(H,I,J,K1,L1) implies
+      (not common_side(G,H,K1,L1) iff cross_violation(G,H,I,J,K1,L1)) &
+      (safe_between(G,H,I,J,K1,L1) iff common_side(G,H,K1,L1)))
+    proof thus thesis by FixedBox; end;
+    thus thesis by Inside, Rule;
+  end;
+  Second: (not common_side(G,H,K2,L2) iff cross_violation(G,H,I,J,K2,L2)) &
+    (safe_between(G,H,I,J,K2,L2) iff common_side(G,H,K2,L2))
+  proof
+    Inside: safe_group(G,I,J,K2,L2) & safe_group(H,I,J,K2,L2)
+    proof thus thesis by Data; end;
+    Rule: (safe_group(G,I,J,K2,L2) & safe_group(H,I,J,K2,L2) implies
+      (not common_side(G,H,K2,L2) iff cross_violation(G,H,I,J,K2,L2)) &
+      (safe_between(G,H,I,J,K2,L2) iff common_side(G,H,K2,L2)))
+    proof thus thesis by FixedBox; end;
+    thus thesis by Inside, Rule;
+  end;
+  SG1: ((safe_between(G,H,I,J,K1,L1) & safe_between(G,H,I,J,K2,L2)) iff
+    (common_side(G,H,K1,L1) & common_side(G,H,K2,L2)))
+  proof thus thesis by First, Second; end;
+  thus thesis by SG1, First, Second;
+end;
