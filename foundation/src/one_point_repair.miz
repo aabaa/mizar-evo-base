@@ -1,0 +1,308 @@
+:: N2M09. Original Base result for deletion from a supplied group.
+import .relations;
+import .subset;
+
+:: Exact point and group predicates from #187 and #192.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AllowedDef: point_allowed(I,J,K,L,x,y) means
+    x in I & y in J & not (x in K & y in L);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred GroupDef: allowed_group(G,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y);
+end;
+
+:: Restrict the two sources of #192 to the points left after removing p.
+definition
+  let A, B be set;
+  let a, b, x, y be object;
+  pred SourcesDef: source_points(A,B,a,b,x,y) means
+    ordered_pair(a,b) in A & ordered_pair(x,y) in B;
+end;
+
+definition
+  let G be set;
+  let p, a, b, x, y be object;
+  pred SurvivorsDef: survivors(G,p,a,b,x,y) means
+    source_points(G,G,a,b,x,y) & ordered_pair(a,b) <> p & ordered_pair(x,y) <> p;
+end;
+
+:: The two mixed points of #187 need only be allowed.
+definition
+  let G, I, J, K, L be set;
+  let p be object;
+  pred AfterDef: compatible_after(G,I,J,K,L,p) means
+    for a, b, x, y being object st survivors(G,p,a,b,x,y) holds
+      point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b);
+end;
+
+:: Equality is of whole points. Either side may have no hits.
+definition
+  let G, K be set;
+  let p be object;
+  pred RowDef: row_hits_at(G,K,p) means
+    for a, b being object st ordered_pair(a,b) in G & a in K holds ordered_pair(a,b) = p;
+end;
+
+definition
+  let G, L be set;
+  let p be object;
+  pred ColumnDef: column_hits_at(G,L,p) means
+    for x, y being object st ordered_pair(x,y) in G & y in L holds ordered_pair(x,y) = p;
+end;
+
+definition
+  let G, K, L be set;
+  let p be object;
+  pred CandidateDef: candidate(G,K,L,p) means
+    row_hits_at(G,K,p) or column_hits_at(G,L,p);
+  pred UniqueDef: unique_candidate(G,K,L,p) means
+    p in G & candidate(G,K,L,p) &
+    (for z being object st z in G holds (candidate(G,K,L,z) implies z = p));
+end;
+
+definition
+  let G, I, J, K1, L1, K2, L2 be set;
+  let p be object;
+  pred JointDef: compatible_after_both(G,I,J,K1,L1,K2,L2,p) means
+    compatible_after(G,I,J,K1,L1,p) & compatible_after(G,I,J,K2,L2,p);
+end;
+
+definition
+  let G, I, J, K1, L1, K2, L2 be set;
+  pred RepairDef: repairable(G,I,J,K1,L1,K2,L2) means
+    ex p being object st p in G & compatible_after_both(G,I,J,K1,L1,K2,L2,p);
+end;
+
+theorem OnePointRepair:
+  for G, I, J, K1, L1, K2, L2 being set st G c= cartesian_product(I,J) &
+    allowed_group(G,I,J,K1,L1) & allowed_group(G,I,J,K2,L2) holds
+    (for p being object st p in G holds
+      (compatible_after_both(G,I,J,K1,L1,K2,L2,p) iff
+        (candidate(G,K1,L1,p) & candidate(G,K2,L2,p)))) &
+    (for r, s being object st unique_candidate(G,K1,L1,r) & unique_candidate(G,K2,L2,s)
+      holds (repairable(G,I,J,K1,L1,K2,L2) iff r = s))
+proof
+  let G, I, J, K1, L1, K2, L2 be set;
+  assume Data: G c= cartesian_product(I,J) &
+    allowed_group(G,I,J,K1,L1) & allowed_group(G,I,J,K2,L2);
+
+  :: Recover the uniform side of SB1 with the directed mix of SG's OneWay.
+  OneBox: (for K, L being set holds for p being object st allowed_group(G,I,J,K,L)
+    holds (compatible_after(G,I,J,K,L,p) iff candidate(G,K,L,p)))
+  proof
+    let K, L be set;
+    let p be object;
+    assume Group: allowed_group(G,I,J,K,L);
+    Members: (for a, b being object st ordered_pair(a,b) in G holds point_allowed(I,J,K,L,a,b))
+    proof thus thesis by Group, GroupDef; end;
+
+    :: A surviving row hit forces every column hit to be the deleted point.
+    Necessary: (compatible_after(G,I,J,K,L,p) implies candidate(G,K,L,p))
+    proof
+      assume Safe: compatible_after(G,I,J,K,L,p);
+      All: (for a, b, x, y being object st survivors(G,p,a,b,x,y) holds
+        point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))
+      proof thus thesis by Safe, AfterDef; end;
+      Forced: (not column_hits_at(G,L,p) implies row_hits_at(G,K,p))
+      proof
+        assume Blocked: not column_hits_at(G,L,p);
+        Rows: (for a, b being object st ordered_pair(a,b) in G & a in K holds ordered_pair(a,b) = p)
+        proof
+          let a, b be object;
+          assume Row: ordered_pair(a,b) in G & a in K;
+          Force: (ordered_pair(a,b) <> p implies column_hits_at(G,L,p))
+          proof
+            assume Kept: ordered_pair(a,b) <> p;
+            Columns: (for x, y being object st ordered_pair(x,y) in G & y in L holds ordered_pair(x,y) = p)
+            proof
+              let x, y be object;
+              assume Column: ordered_pair(x,y) in G & y in L;
+              Pair: source_points(G,G,a,b,x,y)
+              proof thus thesis by Row, Column, SourcesDef; end;
+              Forbidden: not point_allowed(I,J,K,L,a,y)
+              proof thus thesis by Row, Column, AllowedDef; end;
+              Test: (survivors(G,p,a,b,x,y) implies
+                point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))
+              proof thus thesis by All; end;
+              Lost: not survivors(G,p,a,b,x,y)
+              proof thus thesis by Test, Forbidden; end;
+              thus thesis by Lost, Pair, Kept, SurvivorsDef;
+            end;
+            thus thesis by Columns, ColumnDef;
+          end;
+          thus thesis by Force, Blocked;
+        end;
+        thus thesis by Rows, RowDef;
+      end;
+      thus thesis by Forced, CandidateDef;
+    end;
+
+    Sufficient: (candidate(G,K,L,p) implies compatible_after(G,I,J,K,L,p))
+    proof
+      assume ChoiceOfSide: candidate(G,K,L,p);
+      OneWay: (for a, b, x, y being object st survivors(G,p,a,b,x,y) holds
+        point_allowed(I,J,K,L,a,y))
+      proof
+        let a, b, x, y be object;
+        assume Pair: survivors(G,p,a,b,x,y);
+        First: ordered_pair(a,b) in G & ordered_pair(a,b) <> p
+        proof thus thesis by Pair, SurvivorsDef, SourcesDef; end;
+        Second: ordered_pair(x,y) in G & ordered_pair(x,y) <> p
+        proof thus thesis by Pair, SurvivorsDef, SourcesDef; end;
+        InsideRow: a in I
+        proof
+          Here: (ordered_pair(a,b) in G implies point_allowed(I,J,K,L,a,b))
+          proof thus thesis by Members; end;
+          thus thesis by First, Here, AllowedDef;
+        end;
+        InsideColumn: y in J
+        proof
+          Here: (ordered_pair(x,y) in G implies point_allowed(I,J,K,L,x,y))
+          proof thus thesis by Members; end;
+          thus thesis by Second, Here, AllowedDef;
+        end;
+        Row: (row_hits_at(G,K,p) implies not a in K)
+        proof
+          assume Clear: row_hits_at(G,K,p);
+          Rows: (for u, v being object st ordered_pair(u,v) in G & u in K holds ordered_pair(u,v) = p)
+          proof thus thesis by Clear, RowDef; end;
+          Here: (ordered_pair(a,b) in G & a in K implies ordered_pair(a,b) = p)
+          proof thus thesis by Rows; end;
+          thus thesis by First, Here;
+        end;
+        Column: (column_hits_at(G,L,p) implies not y in L)
+        proof
+          assume Clear: column_hits_at(G,L,p);
+          Columns: (for u, v being object st ordered_pair(u,v) in G & v in L holds ordered_pair(u,v) = p)
+          proof thus thesis by Clear, ColumnDef; end;
+          Here: (ordered_pair(x,y) in G & y in L implies ordered_pair(x,y) = p)
+          proof thus thesis by Columns; end;
+          thus thesis by Second, Here;
+        end;
+        Avoid: not (a in K & y in L)
+        proof thus thesis by ChoiceOfSide, CandidateDef, Row, Column; end;
+        thus thesis by InsideRow, InsideColumn, Avoid, AllowedDef;
+      end;
+
+      Both: (for a, b, x, y being object st survivors(G,p,a,b,x,y) holds
+        point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b))
+      proof
+        let a, b, x, y be object;
+        assume Pair: survivors(G,p,a,b,x,y);
+        Swap: survivors(G,p,x,y,a,b)
+        proof thus thesis by Pair, SurvivorsDef, SourcesDef; end;
+        Forward: (survivors(G,p,a,b,x,y) implies point_allowed(I,J,K,L,a,y))
+        proof thus thesis by OneWay; end;
+        Backward: (survivors(G,p,x,y,a,b) implies point_allowed(I,J,K,L,x,b))
+        proof thus thesis by OneWay; end;
+        thus thesis by Pair, Swap, Forward, Backward;
+      end;
+      thus thesis by Both, AfterDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  Classification: (for p being object st p in G holds
+    (compatible_after_both(G,I,J,K1,L1,K2,L2,p) iff
+      (candidate(G,K1,L1,p) & candidate(G,K2,L2,p))))
+  proof
+    let p be object;
+    First: (compatible_after(G,I,J,K1,L1,p) iff candidate(G,K1,L1,p))
+    proof
+      Rule: (allowed_group(G,I,J,K1,L1) implies
+        (compatible_after(G,I,J,K1,L1,p) iff candidate(G,K1,L1,p)))
+      proof thus thesis by OneBox; end;
+      thus thesis by Rule, Data;
+    end;
+    Second: (compatible_after(G,I,J,K2,L2,p) iff candidate(G,K2,L2,p))
+    proof
+      Rule: (allowed_group(G,I,J,K2,L2) implies
+        (compatible_after(G,I,J,K2,L2,p) iff candidate(G,K2,L2,p)))
+      proof thus thesis by OneBox; end;
+      thus thesis by Rule, Data;
+    end;
+    thus thesis by First, Second, JointDef;
+  end;
+
+  Agreement: (for r, s being object st unique_candidate(G,K1,L1,r) & unique_candidate(G,K2,L2,s)
+    holds (repairable(G,I,J,K1,L1,K2,L2) iff r = s))
+  proof
+    let r, s be object;
+    assume Unique: unique_candidate(G,K1,L1,r) & unique_candidate(G,K2,L2,s);
+    First: unique_candidate(G,K1,L1,r)
+    proof thus thesis by Unique; end;
+    Second: unique_candidate(G,K2,L2,s)
+    proof thus thesis by Unique; end;
+    Only: (repairable(G,I,J,K1,L1,K2,L2) implies r = s)
+    proof
+      assume Possible: repairable(G,I,J,K1,L1,K2,L2);
+      Every: (for p being object st p in G holds
+        (compatible_after_both(G,I,J,K1,L1,K2,L2,p) implies r = s))
+      proof
+        let p be object;
+        assume Member: p in G;
+        assume Works: compatible_after_both(G,I,J,K1,L1,K2,L2,p);
+        Tests: candidate(G,K1,L1,p) & candidate(G,K2,L2,p)
+        proof
+          Rule: (p in G implies (compatible_after_both(G,I,J,K1,L1,K2,L2,p) iff
+            (candidate(G,K1,L1,p) & candidate(G,K2,L2,p))))
+          proof thus thesis by Classification; end;
+          thus thesis by Works, Member, Rule;
+        end;
+        Left: p = r
+        proof
+          All: (for z being object st z in G holds (candidate(G,K1,L1,z) implies z = r))
+          proof thus thesis by First, UniqueDef; end;
+          Here: (p in G implies (candidate(G,K1,L1,p) implies p = r))
+          proof thus thesis by All; end;
+          thus thesis by Member, Tests, Here;
+        end;
+        Right: p = s
+        proof
+          All: (for z being object st z in G holds (candidate(G,K2,L2,z) implies z = s))
+          proof thus thesis by Second, UniqueDef; end;
+          Here: (p in G implies (candidate(G,K2,L2,p) implies p = s))
+          proof thus thesis by All; end;
+          thus thesis by Member, Tests, Here;
+        end;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Possible, RepairDef, Every;
+    end;
+
+    Enough: (r = s implies repairable(G,I,J,K1,L1,K2,L2))
+    proof
+      assume Equal: r = s;
+      Member: r in G
+      proof thus thesis by First, UniqueDef; end;
+      Left: candidate(G,K1,L1,r)
+      proof thus thesis by First, UniqueDef; end;
+      Right: candidate(G,K2,L2,r)
+      proof
+        AtSecond: candidate(G,K2,L2,s)
+        proof thus thesis by Second, UniqueDef; end;
+        thus thesis by Equal, AtSecond;
+      end;
+      Works: compatible_after_both(G,I,J,K1,L1,K2,L2,r)
+      proof
+        Rule: (r in G implies (compatible_after_both(G,I,J,K1,L1,K2,L2,r) iff
+          (candidate(G,K1,L1,r) & candidate(G,K2,L2,r))))
+        proof thus thesis by Classification; end;
+        thus thesis by Member, Left, Right, Rule;
+      end;
+      Witness: (ex p being object st p in G & compatible_after_both(G,I,J,K1,L1,K2,L2,p))
+      proof
+        take r;
+        thus thesis by Member, Works;
+      end;
+      thus thesis by Witness, RepairDef;
+    end;
+    thus thesis by Only, Enough;
+  end;
+  thus thesis by Classification, Agreement;
+end;
