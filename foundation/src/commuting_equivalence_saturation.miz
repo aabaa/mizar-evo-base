@@ -1,0 +1,639 @@
+:: Original Base proofs for Formal #39 ER1/2. The left factor acts first.
+:: B99/B100 point and composition definitions, followed by B107 ClosedDef.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred LoopsDef: loops_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred SymmetryDef: symmetric_edges(R) means
+    for x, z being object st ordered_pair(x,z) in R holds ordered_pair(z,x) in R;
+end;
+
+definition
+  let R be set;
+  pred TransitivityDef: transitive_edges(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let A, R be set;
+  pred EquivalenceDef: equivalence_on(A,R) means
+    R c= cartesian_product(A,A) & loops_on(A,R) & symmetric_edges(R) & transitive_edges(R);
+end;
+
+definition
+  let x, z be object;
+  let A, R, S be set;
+  pred ViaDef: via_point(x,z,A,R,S) means
+    ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+definition
+  let A, R, S, P be set;
+  pred CompositeDef: square_composite(A,R,S,P) means
+    P c= cartesian_product(A,A) &
+    (for x, z being object holds (ordered_pair(x,z) in P iff
+      x in A & z in A & via_point(x,z,A,R,S)));
+end;
+
+definition
+  let A, E, C be set;
+  pred ClosedDef: equivalence_closed(A,E,C) means
+    C c= A & (for x, y being object st x in C & y in A & ordered_pair(x,y) in E
+      holds y in C);
+end;
+
+:: ER1. Either closed factor keeps the very same middle point in U.
+theorem CommutingPathRestriction:
+  for A, E, F, P, Q, U being set st equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q & U c= A
+  holds for x, z being object st x in U & z in U &
+    (equivalence_closed(A,E,U) or equivalence_closed(A,F,U))
+  holds (via_point(x,z,A,E,F) iff via_point(x,z,U,E,F)) &
+    (via_point(x,z,A,F,E) iff via_point(x,z,U,F,E)) &
+    (ordered_pair(x,z) in P iff via_point(x,z,U,E,F)) &
+    (ordered_pair(x,z) in P iff via_point(x,z,U,F,E)) &
+    (via_point(x,z,U,E,F) iff via_point(x,z,U,F,E))
+proof
+  let A, E, F, P, Q, U be set;
+  assume Data: equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q & U c= A;
+  let x, z be object;
+  assume Ends: x in U & z in U & (equivalence_closed(A,E,U) or equivalence_closed(A,F,U));
+  Bound: (U c= A)
+  proof
+    thus thesis by Data;
+  end;
+  Inside: (for u being object st u in U holds u in A)
+  proof
+    thus thesis by Bound, SubsetDef;
+  end;
+  FirstFactor: (equivalence_on(A,E))
+  proof
+    thus thesis by Data;
+  end;
+  SecondFactor: (equivalence_on(A,F))
+  proof
+    thus thesis by Data;
+  end;
+  Product: (square_composite(A,E,F,P))
+  proof
+    thus thesis by Data;
+  end;
+  Swapped: (square_composite(A,F,E,P))
+  proof
+    ReverseOrder: (square_composite(A,F,E,Q))
+    proof
+      thus thesis by Data;
+    end;
+    Equal: (P = Q)
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by ReverseOrder, Equal;
+  end;
+  Forward: (for u, v being object holds (ordered_pair(u,v) in P iff
+    u in A & v in A & via_point(u,v,A,E,F)))
+  proof
+    thus thesis by Product, CompositeDef;
+  end;
+  Backward: (for u, v being object holds (ordered_pair(u,v) in P iff
+    u in A & v in A & via_point(u,v,A,F,E)))
+  proof
+    thus thesis by Swapped, CompositeDef;
+  end;
+  Points: (x in U & z in U)
+  proof
+    thus thesis by Ends;
+  end;
+  Ambient: (x in A & z in A)
+  proof
+    thus thesis by Points, Inside;
+  end;
+  SymE: (symmetric_edges(E))
+  proof
+    thus thesis by FirstFactor, EquivalenceDef;
+  end;
+  SymF: (symmetric_edges(F))
+  proof
+    thus thesis by SecondFactor, EquivalenceDef;
+  end;
+
+  Expand: (for R, S being set st via_point(x,z,U,R,S) holds via_point(x,z,A,R,S))
+  proof
+    let R, S be set;
+    assume Local: via_point(x,z,U,R,S);
+    Hit: (ex m being object st m in U & ordered_pair(x,m) in R & ordered_pair(m,z) in S)
+    proof
+      thus thesis by Local, ViaDef;
+    end;
+    Each: (for m being object st m in U holds
+      (ordered_pair(x,m) in R & ordered_pair(m,z) in S implies via_point(x,z,A,R,S)))
+    proof
+      let m be object;
+      assume Middle: m in U;
+      assume Steps: ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+      Witness: (ex t being object st t in A & ordered_pair(x,t) in R & ordered_pair(t,z) in S)
+      proof
+        take m;
+        MiddleInA: (m in A)
+        proof
+          thus thesis by Middle, Inside;
+        end;
+        thus thesis by MiddleInA, Steps;
+      end;
+      thus thesis by Witness, ViaDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  Restrict: (for R, S being set st symmetric_edges(S) &
+    (equivalence_closed(A,R,U) or equivalence_closed(A,S,U))
+    holds (via_point(x,z,A,R,S) iff via_point(x,z,U,R,S)))
+  proof
+    let R, S be set;
+    assume Choice: symmetric_edges(S) & (equivalence_closed(A,R,U) or equivalence_closed(A,S,U));
+    Reverse: (for u, v being object st ordered_pair(u,v) in S holds ordered_pair(v,u) in S)
+    proof
+      thus thesis by Choice, SymmetryDef;
+    end;
+    Down: (via_point(x,z,A,R,S) implies via_point(x,z,U,R,S))
+    proof
+      assume Path: via_point(x,z,A,R,S);
+      Hit: (ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S)
+      proof
+        thus thesis by Path, ViaDef;
+      end;
+      Each: (for m being object st m in A holds
+        (ordered_pair(x,m) in R & ordered_pair(m,z) in S implies via_point(x,z,U,R,S)))
+      proof
+        let m be object;
+        assume Middle: m in A;
+        assume Steps: ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+        Left: (equivalence_closed(A,R,U) implies m in U)
+        proof
+          assume ClosedR: equivalence_closed(A,R,U);
+          Law: (for u, v being object st u in U & v in A & ordered_pair(u,v) in R holds v in U)
+          proof
+            thus thesis by ClosedR, ClosedDef;
+          end;
+          Rule: (x in U & m in A & ordered_pair(x,m) in R implies m in U)
+          proof
+            thus thesis by Law;
+          end;
+          thus thesis by Points, Middle, Steps, Rule;
+        end;
+        Right: (equivalence_closed(A,S,U) implies m in U)
+        proof
+          assume ClosedS: equivalence_closed(A,S,U);
+          Law: (for u, v being object st u in U & v in A & ordered_pair(u,v) in S holds v in U)
+          proof
+            thus thesis by ClosedS, ClosedDef;
+          end;
+          Back: (ordered_pair(z,m) in S)
+          proof
+            Flip: (ordered_pair(m,z) in S implies ordered_pair(z,m) in S)
+            proof
+              thus thesis by Reverse;
+            end;
+            thus thesis by Steps, Flip;
+          end;
+          Rule: (z in U & m in A & ordered_pair(z,m) in S implies m in U)
+          proof
+            thus thesis by Law;
+          end;
+          thus thesis by Points, Middle, Back, Rule;
+        end;
+        Kept: (m in U)
+        proof
+          thus thesis by Choice, Left, Right;
+        end;
+        Witness: (ex t being object st t in U & ordered_pair(x,t) in R & ordered_pair(t,z) in S)
+        proof
+          take m;
+          thus thesis by Kept, Steps;
+        end;
+        thus thesis by Witness, ViaDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    Up: (via_point(x,z,U,R,S) implies via_point(x,z,A,R,S))
+    proof
+      thus thesis by Expand;
+    end;
+    thus thesis by Down, Up;
+  end;
+  LocalEF: (via_point(x,z,A,E,F) iff via_point(x,z,U,E,F))
+  proof
+    Condition: (symmetric_edges(F) & (equivalence_closed(A,E,U) or equivalence_closed(A,F,U)))
+    proof
+      thus thesis by Ends, SymF;
+    end;
+    Rule: (symmetric_edges(F) & (equivalence_closed(A,E,U) or equivalence_closed(A,F,U))
+      implies (via_point(x,z,A,E,F) iff via_point(x,z,U,E,F)))
+    proof
+      thus thesis by Restrict;
+    end;
+    thus thesis by Condition, Rule;
+  end;
+  ReadEF: (ordered_pair(x,z) in P iff via_point(x,z,A,E,F))
+  proof
+    Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+    proof
+      thus thesis by Forward;
+    end;
+    thus thesis by Ambient, Row;
+  end;
+  LocalFE: (via_point(x,z,A,F,E) iff via_point(x,z,U,F,E))
+  proof
+    Condition: (symmetric_edges(E) & (equivalence_closed(A,F,U) or equivalence_closed(A,E,U)))
+    proof
+      thus thesis by Ends, SymE;
+    end;
+    Rule: (symmetric_edges(E) & (equivalence_closed(A,F,U) or equivalence_closed(A,E,U))
+      implies (via_point(x,z,A,F,E) iff via_point(x,z,U,F,E)))
+    proof
+      thus thesis by Restrict;
+    end;
+    thus thesis by Condition, Rule;
+  end;
+  ReadFE: (ordered_pair(x,z) in P iff via_point(x,z,A,F,E))
+  proof
+    Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,F,E))
+    proof
+      thus thesis by Backward;
+    end;
+    thus thesis by Ambient, Row;
+  end;
+  thus thesis by LocalEF, LocalFE, ReadEF, ReadFE;
+end;
+
+:: ER2. Work directly from the two closure laws, independently of ER1.
+theorem CommutingFactorSaturation:
+  for A, E, F, P, Q, U being set st equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q & U c= A
+  holds (equivalence_closed(A,P,U) iff equivalence_closed(A,E,U) & equivalence_closed(A,F,U)) &
+    (for x, z being object st x in U & equivalence_closed(A,E,U) & equivalence_closed(A,F,U)
+      holds (ordered_pair(x,z) in P implies z in U) &
+        (ordered_pair(x,z) in P iff z in U & via_point(x,z,U,E,F)) &
+        (ordered_pair(x,z) in P iff z in U & via_point(x,z,U,F,E)))
+proof
+  let A, E, F, P, Q, U be set;
+  assume Data: equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q & U c= A;
+  Bound: (U c= A)
+  proof
+    thus thesis by Data;
+  end;
+  Inside: (for u being object st u in U holds u in A)
+  proof
+    thus thesis by Bound, SubsetDef;
+  end;
+  FirstFactor: (equivalence_on(A,E))
+  proof
+    thus thesis by Data;
+  end;
+  SecondFactor: (equivalence_on(A,F))
+  proof
+    thus thesis by Data;
+  end;
+  Product: (square_composite(A,E,F,P))
+  proof
+    thus thesis by Data;
+  end;
+  Swapped: (square_composite(A,F,E,P))
+  proof
+    ReverseOrder: (square_composite(A,F,E,Q))
+    proof
+      thus thesis by Data;
+    end;
+    Equal: (P = Q)
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by ReverseOrder, Equal;
+  end;
+  Forward: (for u, v being object holds (ordered_pair(u,v) in P iff
+    u in A & v in A & via_point(u,v,A,E,F)))
+  proof
+    thus thesis by Product, CompositeDef;
+  end;
+  Backward: (for u, v being object holds (ordered_pair(u,v) in P iff
+    u in A & v in A & via_point(u,v,A,F,E)))
+  proof
+    thus thesis by Swapped, CompositeDef;
+  end;
+
+  :: Only the two endpoint instances of factor inclusion are needed.
+  Factors: (equivalence_closed(A,P,U) implies equivalence_closed(A,E,U) & equivalence_closed(A,F,U))
+  proof
+    assume ClosedP: equivalence_closed(A,P,U);
+    Stay: (for x, z being object st x in U & z in A & ordered_pair(x,z) in P holds z in U)
+    proof
+      thus thesis by ClosedP, ClosedDef;
+    end;
+    ClosedE: (equivalence_closed(A,E,U))
+    proof
+      Loops: (for u being object st u in A holds ordered_pair(u,u) in F)
+      proof
+        thus thesis by SecondFactor, EquivalenceDef, LoopsDef;
+      end;
+      Stable: (for x, z being object st x in U & z in A & ordered_pair(x,z) in E holds z in U)
+      proof
+        let x, z be object;
+        assume Edge: x in U & z in A & ordered_pair(x,z) in E;
+        Point: (x in A)
+        proof
+          thus thesis by Edge, Inside;
+        end;
+        Path: (ex m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F)
+        proof
+          take z;
+          Loop: (z in A implies ordered_pair(z,z) in F)
+          proof
+            thus thesis by Loops;
+          end;
+          thus thesis by Edge, Point, Loop;
+        end;
+        Link: (via_point(x,z,A,E,F))
+        proof
+          thus thesis by Path, ViaDef;
+        end;
+        Joined: (ordered_pair(x,z) in P)
+        proof
+          Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+          proof
+            thus thesis by Forward;
+          end;
+          thus thesis by Point, Edge, Link, Row;
+        end;
+        Rule: (x in U & z in A & ordered_pair(x,z) in P implies z in U)
+        proof
+          thus thesis by Stay;
+        end;
+        thus thesis by Edge, Joined, Rule;
+      end;
+      thus thesis by Bound, Stable, ClosedDef;
+    end;
+    ClosedF: (equivalence_closed(A,F,U))
+    proof
+      Loops: (for u being object st u in A holds ordered_pair(u,u) in E)
+      proof
+        thus thesis by FirstFactor, EquivalenceDef, LoopsDef;
+      end;
+      Stable: (for x, z being object st x in U & z in A & ordered_pair(x,z) in F holds z in U)
+      proof
+        let x, z be object;
+        assume Edge: x in U & z in A & ordered_pair(x,z) in F;
+        Point: (x in A)
+        proof
+          thus thesis by Edge, Inside;
+        end;
+        Path: (ex m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F)
+        proof
+          take x;
+          Loop: (x in A implies ordered_pair(x,x) in E)
+          proof
+            thus thesis by Loops;
+          end;
+          thus thesis by Edge, Point, Loop;
+        end;
+        Link: (via_point(x,z,A,E,F))
+        proof
+          thus thesis by Path, ViaDef;
+        end;
+        Joined: (ordered_pair(x,z) in P)
+        proof
+          Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+          proof
+            thus thesis by Forward;
+          end;
+          thus thesis by Point, Edge, Link, Row;
+        end;
+        Rule: (x in U & z in A & ordered_pair(x,z) in P implies z in U)
+        proof
+          thus thesis by Stay;
+        end;
+        thus thesis by Edge, Joined, Rule;
+      end;
+      thus thesis by Bound, Stable, ClosedDef;
+    end;
+    thus thesis by ClosedE, ClosedF;
+  end;
+
+  :: Close the first step, retaining its witness for the second.
+  FirstStep: (for R, S being set holds for x, z being object st
+    x in U & equivalence_closed(A,R,U) & via_point(x,z,A,R,S) holds via_point(x,z,U,R,S))
+  proof
+    let R, S be set;
+    let x, z be object;
+    assume Given: x in U & equivalence_closed(A,R,U) & via_point(x,z,A,R,S);
+    ClosedR: (equivalence_closed(A,R,U))
+    proof
+      thus thesis by Given;
+    end;
+    Law: (for u, v being object st u in U & v in A & ordered_pair(u,v) in R holds v in U)
+    proof
+      thus thesis by ClosedR, ClosedDef;
+    end;
+    Hit: (ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S)
+    proof
+      thus thesis by Given, ViaDef;
+    end;
+    Each: (for m being object st m in A holds
+      (ordered_pair(x,m) in R & ordered_pair(m,z) in S implies via_point(x,z,U,R,S)))
+    proof
+      let m be object;
+      assume Middle: m in A;
+      assume Steps: ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+      Start: (x in U)
+      proof
+        thus thesis by Given;
+      end;
+      Kept: (m in U)
+      proof
+        Rule: (x in U & m in A & ordered_pair(x,m) in R implies m in U)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Start, Middle, Steps, Rule;
+      end;
+      Witness: (ex t being object st t in U & ordered_pair(x,t) in R & ordered_pair(t,z) in S)
+      proof
+        take m;
+        thus thesis by Kept, Steps;
+      end;
+      thus thesis by Witness, ViaDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  ProductClosed: (equivalence_closed(A,E,U) & equivalence_closed(A,F,U) implies equivalence_closed(A,P,U))
+  proof
+    assume Both: equivalence_closed(A,E,U) & equivalence_closed(A,F,U);
+    Finish: (for u, v being object st u in U & v in A & ordered_pair(u,v) in F holds v in U)
+    proof
+      thus thesis by Both, ClosedDef;
+    end;
+    Stable: (for x, z being object st x in U & z in A & ordered_pair(x,z) in P holds z in U)
+    proof
+      let x, z be object;
+      assume Edge: x in U & z in A & ordered_pair(x,z) in P;
+      Path: (via_point(x,z,A,E,F))
+      proof
+        Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+        proof
+          thus thesis by Forward;
+        end;
+        thus thesis by Edge, Row;
+      end;
+      Local: (via_point(x,z,U,E,F))
+      proof
+        Rule: (x in U & equivalence_closed(A,E,U) & via_point(x,z,A,E,F) implies via_point(x,z,U,E,F))
+        proof
+          thus thesis by FirstStep;
+        end;
+        Start: (x in U)
+        proof
+          thus thesis by Edge;
+        end;
+        thus thesis by Start, Both, Path, Rule;
+      end;
+      Hit: (ex m being object st m in U & ordered_pair(x,m) in E & ordered_pair(m,z) in F)
+      proof
+        thus thesis by Local, ViaDef;
+      end;
+      Each: (for m being object st m in U holds
+        (ordered_pair(x,m) in E & ordered_pair(m,z) in F implies z in U))
+      proof
+        let m be object;
+        assume Middle: m in U;
+        assume Steps: ordered_pair(x,m) in E & ordered_pair(m,z) in F;
+        EndPoint: (z in A)
+        proof
+          thus thesis by Edge;
+        end;
+        Rule: (m in U & z in A & ordered_pair(m,z) in F implies z in U)
+        proof
+          thus thesis by Finish;
+        end;
+        thus thesis by Middle, EndPoint, Steps, Rule;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    thus thesis by Bound, Stable, ClosedDef;
+  end;
+
+  Classes: (for x, z being object st x in U & equivalence_closed(A,E,U) & equivalence_closed(A,F,U)
+    holds (ordered_pair(x,z) in P implies z in U) &
+      (ordered_pair(x,z) in P iff z in U & via_point(x,z,U,E,F)) &
+      (ordered_pair(x,z) in P iff z in U & via_point(x,z,U,F,E)))
+  proof
+    let x, z be object;
+    assume Given: x in U & equivalence_closed(A,E,U) & equivalence_closed(A,F,U);
+    Start: (x in U)
+    proof
+      thus thesis by Given;
+    end;
+    Point: (x in A)
+    proof
+      thus thesis by Start, Inside;
+    end;
+    Limit: (z in U implies z in A)
+    proof
+      thus thesis by Inside;
+    end;
+    RowEF: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+    proof
+      thus thesis by Forward;
+    end;
+    RowFE: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,F,E))
+    proof
+      thus thesis by Backward;
+    end;
+    Whole: (ordered_pair(x,z) in P implies z in U)
+    proof
+      ClosedP: (equivalence_closed(A,P,U))
+      proof
+        thus thesis by Given, ProductClosed;
+      end;
+      Stay: (for u, v being object st u in U & v in A & ordered_pair(u,v) in P holds v in U)
+      proof
+        thus thesis by ClosedP, ClosedDef;
+      end;
+      Rule: (x in U & z in A & ordered_pair(x,z) in P implies z in U)
+      proof
+        thus thesis by Stay;
+      end;
+      thus thesis by RowEF, Start, Rule;
+    end;
+    Expand: (for R, S being set st via_point(x,z,U,R,S) holds via_point(x,z,A,R,S))
+    proof
+      let R, S be set;
+      assume Local: via_point(x,z,U,R,S);
+      Hit: (ex m being object st m in U & ordered_pair(x,m) in R & ordered_pair(m,z) in S)
+      proof
+        thus thesis by Local, ViaDef;
+      end;
+      Each: (for m being object st m in U holds
+        (ordered_pair(x,m) in R & ordered_pair(m,z) in S implies via_point(x,z,A,R,S)))
+      proof
+        let m be object;
+        assume Middle: m in U;
+        assume Steps: ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+        Witness: (ex t being object st t in A & ordered_pair(x,t) in R & ordered_pair(t,z) in S)
+        proof
+          take m;
+          MiddleInA: (m in A)
+          proof
+            thus thesis by Middle, Inside;
+          end;
+          thus thesis by MiddleInA, Steps;
+        end;
+        thus thesis by Witness, ViaDef;
+      end;
+      thus thesis by Hit, Each;
+    end;
+    ClassEF: (ordered_pair(x,z) in P iff z in U & via_point(x,z,U,E,F))
+    proof
+      Down: (via_point(x,z,A,E,F) implies via_point(x,z,U,E,F))
+      proof
+        Rule: (x in U & equivalence_closed(A,E,U) & via_point(x,z,A,E,F) implies via_point(x,z,U,E,F))
+        proof
+          thus thesis by FirstStep;
+        end;
+        thus thesis by Given, Rule;
+      end;
+      Up: (via_point(x,z,U,E,F) implies via_point(x,z,A,E,F))
+      proof
+        thus thesis by Expand;
+      end;
+      thus thesis by RowEF, Point, Limit, Whole, Down, Up;
+    end;
+    ClassFE: (ordered_pair(x,z) in P iff z in U & via_point(x,z,U,F,E))
+    proof
+      Down: (via_point(x,z,A,F,E) implies via_point(x,z,U,F,E))
+      proof
+        Rule: (x in U & equivalence_closed(A,F,U) & via_point(x,z,A,F,E) implies via_point(x,z,U,F,E))
+        proof
+          thus thesis by FirstStep;
+        end;
+        thus thesis by Given, Rule;
+      end;
+      Up: (via_point(x,z,U,F,E) implies via_point(x,z,A,F,E))
+      proof
+        thus thesis by Expand;
+      end;
+      thus thesis by RowFE, Point, Limit, Whole, Down, Up;
+    end;
+    thus thesis by Whole, ClassEF, ClassFE;
+  end;
+  thus thesis by Factors, ProductClosed, Classes;
+end;
