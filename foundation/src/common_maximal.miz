@@ -1,0 +1,322 @@
+:: PP. Original Base result for supplied points of two total orders.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y being object st x in A & y in A holds
+      (ordered_pair(x,y) in R or ordered_pair(y,x) in R));
+end;
+
+:: A higher point is a distinct successor in the carrier.
+definition
+  let A, R be set;
+  let x be object;
+  pred HigherDef: has_higher(A,R,x) means
+    ex z being object st z in A & ordered_pair(x,z) in R & x <> z;
+end;
+
+:: A maximal point has no higher point. A maximum lies above every point.
+definition
+  let A, R be set;
+  let x be object;
+  pred MaximalDef: maximal_in(A,R,x) means x in A & not has_higher(A,R,x);
+  pred MaximumDef: maximum_in(A,R,x) means
+    x in A & (for z being object st z in A holds ordered_pair(z,x) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: strictly_before(R,x,y) means
+    ordered_pair(x,y) in R & not ordered_pair(y,x) in R;
+  pred IncomparableDef: incomparable_in(R,x,y) means
+    not ordered_pair(x,y) in R & not ordered_pair(y,x) in R;
+end;
+
+theorem CommonMaximalPoints:
+  for A, R, S, T being set st total_order_on(A,R) & total_order_on(A,S) &
+    T = set_intersection(R,S) holds
+    (for x, y being object st maximal_in(A,T,x) & maximal_in(A,T,y) & x <> y holds
+      ((strictly_before(R,x,y) & strictly_before(S,y,x)) or
+       (strictly_before(R,y,x) & strictly_before(S,x,y)))) &
+    (for x being object st maximum_in(A,R,x) or maximum_in(A,S,x)
+      holds maximal_in(A,T,x)) &
+    (for x being object holds
+      (maximum_in(A,T,x) iff maximum_in(A,R,x) & maximum_in(A,S,x))) &
+    (for x, y being object st maximum_in(A,R,x) & maximum_in(A,S,y) & x <> y
+      holds incomparable_in(T,x,y))
+proof
+  let A, R, S, T be set;
+  assume Data: total_order_on(A,R) & total_order_on(A,S) & T = set_intersection(R,S);
+  First: (total_order_on(A,R))
+  proof
+    thus thesis by Data;
+  end;
+  Second: (total_order_on(A,S))
+  proof
+    thus thesis by Data;
+  end;
+  Common: (T = set_intersection(R,S))
+  proof
+    thus thesis by Data;
+  end;
+
+  :: A proposed edge would make the supplied endpoint a higher point.
+  Exclude: (for x, y being object st maximal_in(A,T,x) & y in A & x <> y
+    holds not ordered_pair(x,y) in T)
+  proof
+    let x, y be object;
+    assume Pair: maximal_in(A,T,x) & y in A & x <> y;
+    Rise: (ordered_pair(x,y) in T implies has_higher(A,T,x))
+    proof
+      assume Edge: ordered_pair(x,y) in T;
+      Witness: (ex z being object st z in A & ordered_pair(x,z) in T & x <> z)
+      proof
+        take y;
+        thus thesis by Pair, Edge;
+      end;
+      thus thesis by Witness, HigherDef;
+    end;
+    thus thesis by Pair, Rise, MaximalDef;
+  end;
+
+  Separate: (for x, y being object st maximal_in(A,T,x) & maximal_in(A,T,y) & x <> y
+    holds incomparable_in(T,x,y))
+  proof
+    let x, y be object;
+    assume Points: maximal_in(A,T,x) & maximal_in(A,T,y) & x <> y;
+    Forward: (maximal_in(A,T,x) & y in A & x <> y implies not ordered_pair(x,y) in T)
+    proof
+      thus thesis by Exclude;
+    end;
+    Backward: (maximal_in(A,T,y) & x in A & y <> x implies not ordered_pair(y,x) in T)
+    proof
+      thus thesis by Exclude;
+    end;
+    Left: (not ordered_pair(x,y) in T)
+    proof
+      Endpoint: (y in A)
+      proof
+        thus thesis by Points, MaximalDef;
+      end;
+      thus thesis by Points, Endpoint, Forward;
+    end;
+    Right: (not ordered_pair(y,x) in T)
+    proof
+      Endpoint: (x in A)
+      proof
+        thus thesis by Points, MaximalDef;
+      end;
+      thus thesis by Points, Endpoint, Backward;
+    end;
+    thus thesis by Left, Right, IncomparableDef;
+  end;
+
+  :: Each order must choose a direction and neither direction can be shared.
+  Reversal: (for x, y being object st maximal_in(A,T,x) & maximal_in(A,T,y) & x <> y holds
+    ((strictly_before(R,x,y) & strictly_before(S,y,x)) or
+     (strictly_before(R,y,x) & strictly_before(S,x,y))))
+  proof
+    let x, y be object;
+    assume Points: maximal_in(A,T,x) & maximal_in(A,T,y) & x <> y;
+    Rule: (maximal_in(A,T,x) & maximal_in(A,T,y) & x <> y implies incomparable_in(T,x,y))
+    proof
+      thus thesis by Separate;
+    end;
+    Apart: (incomparable_in(T,x,y))
+    proof
+      thus thesis by Points, Rule;
+    end;
+    NoForward: (not (ordered_pair(x,y) in R & ordered_pair(x,y) in S))
+    proof
+      thus thesis by Apart, IncomparableDef, Common, SetIntersectionDef;
+    end;
+    NoBackward: (not (ordered_pair(y,x) in R & ordered_pair(y,x) in S))
+    proof
+      thus thesis by Apart, IncomparableDef, Common, SetIntersectionDef;
+    end;
+    Inside: (x in A & y in A)
+    proof
+      thus thesis by Points, MaximalDef;
+    end;
+    Left: (ordered_pair(x,y) in R or ordered_pair(y,x) in R)
+    proof
+      Law: (for a, b being object st a in A & b in A holds
+        (ordered_pair(a,b) in R or ordered_pair(b,a) in R))
+      proof
+        thus thesis by First, TotalOrderDef;
+      end;
+      Step: (x in A & y in A implies (ordered_pair(x,y) in R or ordered_pair(y,x) in R))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Inside, Step;
+    end;
+    Right: (ordered_pair(x,y) in S or ordered_pair(y,x) in S)
+    proof
+      Law: (for a, b being object st a in A & b in A holds
+        (ordered_pair(a,b) in S or ordered_pair(b,a) in S))
+      proof
+        thus thesis by Second, TotalOrderDef;
+      end;
+      Step: (x in A & y in A implies (ordered_pair(x,y) in S or ordered_pair(y,x) in S))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Inside, Step;
+    end;
+    thus thesis by Left, Right, NoForward, NoBackward, StrictDef;
+  end;
+
+  :: A strict common successor rules out a maximum in either order.
+  Either: (for x being object st maximum_in(A,R,x) or maximum_in(A,S,x)
+    holds maximal_in(A,T,x))
+  proof
+    let x be object;
+    assume Top: maximum_in(A,R,x) or maximum_in(A,S,x);
+    Inside: (x in A)
+    proof
+      thus thesis by Top, MaximumDef;
+    end;
+    Conflict: (has_higher(A,T,x) implies not (maximum_in(A,R,x) or maximum_in(A,S,x)))
+    proof
+      assume Higher: has_higher(A,T,x);
+      Test: (for z being object st z in A holds
+        (ordered_pair(x,z) in T & x <> z implies
+          not (maximum_in(A,R,x) or maximum_in(A,S,x))))
+      proof
+        let z be object;
+        assume Point: z in A;
+        assume Rise: ordered_pair(x,z) in T & x <> z;
+        Edges: (ordered_pair(x,z) in R & ordered_pair(x,z) in S)
+        proof
+          thus thesis by Rise, Common, SetIntersectionDef;
+        end;
+        Left: (maximum_in(A,R,x) implies x = z)
+        proof
+          assume Greatest: maximum_in(A,R,x);
+          ReturnEdge: (ordered_pair(z,x) in R)
+          proof
+            thus thesis by Greatest, MaximumDef, Point;
+          end;
+          Law: (for a, b being object st ordered_pair(a,b) in R & ordered_pair(b,a) in R
+            holds a = b)
+          proof
+            thus thesis by First, TotalOrderDef;
+          end;
+          thus thesis by Edges, ReturnEdge, Law;
+        end;
+        Right: (maximum_in(A,S,x) implies x = z)
+        proof
+          assume Greatest: maximum_in(A,S,x);
+          ReturnEdge: (ordered_pair(z,x) in S)
+          proof
+            thus thesis by Greatest, MaximumDef, Point;
+          end;
+          Law: (for a, b being object st ordered_pair(a,b) in S & ordered_pair(b,a) in S
+            holds a = b)
+          proof
+            thus thesis by Second, TotalOrderDef;
+          end;
+          thus thesis by Edges, ReturnEdge, Law;
+        end;
+        thus thesis by Rise, Left, Right;
+      end;
+      thus thesis by Higher, HigherDef, Test;
+    end;
+    thus thesis by Inside, Top, Conflict, MaximalDef;
+  end;
+
+  :: A maximum tests all incoming edges, including the loop.
+  Both: (for x being object holds
+    (maximum_in(A,T,x) iff maximum_in(A,R,x) & maximum_in(A,S,x)))
+  proof
+    let x be object;
+    Forward: (maximum_in(A,T,x) implies maximum_in(A,R,x) & maximum_in(A,S,x))
+    proof
+      assume Greatest: maximum_in(A,T,x);
+      Inside: (x in A)
+      proof
+        thus thesis by Greatest, MaximumDef;
+      end;
+      Left: (for z being object st z in A holds ordered_pair(z,x) in R)
+      proof
+        let z be object;
+        assume Point: z in A;
+        Edge: (ordered_pair(z,x) in T)
+        proof
+          thus thesis by Greatest, MaximumDef, Point;
+        end;
+        thus thesis by Edge, Common, SetIntersectionDef;
+      end;
+      Right: (for z being object st z in A holds ordered_pair(z,x) in S)
+      proof
+        let z be object;
+        assume Point: z in A;
+        Edge: (ordered_pair(z,x) in T)
+        proof
+          thus thesis by Greatest, MaximumDef, Point;
+        end;
+        thus thesis by Edge, Common, SetIntersectionDef;
+      end;
+      thus thesis by Inside, Left, Right, MaximumDef;
+    end;
+    Backward: (maximum_in(A,R,x) & maximum_in(A,S,x) implies maximum_in(A,T,x))
+    proof
+      assume Tops: maximum_in(A,R,x) & maximum_in(A,S,x);
+      Inside: (x in A)
+      proof
+        thus thesis by Tops, MaximumDef;
+      end;
+      Incoming: (for z being object st z in A holds ordered_pair(z,x) in T)
+      proof
+        let z be object;
+        assume Point: z in A;
+        Edges: (ordered_pair(z,x) in R & ordered_pair(z,x) in S)
+        proof
+          thus thesis by Tops, MaximumDef, Point;
+        end;
+        thus thesis by Edges, Common, SetIntersectionDef;
+      end;
+      thus thesis by Inside, Incoming, MaximumDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  Different: (for x, y being object st maximum_in(A,R,x) & maximum_in(A,S,y) & x <> y
+    holds incomparable_in(T,x,y))
+  proof
+    let x, y be object;
+    assume Tops: maximum_in(A,R,x) & maximum_in(A,S,y) & x <> y;
+    Left: ((maximum_in(A,R,x) or maximum_in(A,S,x)) implies maximal_in(A,T,x))
+    proof
+      thus thesis by Either;
+    end;
+    Right: ((maximum_in(A,R,y) or maximum_in(A,S,y)) implies maximal_in(A,T,y))
+    proof
+      thus thesis by Either;
+    end;
+    MaximalX: (maximal_in(A,T,x))
+    proof
+      thus thesis by Tops, Left;
+    end;
+    MaximalY: (maximal_in(A,T,y))
+    proof
+      thus thesis by Tops, Right;
+    end;
+    Rule: (maximal_in(A,T,x) & maximal_in(A,T,y) & x <> y implies incomparable_in(T,x,y))
+    proof
+      thus thesis by Separate;
+    end;
+    thus thesis by Tops, MaximalX, MaximalY, Rule;
+  end;
+  thus thesis by Reversal, Either, Both, Different;
+end;
