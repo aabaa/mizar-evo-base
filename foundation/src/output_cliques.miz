@@ -1,0 +1,600 @@
+:: COW1 and COW2. Original Base draft. Only edges into B count.
+import .relations;
+import .subset;
+
+definition
+  let A be set;
+  let x, y be object;
+  pred PairInDef: pair_in(A,x,y) means
+    x in A & y in A & x <> y;
+end;
+
+definition
+  let A be set;
+  let x, y, z be object;
+  pred ThreeInDef: three_in(A,x,y,z) means
+    pair_in(A,x,y) & pair_in(A,y,z) & pair_in(A,x,z);
+end;
+
+definition
+  let R be set;
+  let x, y, b be object;
+  pred EdgesDef: paired_edges(R,x,y,b) means
+    ordered_pair(x,b) in R & ordered_pair(y,b) in R;
+end;
+
+definition
+  let R, B be set;
+  let x, y, b be object;
+  pred LinkDef: link_at(R,B,x,y,b) means
+    b in B & paired_edges(R,x,y,b);
+end;
+
+definition
+  let R, B be set;
+  let x, y be object;
+  pred LinkedDef: linked(R,B,x,y) means
+    ex b being object st b in B & paired_edges(R,x,y,b);
+end;
+
+:: Q concerns pairs of different inputs, even when individual rows are large.
+definition
+  let R, A, B be set;
+  pred UniqueDef: unique_links(R,A,B) means
+    for x, y, b, c being object st pair_in(A,x,y) &
+      link_at(R,B,x,y,b) & link_at(R,B,x,y,c) holds b = c;
+end;
+
+definition
+  let R, B be set;
+  let x, y, z, b, c, d be object;
+  pred LinksDef: three_links(R,B,x,y,z,b,c,d) means
+    link_at(R,B,x,y,b) & link_at(R,B,y,z,c) & link_at(R,B,x,z,d);
+end;
+
+definition
+  let b, c, d be object;
+  pred SameDef: all_equal(b,c,d) means b = c & b = d & c = d;
+end;
+
+definition
+  let b, c, d be object;
+  pred ApartDef: all_distinct(b,c,d) means b <> c & b <> d & c <> d;
+end;
+
+definition
+  let R, B be set;
+  let x, y, z be object;
+  pred CommonDef: triple_output(R,B,x,y,z) means
+    ex t being object st t in B & three_links(R,B,x,y,z,t,t,t);
+end;
+
+definition
+  let R, B be set;
+  let x, y, z be object;
+  pred TriangleDef: sharing_triangle(R,B,x,y,z) means
+    linked(R,B,x,y) & linked(R,B,y,z) & linked(R,B,x,z);
+end;
+
+:: The alternating walk is x,b,y,c,z,d,x. Its two sides need not be disjoint.
+:: Name the remaining existential tests after fixing b and then c.
+definition
+  let R, B be set;
+  let x, y, z, b, c be object;
+  pred CloseDef: closes_six(R,B,x,y,z,b,c) means
+    ex d being object st d in B & three_links(R,B,x,y,z,b,c,d) & all_distinct(b,c,d);
+end;
+
+definition
+  let R, B be set;
+  let x, y, z, b be object;
+  pred ContinueDef: continues_six(R,B,x,y,z,b) means
+    ex c being object st c in B & closes_six(R,B,x,y,z,b,c);
+end;
+
+definition
+  let R, B be set;
+  let x, y, z be object;
+  pred SixDef: six_edges(R,B,x,y,z) means
+    ex b being object st b in B & continues_six(R,B,x,y,z,b);
+end;
+
+definition
+  let R, A, B be set;
+  pred ExclusionDef: excludes_six(R,A,B) means
+    for x, y, z being object st three_in(A,x,y,z) holds not six_edges(R,B,x,y,z);
+end;
+
+definition
+  let R, B, C be set;
+  pred CliqueDef: output_clique(R,B,C) means
+    for x, y being object st pair_in(C,x,y) holds linked(R,B,x,y);
+end;
+
+definition
+  let R, B, C be set;
+  let b be object;
+  pred CoversDef: covers_inputs(R,B,C,b) means
+    b in B & (for z being object st z in C holds ordered_pair(z,b) in R);
+end;
+
+definition
+  let R, B, C be set;
+  pred CenterDef: unique_output(R,B,C) means
+    ex b being object st covers_inputs(R,B,C,b) &
+      (for t being object st covers_inputs(R,B,C,t) holds b = t);
+end;
+
+theorem CommonOutputCliques:
+  for R, A, B being set st unique_links(R,A,B) holds
+    (for x, y, z, b, c, d being object st three_in(A,x,y,z) &
+      three_links(R,B,x,y,z,b,c,d) holds
+        (all_equal(b,c,d) or all_distinct(b,c,d)) &
+        (all_equal(b,c,d) iff triple_output(R,B,x,y,z)) &
+        (all_distinct(b,c,d) iff not triple_output(R,B,x,y,z))) &
+    (for x, y, z being object st three_in(A,x,y,z) &
+      sharing_triangle(R,B,x,y,z) holds
+        (triple_output(R,B,x,y,z) iff not six_edges(R,B,x,y,z)) &
+        (not triple_output(R,B,x,y,z) iff six_edges(R,B,x,y,z))) &
+    (for C being set st excludes_six(R,A,B) & C c= A & output_clique(R,B,C) holds
+      for x, y being object st pair_in(C,x,y) holds unique_output(R,B,C))
+proof
+  let R, A, B be set;
+  assume Sparse: unique_links(R,A,B);
+  Unique: (for x, y, b, c being object st pair_in(A,x,y) &
+    link_at(R,B,x,y,b) & link_at(R,B,x,y,c) holds b = c)
+  proof
+    thus thesis by Sparse, UniqueDef;
+  end;
+
+  :: A common output must agree with each of the three witnesses.
+  Classify: (for x, y, z, b, c, d being object st three_in(A,x,y,z) &
+    three_links(R,B,x,y,z,b,c,d) holds
+      (all_equal(b,c,d) or all_distinct(b,c,d)) &
+      (all_equal(b,c,d) iff triple_output(R,B,x,y,z)) &
+      (all_distinct(b,c,d) iff not triple_output(R,B,x,y,z)))
+  proof
+    let x, y, z, b, c, d be object;
+    assume Data: three_in(A,x,y,z) & three_links(R,B,x,y,z,b,c,d);
+    Given: (link_at(R,B,x,y,b) & link_at(R,B,y,z,c) & link_at(R,B,x,z,d))
+    proof
+      thus thesis by Data, LinksDef;
+    end;
+    Forced: (triple_output(R,B,x,y,z) implies all_equal(b,c,d))
+    proof
+      assume Common: triple_output(R,B,x,y,z);
+      Each: (for t being object st t in B holds
+        (three_links(R,B,x,y,z,t,t,t) implies all_equal(b,c,d)))
+      proof
+        let t be object;
+        assume Bound: t in B;
+        assume Shared: three_links(R,B,x,y,z,t,t,t);
+        XY: (b = t)
+        proof
+          Test: (pair_in(A,x,y) & link_at(R,B,x,y,b) & link_at(R,B,x,y,t) implies b = t)
+          proof
+            thus thesis by Unique;
+          end;
+          Pair: (pair_in(A,x,y) & link_at(R,B,x,y,b))
+          proof
+            thus thesis by Data, ThreeInDef, LinksDef;
+          end;
+          Other: (link_at(R,B,x,y,t))
+          proof
+            thus thesis by Shared, LinksDef;
+          end;
+          thus thesis by Pair, Other, Test;
+        end;
+        YZ: (c = t)
+        proof
+          Test: (pair_in(A,y,z) & link_at(R,B,y,z,c) & link_at(R,B,y,z,t) implies c = t)
+          proof
+            thus thesis by Unique;
+          end;
+          Pair: (pair_in(A,y,z) & link_at(R,B,y,z,c))
+          proof
+            thus thesis by Data, ThreeInDef, LinksDef;
+          end;
+          Other: (link_at(R,B,y,z,t))
+          proof
+            thus thesis by Shared, LinksDef;
+          end;
+          thus thesis by Pair, Other, Test;
+        end;
+        XZ: (d = t)
+        proof
+          Test: (pair_in(A,x,z) & link_at(R,B,x,z,d) & link_at(R,B,x,z,t) implies d = t)
+          proof
+            thus thesis by Unique;
+          end;
+          Pair: (pair_in(A,x,z) & link_at(R,B,x,z,d))
+          proof
+            thus thesis by Data, ThreeInDef, LinksDef;
+          end;
+          Other: (link_at(R,B,x,z,t))
+          proof
+            thus thesis by Shared, LinksDef;
+          end;
+          thus thesis by Pair, Other, Test;
+        end;
+        thus thesis by XY, YZ, XZ, SameDef;
+      end;
+      thus thesis by Common, CommonDef, Each;
+    end;
+
+    :: Any two equal witnesses already cover the three rows.
+    Record: (for t being object st link_at(R,B,x,y,t) & ordered_pair(z,t) in R
+      holds triple_output(R,B,x,y,z))
+    proof
+      let t be object;
+      assume Rows: link_at(R,B,x,y,t) & ordered_pair(z,t) in R;
+      Found: (ex v being object st v in B & three_links(R,B,x,y,z,v,v,v))
+      proof
+        take t;
+        thus thesis by Rows, LinksDef, LinkDef, EdgesDef;
+      end;
+      thus thesis by Found, CommonDef;
+    end;
+    First: (link_at(R,B,x,y,b) & ordered_pair(z,b) in R implies triple_output(R,B,x,y,z))
+    proof
+      thus thesis by Record;
+    end;
+    Left: (link_at(R,B,x,y,b))
+    proof
+      thus thesis by Given;
+    end;
+    Middle: (ordered_pair(z,c) in R)
+    proof
+      Pair: (link_at(R,B,y,z,c))
+      proof
+        thus thesis by Given;
+      end;
+      thus thesis by Pair, LinkDef, EdgesDef;
+    end;
+    Right: (ordered_pair(z,d) in R)
+    proof
+      Pair: (link_at(R,B,x,z,d))
+      proof
+        thus thesis by Given;
+      end;
+      thus thesis by Pair, LinkDef, EdgesDef;
+    end;
+    BC: (b = c implies triple_output(R,B,x,y,z))
+    proof
+      thus thesis by Left, Middle, First;
+    end;
+    BD: (b = d implies triple_output(R,B,x,y,z))
+    proof
+      thus thesis by Left, Right, First;
+    end;
+    CD: (c = d implies triple_output(R,B,x,y,z))
+    proof
+      assume Match: c = d;
+      Joined: (link_at(R,B,x,y,c) & ordered_pair(z,c) in R)
+      proof
+        LastTwo: (link_at(R,B,y,z,c) & link_at(R,B,x,z,d))
+        proof
+          thus thesis by Given;
+        end;
+        Edges: (paired_edges(R,y,z,c) & paired_edges(R,x,z,c) & c in B)
+        proof
+          thus thesis by LastTwo, Match, LinkDef;
+        end;
+        thus thesis by Edges, LinkDef, EdgesDef;
+      end;
+      Test: (link_at(R,B,x,y,c) & ordered_pair(z,c) in R implies triple_output(R,B,x,y,z))
+      proof
+        thus thesis by Record;
+      end;
+      thus thesis by Joined, Test;
+    end;
+    thus thesis by BC, BD, CD, Forced, SameDef, ApartDef;
+  end;
+
+  :: Pass between fixed witnesses and existence, one bounded output at a time.
+  Triangle: (for x, y, z being object st three_in(A,x,y,z) &
+    sharing_triangle(R,B,x,y,z) holds
+      (triple_output(R,B,x,y,z) iff not six_edges(R,B,x,y,z)) &
+      (not triple_output(R,B,x,y,z) iff six_edges(R,B,x,y,z)))
+  proof
+    let x, y, z be object;
+    assume Data: three_in(A,x,y,z) & sharing_triangle(R,B,x,y,z);
+    Points: (three_in(A,x,y,z))
+    proof
+      thus thesis by Data;
+    end;
+    Decide: (for b, c, d being object st three_links(R,B,x,y,z,b,c,d) holds
+      (all_distinct(b,c,d) iff not triple_output(R,B,x,y,z)))
+    proof
+      let b, c, d be object;
+      assume Links: three_links(R,B,x,y,z,b,c,d);
+      Test: (three_in(A,x,y,z) & three_links(R,B,x,y,z,b,c,d) implies
+        (all_equal(b,c,d) or all_distinct(b,c,d)) &
+        (all_equal(b,c,d) iff triple_output(R,B,x,y,z)) &
+        (all_distinct(b,c,d) iff not triple_output(R,B,x,y,z)))
+      proof
+        thus thesis by Classify;
+      end;
+      thus thesis by Points, Links, Test;
+    end;
+    Obstruction: (six_edges(R,B,x,y,z) implies not triple_output(R,B,x,y,z))
+    proof
+      assume Six: six_edges(R,B,x,y,z);
+      EachB: (for b being object st b in B holds
+        (continues_six(R,B,x,y,z,b) implies not triple_output(R,B,x,y,z)))
+      proof
+        let b be object;
+        assume InB: b in B;
+        assume Next: continues_six(R,B,x,y,z,b);
+        EachC: (for c being object st c in B holds
+          (closes_six(R,B,x,y,z,b,c) implies not triple_output(R,B,x,y,z)))
+        proof
+          let c be object;
+          assume InC: c in B;
+          assume EndLink: closes_six(R,B,x,y,z,b,c);
+          EachD: (for d being object st d in B holds
+            (three_links(R,B,x,y,z,b,c,d) & all_distinct(b,c,d) implies
+              not triple_output(R,B,x,y,z)))
+          proof
+            let d be object;
+            Test: (three_links(R,B,x,y,z,b,c,d) implies
+              (all_distinct(b,c,d) iff not triple_output(R,B,x,y,z)))
+            proof
+              thus thesis by Decide;
+            end;
+            thus thesis by Test;
+          end;
+          thus thesis by EndLink, CloseDef, EachD;
+        end;
+        thus thesis by Next, ContinueDef, EachC;
+      end;
+      thus thesis by Six, SixDef, EachB;
+    end;
+
+    Build: (not triple_output(R,B,x,y,z) implies six_edges(R,B,x,y,z))
+    proof
+      assume Missing: not triple_output(R,B,x,y,z);
+      XY: (ex b being object st b in B & paired_edges(R,x,y,b))
+      proof
+        thus thesis by Data, TriangleDef, LinkedDef;
+      end;
+      YZ: (ex c being object st c in B & paired_edges(R,y,z,c))
+      proof
+        thus thesis by Data, TriangleDef, LinkedDef;
+      end;
+      XZ: (ex d being object st d in B & paired_edges(R,x,z,d))
+      proof
+        thus thesis by Data, TriangleDef, LinkedDef;
+      end;
+      EachB: (for b being object st b in B holds
+        (paired_edges(R,x,y,b) implies six_edges(R,B,x,y,z)))
+      proof
+        let b be object;
+        assume InB: b in B;
+        assume First: paired_edges(R,x,y,b);
+        EachC: (for c being object st c in B holds
+          (paired_edges(R,y,z,c) implies six_edges(R,B,x,y,z)))
+        proof
+          let c be object;
+          assume InC: c in B;
+          assume Second: paired_edges(R,y,z,c);
+          EachD: (for d being object st d in B holds
+            (paired_edges(R,x,z,d) implies six_edges(R,B,x,y,z)))
+          proof
+            let d be object;
+            assume InD: d in B;
+            assume Third: paired_edges(R,x,z,d);
+            Links: (three_links(R,B,x,y,z,b,c,d))
+            proof
+              thus thesis by InB, InC, InD, First, Second, Third, LinksDef, LinkDef;
+            end;
+            Test: (three_links(R,B,x,y,z,b,c,d) implies
+              (all_distinct(b,c,d) iff not triple_output(R,B,x,y,z)))
+            proof
+              thus thesis by Decide;
+            end;
+            Last: (ex w being object st w in B & three_links(R,B,x,y,z,b,c,w) &
+              all_distinct(b,c,w))
+            proof
+              take d;
+              thus thesis by InD, Links, Test, Missing;
+            end;
+            Tail: (ex v being object st v in B & closes_six(R,B,x,y,z,b,v))
+            proof
+              take c;
+              thus thesis by InC, Last, CloseDef;
+            end;
+            Cycle: (ex u being object st u in B & continues_six(R,B,x,y,z,u))
+            proof
+              take b;
+              thus thesis by InB, Tail, ContinueDef;
+            end;
+            thus thesis by Cycle, SixDef;
+          end;
+          thus thesis by XZ, EachD;
+        end;
+        thus thesis by YZ, EachC;
+      end;
+      thus thesis by XY, EachB;
+    end;
+    thus thesis by Obstruction, Build;
+  end;
+
+  :: Keep one output b fixed as z ranges over the supplied clique.
+  Cliques: (for C being set st excludes_six(R,A,B) & C c= A & output_clique(R,B,C) holds
+    for x, y being object st pair_in(C,x,y) holds unique_output(R,B,C))
+  proof
+    let C be set;
+    assume Domain: excludes_six(R,A,B) & C c= A & output_clique(R,B,C);
+    let x, y be object;
+    assume Anchors: pair_in(C,x,y);
+    Pairs: (for u, v being object st pair_in(C,u,v) holds linked(R,B,u,v))
+    proof
+      thus thesis by Domain, CliqueDef;
+    end;
+    InA: (for u being object st u in C holds u in A)
+    proof
+      thus thesis by Domain, SubsetDef;
+    end;
+    Fixed: (pair_in(A,x,y))
+    proof
+      thus thesis by Anchors, PairInDef, InA;
+    end;
+    XY: (linked(R,B,x,y))
+    proof
+      Test: (pair_in(C,x,y) implies linked(R,B,x,y))
+      proof
+        thus thesis by Pairs;
+      end;
+      thus thesis by Anchors, Test;
+    end;
+
+    Extend: (for b being object st b in B holds
+      (paired_edges(R,x,y,b) implies unique_output(R,B,C)))
+    proof
+      let b be object;
+      assume Bound: b in B;
+      assume Start: paired_edges(R,x,y,b);
+      :: Both a triangle output and any competing clique output pass this test.
+      Match: (for t being object st link_at(R,B,x,y,t) holds b = t)
+      proof
+        let t be object;
+        assume Other: link_at(R,B,x,y,t);
+        Test: (pair_in(A,x,y) & link_at(R,B,x,y,b) & link_at(R,B,x,y,t) implies b = t)
+        proof
+          thus thesis by Unique;
+        end;
+        Base: (link_at(R,B,x,y,b))
+        proof
+          thus thesis by Bound, Start, LinkDef;
+        end;
+        thus thesis by Fixed, Base, Other, Test;
+      end;
+      Rows: (for z being object st z in C holds ordered_pair(z,b) in R)
+      proof
+        let z be object;
+        assume Member: z in C;
+        AtX: (x = z implies ordered_pair(z,b) in R)
+        proof
+          thus thesis by Start, EdgesDef;
+        end;
+        AtY: (y = z implies ordered_pair(z,b) in R)
+        proof
+          thus thesis by Start, EdgesDef;
+        end;
+        Third: (x <> z & y <> z implies ordered_pair(z,b) in R)
+        proof
+          assume New: x <> z & y <> z;
+          Points: (three_in(A,x,y,z))
+          proof
+            Inside: (z in A)
+            proof
+              thus thesis by Member, InA;
+            end;
+            thus thesis by Fixed, Inside, New, ThreeInDef, PairInDef;
+          end;
+          YZ: (linked(R,B,y,z))
+          proof
+            Pair: (pair_in(C,y,z))
+            proof
+              thus thesis by Anchors, Member, New, PairInDef;
+            end;
+            Rule: (pair_in(C,y,z) implies linked(R,B,y,z))
+            proof
+              thus thesis by Pairs;
+            end;
+            thus thesis by Pair, Rule;
+          end;
+          XZ: (linked(R,B,x,z))
+          proof
+            Pair: (pair_in(C,x,z))
+            proof
+              thus thesis by Anchors, Member, New, PairInDef;
+            end;
+            Rule: (pair_in(C,x,z) implies linked(R,B,x,z))
+            proof
+              thus thesis by Pairs;
+            end;
+            thus thesis by Pair, Rule;
+          end;
+          Common: (triple_output(R,B,x,y,z))
+          proof
+            Clear: (three_in(A,x,y,z) implies not six_edges(R,B,x,y,z))
+            proof
+              Rule: (for u, v, w being object st three_in(A,u,v,w)
+                holds not six_edges(R,B,u,v,w))
+              proof
+                thus thesis by Domain, ExclusionDef;
+              end;
+              thus thesis by Rule;
+            end;
+            Test: (three_in(A,x,y,z) & sharing_triangle(R,B,x,y,z) implies
+                (triple_output(R,B,x,y,z) iff not six_edges(R,B,x,y,z)) &
+                (not triple_output(R,B,x,y,z) iff six_edges(R,B,x,y,z)))
+            proof
+              thus thesis by Triangle;
+            end;
+            thus thesis by Points, XY, YZ, XZ, Clear, Test, TriangleDef;
+          end;
+          Each: (for t being object st t in B holds
+            (three_links(R,B,x,y,z,t,t,t) implies ordered_pair(z,b) in R))
+          proof
+            let t be object;
+            assume InB: t in B;
+            assume Shared: three_links(R,B,x,y,z,t,t,t);
+            Equal: (b = t)
+            proof
+              Rule: (link_at(R,B,x,y,t) implies b = t)
+              proof
+                thus thesis by Match;
+              end;
+              thus thesis by Rule, Shared, LinksDef;
+            end;
+            Edge: (link_at(R,B,x,z,t))
+            proof
+              thus thesis by Shared, LinksDef;
+            end;
+            thus thesis by Equal, Edge, LinkDef, EdgesDef;
+          end;
+          thus thesis by Common, CommonDef, Each;
+        end;
+        thus thesis by AtX, AtY, Third;
+      end;
+      Covers: (covers_inputs(R,B,C,b))
+      proof
+        thus thesis by Bound, Rows, CoversDef;
+      end;
+      Only: (for t being object st covers_inputs(R,B,C,t) holds b = t)
+      proof
+        let t be object;
+        assume Full: covers_inputs(R,B,C,t);
+        InB: (t in B)
+        proof
+          thus thesis by Full, CoversDef;
+        end;
+        Edges: (paired_edges(R,x,y,t))
+        proof
+          Members: (x in C & y in C)
+          proof
+            thus thesis by Anchors, PairInDef;
+          end;
+          thus thesis by Members, Full, CoversDef, EdgesDef;
+        end;
+        Rule: (link_at(R,B,x,y,t) implies b = t)
+        proof
+          thus thesis by Match;
+        end;
+        thus thesis by InB, Edges, Rule, LinkDef;
+      end;
+      Result: (ex v being object st covers_inputs(R,B,C,v) &
+        (for t being object st covers_inputs(R,B,C,t) holds v = t))
+      proof
+        take b;
+        thus thesis by Covers, Only;
+      end;
+      thus thesis by Result, CenterDef;
+    end;
+    thus thesis by XY, LinkedDef, Extend;
+  end;
+  thus thesis by Classify, Triangle, Cliques;
+end;
