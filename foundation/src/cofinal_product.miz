@@ -1,0 +1,418 @@
+:: PT. Original Base result for maximal points in a supplied rectangle.
+import .relations;
+import .subset;
+
+definition
+  let U be set;
+  pred CrossClosedDef: cross_closed(U) means
+    for c, t, s, d being object st ordered_pair(c,t) in U & ordered_pair(s,d) in U
+    holds ordered_pair(c,d) in U;
+end;
+
+:: Only self comparisons at occurring coordinates are needed.
+definition
+  let U, R, S be set;
+  pred ReflexiveDef: reflexive_on_pairs(U,R,S) means
+    for c, d being object st ordered_pair(c,d) in U
+    holds ordered_pair(c,c) in R & ordered_pair(d,d) in S;
+end;
+
+:: Test #170's coordinate condition against each actual pair of U.
+definition
+  let R be set;
+  let c, a be object;
+  pred ImprovesDef: improves(R,c,a) means
+    ordered_pair(c,a) in R & c <> a;
+end;
+
+definition
+  let B, U be set;
+  let c be object;
+  pred FirstOccursDef: first_occurs(B,U,c) means
+    ex t being object st t in B & ordered_pair(c,t) in U;
+end;
+
+definition
+  let A, U be set;
+  let d be object;
+  pred SecondOccursDef: second_occurs(A,U,d) means
+    ex s being object st s in A & ordered_pair(s,d) in U;
+end;
+
+definition
+  let B, U, R be set;
+  let c be object;
+  pred FirstMaximalDef: first_maximal(B,U,R,c) means
+    first_occurs(B,U,c) &
+    (for a, b being object st ordered_pair(a,b) in U holds not improves(R,c,a));
+end;
+
+definition
+  let A, U, S be set;
+  let d be object;
+  pred SecondMaximalDef: second_maximal(A,U,S,d) means
+    second_occurs(A,U,d) &
+    (for a, b being object st ordered_pair(a,b) in U holds not improves(S,d,b));
+end;
+
+definition
+  let R, S be set;
+  let c, d, a, b be object;
+  pred PairImprovesDef: improves_pair(R,S,c,d,a,b) means
+    ordered_pair(c,a) in R & ordered_pair(d,b) in S & (c <> a or d <> b);
+end;
+
+definition
+  let U, R, S be set;
+  let c, d be object;
+  pred ProductMaximalDef: product_maximal(U,R,S,c,d) means
+    ordered_pair(c,d) in U &
+    (for a, b being object st ordered_pair(a,b) in U
+     holds not improves_pair(R,S,c,d,a,b));
+end;
+
+definition
+  let A, B, U, R be set;
+  let x be object;
+  pred FirstCoveredDef: first_covered(A,B,U,R,x) means
+    ex c being object st c in A & ordered_pair(x,c) in R & first_maximal(B,U,R,c);
+end;
+
+definition
+  let A, B, U, S be set;
+  let y be object;
+  pred SecondCoveredDef: second_covered(A,B,U,S,y) means
+    ex d being object st d in B & ordered_pair(y,d) in S & second_maximal(A,U,S,d);
+end;
+
+:: Fixing the first witness c leaves the second coordinate of the same point.
+definition
+  let B, U, R, S be set;
+  let c, y be object;
+  pred CompletionDef: maximal_completion(B,U,R,S,c,y) means
+    ex d being object st d in B & ordered_pair(y,d) in S & product_maximal(U,R,S,c,d);
+end;
+
+definition
+  let A, B, U, R, S be set;
+  let x, y be object;
+  pred CoveredDef: covered(A,B,U,R,S,x,y) means
+    ex c being object st c in A & ordered_pair(x,c) in R & maximal_completion(B,U,R,S,c,y);
+end;
+
+:: Quantifying over pairs tests each occurring value, even with many partners.
+definition
+  let A, B, U, R, S be set;
+  pred CoordinateCoverageDef: coordinate_coverage(A,B,U,R,S) means
+    for x, y being object st ordered_pair(x,y) in U
+    holds first_covered(A,B,U,R,x) & second_covered(A,B,U,S,y);
+end;
+
+:: Weak domination includes the self case of #171's maximal-point coverage.
+definition
+  let A, B, U, R, S be set;
+  pred ProductCoverageDef: product_coverage(A,B,U,R,S) means
+    for x, y being object st ordered_pair(x,y) in U holds covered(A,B,U,R,S,x,y);
+end;
+
+theorem CofinalProductMaximalPoints:
+  for A, B, U, R, S being set st U c= cartesian_product(A,B) &
+    cross_closed(U) & reflexive_on_pairs(U,R,S) holds
+    (coordinate_coverage(A,B,U,R,S) iff product_coverage(A,B,U,R,S))
+proof
+  let A, B, U, R, S be set;
+  assume Data: U c= cartesian_product(A,B) & cross_closed(U) & reflexive_on_pairs(U,R,S);
+  Cross: (for c, t, s, d being object st ordered_pair(c,t) in U & ordered_pair(s,d) in U
+    holds ordered_pair(c,d) in U)
+  proof
+    thus thesis by Data, CrossClosedDef;
+  end;
+
+  :: The partners t and s are independent. Neither needs to dominate anything.
+  Combine: (for c, d being object st first_maximal(B,U,R,c) & second_maximal(A,U,S,d)
+    holds product_maximal(U,R,S,c,d))
+  proof
+    let c, d be object;
+    assume Maxima: first_maximal(B,U,R,c) & second_maximal(A,U,S,d);
+    Row: (first_occurs(B,U,c))
+    proof
+      thus thesis by Maxima, FirstMaximalDef;
+    end;
+    Column: (second_occurs(A,U,d))
+    proof
+      thus thesis by Maxima, SecondMaximalDef;
+    end;
+    WithRow: (for t being object st t in B holds
+      (ordered_pair(c,t) in U implies ordered_pair(c,d) in U))
+    proof
+      let t be object;
+      assume InB: t in B;
+      assume Left: ordered_pair(c,t) in U;
+      WithColumn: (for s being object st s in A holds
+        (ordered_pair(s,d) in U implies ordered_pair(c,d) in U))
+      proof
+        let s be object;
+        assume InA: s in A;
+        assume Right: ordered_pair(s,d) in U;
+        Mix: (ordered_pair(c,t) in U & ordered_pair(s,d) in U implies ordered_pair(c,d) in U)
+        proof
+          thus thesis by Cross;
+        end;
+        thus thesis by Left, Right, Mix;
+      end;
+      thus thesis by Column, SecondOccursDef, WithColumn;
+    end;
+    Point: (ordered_pair(c,d) in U)
+    proof
+      thus thesis by Row, FirstOccursDef, WithRow;
+    end;
+    FirstLaw: (for a, b being object st ordered_pair(a,b) in U holds not improves(R,c,a))
+    proof
+      thus thesis by Maxima, FirstMaximalDef;
+    end;
+    SecondLaw: (for a, b being object st ordered_pair(a,b) in U holds not improves(S,d,b))
+    proof
+      thus thesis by Maxima, SecondMaximalDef;
+    end;
+    NoChange: (for a, b being object st ordered_pair(a,b) in U
+      holds not improves_pair(R,S,c,d,a,b))
+    proof
+      let a, b be object;
+      assume Other: ordered_pair(a,b) in U;
+      FirstTest: (ordered_pair(a,b) in U implies not improves(R,c,a))
+      proof
+        thus thesis by FirstLaw;
+      end;
+      SecondTest: (ordered_pair(a,b) in U implies not improves(S,d,b))
+      proof
+        thus thesis by SecondLaw;
+      end;
+      thus thesis by Other, FirstTest, SecondTest, ImprovesDef, PairImprovesDef;
+    end;
+    thus thesis by Point, NoChange, ProductMaximalDef;
+  end;
+
+  Forward: (coordinate_coverage(A,B,U,R,S) implies product_coverage(A,B,U,R,S))
+  proof
+    assume Separate: coordinate_coverage(A,B,U,R,S);
+    Coordinates: (for x, y being object st ordered_pair(x,y) in U
+      holds first_covered(A,B,U,R,x) & second_covered(A,B,U,S,y))
+    proof
+      thus thesis by Separate, CoordinateCoverageDef;
+    end;
+    AllPairs: (for x, y being object st ordered_pair(x,y) in U holds covered(A,B,U,R,S,x,y))
+    proof
+      let x, y be object;
+      assume Source: ordered_pair(x,y) in U;
+      AtSource: (ordered_pair(x,y) in U implies
+        first_covered(A,B,U,R,x) & second_covered(A,B,U,S,y))
+      proof
+        thus thesis by Coordinates;
+      end;
+      First: (first_covered(A,B,U,R,x))
+      proof
+        thus thesis by Source, AtSource;
+      end;
+      Second: (second_covered(A,B,U,S,y))
+      proof
+        thus thesis by Source, AtSource;
+      end;
+      UseFirst: (for c being object st c in A holds
+        (ordered_pair(x,c) in R & first_maximal(B,U,R,c) implies covered(A,B,U,R,S,x,y)))
+      proof
+        let c be object;
+        assume CarrierC: c in A;
+        assume AboveX: ordered_pair(x,c) in R & first_maximal(B,U,R,c);
+        UseSecond: (for d being object st d in B holds
+          (ordered_pair(y,d) in S & second_maximal(A,U,S,d) implies maximal_completion(B,U,R,S,c,y)))
+        proof
+          let d be object;
+          assume CarrierD: d in B;
+          assume AboveY: ordered_pair(y,d) in S & second_maximal(A,U,S,d);
+          Rule: (first_maximal(B,U,R,c) & second_maximal(A,U,S,d) implies product_maximal(U,R,S,c,d))
+          proof
+            thus thesis by Combine;
+          end;
+          Maximal: (product_maximal(U,R,S,c,d))
+          proof
+            thus thesis by AboveX, AboveY, Rule;
+          end;
+          Finish: (ex b being object st b in B & ordered_pair(y,b) in S & product_maximal(U,R,S,c,b))
+          proof
+            take d;
+            thus thesis by CarrierD, AboveY, Maximal;
+          end;
+          thus thesis by Finish, CompletionDef;
+        end;
+        Completed: (maximal_completion(B,U,R,S,c,y))
+        proof
+          thus thesis by Second, SecondCoveredDef, UseSecond;
+        end;
+        Witness: (ex a being object st a in A & ordered_pair(x,a) in R & maximal_completion(B,U,R,S,a,y))
+        proof
+          take c;
+          thus thesis by CarrierC, AboveX, Completed;
+        end;
+        thus thesis by Witness, CoveredDef;
+      end;
+      thus thesis by First, FirstCoveredDef, UseFirst;
+    end;
+    thus thesis by AllPairs, ProductCoverageDef;
+  end;
+
+  :: Test each competing pair one coordinate at a time.
+  SelfEdges: (for c, d being object st ordered_pair(c,d) in U
+    holds ordered_pair(c,c) in R & ordered_pair(d,d) in S)
+  proof
+    thus thesis by Data, ReflexiveDef;
+  end;
+  Project: (for c, d being object st c in A & d in B & product_maximal(U,R,S,c,d)
+    holds first_maximal(B,U,R,c) & second_maximal(A,U,S,d))
+  proof
+    let c, d be object;
+    assume Target: c in A & d in B & product_maximal(U,R,S,c,d);
+    Member: (ordered_pair(c,d) in U)
+    proof
+      thus thesis by Target, ProductMaximalDef;
+    end;
+    OccursC: (ex t being object st t in B & ordered_pair(c,t) in U)
+    proof
+      take d;
+      thus thesis by Target, Member;
+    end;
+    OccursD: (ex s being object st s in A & ordered_pair(s,d) in U)
+    proof
+      take c;
+      thus thesis by Target, Member;
+    end;
+    Fixed: (ordered_pair(c,d) in U implies ordered_pair(c,c) in R & ordered_pair(d,d) in S)
+    proof
+      thus thesis by SelfEdges;
+    end;
+    Block: (for a, b being object st ordered_pair(a,b) in U
+      holds not improves_pair(R,S,c,d,a,b))
+    proof
+      thus thesis by Target, ProductMaximalDef;
+    end;
+    FirstStable: (for a, b being object st ordered_pair(a,b) in U holds not improves(R,c,a))
+    proof
+      let a, b be object;
+      assume Other: ordered_pair(a,b) in U;
+      ChangeFirst: (ordered_pair(a,b) in U & ordered_pair(c,d) in U implies ordered_pair(a,d) in U)
+      proof
+        thus thesis by Cross;
+      end;
+      AtFirst: (ordered_pair(a,d) in U implies not improves_pair(R,S,c,d,a,d))
+      proof
+        thus thesis by Block;
+      end;
+      Cannot: (not improves_pair(R,S,c,d,a,d))
+      proof
+        thus thesis by Other, Member, ChangeFirst, AtFirst;
+      end;
+      Still: (ordered_pair(d,d) in S)
+      proof
+        thus thesis by Member, Fixed;
+      end;
+      thus thesis by Still, Cannot, PairImprovesDef, ImprovesDef;
+    end;
+    SecondStable: (for a, b being object st ordered_pair(a,b) in U holds not improves(S,d,b))
+    proof
+      let a, b be object;
+      assume Other: ordered_pair(a,b) in U;
+      ChangeSecond: (ordered_pair(c,d) in U & ordered_pair(a,b) in U implies ordered_pair(c,b) in U)
+      proof
+        thus thesis by Cross;
+      end;
+      AtSecond: (ordered_pair(c,b) in U implies not improves_pair(R,S,c,d,c,b))
+      proof
+        thus thesis by Block;
+      end;
+      Cannot: (not improves_pair(R,S,c,d,c,b))
+      proof
+        thus thesis by Member, Other, ChangeSecond, AtSecond;
+      end;
+      Still: (ordered_pair(c,c) in R)
+      proof
+        thus thesis by Member, Fixed;
+      end;
+      thus thesis by Still, Cannot, PairImprovesDef, ImprovesDef;
+    end;
+    MaxC: (first_maximal(B,U,R,c))
+    proof
+      thus thesis by OccursC, FirstStable, FirstOccursDef, FirstMaximalDef;
+    end;
+    MaxD: (second_maximal(A,U,S,d))
+    proof
+      thus thesis by OccursD, SecondStable, SecondOccursDef, SecondMaximalDef;
+    end;
+    thus thesis by MaxC, MaxD;
+  end;
+
+  Reverse: (product_coverage(A,B,U,R,S) implies coordinate_coverage(A,B,U,R,S))
+  proof
+    assume Joint: product_coverage(A,B,U,R,S);
+    Cover: (for x, y being object st ordered_pair(x,y) in U holds covered(A,B,U,R,S,x,y))
+    proof
+      thus thesis by Joint, ProductCoverageDef;
+    end;
+    AllCoordinates: (for x, y being object st ordered_pair(x,y) in U
+      holds first_covered(A,B,U,R,x) & second_covered(A,B,U,S,y))
+    proof
+      let x, y be object;
+      assume Source: ordered_pair(x,y) in U;
+      AtSource: (ordered_pair(x,y) in U implies covered(A,B,U,R,S,x,y))
+      proof
+        thus thesis by Cover;
+      end;
+      Above: (covered(A,B,U,R,S,x,y))
+      proof
+        thus thesis by Source, AtSource;
+      end;
+      ReadFirst: (for c being object st c in A holds
+        (ordered_pair(x,c) in R & maximal_completion(B,U,R,S,c,y) implies
+          first_covered(A,B,U,R,x) & second_covered(A,B,U,S,y)))
+      proof
+        let c be object;
+        assume InA: c in A;
+        assume Start: ordered_pair(x,c) in R & maximal_completion(B,U,R,S,c,y);
+        Completion: (maximal_completion(B,U,R,S,c,y))
+        proof
+          thus thesis by Start;
+        end;
+        ReadSecond: (for d being object st d in B holds
+          (ordered_pair(y,d) in S & product_maximal(U,R,S,c,d) implies
+            first_covered(A,B,U,R,x) & second_covered(A,B,U,S,y)))
+        proof
+          let d be object;
+          assume InB: d in B;
+          assume EndPoint: ordered_pair(y,d) in S & product_maximal(U,R,S,c,d);
+          Split: (c in A & d in B & product_maximal(U,R,S,c,d) implies
+            first_maximal(B,U,R,c) & second_maximal(A,U,S,d))
+          proof
+            thus thesis by Project;
+          end;
+          Both: (first_maximal(B,U,R,c) & second_maximal(A,U,S,d))
+          proof
+            thus thesis by InA, InB, EndPoint, Split;
+          end;
+          ForX: (ex a being object st a in A & ordered_pair(x,a) in R & first_maximal(B,U,R,a))
+          proof
+            take c;
+            thus thesis by InA, Start, Both;
+          end;
+          ForY: (ex b being object st b in B & ordered_pair(y,b) in S & second_maximal(A,U,S,b))
+          proof
+            take d;
+            thus thesis by InB, EndPoint, Both;
+          end;
+          thus thesis by ForX, ForY, FirstCoveredDef, SecondCoveredDef;
+        end;
+        thus thesis by Completion, CompletionDef, ReadSecond;
+      end;
+      thus thesis by Above, CoveredDef, ReadFirst;
+    end;
+    thus thesis by AllCoordinates, CoordinateCoverageDef;
+  end;
+  thus thesis by Forward, Reverse;
+end;
