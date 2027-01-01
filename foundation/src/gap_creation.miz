@@ -1,0 +1,258 @@
+:: G-F. Original pointwise result. Keep R fixed and delete a from both domains.
+import .relations;
+import .subset;
+
+definition
+  let R, D be set;
+  let y be object;
+  pred InitialHitDef: initial_hit(R,D,y) means
+    ex t being object st t in D & ordered_pair(t,y) in R;
+end;
+
+definition
+  let R, X, Y be set;
+  let y be object;
+  pred JointHitDef: joint_hit(R,X,Y,y) means
+    ex t being object st t in X & t in Y & ordered_pair(t,y) in R;
+  pred InitialGapDef: initial_gap(R,X,Y,y) means
+    initial_hit(R,X,y) & initial_hit(R,Y,y) & not joint_hit(R,X,Y,y);
+end;
+
+definition
+  let R, D be set;
+  let a, y be object;
+  pred SurvivingHitDef: surviving_hit(R,D,a,y) means
+    ex t being object st t in D & t <> a & ordered_pair(t,y) in R;
+end;
+
+definition
+  let R, X, Y be set;
+  let a, y be object;
+  pred JointSurvivorDef: joint_survivor(R,X,Y,a,y) means
+    ex t being object st t in X & t in Y & t <> a & ordered_pair(t,y) in R;
+  pred ResidualGapDef: residual_gap(R,X,Y,a,y) means
+    surviving_hit(R,X,a,y) & surviving_hit(R,Y,a,y) &
+    not joint_survivor(R,X,Y,a,y);
+  pred CreatesGapDef: deletion_creates_gap(R,X,Y,a,y) means
+    residual_gap(R,X,Y,a,y) & not initial_gap(R,X,Y,y);
+end;
+
+definition
+  let R, X, Y be set;
+  let a, y be object;
+  pred CommonSourceDef: common_source(R,X,Y,a,y) means
+    a in X & a in Y & ordered_pair(a,y) in R;
+  pred OnlyPossibleDef: only_possible(R,X,Y,a,y) means
+    for t being object st t in X holds
+      (t in Y & ordered_pair(t,y) in R implies t = a);
+  pred SoleCommonDef: sole_common(R,X,Y,a,y) means
+    common_source(R,X,Y,a,y) & only_possible(R,X,Y,a,y);
+end;
+
+definition
+  let R, X, Y be set;
+  let a, y, u be object;
+  pred ExclusiveDef: exclusive_survivor(R,X,Y,a,y,u) means
+    u in X & not u in Y & u <> a & ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, X, Y be set;
+  let a, y be object;
+  pred SeparateDef: separate_survivors(R,X,Y,a,y) means
+    ex u, v being object st exclusive_survivor(R,X,Y,a,y,u) &
+      exclusive_survivor(R,Y,X,a,y,v) & u <> v;
+end;
+
+theorem TwoSidedDeletionCreatesGap:
+  for R, X, Y being set holds for a, y being object holds
+    (deletion_creates_gap(R,X,Y,a,y) iff
+      sole_common(R,X,Y,a,y) & surviving_hit(R,X,a,y) & surviving_hit(R,Y,a,y)) &
+    (deletion_creates_gap(R,X,Y,a,y) implies
+      common_source(R,X,Y,a,y) & separate_survivors(R,X,Y,a,y))
+proof
+  let R, X, Y be set;
+  let a, y be object;
+
+  :: Newness rules out the case of two previously separate hits.
+  Lift: (for D being set holds
+    (surviving_hit(R,D,a,y) implies initial_hit(R,D,y)))
+  proof
+    let D be set;
+    assume Hit: surviving_hit(R,D,a,y);
+    thus thesis by Hit, SurvivingHitDef, InitialHitDef;
+  end;
+  Prior: (deletion_creates_gap(R,X,Y,a,y) implies joint_hit(R,X,Y,y))
+  proof
+    assume New: deletion_creates_gap(R,X,Y,a,y);
+    LeftLift: (surviving_hit(R,X,a,y) implies initial_hit(R,X,y))
+    proof
+      thus thesis by Lift;
+    end;
+    RightLift: (surviving_hit(R,Y,a,y) implies initial_hit(R,Y,y))
+    proof
+      thus thesis by Lift;
+    end;
+    Both: initial_hit(R,X,y) & initial_hit(R,Y,y)
+    proof
+      thus thesis by New, CreatesGapDef, ResidualGapDef, LeftLift, RightLift;
+    end;
+    thus thesis by New, CreatesGapDef, Both, InitialGapDef;
+  end;
+
+  :: Uniqueness without existence is exactly the absence of a joint survivor.
+  Bound: (not joint_survivor(R,X,Y,a,y) iff only_possible(R,X,Y,a,y))
+  proof
+    Limit: (not joint_survivor(R,X,Y,a,y) implies only_possible(R,X,Y,a,y))
+    proof
+      assume None: not joint_survivor(R,X,Y,a,y);
+      All: (for t being object st t in X holds
+        (t in Y & ordered_pair(t,y) in R implies t = a))
+      proof
+        let t be object;
+        assume InX: t in X;
+        assume Reaches: t in Y & ordered_pair(t,y) in R;
+        Other: (t <> a implies joint_survivor(R,X,Y,a,y))
+        proof
+          assume Different: t <> a;
+          Found: (ex s being object st s in X & s in Y & s <> a & ordered_pair(s,y) in R)
+          proof
+            take t;
+            thus thesis by InX, Reaches, Different;
+          end;
+          thus thesis by Found, JointSurvivorDef;
+        end;
+        thus thesis by Other, None;
+      end;
+      thus thesis by All, OnlyPossibleDef;
+    end;
+    Conflict: (only_possible(R,X,Y,a,y) & joint_survivor(R,X,Y,a,y) implies a <> a)
+    proof
+      assume Clash: only_possible(R,X,Y,a,y) & joint_survivor(R,X,Y,a,y);
+      thus thesis by Clash, OnlyPossibleDef, JointSurvivorDef;
+    end;
+    thus thesis by Limit, Conflict;
+  end;
+
+  Recover: (joint_hit(R,X,Y,y) & only_possible(R,X,Y,a,y) implies
+    common_source(R,X,Y,a,y))
+  proof
+    assume Data: joint_hit(R,X,Y,y) & only_possible(R,X,Y,a,y);
+    Identify: (for t being object st t in X holds
+      (t in Y & ordered_pair(t,y) in R implies common_source(R,X,Y,a,y)))
+    proof
+      let t be object;
+      assume First: t in X;
+      assume Second: t in Y & ordered_pair(t,y) in R;
+      Same: t = a
+      proof
+        thus thesis by Data, OnlyPossibleDef, First, Second;
+      end;
+      Source: common_source(R,X,Y,t,y)
+      proof
+        thus thesis by First, Second, CommonSourceDef;
+      end;
+      thus thesis by Source, Same;
+    end;
+    thus thesis by Data, JointHitDef, Identify;
+  end;
+  Seed: (common_source(R,X,Y,a,y) implies joint_hit(R,X,Y,y))
+  proof
+    assume Shared: common_source(R,X,Y,a,y);
+    Old: (ex t being object st t in X & t in Y & ordered_pair(t,y) in R)
+    proof
+      take a;
+      thus thesis by Shared, CommonSourceDef;
+    end;
+    thus thesis by Old, JointHitDef;
+  end;
+  Forced: (deletion_creates_gap(R,X,Y,a,y) implies sole_common(R,X,Y,a,y))
+  proof
+    assume Created: deletion_creates_gap(R,X,Y,a,y);
+    Unique: only_possible(R,X,Y,a,y)
+    proof
+      thus thesis by Created, CreatesGapDef, ResidualGapDef, Bound;
+    end;
+    thus thesis by Created, Prior, Unique, Recover, SoleCommonDef;
+  end;
+  Criterion: (deletion_creates_gap(R,X,Y,a,y) iff
+    sole_common(R,X,Y,a,y) & surviving_hit(R,X,a,y) & surviving_hit(R,Y,a,y))
+  proof
+    Before: (sole_common(R,X,Y,a,y) implies not initial_gap(R,X,Y,y))
+    proof
+      thus thesis by Seed, SoleCommonDef, InitialGapDef;
+    end;
+    After: (sole_common(R,X,Y,a,y) implies not joint_survivor(R,X,Y,a,y))
+    proof
+      thus thesis by Bound, SoleCommonDef;
+    end;
+    thus thesis by Forced, Before, After, CreatesGapDef, ResidualGapDef;
+  end;
+
+  :: Choose one hit on each side. Neither survivor can belong to both.
+  Extract: (deletion_creates_gap(R,X,Y,a,y) implies
+    common_source(R,X,Y,a,y) & separate_survivors(R,X,Y,a,y))
+  proof
+    assume Change: deletion_creates_gap(R,X,Y,a,y);
+    LimitSource: only_possible(R,X,Y,a,y)
+    proof
+      thus thesis by Change, Forced, SoleCommonDef;
+    end;
+    ChooseLeft: (for b being object st b in X holds
+      (b <> a & ordered_pair(b,y) in R implies separate_survivors(R,X,Y,a,y)))
+    proof
+      let b be object;
+      assume Left: b in X;
+      assume LeftEdge: b <> a & ordered_pair(b,y) in R;
+      OutsideY: not b in Y
+      proof
+        thus thesis by Left, LeftEdge, LimitSource, OnlyPossibleDef;
+      end;
+      LeftOnly: exclusive_survivor(R,X,Y,a,y,b)
+      proof
+        thus thesis by Left, LeftEdge, OutsideY, ExclusiveDef;
+      end;
+      ChooseRight: (for c being object st c in Y holds
+        (c <> a & ordered_pair(c,y) in R implies separate_survivors(R,X,Y,a,y)))
+      proof
+        let c be object;
+        assume Right: c in Y;
+        assume RightEdge: c <> a & ordered_pair(c,y) in R;
+        Test: (c in X implies (c in Y & ordered_pair(c,y) in R implies c = a))
+        proof
+          thus thesis by LimitSource, OnlyPossibleDef;
+        end;
+        RightOnly: exclusive_survivor(R,Y,X,a,y,c)
+        proof
+          thus thesis by Test, Right, RightEdge, ExclusiveDef;
+        end;
+        Coincide: (b = c implies b in Y)
+        proof
+          thus thesis by Right;
+        end;
+        Pair: (ex u, v being object st exclusive_survivor(R,X,Y,a,y,u) &
+          exclusive_survivor(R,Y,X,a,y,v) & u <> v)
+        proof
+          take b, c;
+          thus thesis by LeftOnly, RightOnly, Coincide, OutsideY;
+        end;
+        thus thesis by Pair, SeparateDef;
+      end;
+      RightHit: surviving_hit(R,Y,a,y)
+      proof
+        thus thesis by Change, Criterion;
+      end;
+      thus thesis by RightHit, SurvivingHitDef, ChooseRight;
+    end;
+    LeftHit: surviving_hit(R,X,a,y)
+    proof
+      thus thesis by Change, Criterion;
+    end;
+    Separate: separate_survivors(R,X,Y,a,y)
+    proof
+      thus thesis by LeftHit, SurvivingHitDef, ChooseLeft;
+    end;
+    thus thesis by Change, Forced, SoleCommonDef, Separate;
+  end;
+  thus thesis by Criterion, Extract;
+end;
