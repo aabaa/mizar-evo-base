@@ -1,0 +1,318 @@
+:: SBR. Two separately admissible insertions into the same supplied group.
+import .relations;
+import .subset;
+
+:: Fixed point, group and direction predicates from #187 and #192.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AllowedDef: point_allowed(I,J,K,L,x,y) means
+    x in I & y in J & not (x in K & y in L);
+end;
+
+definition
+  let K, L be set;
+  let x, y, u, v be object;
+  pred ShareDef: share_strip(K,L,x,y,u,v) means
+    (not x in K & not u in K) or (not y in L & not v in L);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred GroupDef: allowed_group(G,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in G holds point_allowed(I,J,K,L,x,y);
+end;
+
+definition
+  let G, K be set;
+  pred RowsDef: rows_outside(G,K) means
+    for x, y being object st ordered_pair(x,y) in G holds not x in K;
+end;
+
+definition
+  let G, L be set;
+  pred ColumnsDef: columns_outside(G,L) means
+    for x, y being object st ordered_pair(x,y) in G holds not y in L;
+end;
+
+definition
+  let G, I, J, K, L be set;
+  let a, b be object;
+  pred MixesDef: mixes(G,I,J,K,L,a,b) means
+    for x, y being object st ordered_pair(x,y) in G holds
+      point_allowed(I,J,K,L,a,y) & point_allowed(I,J,K,L,x,b);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred CrossDef: cross_safe(G,I,J,K,L) means
+    for a, b being object st ordered_pair(a,b) in G holds mixes(G,I,J,K,L,a,b);
+end;
+
+definition
+  let G, K, L be set;
+  let a, b be object;
+  pred RetainsDef: retains_side(G,K,L,a,b) means
+    (rows_outside(G,K) & not a in K) or (columns_outside(G,L) & not b in L);
+end;
+
+definition
+  let G, K, L be set;
+  let a, b be object;
+  pred HitsDef: respects_hits(G,K,L,a,b) means
+    (a in K implies columns_outside(G,L)) & (b in L implies rows_outside(G,K));
+end;
+
+definition
+  let G, I, J, K, L be set;
+  pred SafeGroupDef: safe_group(G,I,J,K,L) means
+    allowed_group(G,I,J,K,L) & cross_safe(G,I,J,K,L);
+end;
+
+:: All internal crosses and both singleton tests, then the two remaining crosses.
+definition
+  let G, I, J, K, L be set;
+  let a, b, c, d be object;
+  pred SeparateDef: separately_addable(G,I,J,K,L,a,b,c,d) means
+    safe_group(G,I,J,K,L) &
+    point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b) &
+    point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d);
+end;
+
+definition
+  let G, I, J, K, L be set;
+  let a, b, c, d be object;
+  pred TogetherDef: jointly_addable(G,I,J,K,L,a,b,c,d) means
+    separately_addable(G,I,J,K,L,a,b,c,d) &
+    point_allowed(I,J,K,L,a,d) & point_allowed(I,J,K,L,c,b);
+end;
+
+definition
+  let K, L be set;
+  let a, b, c, d be object;
+  pred HitDef: mixed_hit(K,L,a,b,c,d) means
+    (a in K & d in L) or (c in K & b in L);
+end;
+
+:: Common direction of the two individual extensions, expressed without sets.
+definition
+  let G, K, L be set;
+  let a, b, c, d be object;
+  pred CommonDef: common_direction(G,K,L,a,b,c,d) means
+    (rows_outside(G,K) & not a in K & not c in K) or
+    (columns_outside(G,L) & not b in L & not d in L);
+  pred OppositeDef: opposite_choices(G,K,L,a,b,c,d) means
+    rows_outside(G,K) & columns_outside(G,L) &
+    ((a in K & not b in L & not c in K & d in L) or
+     (not a in K & b in L & c in K & not d in L));
+end;
+
+theorem JointInsertion:
+  for G, I, J, K1, L1, K2, L2 being set holds for a, b, c, d being object st
+    G c= cartesian_product(I,J) &
+    separately_addable(G,I,J,K1,L1,a,b,c,d) & separately_addable(G,I,J,K2,L2,a,b,c,d)
+  holds
+    (not (jointly_addable(G,I,J,K1,L1,a,b,c,d) & jointly_addable(G,I,J,K2,L2,a,b,c,d)) iff
+      (mixed_hit(K1,L1,a,b,c,d) or mixed_hit(K2,L2,a,b,c,d))) &
+    (mixed_hit(K1,L1,a,b,c,d) iff opposite_choices(G,K1,L1,a,b,c,d)) &
+    (mixed_hit(K2,L2,a,b,c,d) iff opposite_choices(G,K2,L2,a,b,c,d))
+proof
+  let G, I, J, K1, L1, K2, L2 be set;
+  let a, b, c, d be object;
+  assume Data: G c= cartesian_product(I,J) &
+    separately_addable(G,I,J,K1,L1,a,b,c,d) & separately_addable(G,I,J,K2,L2,a,b,c,d);
+
+  :: #187. A hit by one coordinate forces the other direction throughout G.
+  HitRule: (for K, L being set holds for u, v being object st mixes(G,I,J,K,L,u,v)
+    holds respects_hits(G,K,L,u,v))
+  proof
+    let K, L be set;
+    let u, v be object;
+    assume Mixed: mixes(G,I,J,K,L,u,v);
+    All: (for x, y being object st ordered_pair(x,y) in G holds
+      point_allowed(I,J,K,L,u,y) & point_allowed(I,J,K,L,x,v))
+    proof thus thesis by Mixed, MixesDef; end;
+    Columns: (u in K implies columns_outside(G,L))
+    proof
+      assume Hit: u in K;
+      Outside: (for x, y being object st ordered_pair(x,y) in G holds not y in L)
+      proof
+        let x, y be object;
+        assume Member: ordered_pair(x,y) in G;
+        Here: (ordered_pair(x,y) in G implies point_allowed(I,J,K,L,u,y) & point_allowed(I,J,K,L,x,v))
+        proof thus thesis by All; end;
+        Left: point_allowed(I,J,K,L,u,y)
+        proof thus thesis by Here, Member; end;
+        thus thesis by Left, Hit, AllowedDef;
+      end;
+      thus thesis by Outside, ColumnsDef;
+    end;
+    Rows: (v in L implies rows_outside(G,K))
+    proof
+      assume Hit: v in L;
+      Outside: (for x, y being object st ordered_pair(x,y) in G holds not x in K)
+      proof
+        let x, y be object;
+        assume Member: ordered_pair(x,y) in G;
+        Here: (ordered_pair(x,y) in G implies point_allowed(I,J,K,L,u,y) & point_allowed(I,J,K,L,x,v))
+        proof thus thesis by All; end;
+        Right: point_allowed(I,J,K,L,x,v)
+        proof thus thesis by Here, Member; end;
+        thus thesis by Right, Hit, AllowedDef;
+      end;
+      thus thesis by Outside, RowsDef;
+    end;
+    thus thesis by Columns, Rows, HitsDef;
+  end;
+
+  :: A row hit is witnessed only under membership. No point of G is required.
+  Internal: (for K, L being set st safe_group(G,I,J,K,L)
+    holds (rows_outside(G,K) or columns_outside(G,L)))
+  proof
+    let K, L be set;
+    assume Safe: safe_group(G,I,J,K,L);
+    Within: cross_safe(G,I,J,K,L)
+    proof thus thesis by Safe, SafeGroupDef; end;
+    Every: (for x, y being object st ordered_pair(x,y) in G holds mixes(G,I,J,K,L,x,y))
+    proof thus thesis by Within, CrossDef; end;
+    Forced: (not columns_outside(G,L) implies rows_outside(G,K))
+    proof
+      assume Blocked: not columns_outside(G,L);
+      Outside: (for x, y being object st ordered_pair(x,y) in G holds not x in K)
+      proof
+        let x, y be object;
+        assume Member: ordered_pair(x,y) in G;
+        Force: (x in K implies columns_outside(G,L))
+        proof
+          assume Hit: x in K;
+          Occurs: (ex t being object st t in K & ordered_pair(t,y) in G)
+          proof
+            take x;
+            thus thesis by Hit, Member;
+          end;
+          Each: (for t being object st t in K holds
+            (ordered_pair(t,y) in G implies columns_outside(G,L)))
+          proof
+            let t be object;
+            Here: (ordered_pair(t,y) in G implies mixes(G,I,J,K,L,t,y))
+            proof thus thesis by Every; end;
+            Rule: (mixes(G,I,J,K,L,t,y) implies respects_hits(G,K,L,t,y))
+            proof thus thesis by HitRule; end;
+            thus thesis by Here, Rule, HitsDef;
+          end;
+          thus thesis by Occurs, Each;
+        end;
+        thus thesis by Force, Blocked;
+      end;
+      thus thesis by Outside, RowsDef;
+    end;
+    thus thesis by Forced;
+  end;
+
+  :: SB2 in the direction needed for each individual addition.
+  Singleton: (for K, L being set holds for u, v being object st
+    safe_group(G,I,J,K,L) & point_allowed(I,J,K,L,u,v) & mixes(G,I,J,K,L,u,v)
+    holds retains_side(G,K,L,u,v))
+  proof
+    let K, L be set;
+    let u, v be object;
+    assume Given: safe_group(G,I,J,K,L) & point_allowed(I,J,K,L,u,v) & mixes(G,I,J,K,L,u,v);
+    Group: (safe_group(G,I,J,K,L) implies (rows_outside(G,K) or columns_outside(G,L)))
+    proof thus thesis by Internal; end;
+    Uniform: (rows_outside(G,K) or columns_outside(G,L))
+    proof thus thesis by Given, Group; end;
+    Point: point_allowed(I,J,K,L,u,v)
+    proof thus thesis by Given; end;
+    Allowed: not (u in K & v in L)
+    proof thus thesis by Point, AllowedDef; end;
+    Rule: (mixes(G,I,J,K,L,u,v) implies respects_hits(G,K,L,u,v))
+    proof thus thesis by HitRule; end;
+    Forced: respects_hits(G,K,L,u,v)
+    proof thus thesis by Given, Rule; end;
+    thus thesis by Uniform, Allowed, Forced, HitsDef, RetainsDef;
+  end;
+
+  OneBox: (for K, L being set st separately_addable(G,I,J,K,L,a,b,c,d) holds
+    (not jointly_addable(G,I,J,K,L,a,b,c,d) iff mixed_hit(K,L,a,b,c,d)) &
+    (mixed_hit(K,L,a,b,c,d) iff opposite_choices(G,K,L,a,b,c,d)))
+  proof
+    let K, L be set;
+    assume Separate: separately_addable(G,I,J,K,L,a,b,c,d);
+    First: retains_side(G,K,L,a,b)
+    proof
+      Given: safe_group(G,I,J,K,L) & point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b)
+      proof thus thesis by Separate, SeparateDef; end;
+      Test: (safe_group(G,I,J,K,L) & point_allowed(I,J,K,L,a,b) & mixes(G,I,J,K,L,a,b)
+        implies retains_side(G,K,L,a,b))
+      proof thus thesis by Singleton; end;
+      thus thesis by Given, Test;
+    end;
+    Second: retains_side(G,K,L,c,d)
+    proof
+      Given: safe_group(G,I,J,K,L) & point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d)
+      proof thus thesis by Separate, SeparateDef; end;
+      Test: (safe_group(G,I,J,K,L) & point_allowed(I,J,K,L,c,d) & mixes(G,I,J,K,L,c,d)
+        implies retains_side(G,K,L,c,d))
+      proof thus thesis by Singleton; end;
+      thus thesis by Given, Test;
+    end;
+
+    :: Both mixed points inherit their outer bounds from the allowed sources.
+    PairTest: ((point_allowed(I,J,K,L,a,d) & point_allowed(I,J,K,L,c,b)) iff
+      share_strip(K,L,a,b,c,d))
+    proof
+      P: point_allowed(I,J,K,L,a,b)
+      proof thus thesis by Separate, SeparateDef; end;
+      Q: point_allowed(I,J,K,L,c,d)
+      proof thus thesis by Separate, SeparateDef; end;
+      BoundsP: a in I & b in J
+      proof thus thesis by P, AllowedDef; end;
+      BoundsQ: c in I & d in J
+      proof thus thesis by Q, AllowedDef; end;
+      Left: not (a in K & b in L)
+      proof thus thesis by P, AllowedDef; end;
+      Right: not (c in K & d in L)
+      proof thus thesis by Q, AllowedDef; end;
+      Forward: (point_allowed(I,J,K,L,a,d) iff not (a in K & d in L))
+      proof thus thesis by BoundsP, BoundsQ, AllowedDef; end;
+      Backward: (point_allowed(I,J,K,L,c,b) iff not (c in K & b in L))
+      proof thus thesis by BoundsP, BoundsQ, AllowedDef; end;
+      thus thesis by Left, Right, Forward, Backward, ShareDef;
+    end;
+
+    :: #192 SG1 specialized to the two extensions of G. All other crosses
+    :: are already covered by Separate. Their directions must agree here.
+    Shared: (share_strip(K,L,a,b,c,d) iff common_direction(G,K,L,a,b,c,d))
+    proof thus thesis by First, Second, RetainsDef, ShareDef, CommonDef; end;
+    SG1: (jointly_addable(G,I,J,K,L,a,b,c,d) iff common_direction(G,K,L,a,b,c,d))
+    proof thus thesis by Separate, PairTest, Shared, TogetherDef; end;
+
+    :: The two nonempty direction choices are disjoint precisely in the
+    :: two ordered cases below. Both directions must be available in G.
+    Missing: (not common_direction(G,K,L,a,b,c,d) iff mixed_hit(K,L,a,b,c,d))
+    proof thus thesis by First, Second, RetainsDef, CommonDef, HitDef; end;
+    Split: (not common_direction(G,K,L,a,b,c,d) iff opposite_choices(G,K,L,a,b,c,d))
+    proof thus thesis by First, Second, RetainsDef, CommonDef, OppositeDef; end;
+    thus thesis by SG1, Missing, Split;
+  end;
+
+  BoxOne: (not jointly_addable(G,I,J,K1,L1,a,b,c,d) iff mixed_hit(K1,L1,a,b,c,d)) &
+    (mixed_hit(K1,L1,a,b,c,d) iff opposite_choices(G,K1,L1,a,b,c,d))
+  proof
+    Rule: (separately_addable(G,I,J,K1,L1,a,b,c,d) implies
+      (not jointly_addable(G,I,J,K1,L1,a,b,c,d) iff mixed_hit(K1,L1,a,b,c,d)) &
+      (mixed_hit(K1,L1,a,b,c,d) iff opposite_choices(G,K1,L1,a,b,c,d)))
+    proof thus thesis by OneBox; end;
+    thus thesis by Data, Rule;
+  end;
+  BoxTwo: (not jointly_addable(G,I,J,K2,L2,a,b,c,d) iff mixed_hit(K2,L2,a,b,c,d)) &
+    (mixed_hit(K2,L2,a,b,c,d) iff opposite_choices(G,K2,L2,a,b,c,d))
+  proof
+    Rule: (separately_addable(G,I,J,K2,L2,a,b,c,d) implies
+      (not jointly_addable(G,I,J,K2,L2,a,b,c,d) iff mixed_hit(K2,L2,a,b,c,d)) &
+      (mixed_hit(K2,L2,a,b,c,d) iff opposite_choices(G,K2,L2,a,b,c,d)))
+    proof thus thesis by OneBox; end;
+    thus thesis by Data, Rule;
+  end;
+  thus thesis by BoxOne, BoxTwo;
+end;
