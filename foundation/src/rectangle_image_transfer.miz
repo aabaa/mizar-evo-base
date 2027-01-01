@@ -1,0 +1,568 @@
+:: RT1 and RT2. Original Base comparison, Formal #39 (8282537179).
+:: Use the bounded row criterion of #125. All three graphs are supplied.
+import .relations;
+import .subset;
+
+definition
+  let x, z be object;
+  let B, R be set;
+  pred AgreementDef: agree(x,z,B,R) means
+    for w being object st w in B holds
+      (ordered_pair(x,w) in R iff ordered_pair(z,w) in R);
+  pred OverlapDef: overlap(x,z,B,R) means
+    ex c being object st c in B & (ordered_pair(x,c) in R & ordered_pair(z,c) in R);
+end;
+
+definition
+  let A, B, R be set;
+  pred RowLawDef: row_law(A,B,R) means
+    for x, z being object st x in A & z in A holds
+      (agree(x,z,B,R) or not overlap(x,z,B,R));
+end;
+
+definition
+  let B, C, S be set;
+  pred MapDef: total_map(B,C,S) means
+    (for b being object st b in B holds
+      (ex c being object st c in C & ordered_pair(b,c) in S)) &
+    (for b, c, d being object st ordered_pair(b,c) in S & ordered_pair(b,d) in S holds c = d);
+end;
+
+definition
+  let S be set;
+  pred InjectiveDef: injective(S) means
+    for u, v, w being object st ordered_pair(u,w) in S & ordered_pair(v,w) in S holds u = v;
+end;
+
+definition
+  let x, c be object;
+  let B, R, S be set;
+  pred PathDef: image_path(x,c,B,R,S) means
+    ex b being object st b in B & (ordered_pair(x,b) in R & ordered_pair(b,c) in S);
+end;
+
+definition
+  let B, R, S, T be set;
+  pred ExactDef: exact_image(B,R,S,T) means
+    for x, c being object holds (ordered_pair(x,c) in T iff image_path(x,c,B,R,S));
+end;
+
+definition
+  let A, B, C, R, S, T be set;
+  pred DataDef: supplied(A,B,C,R,S,T) means
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C) &
+    T c= cartesian_product(A,C) & total_map(B,C,S) & exact_image(B,R,S,T);
+end;
+
+:: RT1. Overlap tests are compared even when neither graph is rectangular.
+theorem RectangleImageTransfer:
+  for A, B, C, R, S, T being set st supplied(A,B,C,R,S,T) & injective(S) holds
+    (for x, z being object st x in A & z in A holds
+      (overlap(x,z,B,R) iff overlap(x,z,C,T))) &
+    (row_law(A,B,R) iff row_law(A,C,T))
+proof
+  let A, B, C, R, S, T be set;
+  assume Given: supplied(A,B,C,R,S,T) & injective(S);
+  Exact: (exact_image(B,R,S,T))
+  proof thus thesis by Given, DataDef; end;
+  Join: (for a, b, c being object st b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in S
+    holds ordered_pair(a,c) in T)
+  proof
+    let a, b, c be object;
+    assume Route: b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in S;
+    Middle: (ex u being object st u in B & (ordered_pair(a,u) in R & ordered_pair(u,c) in S))
+    proof
+      take b;
+      thus thesis by Route;
+    end;
+    Via: (image_path(a,c,B,R,S))
+    proof thus thesis by Middle, PathDef; end;
+    Read: (ordered_pair(a,c) in T iff image_path(a,c,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    thus thesis by Via, Read;
+  end;
+
+  :: The forward step of #126 keeps the very same middle point.
+  Move: (for a, t, c being object st agree(a,t,B,R) & ordered_pair(a,c) in T
+    holds ordered_pair(t,c) in T)
+  proof
+    let a, t, c be object;
+    assume Start: agree(a,t,B,R) & ordered_pair(a,c) in T;
+    Read: (ordered_pair(a,c) in T iff image_path(a,c,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    Via: (image_path(a,c,B,R,S))
+    proof thus thesis by Start, Read; end;
+    Route: (ex b being object st b in B & (ordered_pair(a,b) in R & ordered_pair(b,c) in S))
+    proof thus thesis by Via, PathDef; end;
+    Each: (for b being object st b in B holds
+      (ordered_pair(a,b) in R & ordered_pair(b,c) in S implies ordered_pair(t,c) in T))
+    proof
+      let b be object;
+      assume Bound: b in B;
+      assume Legs: ordered_pair(a,b) in R & ordered_pair(b,c) in S;
+      Test: (b in B implies (ordered_pair(a,b) in R iff ordered_pair(t,b) in R))
+      proof thus thesis by Start, AgreementDef; end;
+      Other: (ordered_pair(t,b) in R)
+      proof thus thesis by Test, Bound, Legs; end;
+      Finish: (b in B & ordered_pair(t,b) in R & ordered_pair(b,c) in S implies
+        ordered_pair(t,c) in T)
+      proof thus thesis by Join; end;
+      thus thesis by Finish, Bound, Other, Legs;
+    end;
+    thus thesis by Route, Each;
+  end;
+  PreserveEquality: (for x, z being object st agree(x,z,B,R) holds agree(x,z,C,T))
+  proof
+    let x, z be object;
+    assume Same: agree(x,z,B,R);
+    BackTests: (for b being object st b in B holds
+      (ordered_pair(z,b) in R iff ordered_pair(x,b) in R))
+    proof
+      let b be object;
+      Test: (b in B implies (ordered_pair(x,b) in R iff ordered_pair(z,b) in R))
+      proof thus thesis by Same, AgreementDef; end;
+      thus thesis by Test;
+    end;
+    Swapped: (agree(z,x,B,R))
+    proof thus thesis by BackTests, AgreementDef; end;
+    Outputs: (for c being object st c in C holds
+      (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+    proof
+      let c be object;
+      assume Bound: c in C;
+      Left: (agree(x,z,B,R) & ordered_pair(x,c) in T implies ordered_pair(z,c) in T)
+      proof thus thesis by Move; end;
+      Right: (agree(z,x,B,R) & ordered_pair(z,c) in T implies ordered_pair(x,c) in T)
+      proof thus thesis by Move; end;
+      thus thesis by Same, Swapped, Left, Right;
+    end;
+    thus thesis by Outputs, AgreementDef;
+  end;
+
+  Map: (total_map(B,C,S))
+  proof thus thesis by Given, DataDef; end;
+  Total: (for b being object st b in B holds (ex c being object st c in C & ordered_pair(b,c) in S))
+  proof thus thesis by Map, MapDef; end;
+  Unique: (for u, v, w being object st ordered_pair(u,w) in S & ordered_pair(v,w) in S holds u = v)
+  proof thus thesis by Given, InjectiveDef; end;
+
+  :: Injectivity forces a path to c to pass through the given b.
+  Decode: (for a, b, c being object st b in B & ordered_pair(b,c) in S holds
+    (ordered_pair(a,c) in T iff ordered_pair(a,b) in R))
+  proof
+    let a, b, c be object;
+    assume Output: b in B & ordered_pair(b,c) in S;
+    Enter: (b in B & ordered_pair(a,b) in R & ordered_pair(b,c) in S implies ordered_pair(a,c) in T)
+    proof thus thesis by Join; end;
+    Recover: (ordered_pair(a,c) in T implies ordered_pair(a,b) in R)
+    proof
+      assume Edge: ordered_pair(a,c) in T;
+      Read: (ordered_pair(a,c) in T iff image_path(a,c,B,R,S))
+      proof thus thesis by Exact, ExactDef; end;
+      Via: (image_path(a,c,B,R,S))
+      proof thus thesis by Edge, Read; end;
+      Route: (ex u being object st u in B & (ordered_pair(a,u) in R & ordered_pair(u,c) in S))
+      proof thus thesis by Via, PathDef; end;
+      Each: (for u being object st u in B holds
+        (ordered_pair(a,u) in R & ordered_pair(u,c) in S implies ordered_pair(a,b) in R))
+      proof
+        let u be object;
+        assume Bound: u in B;
+        assume Legs: ordered_pair(a,u) in R & ordered_pair(u,c) in S;
+        Rule: (ordered_pair(b,c) in S & ordered_pair(u,c) in S implies b = u)
+        proof thus thesis by Unique; end;
+        Identify: (b = u)
+        proof thus thesis by Output, Legs, Rule; end;
+        thus thesis by Legs, Identify;
+      end;
+      thus thesis by Route, Each;
+    end;
+    thus thesis by Output, Enter, Recover;
+  end;
+
+  :: At each source column select one output locally, as in #126.
+  ReflectEquality: (for x, z being object st agree(x,z,C,T) holds agree(x,z,B,R))
+  proof
+    let x, z be object;
+    assume Same: agree(x,z,C,T);
+    Tests: (for b being object st b in B holds
+      (ordered_pair(x,b) in R iff ordered_pair(z,b) in R))
+    proof
+      let b be object;
+      assume Index: b in B;
+      Output: (ex c being object st c in C & ordered_pair(b,c) in S)
+      proof thus thesis by Index, Total; end;
+      Each: (for c being object st c in C holds (ordered_pair(b,c) in S implies
+        (ordered_pair(x,b) in R iff ordered_pair(z,b) in R)))
+      proof
+        let c be object;
+        assume Bound: c in C;
+        assume Edge: ordered_pair(b,c) in S;
+        Test: (c in C implies (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+        proof thus thesis by Same, AgreementDef; end;
+        Match: (ordered_pair(x,c) in T iff ordered_pair(z,c) in T)
+        proof thus thesis by Test, Bound; end;
+        Left: (b in B & ordered_pair(b,c) in S implies
+          (ordered_pair(x,c) in T iff ordered_pair(x,b) in R))
+        proof thus thesis by Decode; end;
+        Right: (b in B & ordered_pair(b,c) in S implies
+          (ordered_pair(z,c) in T iff ordered_pair(z,b) in R))
+        proof thus thesis by Decode; end;
+        thus thesis by Index, Edge, Match, Left, Right;
+      end;
+      thus thesis by Output, Each;
+    end;
+    thus thesis by Tests, AgreementDef;
+  end;
+
+  :: Totality sends a shared b to a shared c.
+  PreserveOverlap: (for x, z being object st overlap(x,z,B,R) holds overlap(x,z,C,T))
+  proof
+    let x, z be object;
+    assume Common: overlap(x,z,B,R);
+    Column: (ex b being object st b in B & (ordered_pair(x,b) in R & ordered_pair(z,b) in R))
+    proof thus thesis by Common, OverlapDef; end;
+    Each: (for b being object st b in B holds
+      (ordered_pair(x,b) in R & ordered_pair(z,b) in R implies overlap(x,z,C,T)))
+    proof
+      let b be object;
+      assume Index: b in B;
+      assume Both: ordered_pair(x,b) in R & ordered_pair(z,b) in R;
+      Output: (ex c being object st c in C & ordered_pair(b,c) in S)
+      proof thus thesis by Index, Total; end;
+      Send: (for c being object st c in C holds (ordered_pair(b,c) in S implies overlap(x,z,C,T)))
+      proof
+        let c be object;
+        assume Bound: c in C;
+        assume Edge: ordered_pair(b,c) in S;
+        Left: (b in B & ordered_pair(x,b) in R & ordered_pair(b,c) in S implies ordered_pair(x,c) in T)
+        proof thus thesis by Join; end;
+        Right: (b in B & ordered_pair(z,b) in R & ordered_pair(b,c) in S implies ordered_pair(z,c) in T)
+        proof thus thesis by Join; end;
+        Images: (ordered_pair(x,c) in T & ordered_pair(z,c) in T)
+        proof thus thesis by Index, Both, Edge, Left, Right; end;
+        Witness: (ex w being object st w in C & (ordered_pair(x,w) in T & ordered_pair(z,w) in T))
+        proof
+          take c;
+          thus thesis by Bound, Images;
+        end;
+        thus thesis by Witness, OverlapDef;
+      end;
+      thus thesis by Output, Send;
+    end;
+    thus thesis by Column, Each;
+  end;
+
+  :: Open just the first path. Decode the other at the same middle point.
+  ReflectOverlap: (for x, z being object st overlap(x,z,C,T) holds overlap(x,z,B,R))
+  proof
+    let x, z be object;
+    assume Common: overlap(x,z,C,T);
+    Column: (ex c being object st c in C & (ordered_pair(x,c) in T & ordered_pair(z,c) in T))
+    proof thus thesis by Common, OverlapDef; end;
+    Each: (for c being object st c in C holds
+      (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies overlap(x,z,B,R)))
+    proof
+      let c be object;
+      assume Bound: c in C;
+      assume Both: ordered_pair(x,c) in T & ordered_pair(z,c) in T;
+      Read: (ordered_pair(x,c) in T iff image_path(x,c,B,R,S))
+      proof thus thesis by Exact, ExactDef; end;
+      Via: (image_path(x,c,B,R,S))
+      proof thus thesis by Both, Read; end;
+      Route: (ex b being object st b in B & (ordered_pair(x,b) in R & ordered_pair(b,c) in S))
+      proof thus thesis by Via, PathDef; end;
+      Pull: (for b being object st b in B holds
+        (ordered_pair(x,b) in R & ordered_pair(b,c) in S implies overlap(x,z,B,R)))
+      proof
+        let b be object;
+        assume Index: b in B;
+        assume Legs: ordered_pair(x,b) in R & ordered_pair(b,c) in S;
+        Right: (b in B & ordered_pair(b,c) in S implies
+          (ordered_pair(z,c) in T iff ordered_pair(z,b) in R))
+        proof thus thesis by Decode; end;
+        Witness: (ex w being object st w in B & (ordered_pair(x,w) in R & ordered_pair(z,w) in R))
+        proof
+          take b;
+          thus thesis by Index, Legs, Right, Both;
+        end;
+        thus thesis by Witness, OverlapDef;
+      end;
+      thus thesis by Route, Pull;
+    end;
+    thus thesis by Column, Each;
+  end;
+
+  SharedColumns: (for x, z being object st x in A & z in A holds
+    (overlap(x,z,B,R) iff overlap(x,z,C,T)))
+  proof
+    let x, z be object;
+    assume Keys: x in A & z in A;
+    Send: (overlap(x,z,B,R) implies overlap(x,z,C,T))
+    proof thus thesis by PreserveOverlap; end;
+    Pull: (overlap(x,z,C,T) implies overlap(x,z,B,R))
+    proof thus thesis by ReflectOverlap; end;
+    thus thesis by Send, Pull;
+  end;
+  Forward: (row_law(A,B,R) implies row_law(A,C,T))
+  proof
+    assume Law: row_law(A,B,R);
+    Cases: (for a, t being object st a in A & t in A holds
+      (agree(a,t,B,R) or not overlap(a,t,B,R)))
+    proof thus thesis by Law, RowLawDef; end;
+    Rows: (for x, z being object st x in A & z in A holds
+      (agree(x,z,C,T) or not overlap(x,z,C,T)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Choice: (x in A & z in A implies (agree(x,z,B,R) or not overlap(x,z,B,R)))
+      proof thus thesis by Cases; end;
+      Equal: (agree(x,z,B,R) implies agree(x,z,C,T))
+      proof thus thesis by PreserveEquality; end;
+      Shared: (overlap(x,z,C,T) implies overlap(x,z,B,R))
+      proof thus thesis by ReflectOverlap; end;
+      thus thesis by Keys, Choice, Equal, Shared;
+    end;
+    thus thesis by Rows, RowLawDef;
+  end;
+  Backward: (row_law(A,C,T) implies row_law(A,B,R))
+  proof
+    assume Law: row_law(A,C,T);
+    Cases: (for a, t being object st a in A & t in A holds
+      (agree(a,t,C,T) or not overlap(a,t,C,T)))
+    proof thus thesis by Law, RowLawDef; end;
+    Rows: (for x, z being object st x in A & z in A holds
+      (agree(x,z,B,R) or not overlap(x,z,B,R)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Choice: (x in A & z in A implies (agree(x,z,C,T) or not overlap(x,z,C,T)))
+      proof thus thesis by Cases; end;
+      Equal: (agree(x,z,C,T) implies agree(x,z,B,R))
+      proof thus thesis by ReflectEquality; end;
+      Shared: (overlap(x,z,B,R) implies overlap(x,z,C,T))
+      proof thus thesis by PreserveOverlap; end;
+      thus thesis by Keys, Choice, Equal, Shared;
+    end;
+    thus thesis by Rows, RowLawDef;
+  end;
+  Equivalence: (row_law(A,B,R) iff row_law(A,C,T))
+  proof thus thesis by Forward, Backward; end;
+  thus thesis by SharedColumns, Equivalence;
+end;
+
+:: RT2. Disjointness alone would allow two empty rows.
+definition
+  let x, z be object;
+  let B, R be set;
+  pred ApartDef: apart(x,z,B,R) means
+    not agree(x,z,B,R) & not overlap(x,z,B,R);
+end;
+
+definition
+  let x, z be object;
+  let C, T be set;
+  pred DifferenceDef: differs(x,z,C,T) means
+    ex d being object st d in C & not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T);
+end;
+
+definition
+  let x be object;
+  let A, B, C, R, T be set;
+  pred PartnerDef: has_partner(x,A,B,C,R,T) means
+    ex z being object st z in A & (apart(x,z,B,R) & overlap(x,z,C,T) & differs(x,z,C,T));
+end;
+
+definition
+  let A, B, C, R, T be set;
+  pred LossDef: loss(A,B,C,R,T) means
+    ex x being object st x in A & has_partner(x,A,B,C,R,T);
+end;
+
+theorem RectangleImageLoss:
+  for A, B, C, R, S, T being set st supplied(A,B,C,R,S,T) & row_law(A,B,R) holds
+    (not row_law(A,C,T) iff loss(A,B,C,R,T))
+proof
+  let A, B, C, R, S, T be set;
+  assume Given: supplied(A,B,C,R,S,T) & row_law(A,B,R);
+  Exact: (exact_image(B,R,S,T))
+  proof thus thesis by Given, DataDef; end;
+  :: Use #126 locally at a possible distinguishing output d.
+  CopyPath: (for a, t, d being object st agree(a,t,B,R) & image_path(a,d,B,R,S) holds image_path(t,d,B,R,S))
+  proof
+    let a, t, d be object;
+    assume Start: agree(a,t,B,R) & image_path(a,d,B,R,S);
+    Route: (ex b being object st b in B & (ordered_pair(a,b) in R & ordered_pair(b,d) in S))
+    proof thus thesis by Start, PathDef; end;
+    Each: (for b being object st b in B holds
+      (ordered_pair(a,b) in R & ordered_pair(b,d) in S implies image_path(t,d,B,R,S)))
+    proof
+      let b be object;
+      assume Index: b in B;
+      assume Legs: ordered_pair(a,b) in R & ordered_pair(b,d) in S;
+      Test: (b in B implies (ordered_pair(a,b) in R iff ordered_pair(t,b) in R))
+      proof thus thesis by Start, AgreementDef; end;
+      Other: (ex u being object st u in B & (ordered_pair(t,u) in R & ordered_pair(u,d) in S))
+      proof
+        take b;
+        thus thesis by Index, Legs, Test;
+      end;
+      thus thesis by Other, PathDef;
+    end;
+    thus thesis by Route, Each;
+  end;
+  Match: (for x, z, d being object st agree(x,z,B,R) holds
+    (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+  proof
+    let x, z, d be object;
+    assume Same: agree(x,z,B,R);
+    Reverse: (for b being object st b in B holds
+      (ordered_pair(z,b) in R iff ordered_pair(x,b) in R))
+    proof
+      let b be object;
+      Test: (b in B implies (ordered_pair(x,b) in R iff ordered_pair(z,b) in R))
+      proof thus thesis by Same, AgreementDef; end;
+      thus thesis by Test;
+    end;
+    Swapped: (agree(z,x,B,R))
+    proof thus thesis by Reverse, AgreementDef; end;
+    Send: (agree(x,z,B,R) & image_path(x,d,B,R,S) implies image_path(z,d,B,R,S))
+    proof thus thesis by CopyPath; end;
+    Pull: (agree(z,x,B,R) & image_path(z,d,B,R,S) implies image_path(x,d,B,R,S))
+    proof thus thesis by CopyPath; end;
+    Paths: (image_path(x,d,B,R,S) iff image_path(z,d,B,R,S))
+    proof thus thesis by Same, Swapped, Send, Pull; end;
+    Left: (ordered_pair(x,d) in T iff image_path(x,d,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    Right: (ordered_pair(z,d) in T iff image_path(z,d,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    thus thesis by Paths, Left, Right;
+  end;
+
+  :: If there is no loss witness, every shared output forces agreement.
+  Complete: (not loss(A,B,C,R,T) implies row_law(A,C,T))
+  proof
+    assume Clear: not loss(A,B,C,R,T);
+    Cases: (for a, t being object st a in A & t in A holds
+      (agree(a,t,B,R) or not overlap(a,t,B,R)))
+    proof thus thesis by Given, RowLawDef; end;
+    Rows: (for x, z being object st x in A & z in A holds
+      (agree(x,z,C,T) or not overlap(x,z,C,T)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Source: (x in A & z in A implies (agree(x,z,B,R) or not overlap(x,z,B,R)))
+      proof thus thesis by Cases; end;
+      Choice: (agree(x,z,B,R) or apart(x,z,B,R))
+      proof thus thesis by Source, Keys, ApartDef; end;
+      Shared: (overlap(x,z,C,T) implies agree(x,z,C,T))
+      proof
+        assume Common: overlap(x,z,C,T);
+        Detect: (apart(x,z,B,R) & differs(x,z,C,T) implies loss(A,B,C,R,T))
+        proof
+          assume Gap: apart(x,z,B,R) & differs(x,z,C,T);
+          Second: (ex t being object st t in A &
+            (apart(x,t,B,R) & overlap(x,t,C,T) & differs(x,t,C,T)))
+          proof
+            take z;
+            thus thesis by Keys, Common, Gap;
+          end;
+          Partner: (has_partner(x,A,B,C,R,T))
+          proof thus thesis by Second, PartnerDef; end;
+          Witness: (ex a being object st a in A & has_partner(a,A,B,C,R,T))
+          proof
+            take x;
+            thus thesis by Keys, Partner;
+          end;
+          thus thesis by Witness, LossDef;
+        end;
+        Tests: (for d being object st d in C holds
+          (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+        proof
+          let d be object;
+          assume Bound: d in C;
+          OneSide: (not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T) implies differs(x,z,C,T))
+          proof
+            assume Only: not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T);
+            Witness: (ex w being object st w in C &
+              not (ordered_pair(x,w) in T iff ordered_pair(z,w) in T))
+            proof
+              take d;
+              thus thesis by Bound, Only;
+            end;
+            thus thesis by Witness, DifferenceDef;
+          end;
+          Equal: (agree(x,z,B,R) implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+          proof thus thesis by Match; end;
+          thus thesis by Choice, Equal, OneSide, Detect, Clear;
+        end;
+        thus thesis by Tests, AgreementDef;
+      end;
+      thus thesis by Shared;
+    end;
+    thus thesis by Rows, RowLawDef;
+  end;
+
+  :: A single output d belonging to exactly one row rules out agreement.
+  Unequal: (for x, z being object st differs(x,z,C,T) holds not agree(x,z,C,T))
+  proof
+    let x, z be object;
+    assume Gap: differs(x,z,C,T);
+    Output: (ex d being object st d in C & not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+    proof thus thesis by Gap, DifferenceDef; end;
+    Each: (for d being object st d in C holds
+      (not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T) implies not agree(x,z,C,T)))
+    proof
+      let d be object;
+      assume Bound: d in C;
+      Equal: (agree(x,z,C,T) implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+      proof
+        assume Same: agree(x,z,C,T);
+        Test: (d in C implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+        proof thus thesis by Same, AgreementDef; end;
+        thus thesis by Bound, Test;
+      end;
+      thus thesis by Equal;
+    end;
+    thus thesis by Output, Each;
+  end;
+
+  Obstruction: (loss(A,B,C,R,T) implies not row_law(A,C,T))
+  proof
+    assume Failure: loss(A,B,C,R,T);
+    First: (ex x being object st x in A & has_partner(x,A,B,C,R,T))
+    proof thus thesis by Failure, LossDef; end;
+    Each: (for x being object st x in A holds
+      (has_partner(x,A,B,C,R,T) implies not row_law(A,C,T)))
+    proof
+      let x be object;
+      assume Left: x in A;
+      assume Partner: has_partner(x,A,B,C,R,T);
+      Second: (ex z being object st z in A & (apart(x,z,B,R) & overlap(x,z,C,T) & differs(x,z,C,T)))
+      proof thus thesis by Partner, PartnerDef; end;
+      Reject: (for z being object st z in A holds
+        (apart(x,z,B,R) & overlap(x,z,C,T) & differs(x,z,C,T) implies not row_law(A,C,T)))
+      proof
+        let z be object;
+        assume Right: z in A;
+        assume Bad: apart(x,z,B,R) & overlap(x,z,C,T) & differs(x,z,C,T);
+        Gap: (differs(x,z,C,T) implies not agree(x,z,C,T))
+        proof thus thesis by Unequal; end;
+        Rule: (row_law(A,C,T) implies (agree(x,z,C,T) or not overlap(x,z,C,T)))
+        proof
+          assume Law: row_law(A,C,T);
+          Cases: (for a, t being object st a in A & t in A holds
+            (agree(a,t,C,T) or not overlap(a,t,C,T)))
+          proof thus thesis by Law, RowLawDef; end;
+          Test: (x in A & z in A implies (agree(x,z,C,T) or not overlap(x,z,C,T)))
+          proof thus thesis by Cases; end;
+          thus thesis by Left, Right, Test;
+        end;
+        thus thesis by Bad, Gap, Rule;
+      end;
+      thus thesis by Second, Reject;
+    end;
+    thus thesis by First, Each;
+  end;
+  thus thesis by Complete, Obstruction;
+end;
