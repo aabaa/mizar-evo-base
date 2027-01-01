@@ -1,0 +1,320 @@
+:: G-C. Original pointwise comparison of separate single-input repairs.
+import .relations;
+import .subset;
+
+definition
+  let R, X, Y be set;
+  let y be object;
+  pred PriorDef: prior_source(R,X,Y,y) means
+    ex x being object st x in X & x in Y & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, B, X, Y be set;
+  let y be object;
+  pred GapDef: old_gap_in(R,B,X,Y,y) means
+    y in B &
+    (ex u being object st u in X & ordered_pair(u,y) in R) &
+    (ex v being object st v in Y & ordered_pair(v,y) in R) &
+    not prior_source(R,X,Y,y);
+end;
+
+definition
+  let R, B, X, Y be set;
+  pred UniqueDef: at_most_one_gap(R,B,X,Y) means
+    for y, z being object st old_gap_in(R,B,X,Y,y) & old_gap_in(R,B,X,Y,z) holds y = z;
+end;
+
+:: At an old gap both side hits persist. Seek one common source after adding a.
+definition
+  let R, X, Y be set;
+  let a, y be object;
+  pred RestoreDef: restores(R,X,Y,a,y) means
+    ex x being object st (x in X or x = a) & (x in Y or x = a) &
+      ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, B, X, Y be set;
+  let a be object;
+  pred AllDef: repairs_all(R,B,X,Y,a) means
+    for y being object st old_gap_in(R,B,X,Y,y) holds restores(R,X,Y,a,y);
+end;
+
+:: Each candidate is tested on its own against the original domains.
+definition
+  let R, B, X, Y be set;
+  let a, b, y be object;
+  pred BothDef: both_repair_gap(R,B,X,Y,a,b,y) means
+    old_gap_in(R,B,X,Y,y) & restores(R,X,Y,a,y) & restores(R,X,Y,b,y);
+end;
+
+definition
+  let A be set;
+  let a, b be object;
+  pred DistinctDef: different_candidates(A,a,b) means a in A & b in A & a <> b;
+end;
+
+definition
+  let R, B be set;
+  let a, b, y be object;
+  pred SharedDef: shared_output(R,B,a,b,y) means
+    y in B & ordered_pair(a,y) in R & ordered_pair(b,y) in R;
+end;
+
+definition
+  let R, A, B be set;
+  pred BoundDef: shared_output_bound(R,A,B) means
+    for a, b, y, z being object st different_candidates(A,a,b) &
+      shared_output(R,B,a,b,y) & shared_output(R,B,a,b,z) holds y = z;
+end;
+
+theorem SingleInputGapRepair:
+  for R, A, B, X, Y being set holds
+    (for a, b being object st shared_output_bound(R,A,B) & a in A & b in A holds
+      (for y, z being object st y <> z & both_repair_gap(R,B,X,Y,a,b,y) &
+        both_repair_gap(R,B,X,Y,a,b,z) holds a = b) &
+      (a <> b & repairs_all(R,B,X,Y,a) & repairs_all(R,B,X,Y,b) implies
+        at_most_one_gap(R,B,X,Y))) &
+    (for y, a being object st old_gap_in(R,B,X,Y,y) & at_most_one_gap(R,B,X,Y) holds
+      (repairs_all(R,B,X,Y,a) iff ordered_pair(a,y) in R))
+proof
+  let R, A, B, X, Y be set;
+  Local: (for a, y being object st old_gap_in(R,B,X,Y,y) holds
+    (restores(R,X,Y,a,y) iff ordered_pair(a,y) in R))
+  proof
+    let a, y be object;
+    assume Gap: old_gap_in(R,B,X,Y,y);
+    Missing: (not prior_source(R,X,Y,y))
+    proof
+      thus thesis by Gap, GapDef;
+    end;
+    :: A common witness other than a would have been common already.
+    Prior: (for x being object st x in X holds
+      (x in Y & ordered_pair(x,y) in R implies prior_source(R,X,Y,y)))
+    proof
+      let x be object;
+      assume Left: x in X;
+      assume Right: x in Y & ordered_pair(x,y) in R;
+      Found: (ex t being object st t in X & t in Y & ordered_pair(t,y) in R)
+      proof
+        take x;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Found, PriorDef;
+    end;
+    Split: (restores(R,X,Y,a,y) implies
+      (prior_source(R,X,Y,y) or ordered_pair(a,y) in R))
+    proof
+      thus thesis by RestoreDef, Prior;
+    end;
+    Supply: (ordered_pair(a,y) in R implies restores(R,X,Y,a,y))
+    proof
+      assume Edge: ordered_pair(a,y) in R;
+      Found: (ex t being object st (t in X or t = a) & (t in Y or t = a) &
+        ordered_pair(t,y) in R)
+      proof
+        take a;
+        thus thesis by Edge;
+      end;
+      thus thesis by Found, RestoreDef;
+    end;
+    thus thesis by Missing, Split, Supply;
+  end;
+
+  Bounds: (for a, b being object st shared_output_bound(R,A,B) & a in A & b in A holds
+      (for y, z being object st y <> z & both_repair_gap(R,B,X,Y,a,b,y) &
+        both_repair_gap(R,B,X,Y,a,b,z) holds a = b) &
+      (a <> b & repairs_all(R,B,X,Y,a) & repairs_all(R,B,X,Y,b) implies
+        at_most_one_gap(R,B,X,Y)))
+  proof
+    let a, b be object;
+    assume Inputs: shared_output_bound(R,A,B) & a in A & b in A;
+    Rule: (for u, v, s, t being object st different_candidates(A,u,v) &
+      shared_output(R,B,u,v,s) & shared_output(R,B,u,v,t) holds s = t)
+    proof
+      thus thesis by Inputs, BoundDef;
+    end;
+    Common: (for y being object st both_repair_gap(R,B,X,Y,a,b,y)
+      holds shared_output(R,B,a,b,y))
+    proof
+      let y be object;
+      assume Both: both_repair_gap(R,B,X,Y,a,b,y);
+      Gap: (old_gap_in(R,B,X,Y,y))
+      proof
+        thus thesis by Both, BothDef;
+      end;
+      Output: (y in B)
+      proof
+        thus thesis by Gap, GapDef;
+      end;
+      First: (old_gap_in(R,B,X,Y,y) implies
+        (restores(R,X,Y,a,y) iff ordered_pair(a,y) in R))
+      proof
+        thus thesis by Local;
+      end;
+      Second: (old_gap_in(R,B,X,Y,y) implies
+        (restores(R,X,Y,b,y) iff ordered_pair(b,y) in R))
+      proof
+        thus thesis by Local;
+      end;
+      thus thesis by Both, BothDef, First, Second, Output, SharedDef;
+    end;
+
+    :: The same four repairs force equality on at least one side.
+    Collision: (for y, z being object st both_repair_gap(R,B,X,Y,a,b,y) &
+      both_repair_gap(R,B,X,Y,a,b,z) holds (a = b or y = z))
+    proof
+      let y, z be object;
+      assume Data: both_repair_gap(R,B,X,Y,a,b,y) & both_repair_gap(R,B,X,Y,a,b,z);
+      AtY: (both_repair_gap(R,B,X,Y,a,b,y) implies shared_output(R,B,a,b,y))
+      proof
+        thus thesis by Common;
+      end;
+      AtZ: (both_repair_gap(R,B,X,Y,a,b,z) implies shared_output(R,B,a,b,z))
+      proof
+        thus thesis by Common;
+      end;
+      Outputs: (shared_output(R,B,a,b,y) & shared_output(R,B,a,b,z))
+      proof
+        thus thesis by Data, AtY, AtZ;
+      end;
+      Pair: (different_candidates(A,a,b) & shared_output(R,B,a,b,y) &
+        shared_output(R,B,a,b,z) implies y = z)
+      proof
+        thus thesis by Rule;
+      end;
+      Either: (different_candidates(A,a,b) or a = b)
+      proof
+        thus thesis by Inputs, DistinctDef;
+      end;
+      thus thesis by Outputs, Pair, Either;
+    end;
+    TwoGaps: (for y, z being object st y <> z & both_repair_gap(R,B,X,Y,a,b,y) &
+      both_repair_gap(R,B,X,Y,a,b,z) holds a = b)
+    proof
+      let y, z be object;
+      assume Data: y <> z & both_repair_gap(R,B,X,Y,a,b,y) & both_repair_gap(R,B,X,Y,a,b,z);
+      Test: (both_repair_gap(R,B,X,Y,a,b,y) & both_repair_gap(R,B,X,Y,a,b,z)
+        implies (a = b or y = z))
+      proof
+        thus thesis by Collision;
+      end;
+      thus thesis by Data, Test;
+    end;
+    TwoInputs: (a <> b & repairs_all(R,B,X,Y,a) & repairs_all(R,B,X,Y,b) implies
+      at_most_one_gap(R,B,X,Y))
+    proof
+      assume Success: a <> b & repairs_all(R,B,X,Y,a) & repairs_all(R,B,X,Y,b);
+      CoverA: (for t being object st old_gap_in(R,B,X,Y,t) holds restores(R,X,Y,a,t))
+      proof
+        thus thesis by Success, AllDef;
+      end;
+      CoverB: (for t being object st old_gap_in(R,B,X,Y,t) holds restores(R,X,Y,b,t))
+      proof
+        thus thesis by Success, AllDef;
+      end;
+      Every: (for t being object st old_gap_in(R,B,X,Y,t)
+        holds both_repair_gap(R,B,X,Y,a,b,t))
+      proof
+        let t be object;
+        assume Gap: old_gap_in(R,B,X,Y,t);
+        First: (old_gap_in(R,B,X,Y,t) implies restores(R,X,Y,a,t))
+        proof
+          thus thesis by CoverA;
+        end;
+        Second: (old_gap_in(R,B,X,Y,t) implies restores(R,X,Y,b,t))
+        proof
+          thus thesis by CoverB;
+        end;
+        thus thesis by Gap, First, Second, BothDef;
+      end;
+      Unique: (for y, z being object st old_gap_in(R,B,X,Y,y) & old_gap_in(R,B,X,Y,z)
+        holds y = z)
+      proof
+        let y, z be object;
+        assume Gaps: old_gap_in(R,B,X,Y,y) & old_gap_in(R,B,X,Y,z);
+        AtY: (old_gap_in(R,B,X,Y,y) implies both_repair_gap(R,B,X,Y,a,b,y))
+        proof
+          thus thesis by Every;
+        end;
+        AtZ: (old_gap_in(R,B,X,Y,z) implies both_repair_gap(R,B,X,Y,a,b,z))
+        proof
+          thus thesis by Every;
+        end;
+        Test: (both_repair_gap(R,B,X,Y,a,b,y) & both_repair_gap(R,B,X,Y,a,b,z)
+          implies (a = b or y = z))
+        proof
+          thus thesis by Collision;
+        end;
+        Equal: (a = b or y = z)
+        proof
+          thus thesis by Gaps, AtY, AtZ, Test;
+        end;
+        thus thesis by Success, Equal;
+      end;
+      thus thesis by Unique, UniqueDef;
+    end;
+    thus thesis by TwoGaps, TwoInputs;
+  end;
+
+  Single: (for y, a being object st old_gap_in(R,B,X,Y,y) & at_most_one_gap(R,B,X,Y) holds
+    (repairs_all(R,B,X,Y,a) iff ordered_pair(a,y) in R))
+  proof
+    let y, a be object;
+    assume Sole: old_gap_in(R,B,X,Y,y) & at_most_one_gap(R,B,X,Y);
+    Need: (repairs_all(R,B,X,Y,a) implies ordered_pair(a,y) in R)
+    proof
+      assume Success: repairs_all(R,B,X,Y,a);
+      Cover: (for t being object st old_gap_in(R,B,X,Y,t) holds restores(R,X,Y,a,t))
+      proof
+        thus thesis by Success, AllDef;
+      end;
+      AtY: (old_gap_in(R,B,X,Y,y) implies restores(R,X,Y,a,y))
+      proof
+        thus thesis by Cover;
+      end;
+      Test: (old_gap_in(R,B,X,Y,y) implies
+        (restores(R,X,Y,a,y) iff ordered_pair(a,y) in R))
+      proof
+        thus thesis by Local;
+      end;
+      thus thesis by Sole, AtY, Test;
+    end;
+    Enough: (ordered_pair(a,y) in R implies repairs_all(R,B,X,Y,a))
+    proof
+      assume Edge: ordered_pair(a,y) in R;
+      All: (for z being object st old_gap_in(R,B,X,Y,z) holds restores(R,X,Y,a,z))
+      proof
+        let z be object;
+        assume Gap: old_gap_in(R,B,X,Y,z);
+        Bound: (for s, t being object st old_gap_in(R,B,X,Y,s) & old_gap_in(R,B,X,Y,t)
+          holds s = t)
+        proof
+          thus thesis by Sole, UniqueDef;
+        end;
+        Unique: (old_gap_in(R,B,X,Y,y) & old_gap_in(R,B,X,Y,z) implies y = z)
+        proof
+          thus thesis by Bound;
+        end;
+        Same: (y = z)
+        proof
+          thus thesis by Sole, Gap, Unique;
+        end;
+        Reach: (ordered_pair(a,z) in R)
+        proof
+          thus thesis by Same, Edge;
+        end;
+        Test: (old_gap_in(R,B,X,Y,z) implies
+          (restores(R,X,Y,a,z) iff ordered_pair(a,z) in R))
+        proof
+          thus thesis by Local;
+        end;
+        thus thesis by Gap, Reach, Test;
+      end;
+      thus thesis by All, AllDef;
+    end;
+    thus thesis by Need, Enough;
+  end;
+  thus thesis by Bounds, Single;
+end;
