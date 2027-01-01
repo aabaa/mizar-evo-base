@@ -1,0 +1,418 @@
+:: N2M11. Original Base proof for a supplied union of input groups.
+:: SharedDef and PointDef follow #182 and #191.
+import .relations;
+import .subset;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred SharedDef: shared_by(R,U,y) means
+    for u being object st u in U holds ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred PointDef: closure_point(R,U,x) means
+    for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R;
+end;
+
+:: #182. The second group's shared attributes are included in the first's.
+definition
+  let R, U, V be set;
+  pred ReverseDef: attributes_reversed(R,U,V) means
+    for y being object st shared_by(R,V,y) holds shared_by(R,U,y);
+end;
+
+definition
+  let R, U, V be set;
+  let y be object;
+  pred JointAttributeDef: joint_attribute(R,U,V,y) means
+    shared_by(R,U,y) & shared_by(R,V,y);
+end;
+
+definition
+  let R, U, V be set;
+  let x be object;
+  pred JointPointDef: joint_point(R,U,V,x) means
+    for y being object st joint_attribute(R,U,V,y) holds ordered_pair(x,y) in R;
+end;
+
+definition
+  let U, V, W be set;
+  pred UnionDef: input_union(U,V,W) means
+    for u being object holds (u in W iff (u in U or u in V));
+end;
+
+:: #191's exclusive test, varying the group at a fixed relation.
+definition
+  let R, U, V be set;
+  let x, y be object;
+  pred MissDef: misses_only(R,U,V,x,y) means
+    shared_by(R,U,y) & not shared_by(R,V,y) & not ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, U, V be set;
+  let x be object;
+  pred OnlyDef: covers_only(R,U,V,x) means
+    for y being object holds not misses_only(R,U,V,x,y);
+end;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred NonholderDef: has_nonholder(R,U,y) means
+    ex u being object st u in U & not ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, U, V be set;
+  let x be object;
+  pred PairDef: paired_gap(R,U,V,x) means
+    ex y, z being object st misses_only(R,U,V,x,y) & misses_only(R,V,U,x,z) &
+      y <> z & has_nonholder(R,V,y) & has_nonholder(R,U,z);
+end;
+
+theorem InputUnionClosure:
+  for R, U, V, W being set st input_union(U,V,W) holds
+    (for x being object holds
+      (closure_point(R,W,x) & not closure_point(R,U,x) & not closure_point(R,V,x) iff
+        joint_point(R,U,V,x) & not covers_only(R,U,V,x) & not covers_only(R,V,U,x))) &
+    (for x being object st not covers_only(R,U,V,x) & not covers_only(R,V,U,x)
+      holds paired_gap(R,U,V,x)) &
+    (for x being object holds
+      (attributes_reversed(R,V,U) implies (closure_point(R,W,x) iff closure_point(R,U,x))) &
+      (attributes_reversed(R,U,V) implies (closure_point(R,W,x) iff closure_point(R,V,x))))
+proof
+  let R, U, V, W be set;
+  assume Union: input_union(U,V,W);
+  Members: (for u being object holds (u in W iff (u in U or u in V)))
+  proof thus thesis by Union, UnionDef; end;
+
+  :: Sharing on W gives exactly the joint test of #182 AC2.
+  Sharing: (for y being object holds (shared_by(R,W,y) iff joint_attribute(R,U,V,y)))
+  proof
+    let y be object;
+    Restrict: (shared_by(R,W,y) implies joint_attribute(R,U,V,y))
+    proof
+      assume Shared: shared_by(R,W,y);
+      RowsU: (for u being object st u in U holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        assume Member: u in U;
+        Rule: (u in W iff (u in U or u in V))
+        proof thus thesis by Members; end;
+        Inside: (u in W)
+        proof thus thesis by Member, Rule; end;
+        thus thesis by Inside, Shared, SharedDef;
+      end;
+      RowsV: (for u being object st u in V holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        assume Member: u in V;
+        Rule: (u in W iff (u in U or u in V))
+        proof thus thesis by Members; end;
+        Inside: (u in W)
+        proof thus thesis by Member, Rule; end;
+        thus thesis by Inside, Shared, SharedDef;
+      end;
+      thus thesis by RowsU, RowsV, SharedDef, JointAttributeDef;
+    end;
+    Combine: (joint_attribute(R,U,V,y) implies shared_by(R,W,y))
+    proof
+      assume Both: joint_attribute(R,U,V,y);
+      Left: (for u being object st u in U holds ordered_pair(u,y) in R)
+      proof thus thesis by Both, JointAttributeDef, SharedDef; end;
+      Right: (for u being object st u in V holds ordered_pair(u,y) in R)
+      proof thus thesis by Both, JointAttributeDef, SharedDef; end;
+      Rows: (for u being object st u in W holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        Rule: (u in W iff (u in U or u in V))
+        proof thus thesis by Members; end;
+        FromU: (u in U implies ordered_pair(u,y) in R)
+        proof thus thesis by Left; end;
+        FromV: (u in V implies ordered_pair(u,y) in R)
+        proof thus thesis by Right; end;
+        thus thesis by Rule, FromU, FromV;
+      end;
+      thus thesis by Rows, SharedDef;
+    end;
+    thus thesis by Restrict, Combine;
+  end;
+
+  Identify: (for x being object holds (closure_point(R,W,x) iff joint_point(R,U,V,x)))
+  proof
+    let x be object;
+    Forward: (closure_point(R,W,x) implies joint_point(R,U,V,x))
+    proof
+      assume Point: closure_point(R,W,x);
+      Tests: (for b being object st shared_by(R,W,b) holds ordered_pair(x,b) in R)
+      proof thus thesis by Point, PointDef; end;
+      Edges: (for y being object st joint_attribute(R,U,V,y) holds ordered_pair(x,y) in R)
+      proof
+        let y be object;
+        Rule: (shared_by(R,W,y) iff joint_attribute(R,U,V,y))
+        proof thus thesis by Sharing; end;
+        Row: (shared_by(R,W,y) implies ordered_pair(x,y) in R)
+        proof thus thesis by Tests; end;
+        thus thesis by Rule, Row;
+      end;
+      thus thesis by Edges, JointPointDef;
+    end;
+    Backward: (joint_point(R,U,V,x) implies closure_point(R,W,x))
+    proof
+      assume Point: joint_point(R,U,V,x);
+      Tests: (for b being object st joint_attribute(R,U,V,b) holds ordered_pair(x,b) in R)
+      proof thus thesis by Point, JointPointDef; end;
+      Edges: (for y being object st shared_by(R,W,y) holds ordered_pair(x,y) in R)
+      proof
+        let y be object;
+        Rule: (shared_by(R,W,y) iff joint_attribute(R,U,V,y))
+        proof thus thesis by Sharing; end;
+        Row: (joint_attribute(R,U,V,y) implies ordered_pair(x,y) in R)
+        proof thus thesis by Tests; end;
+        thus thesis by Rule, Row;
+      end;
+      thus thesis by Edges, PointDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: #191 Remaining. Once joint edges are supplied, only exclusive tests remain.
+  Split: (for A, B being set holds for x being object holds
+    (closure_point(R,A,x) iff joint_point(R,A,B,x) & covers_only(R,A,B,x)))
+  proof
+    let A, B be set;
+    let x be object;
+    Necessary: (closure_point(R,A,x) implies joint_point(R,A,B,x) & covers_only(R,A,B,x))
+    proof
+      assume Point: closure_point(R,A,x);
+      Tests: (for b being object st shared_by(R,A,b) holds ordered_pair(x,b) in R)
+      proof thus thesis by Point, PointDef; end;
+      Joint: (for y being object st joint_attribute(R,A,B,y) holds ordered_pair(x,y) in R)
+      proof
+        let y be object;
+        Row: (shared_by(R,A,y) implies ordered_pair(x,y) in R)
+        proof thus thesis by Tests; end;
+        thus thesis by Row, JointAttributeDef;
+      end;
+      Clear: (for y being object holds not misses_only(R,A,B,x,y))
+      proof
+        let y be object;
+        Row: (shared_by(R,A,y) implies ordered_pair(x,y) in R)
+        proof thus thesis by Tests; end;
+        thus thesis by Row, MissDef;
+      end;
+      thus thesis by Joint, Clear, JointPointDef, OnlyDef;
+    end;
+    Sufficient: (joint_point(R,A,B,x) & covers_only(R,A,B,x) implies closure_point(R,A,x))
+    proof
+      assume Both: joint_point(R,A,B,x) & covers_only(R,A,B,x);
+      Joint: (for b being object st joint_attribute(R,A,B,b) holds ordered_pair(x,b) in R)
+      proof thus thesis by Both, JointPointDef; end;
+      Clear: (for b being object holds not misses_only(R,A,B,x,b))
+      proof thus thesis by Both, OnlyDef; end;
+      Tests: (for y being object st shared_by(R,A,y) holds ordered_pair(x,y) in R)
+      proof
+        let y be object;
+        Common: (joint_attribute(R,A,B,y) implies ordered_pair(x,y) in R)
+        proof thus thesis by Joint; end;
+        Other: (not misses_only(R,A,B,x,y))
+        proof thus thesis by Clear; end;
+        thus thesis by Common, Other, JointAttributeDef, MissDef;
+      end;
+      thus thesis by Tests, PointDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  Swap: (for A, B being set holds for x being object st joint_point(R,A,B,x)
+    holds joint_point(R,B,A,x))
+  proof
+    let A, B be set;
+    let x be object;
+    assume Point: joint_point(R,A,B,x);
+    Tests: (for b being object st joint_attribute(R,A,B,b) holds ordered_pair(x,b) in R)
+    proof thus thesis by Point, JointPointDef; end;
+    Edges: (for y being object st joint_attribute(R,B,A,y) holds ordered_pair(x,y) in R)
+    proof
+      let y be object;
+      Row: (joint_attribute(R,A,B,y) implies ordered_pair(x,y) in R)
+      proof thus thesis by Tests; end;
+      thus thesis by Row, JointAttributeDef;
+    end;
+    thus thesis by Edges, JointPointDef;
+  end;
+
+  RightSide: (for x being object holds
+    (closure_point(R,V,x) iff joint_point(R,U,V,x) & covers_only(R,V,U,x)))
+  proof
+    let x be object;
+    Rule: (closure_point(R,V,x) iff joint_point(R,V,U,x) & covers_only(R,V,U,x))
+    proof thus thesis by Split; end;
+    First: (joint_point(R,U,V,x) implies joint_point(R,V,U,x))
+    proof thus thesis by Swap; end;
+    Second: (joint_point(R,V,U,x) implies joint_point(R,U,V,x))
+    proof thus thesis by Swap; end;
+    thus thesis by Rule, First, Second;
+  end;
+
+  Criterion: (for x being object holds
+    (closure_point(R,W,x) & not closure_point(R,U,x) & not closure_point(R,V,x) iff
+      joint_point(R,U,V,x) & not covers_only(R,U,V,x) & not covers_only(R,V,U,x)))
+  proof
+    let x be object;
+    Common: (closure_point(R,W,x) iff joint_point(R,U,V,x))
+    proof thus thesis by Identify; end;
+    Left: (closure_point(R,U,x) iff joint_point(R,U,V,x) & covers_only(R,U,V,x))
+    proof thus thesis by Split; end;
+    Right: (closure_point(R,V,x) iff joint_point(R,U,V,x) & covers_only(R,V,U,x))
+    proof thus thesis by RightSide; end;
+    thus thesis by Common, Left, Right;
+  end;
+
+  :: Keep the attribute fixed while exhibiting a missing row in the other group.
+  Nonholder: (for A being set holds for y being object st not shared_by(R,A,y)
+    holds has_nonholder(R,A,y))
+  proof
+    let A be set;
+    let y be object;
+    Full: (not has_nonholder(R,A,y) implies shared_by(R,A,y))
+    proof
+      assume None: not has_nonholder(R,A,y);
+      Rows: (for u being object st u in A holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        assume Member: u in A;
+        Detect: (not ordered_pair(u,y) in R implies has_nonholder(R,A,y))
+        proof
+          assume Absent: not ordered_pair(u,y) in R;
+          Witness: (ex a being object st a in A & not ordered_pair(a,y) in R)
+          proof
+            take u;
+            thus thesis by Member, Absent;
+          end;
+          thus thesis by Witness, NonholderDef;
+        end;
+        thus thesis by None, Detect;
+      end;
+      thus thesis by Rows, SharedDef;
+    end;
+    thus thesis by Full;
+  end;
+
+  :: Every opposite pair works, even if U and V overlap.
+  Opposite: (for x, y, z being object st misses_only(R,U,V,x,y) & misses_only(R,V,U,x,z)
+    holds y <> z & has_nonholder(R,V,y) & has_nonholder(R,U,z))
+  proof
+    let x, y, z be object;
+    assume Gaps: misses_only(R,U,V,x,y) & misses_only(R,V,U,x,z);
+    Left: (shared_by(R,U,y) & not shared_by(R,V,y))
+    proof thus thesis by Gaps, MissDef; end;
+    Right: (not shared_by(R,U,z))
+    proof thus thesis by Gaps, MissDef; end;
+    Transfer: (y = z implies shared_by(R,U,z))
+    proof
+      assume Same: y = z;
+      thus thesis by Same, Left;
+    end;
+    Apart: (y <> z)
+    proof thus thesis by Right, Transfer; end;
+    InV: (not shared_by(R,V,y) implies has_nonholder(R,V,y))
+    proof thus thesis by Nonholder; end;
+    InU: (not shared_by(R,U,z) implies has_nonholder(R,U,z))
+    proof thus thesis by Nonholder; end;
+    thus thesis by Left, Right, Apart, InV, InU;
+  end;
+
+  :: Apply the #191 witness argument twice, retaining the first attribute.
+  Witnesses: (for x being object st not covers_only(R,U,V,x) & not covers_only(R,V,U,x)
+    holds paired_gap(R,U,V,x))
+  proof
+    let x be object;
+    Exclude: (not paired_gap(R,U,V,x) & not covers_only(R,V,U,x) implies covers_only(R,U,V,x))
+    proof
+      assume None: not paired_gap(R,U,V,x) & not covers_only(R,V,U,x);
+      Clear: (for y being object holds not misses_only(R,U,V,x,y))
+      proof
+        let y be object;
+        Block: (misses_only(R,U,V,x,y) implies covers_only(R,V,U,x))
+        proof
+          assume Left: misses_only(R,U,V,x,y);
+          Remaining: (for z being object holds not misses_only(R,V,U,x,z))
+          proof
+            let z be object;
+            Found: (misses_only(R,V,U,x,z) implies paired_gap(R,U,V,x))
+            proof
+              assume Right: misses_only(R,V,U,x,z);
+              Rule: (misses_only(R,U,V,x,y) & misses_only(R,V,U,x,z) implies
+                y <> z & has_nonholder(R,V,y) & has_nonholder(R,U,z))
+              proof thus thesis by Opposite; end;
+              Pair: (ex a, b being object st misses_only(R,U,V,x,a) & misses_only(R,V,U,x,b) &
+                a <> b & has_nonholder(R,V,a) & has_nonholder(R,U,b))
+              proof
+                take y, z;
+                thus thesis by Left, Right, Rule;
+              end;
+              thus thesis by Pair, PairDef;
+            end;
+            thus thesis by None, Found;
+          end;
+          thus thesis by Remaining, OnlyDef;
+        end;
+        thus thesis by None, Block;
+      end;
+      thus thesis by Clear, OnlyDef;
+    end;
+    thus thesis by Exclude;
+  end;
+
+  :: Under #182 AC1's reverse inclusion, the smaller attribute family
+  :: has no exclusive tests. Apply this separately in each orientation.
+  Vacuous: (for A, B being set holds for x being object st attributes_reversed(R,B,A)
+    holds covers_only(R,A,B,x))
+  proof
+    let A, B be set;
+    let x be object;
+    assume Back: attributes_reversed(R,B,A);
+    Attributes: (for b being object st shared_by(R,A,b) holds shared_by(R,B,b))
+    proof thus thesis by Back, ReverseDef; end;
+    Clear: (for y being object holds not misses_only(R,A,B,x,y))
+    proof
+      let y be object;
+      Transfer: (shared_by(R,A,y) implies shared_by(R,B,y))
+      proof thus thesis by Attributes; end;
+      thus thesis by Transfer, MissDef;
+    end;
+    thus thesis by Clear, OnlyDef;
+  end;
+
+  Comparable: (for x being object holds
+    (attributes_reversed(R,V,U) implies (closure_point(R,W,x) iff closure_point(R,U,x))) &
+    (attributes_reversed(R,U,V) implies (closure_point(R,W,x) iff closure_point(R,V,x))))
+  proof
+    let x be object;
+    Common: (closure_point(R,W,x) iff joint_point(R,U,V,x))
+    proof thus thesis by Identify; end;
+    FewerU: (attributes_reversed(R,V,U) implies (closure_point(R,W,x) iff closure_point(R,U,x)))
+    proof
+      Left: (closure_point(R,U,x) iff joint_point(R,U,V,x) & covers_only(R,U,V,x))
+      proof thus thesis by Split; end;
+      Clear: (attributes_reversed(R,V,U) implies covers_only(R,U,V,x))
+      proof thus thesis by Vacuous; end;
+      thus thesis by Common, Left, Clear;
+    end;
+    FewerV: (attributes_reversed(R,U,V) implies (closure_point(R,W,x) iff closure_point(R,V,x)))
+    proof
+      Right: (closure_point(R,V,x) iff joint_point(R,U,V,x) & covers_only(R,V,U,x))
+      proof thus thesis by RightSide; end;
+      Clear: (attributes_reversed(R,U,V) implies covers_only(R,V,U,x))
+      proof thus thesis by Vacuous; end;
+      thus thesis by Common, Right, Clear;
+    end;
+    thus thesis by FewerU, FewerV;
+  end;
+  thus thesis by Criterion, Witnesses, Comparable;
+end;
