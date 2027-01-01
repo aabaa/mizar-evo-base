@@ -1,0 +1,861 @@
+:: N4M10. Original Base result using #136 ReflexiveCompletion and #146 OrientationProbe.
+import .relations;
+import .subset;
+
+definition
+  let A be set;
+  let p be object;
+  pred DiagonalDef: on_diagonal(A,p) means
+    ex x being object st x in A & p = ordered_pair(x,x);
+end;
+
+definition
+  let A, I be set;
+  pred IdentityDef: identity_on(A,I) means
+    for p being object holds
+      (p in I iff on_diagonal(A,p));
+end;
+
+definition
+  let S, R be set;
+  func UnionDef: relation_union(S,R) -> set means
+    for p being object holds p in it iff p in S or p in R;
+end;
+
+definition
+  let A, R be set;
+  pred ReflexiveDef: reflexive_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred ChainDef: transitive_relation(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let R be set;
+  pred AntiDef: antisymmetric_relation(R) means
+    for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y;
+end;
+
+definition
+  let A, R be set;
+  pred PreorderDef: preorder_on(A,R) means
+    R c= cartesian_product(A,A) & reflexive_on(A,R) & transitive_relation(R);
+end;
+
+definition
+  let A, R be set;
+  pred PartialDef: partial_order_on(A,R) means
+    preorder_on(A,R) & antisymmetric_relation(R);
+end;
+
+definition
+  let A, R be set;
+  pred InputDef: admissible_on(A,R) means
+    R c= cartesian_product(A,A) & transitive_relation(R) & antisymmetric_relation(R);
+end;
+
+definition
+  let R, P be set;
+  pred PreservationDef: preserves_directions(R,P) means
+    for x, y being object st x <> y holds
+      (ordered_pair(x,y) in P iff ordered_pair(x,y) in R);
+end;
+
+definition
+  let A be set;
+  let x, y be object;
+  pred DistinctDef: distinct_on(A,x,y) means x in A & y in A & x <> y;
+end;
+
+:: Only absence is observed. No diagonal probe is compared.
+definition
+  let A, R, S be set;
+  pred SupportDef: matching_probes(A,R,S) means
+    for x, y being object st distinct_on(A,x,y) holds
+      (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+       set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {});
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let R, S be set;
+  let x, y be object;
+  pred FlipDef: flipped(R,S,x,y) means
+    (ordered_pair(x,y) in R & ordered_pair(y,x) in S) or
+    (ordered_pair(y,x) in R & ordered_pair(x,y) in S);
+  pred AgreementDef: agree_at(R,S,x,y) means
+    (ordered_pair(x,y) in R iff ordered_pair(x,y) in S);
+end;
+
+definition
+  let A, R, S be set;
+  pred NoReversalsDef: no_reversals(A,R,S) means
+    for x, y being object st distinct_on(A,x,y) holds not flipped(R,S,x,y);
+end;
+
+definition
+  let A, R, S, H be set;
+  pred LossDef: losses_are_reversals(A,R,S,H) means
+    for x, y being object st distinct_on(A,x,y) holds
+      (comparable(R,x,y) & not comparable(H,x,y) iff flipped(R,S,x,y));
+end;
+
+theorem ReflexiveCompletionReversal:
+  for A, I, R, S being set st identity_on(A,I) & admissible_on(A,R) &
+    admissible_on(A,S) & matching_probes(A,R,S)
+  holds for P, Q, H being set st P = relation_union(I,R) & Q = relation_union(I,S) &
+    H = set_intersection(P,Q)
+  holds partial_order_on(A,P) & partial_order_on(A,Q) & partial_order_on(A,H) &
+    losses_are_reversals(A,R,S,H) &
+    (no_reversals(A,R,S) iff P = Q)
+proof
+  let A, I, R, S be set;
+  assume Data: identity_on(A,I) & admissible_on(A,R) &
+    admissible_on(A,S) & matching_probes(A,R,S);
+
+  :: #136. Decode every member of the supplied identity, then bound it by the square.
+  Identity: (for p being object holds
+    (p in I iff on_diagonal(A,p)))
+  proof
+    thus thesis by Data, IdentityDef;
+  end;
+  Diagonal: (for x, y being object holds
+    (ordered_pair(x,y) in I iff x in A & x = y))
+  proof
+    let x, y be object;
+    Read: (ordered_pair(x,y) in I iff
+      on_diagonal(A,ordered_pair(x,y)))
+    proof
+      thus thesis by Identity;
+    end;
+    thus thesis by Read, DiagonalDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Use the actual diagonal witness, including for arbitrary set members.
+  Minimal: (for Q being set st reflexive_on(A,Q) holds I c= Q)
+  proof
+    let Q be set;
+    assume Refl: reflexive_on(A,Q);
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in Q)
+    proof
+      thus thesis by Refl, ReflexiveDef;
+    end;
+    Include: (for p being object st p in I holds p in Q)
+    proof
+      let p be object;
+      assume Member: p in I;
+      Rule: (p in I iff on_diagonal(A,p))
+      proof
+        thus thesis by Identity;
+      end;
+      Hit: (on_diagonal(A,p))
+      proof
+        thus thesis by Member, Rule;
+      end;
+      Found: (ex x being object st x in A & p = ordered_pair(x,x))
+      proof
+        thus thesis by Hit, DiagonalDef;
+      end;
+      thus thesis by Found, Loops;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+  Square: (reflexive_on(A,cartesian_product(A,A)))
+  proof
+    Law: (for x being object st x in A holds ordered_pair(x,x) in cartesian_product(A,A))
+    proof
+      thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Law, ReflexiveDef;
+  end;
+  IdentityBound: (I c= cartesian_product(A,A))
+  proof
+    Rule: (reflexive_on(A,cartesian_product(A,A)) implies I c= cartesian_product(A,A))
+    proof
+      thus thesis by Minimal;
+    end;
+    thus thesis by Rule, Square;
+  end;
+
+  :: Apply the same completion argument separately to each input.
+  Completion: (for T being set st admissible_on(A,T) holds
+    partial_order_on(A,relation_union(I,T)) & preserves_directions(T,relation_union(I,T)))
+  proof
+    let T be set;
+    assume Input: admissible_on(A,T);
+    Grid: (for p being object st p in T holds p in cartesian_product(A,A))
+    proof
+      thus thesis by Input, InputDef, SubsetDef;
+    end;
+    Chain: (for x, y, z being object st ordered_pair(x,y) in T & ordered_pair(y,z) in T
+      holds ordered_pair(x,z) in T)
+    proof
+      thus thesis by Input, InputDef, ChainDef;
+    end;
+    Bound: (relation_union(I,T) c= cartesian_product(A,A))
+    proof
+      Rows: (for p being object st p in relation_union(I,T) holds p in cartesian_product(A,A))
+      proof
+        let p be object;
+        assume Member: p in relation_union(I,T);
+        Left: (p in I implies p in cartesian_product(A,A))
+        proof
+          thus thesis by IdentityBound, SubsetDef;
+        end;
+        Right: (p in T implies p in cartesian_product(A,A))
+        proof
+          thus thesis by Grid;
+        end;
+        thus thesis by Member, UnionDef, Left, Right;
+      end;
+      thus thesis by Rows, SubsetDef;
+    end;
+
+    Reflexive: (reflexive_on(A,relation_union(I,T)))
+    proof
+      Law: (for x being object st x in A holds ordered_pair(x,x) in relation_union(I,T))
+      proof
+        let x be object;
+        assume Point: x in A;
+        Rule: (ordered_pair(x,x) in I iff x in A & x = x)
+        proof
+          thus thesis by Diagonal;
+        end;
+        thus thesis by Point, Rule, UnionDef;
+      end;
+      thus thesis by Law, ReflexiveDef;
+    end;
+
+    :: An identity step contracts the path. Only two T steps need Chain.
+    Transitive: (transitive_relation(relation_union(I,T)))
+    proof
+      Law: (for x, y, z being object st ordered_pair(x,y) in relation_union(I,T) &
+        ordered_pair(y,z) in relation_union(I,T) holds ordered_pair(x,z) in relation_union(I,T))
+      proof
+        let x, y, z be object;
+        assume Path: ordered_pair(x,y) in relation_union(I,T) &
+          ordered_pair(y,z) in relation_union(I,T);
+        First: (ordered_pair(x,y) in I iff x in A & x = y)
+        proof
+          thus thesis by Diagonal;
+        end;
+        Second: (ordered_pair(y,z) in I iff y in A & y = z)
+        proof
+          thus thesis by Diagonal;
+        end;
+        Left: (x = y or ordered_pair(x,y) in T)
+        proof
+          thus thesis by Path, First, UnionDef;
+        end;
+        Right: (y = z or ordered_pair(y,z) in T)
+        proof
+          thus thesis by Path, Second, UnionDef;
+        end;
+        Start: (x = y implies ordered_pair(x,z) in relation_union(I,T))
+        proof
+          assume Equal: x = y;
+          thus thesis by Equal, Path;
+        end;
+        Finish: (y = z implies ordered_pair(x,z) in relation_union(I,T))
+        proof
+          assume Equal: y = z;
+          thus thesis by Equal, Path;
+        end;
+        Through: (ordered_pair(x,y) in T & ordered_pair(y,z) in T implies
+          ordered_pair(x,z) in relation_union(I,T))
+        proof
+          Rule: (ordered_pair(x,y) in T & ordered_pair(y,z) in T implies ordered_pair(x,z) in T)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Rule, UnionDef;
+        end;
+        thus thesis by Left, Right, Start, Finish, Through;
+      end;
+      thus thesis by Law, ChainDef;
+    end;
+    Ordered: (preorder_on(A,relation_union(I,T)))
+    proof
+      thus thesis by Bound, Reflexive, Transitive, PreorderDef;
+    end;
+
+    :: Away from equality, completion neither deletes nor introduces an edge.
+    Untouched: (for x, y being object holds
+      (x <> y implies (ordered_pair(x,y) in relation_union(I,T) iff ordered_pair(x,y) in T)))
+    proof
+      let x, y be object;
+      assume Apart: x <> y;
+      Rule: (ordered_pair(x,y) in I iff x in A & x = y)
+      proof
+        thus thesis by Diagonal;
+      end;
+      thus thesis by Rule, Apart, UnionDef;
+    end;
+    Stable: (preserves_directions(T,relation_union(I,T)))
+    proof
+      thus thesis by Untouched, PreservationDef;
+    end;
+    Partial: (partial_order_on(A,relation_union(I,T)))
+    proof
+      Anti: (for x, y being object st ordered_pair(x,y) in T & ordered_pair(y,x) in T
+        holds x = y)
+      proof
+        thus thesis by Input, InputDef, AntiDef;
+      end;
+      Law: (for x, y being object st ordered_pair(x,y) in relation_union(I,T) &
+        ordered_pair(y,x) in relation_union(I,T) holds x = y)
+      proof
+        let x, y be object;
+        assume Pair: ordered_pair(x,y) in relation_union(I,T) &
+          ordered_pair(y,x) in relation_union(I,T);
+        Left: (x <> y implies (ordered_pair(x,y) in relation_union(I,T) iff ordered_pair(x,y) in T))
+        proof
+          thus thesis by Untouched;
+        end;
+        Right: (y <> x implies (ordered_pair(y,x) in relation_union(I,T) iff ordered_pair(y,x) in T))
+        proof
+          thus thesis by Untouched;
+        end;
+        Rule: (ordered_pair(x,y) in T & ordered_pair(y,x) in T implies x = y)
+        proof
+          thus thesis by Anti;
+        end;
+        thus thesis by Pair, Left, Right, Rule;
+      end;
+      thus thesis by Ordered, Law, AntiDef, PartialDef;
+    end;
+    thus thesis by Partial, Stable;
+  end;
+
+  :: #146. Construct the two-slot probe and derive the empty test on any set.
+  Probe: (for T being set holds for a, b being object holds
+    ex B being set st B = unordered_pair(a,b) &
+      (set_intersection(B,T) c= {} iff not a in T & not b in T))
+  proof
+    let T be set;
+    let a, b be object;
+    take unordered_pair(a,b);
+    Forward: (set_intersection(unordered_pair(a,b),T) c= {} implies not a in T & not b in T)
+    proof
+      assume Empty: set_intersection(unordered_pair(a,b),T) c= {};
+      None: (for p being object st p in set_intersection(unordered_pair(a,b),T) holds p in {})
+      proof
+        thus thesis by Empty, SubsetDef;
+      end;
+      Left: (a in set_intersection(unordered_pair(a,b),T) implies a in {})
+      proof
+        thus thesis by None;
+      end;
+      Right: (b in set_intersection(unordered_pair(a,b),T) implies b in {})
+      proof
+        thus thesis by None;
+      end;
+      thus thesis by Left, Right, SetIntersectionDef, UnorderedPairDef;
+    end;
+    Back: (not a in T & not b in T implies set_intersection(unordered_pair(a,b),T) c= {})
+    proof
+      assume Absent: not a in T & not b in T;
+      None: (for p being object st p in set_intersection(unordered_pair(a,b),T) holds p in {})
+      proof
+        let p be object;
+        assume Hit: p in set_intersection(unordered_pair(a,b),T);
+        Either: (p = a or p = b)
+        proof
+          thus thesis by Hit, SetIntersectionDef, UnorderedPairDef;
+        end;
+        Member: (p in T)
+        proof
+          thus thesis by Hit, SetIntersectionDef;
+        end;
+        thus thesis by Absent, Either, Member;
+      end;
+      thus thesis by None, SubsetDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  Tests: (for x, y being object st distinct_on(A,x,y) holds
+    (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+     set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {}))
+  proof
+    thus thesis by Data, SupportDef;
+  end;
+  Support: (for x, y being object st distinct_on(A,x,y) holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof
+    let x, y be object;
+    assume Points: distinct_on(A,x,y);
+    Rule: (distinct_on(A,x,y) implies
+      (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+       set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {}))
+    proof
+      thus thesis by Tests;
+    end;
+    EmptyR: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+      not ordered_pair(x,y) in R & not ordered_pair(y,x) in R)
+    proof
+      thus thesis by Probe;
+    end;
+    EmptyS: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {} iff
+      not ordered_pair(x,y) in S & not ordered_pair(y,x) in S)
+    proof
+      thus thesis by Probe;
+    end;
+    SameEmpty: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+      set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {})
+    proof
+      thus thesis by Points, Rule;
+    end;
+    thus thesis by SameEmpty, EmptyR, EmptyS, ComparableDef;
+  end;
+
+  let P, Q, H be set;
+  assume Supplied: P = relation_union(I,R) & Q = relation_union(I,S) &
+    H = set_intersection(P,Q);
+  Meet: (H = set_intersection(P,Q))
+  proof
+    thus thesis by Supplied;
+  end;
+  InputR: (admissible_on(A,R))
+  proof
+    thus thesis by Data;
+  end;
+  UnionP: (P = relation_union(I,R))
+  proof
+    thus thesis by Supplied;
+  end;
+  ClosedP: (partial_order_on(A,P) & preserves_directions(R,P))
+  proof
+    Rule: (admissible_on(A,R) implies partial_order_on(A,relation_union(I,R)) &
+      preserves_directions(R,relation_union(I,R)))
+    proof
+      thus thesis by Completion;
+    end;
+    thus thesis by UnionP, InputR, Rule;
+  end;
+  OrderP: (partial_order_on(A,P))
+  proof
+    thus thesis by ClosedP;
+  end;
+  EdgesP: (for x, y being object st x <> y holds
+    (ordered_pair(x,y) in P iff ordered_pair(x,y) in R))
+  proof
+    thus thesis by ClosedP, PreservationDef;
+  end;
+  BoundP: (for p being object st p in P holds p in cartesian_product(A,A))
+  proof
+    thus thesis by OrderP, PartialDef, PreorderDef, SubsetDef;
+  end;
+  LoopsP: (for x being object st x in A holds ordered_pair(x,x) in P)
+  proof
+    thus thesis by OrderP, PartialDef, PreorderDef, ReflexiveDef;
+  end;
+  ChainP: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P
+    holds ordered_pair(x,z) in P)
+  proof
+    thus thesis by OrderP, PartialDef, PreorderDef, ChainDef;
+  end;
+  AntiR: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+    holds x = y)
+  proof
+    thus thesis by InputR, InputDef, AntiDef;
+  end;
+  InputS: (admissible_on(A,S))
+  proof
+    thus thesis by Data;
+  end;
+  UnionQ: (Q = relation_union(I,S))
+  proof
+    thus thesis by Supplied;
+  end;
+  ClosedQ: (partial_order_on(A,Q) & preserves_directions(S,Q))
+  proof
+    Rule: (admissible_on(A,S) implies partial_order_on(A,relation_union(I,S)) &
+      preserves_directions(S,relation_union(I,S)))
+    proof
+      thus thesis by Completion;
+    end;
+    thus thesis by UnionQ, InputS, Rule;
+  end;
+  OrderQ: (partial_order_on(A,Q))
+  proof
+    thus thesis by ClosedQ;
+  end;
+  EdgesQ: (for x, y being object st x <> y holds
+    (ordered_pair(x,y) in Q iff ordered_pair(x,y) in S))
+  proof
+    thus thesis by ClosedQ, PreservationDef;
+  end;
+  BoundQ: (for p being object st p in Q holds p in cartesian_product(A,A))
+  proof
+    thus thesis by OrderQ, PartialDef, PreorderDef, SubsetDef;
+  end;
+  LoopsQ: (for x being object st x in A holds ordered_pair(x,x) in Q)
+  proof
+    thus thesis by OrderQ, PartialDef, PreorderDef, ReflexiveDef;
+  end;
+  ChainQ: (for x, y, z being object st ordered_pair(x,y) in Q & ordered_pair(y,z) in Q
+    holds ordered_pair(x,z) in Q)
+  proof
+    thus thesis by OrderQ, PartialDef, PreorderDef, ChainDef;
+  end;
+  AntiS: (for x, y being object st ordered_pair(x,y) in S & ordered_pair(y,x) in S
+    holds x = y)
+  proof
+    thus thesis by InputS, InputDef, AntiDef;
+  end;
+
+  :: The supplied intersection is itself an order, with every loop already present.
+  MeetLaw: (for p being object holds (p in H iff p in P & p in Q))
+  proof
+    thus thesis by Meet, SetIntersectionDef;
+  end;
+  OrderH: (partial_order_on(A,H))
+  proof
+    Bound: (H c= cartesian_product(A,A))
+    proof
+      Rows: (for p being object st p in H holds p in cartesian_product(A,A))
+      proof
+        let p be object;
+        assume Member: p in H;
+        Rule: (p in P implies p in cartesian_product(A,A))
+        proof
+          thus thesis by BoundP;
+        end;
+        thus thesis by Member, Meet, SetIntersectionDef, Rule;
+      end;
+      thus thesis by Rows, SubsetDef;
+    end;
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in H)
+    proof
+      let x be object;
+      assume Point: x in A;
+      Left: (x in A implies ordered_pair(x,x) in P)
+      proof
+        thus thesis by LoopsP;
+      end;
+      Right: (x in A implies ordered_pair(x,x) in Q)
+      proof
+        thus thesis by LoopsQ;
+      end;
+      thus thesis by Point, Left, Right, Meet, SetIntersectionDef;
+    end;
+    Paths: (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(y,z) in H
+      holds ordered_pair(x,z) in H)
+    proof
+      let x, y, z be object;
+      assume Path: ordered_pair(x,y) in H & ordered_pair(y,z) in H;
+      Left: (ordered_pair(x,y) in P & ordered_pair(y,z) in P implies ordered_pair(x,z) in P)
+      proof
+        thus thesis by ChainP;
+      end;
+      Right: (ordered_pair(x,y) in Q & ordered_pair(y,z) in Q implies ordered_pair(x,z) in Q)
+      proof
+        thus thesis by ChainQ;
+      end;
+      First: (ordered_pair(x,y) in P & ordered_pair(x,y) in Q)
+      proof
+        thus thesis by Path, Meet, SetIntersectionDef;
+      end;
+      Second: (ordered_pair(y,z) in P & ordered_pair(y,z) in Q)
+      proof
+        thus thesis by Path, Meet, SetIntersectionDef;
+      end;
+      Through: (ordered_pair(x,z) in P & ordered_pair(x,z) in Q)
+      proof
+        thus thesis by First, Second, Left, Right;
+      end;
+      thus thesis by Through, Meet, SetIntersectionDef;
+    end;
+    Preorder: (preorder_on(A,H))
+    proof
+      thus thesis by Bound, Loops, Paths, PreorderDef, ReflexiveDef, ChainDef;
+    end;
+    Anti: (for x, y being object st ordered_pair(x,y) in P & ordered_pair(y,x) in P
+      holds x = y)
+    proof
+      thus thesis by OrderP, PartialDef, AntiDef;
+    end;
+    Unique: (for x, y being object st ordered_pair(x,y) in H & ordered_pair(y,x) in H
+      holds x = y)
+    proof
+      let x, y be object;
+      assume Both: ordered_pair(x,y) in H & ordered_pair(y,x) in H;
+      Rule: (ordered_pair(x,y) in P & ordered_pair(y,x) in P implies x = y)
+      proof
+        thus thesis by Anti;
+      end;
+      thus thesis by Both, Meet, SetIntersectionDef, Rule;
+    end;
+    thus thesis by Preorder, Unique, PartialDef, AntiDef;
+  end;
+
+  :: Completion cannot supply a missing direction at distinct points.
+  Common: (for x, y being object st x <> y holds
+    (ordered_pair(x,y) in H iff ordered_pair(x,y) in R & ordered_pair(x,y) in S))
+  proof
+    let x, y be object;
+    assume Apart: x <> y;
+    Left: (x <> y implies (ordered_pair(x,y) in P iff ordered_pair(x,y) in R))
+    proof
+      thus thesis by EdgesP;
+    end;
+    Right: (x <> y implies (ordered_pair(x,y) in Q iff ordered_pair(x,y) in S))
+    proof
+      thus thesis by EdgesQ;
+    end;
+    Both: (ordered_pair(x,y) in H iff ordered_pair(x,y) in P & ordered_pair(x,y) in Q)
+    proof
+      thus thesis by MeetLaw;
+    end;
+    thus thesis by Apart, Left, Right, Both;
+  end;
+
+  :: A supported probe is singly occupied in each input by antisymmetry.
+  Local: (for x, y being object st distinct_on(A,x,y) holds
+    (comparable(R,x,y) & not comparable(H,x,y) iff flipped(R,S,x,y)) &
+    (not flipped(R,S,x,y) iff agree_at(P,Q,x,y)))
+  proof
+    let x, y be object;
+    assume Points: distinct_on(A,x,y);
+    Apart: (x <> y)
+    proof
+      thus thesis by Points, DistinctDef;
+    end;
+    Same: (comparable(R,x,y) iff comparable(S,x,y))
+    proof
+      Rule: (distinct_on(A,x,y) implies (comparable(R,x,y) iff comparable(S,x,y)))
+      proof
+        thus thesis by Support;
+      end;
+      thus thesis by Rule, Points;
+    end;
+    OneR: (not (ordered_pair(x,y) in R & ordered_pair(y,x) in R))
+    proof
+      Rule: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+      proof
+        thus thesis by AntiR;
+      end;
+      thus thesis by Rule, Apart;
+    end;
+    OneS: (not (ordered_pair(x,y) in S & ordered_pair(y,x) in S))
+    proof
+      Rule: (ordered_pair(x,y) in S & ordered_pair(y,x) in S implies x = y)
+      proof
+        thus thesis by AntiS;
+      end;
+      thus thesis by Rule, Apart;
+    end;
+    Forward: (ordered_pair(x,y) in H iff ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+    proof
+      Rule: (x <> y implies
+        (ordered_pair(x,y) in H iff ordered_pair(x,y) in R & ordered_pair(x,y) in S))
+      proof
+        thus thesis by Common;
+      end;
+      thus thesis by Rule, Apart;
+    end;
+    Back: (ordered_pair(y,x) in H iff ordered_pair(y,x) in R & ordered_pair(y,x) in S)
+    proof
+      Rule: (y <> x implies
+        (ordered_pair(y,x) in H iff ordered_pair(y,x) in R & ordered_pair(y,x) in S))
+      proof
+        thus thesis by Common;
+      end;
+      thus thesis by Rule, Apart;
+    end;
+    Loss: (comparable(R,x,y) & not comparable(H,x,y) iff flipped(R,S,x,y))
+    proof
+      thus thesis by Same, OneR, OneS, Forward, Back, ComparableDef, FlipDef;
+    end;
+    Original: (not flipped(R,S,x,y) iff agree_at(R,S,x,y))
+    proof
+      thus thesis by Same, OneR, OneS, ComparableDef, FlipDef, AgreementDef;
+    end;
+    Completed: (agree_at(R,S,x,y) iff agree_at(P,Q,x,y))
+    proof
+      Left: (x <> y implies (ordered_pair(x,y) in P iff ordered_pair(x,y) in R))
+      proof
+        thus thesis by EdgesP;
+      end;
+      Right: (x <> y implies (ordered_pair(x,y) in Q iff ordered_pair(x,y) in S))
+      proof
+        thus thesis by EdgesQ;
+      end;
+      thus thesis by Apart, Left, Right, AgreementDef;
+    end;
+    thus thesis by Loss, Original, Completed;
+  end;
+
+  Losses: (for x, y being object st distinct_on(A,x,y) holds
+    (comparable(R,x,y) & not comparable(H,x,y) iff flipped(R,S,x,y)))
+  proof
+    let x, y be object;
+    assume Points: distinct_on(A,x,y);
+    Rule: (distinct_on(A,x,y) implies
+      (comparable(R,x,y) & not comparable(H,x,y) iff flipped(R,S,x,y)) &
+      (not flipped(R,S,x,y) iff agree_at(P,Q,x,y)))
+    proof
+      thus thesis by Local;
+    end;
+    thus thesis by Points, Rule;
+  end;
+  Directions: (for x, y being object st distinct_on(A,x,y) holds
+    (not flipped(R,S,x,y) iff agree_at(P,Q,x,y)))
+  proof
+    let x, y be object;
+    assume Points: distinct_on(A,x,y);
+    Rule: (distinct_on(A,x,y) implies
+      (comparable(R,x,y) & not comparable(H,x,y) iff flipped(R,S,x,y)) &
+      (not flipped(R,S,x,y) iff agree_at(P,Q,x,y)))
+    proof
+      thus thesis by Local;
+    end;
+    thus thesis by Points, Rule;
+  end;
+
+  :: On the diagonal use only the completed loops. Off it use Directions.
+  Equality: (no_reversals(A,R,S) iff P = Q)
+  proof
+    Forward: (no_reversals(A,R,S) implies P = Q)
+    proof
+      assume None: no_reversals(A,R,S);
+      NoFlip: (for x, y being object st distinct_on(A,x,y) holds not flipped(R,S,x,y))
+      proof
+        thus thesis by None, NoReversalsDef;
+      end;
+      OnCarrier: (for x, y being object st x in A & y in A holds agree_at(P,Q,x,y))
+      proof
+        let x, y be object;
+        assume Carrier: x in A & y in A;
+        Loop: (x = y implies agree_at(P,Q,x,y))
+        proof
+          assume Equal: x = y;
+          Left: (x in A implies ordered_pair(x,x) in P)
+          proof
+            thus thesis by LoopsP;
+          end;
+          Right: (x in A implies ordered_pair(x,x) in Q)
+          proof
+            thus thesis by LoopsQ;
+          end;
+          Point: (x in A)
+          proof
+            thus thesis by Carrier;
+          end;
+          thus thesis by Equal, Point, Left, Right, AgreementDef;
+        end;
+        Proper: (x <> y implies agree_at(P,Q,x,y))
+        proof
+          assume Apart: x <> y;
+          Points: (distinct_on(A,x,y))
+          proof
+            thus thesis by Carrier, Apart, DistinctDef;
+          end;
+          Clear: (distinct_on(A,x,y) implies not flipped(R,S,x,y))
+          proof
+            thus thesis by NoFlip;
+          end;
+          Rule: (distinct_on(A,x,y) implies (not flipped(R,S,x,y) iff agree_at(P,Q,x,y)))
+          proof
+            thus thesis by Directions;
+          end;
+          thus thesis by Points, Clear, Rule;
+        end;
+        thus thesis by Loop, Proper;
+      end;
+      Edges: (for x, y being object holds (ordered_pair(x,y) in P iff ordered_pair(x,y) in Q))
+      proof
+        let x, y be object;
+        InsideP: (ordered_pair(x,y) in P implies x in A & y in A)
+        proof
+          Bound: (ordered_pair(x,y) in P implies ordered_pair(x,y) in cartesian_product(A,A))
+          proof
+            thus thesis by BoundP;
+          end;
+          thus thesis by Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        InsideQ: (ordered_pair(x,y) in Q implies x in A & y in A)
+        proof
+          Bound: (ordered_pair(x,y) in Q implies ordered_pair(x,y) in cartesian_product(A,A))
+          proof
+            thus thesis by BoundQ;
+          end;
+          thus thesis by Bound, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Rule: (x in A & y in A implies agree_at(P,Q,x,y))
+        proof
+          thus thesis by OnCarrier;
+        end;
+        thus thesis by InsideP, InsideQ, Rule, AgreementDef;
+      end;
+
+      :: Open both coordinates of an arbitrary square member before extensionality.
+      Rows: (for p being object st p in cartesian_product(A,A) holds (p in P iff p in Q))
+      proof
+        let p be object;
+        assume Entry: p in cartesian_product(A,A);
+        Coordinates: (ex x, y being object st x in A & y in A & p = ordered_pair(x,y))
+        proof
+          thus thesis by Entry, CartesianProductDef;
+        end;
+        thus thesis by Coordinates, Edges;
+      end;
+      Members: (for p being object holds (p in P iff p in Q))
+      proof
+        let p be object;
+        Left: (p in P implies p in cartesian_product(A,A))
+        proof
+          thus thesis by BoundP;
+        end;
+        Right: (p in Q implies p in cartesian_product(A,A))
+        proof
+          thus thesis by BoundQ;
+        end;
+        Rule: (p in cartesian_product(A,A) implies (p in P iff p in Q))
+        proof
+          thus thesis by Rows;
+        end;
+        thus thesis by Left, Right, Rule;
+      end;
+      thus thesis by Members;
+    end;
+    Back: (P = Q implies no_reversals(A,R,S))
+    proof
+      assume Equal: P = Q;
+      NoFlip: (for x, y being object st distinct_on(A,x,y) holds not flipped(R,S,x,y))
+      proof
+        let x, y be object;
+        assume Points: distinct_on(A,x,y);
+        Same: (agree_at(P,Q,x,y))
+        proof
+          thus thesis by Equal, AgreementDef;
+        end;
+        Rule: (distinct_on(A,x,y) implies (not flipped(R,S,x,y) iff agree_at(P,Q,x,y)))
+        proof
+          thus thesis by Directions;
+        end;
+        thus thesis by Points, Same, Rule;
+      end;
+      thus thesis by NoFlip, NoReversalsDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  Exact: (losses_are_reversals(A,R,S,H))
+  proof
+    thus thesis by Losses, LossDef;
+  end;
+  thus thesis by OrderP, OrderQ, OrderH, Exact, Equality;
+end;
