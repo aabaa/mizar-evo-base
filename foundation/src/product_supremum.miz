@@ -1,0 +1,222 @@
+:: PB1. Original pointwise characterization for a supplied subset of a product.
+import .relations;
+import .subset;
+
+:: R and S encode the two comparisons by ordered-pair membership.
+:: Testing every occurrence avoids forming either projection as a set.
+definition
+  let A, R, U be set;
+  let p be object;
+  pred FirstUpperDef: first_upper(A,R,U,p) means
+    p in A & (for x, y being object st ordered_pair(x,y) in U
+      holds ordered_pair(x,p) in R);
+end;
+
+definition
+  let B, S, U be set;
+  let q be object;
+  pred SecondUpperDef: second_upper(B,S,U,q) means
+    q in B & (for x, y being object st ordered_pair(x,y) in U
+      holds ordered_pair(y,q) in S);
+end;
+
+definition
+  let A, B, R, S, U be set;
+  let p, q be object;
+  pred ProductUpperDef: product_upper(A,B,R,S,U,p,q) means
+    p in A & q in B &
+    (for x, y being object st ordered_pair(x,y) in U
+      holds ordered_pair(x,p) in R & ordered_pair(y,q) in S);
+end;
+
+definition
+  let A, R, U be set;
+  let p be object;
+  pred FirstLubDef: first_lub(A,R,U,p) means
+    first_upper(A,R,U,p) &
+    (for r being object st first_upper(A,R,U,r) holds ordered_pair(p,r) in R);
+end;
+
+definition
+  let B, S, U be set;
+  let q be object;
+  pred SecondLubDef: second_lub(B,S,U,q) means
+    second_upper(B,S,U,q) &
+    (for s being object st second_upper(B,S,U,s) holds ordered_pair(q,s) in S);
+end;
+
+definition
+  let A, B, R, S, U be set;
+  let p, q be object;
+  pred ProductLubDef: product_lub(A,B,R,S,U,p,q) means
+    product_upper(A,B,R,S,U,p,q) &
+    (for r, s being object st product_upper(A,B,R,S,U,r,s)
+      holds ordered_pair(p,r) in R & ordered_pair(q,s) in S);
+end;
+
+:: U may be empty. Then the upper bounds are all carrier points,
+:: and leastness asks for a least element in each carrier.
+theorem ProductSupremumIff:
+  for A, B, R, S, U being set holds
+  for p, q being object st U c= cartesian_product(A,B) holds
+    (product_lub(A,B,R,S,U,p,q) iff
+      (first_lub(A,R,U,p) & second_lub(B,S,U,q)))
+proof
+  let A, B, R, S, U be set;
+  let p, q be object;
+  assume Supplied: U c= cartesian_product(A,B);
+  :: An arbitrary product upper bound splits into coordinate bounds and conversely.
+  ProductUpperIff: (for a, b being object holds
+    (product_upper(A,B,R,S,U,a,b) iff
+      (first_upper(A,R,U,a) & second_upper(B,S,U,b))))
+  proof
+    let a, b be object;
+    Split: (product_upper(A,B,R,S,U,a,b) implies
+      (first_upper(A,R,U,a) & second_upper(B,S,U,b)))
+    proof
+      assume Bound: product_upper(A,B,R,S,U,a,b);
+      Carriers: (a in A & b in B)
+      proof thus thesis by Bound, ProductUpperDef; end;
+      Both: (for x, y being object st ordered_pair(x,y) in U
+        holds ordered_pair(x,a) in R & ordered_pair(y,b) in S)
+      proof thus thesis by Bound, ProductUpperDef; end;
+      First: (for x, y being object st ordered_pair(x,y) in U
+        holds ordered_pair(x,a) in R)
+      proof
+        let x, y be object;
+        AtPair: (ordered_pair(x,y) in U implies
+          (ordered_pair(x,a) in R & ordered_pair(y,b) in S))
+        proof thus thesis by Both; end;
+        thus thesis by AtPair;
+      end;
+      Second: (for x, y being object st ordered_pair(x,y) in U
+        holds ordered_pair(y,b) in S)
+      proof
+        let x, y be object;
+        AtPair: (ordered_pair(x,y) in U implies
+          (ordered_pair(x,a) in R & ordered_pair(y,b) in S))
+        proof thus thesis by Both; end;
+        thus thesis by AtPair;
+      end;
+      thus thesis by Carriers, First, Second, FirstUpperDef, SecondUpperDef;
+    end;
+    Combine: ((first_upper(A,R,U,a) & second_upper(B,S,U,b)) implies
+      product_upper(A,B,R,S,U,a,b))
+    proof
+      assume Bounds: first_upper(A,R,U,a) & second_upper(B,S,U,b);
+      Carriers: (a in A & b in B)
+      proof thus thesis by Bounds, FirstUpperDef, SecondUpperDef; end;
+      First: (for x, y being object st ordered_pair(x,y) in U
+        holds ordered_pair(x,a) in R)
+      proof thus thesis by Bounds, FirstUpperDef; end;
+      Second: (for x, y being object st ordered_pair(x,y) in U
+        holds ordered_pair(y,b) in S)
+      proof thus thesis by Bounds, SecondUpperDef; end;
+      Both: (for x, y being object st ordered_pair(x,y) in U
+        holds ordered_pair(x,a) in R & ordered_pair(y,b) in S)
+      proof
+        let x, y be object;
+        AtFirst: (ordered_pair(x,y) in U implies ordered_pair(x,a) in R)
+        proof thus thesis by First; end;
+        AtSecond: (ordered_pair(x,y) in U implies ordered_pair(y,b) in S)
+        proof thus thesis by Second; end;
+        thus thesis by AtFirst, AtSecond;
+      end;
+      thus thesis by Carriers, Both, ProductUpperDef;
+    end;
+    thus thesis by Split, Combine;
+  end;
+  AtCandidate: (product_upper(A,B,R,S,U,p,q) iff
+    (first_upper(A,R,U,p) & second_upper(B,S,U,q)))
+  proof thus thesis by ProductUpperIff; end;
+  Necessity: (product_lub(A,B,R,S,U,p,q) implies
+    (first_lub(A,R,U,p) & second_lub(B,S,U,q)))
+  proof
+    assume Least: product_lub(A,B,R,S,U,p,q);
+    Bound: product_upper(A,B,R,S,U,p,q)
+    proof thus thesis by Least, ProductLubDef; end;
+    Bounds: (first_upper(A,R,U,p) & second_upper(B,S,U,q))
+    proof thus thesis by Bound, AtCandidate; end;
+    Compare: (for r, s being object st product_upper(A,B,R,S,U,r,s)
+      holds ordered_pair(p,r) in R & ordered_pair(q,s) in S)
+    proof thus thesis by Least, ProductLubDef; end;
+    FirstLeast: (for r being object st first_upper(A,R,U,r)
+      holds ordered_pair(p,r) in R)
+    proof
+      let r be object;
+      assume OtherFirst: first_upper(A,R,U,r);
+      AtFirst: (product_upper(A,B,R,S,U,r,q) iff
+        (first_upper(A,R,U,r) & second_upper(B,S,U,q)))
+      proof thus thesis by ProductUpperIff; end;
+      :: Keep q fixed when extending r.
+      Extension: (ex t being object st product_upper(A,B,R,S,U,r,t) &
+        ordered_pair(p,r) in R & ordered_pair(q,t) in S)
+      proof
+        take q;
+        Mixed: product_upper(A,B,R,S,U,r,q)
+        proof thus thesis by OtherFirst, Bounds, AtFirst; end;
+        Test: (product_upper(A,B,R,S,U,r,q) implies
+          (ordered_pair(p,r) in R & ordered_pair(q,q) in S))
+        proof thus thesis by Compare; end;
+        thus thesis by Mixed, Test;
+      end;
+      thus thesis by Extension;
+    end;
+    SecondLeast: (for s being object st second_upper(B,S,U,s)
+      holds ordered_pair(q,s) in S)
+    proof
+      let s be object;
+      assume OtherSecond: second_upper(B,S,U,s);
+      AtSecond: (product_upper(A,B,R,S,U,p,s) iff
+        (first_upper(A,R,U,p) & second_upper(B,S,U,s)))
+      proof thus thesis by ProductUpperIff; end;
+      :: Keep p fixed when extending s.
+      Extension: (ex t being object st product_upper(A,B,R,S,U,t,s) &
+        ordered_pair(p,t) in R & ordered_pair(q,s) in S)
+      proof
+        take p;
+        Mixed: product_upper(A,B,R,S,U,p,s)
+        proof thus thesis by OtherSecond, Bounds, AtSecond; end;
+        Test: (product_upper(A,B,R,S,U,p,s) implies
+          (ordered_pair(p,p) in R & ordered_pair(q,s) in S))
+        proof thus thesis by Compare; end;
+        thus thesis by Mixed, Test;
+      end;
+      thus thesis by Extension;
+    end;
+    thus thesis by Bounds, FirstLeast, SecondLeast, FirstLubDef, SecondLubDef;
+  end;
+  Sufficiency: ((first_lub(A,R,U,p) & second_lub(B,S,U,q)) implies
+    product_lub(A,B,R,S,U,p,q))
+  proof
+    assume Least: first_lub(A,R,U,p) & second_lub(B,S,U,q);
+    Bounds: (first_upper(A,R,U,p) & second_upper(B,S,U,q))
+    proof thus thesis by Least, FirstLubDef, SecondLubDef; end;
+    Bound: product_upper(A,B,R,S,U,p,q)
+    proof thus thesis by Bounds, AtCandidate; end;
+    FirstLeast: (for r being object st first_upper(A,R,U,r)
+      holds ordered_pair(p,r) in R)
+    proof thus thesis by Least, FirstLubDef; end;
+    SecondLeast: (for s being object st second_upper(B,S,U,s)
+      holds ordered_pair(q,s) in S)
+    proof thus thesis by Least, SecondLubDef; end;
+    Compare: (for r, s being object st product_upper(A,B,R,S,U,r,s)
+      holds ordered_pair(p,r) in R & ordered_pair(q,s) in S)
+    proof
+      let r, s be object;
+      assume Other: product_upper(A,B,R,S,U,r,s);
+      AtOther: (product_upper(A,B,R,S,U,r,s) iff
+        (first_upper(A,R,U,r) & second_upper(B,S,U,s)))
+      proof thus thesis by ProductUpperIff; end;
+      OtherBounds: (first_upper(A,R,U,r) & second_upper(B,S,U,s))
+      proof thus thesis by Other, AtOther; end;
+      TestFirst: (first_upper(A,R,U,r) implies ordered_pair(p,r) in R)
+      proof thus thesis by FirstLeast; end;
+      TestSecond: (second_upper(B,S,U,s) implies ordered_pair(q,s) in S)
+      proof thus thesis by SecondLeast; end;
+      thus thesis by OtherBounds, TestFirst, TestSecond;
+    end;
+    thus thesis by Bound, Compare, ProductLubDef;
+  end;
+  thus thesis by Necessity, Sufficiency;
+end;
