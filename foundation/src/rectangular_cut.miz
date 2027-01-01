@@ -1,0 +1,204 @@
+:: JX02. Original Base result. The ambient relation can have missing edges.
+import .relations;
+import .subset;
+
+:: Existing first projection from M07 and Y07.
+definition
+  let R be set;
+  func DomainDef: graph_domain(R) -> set means
+    for b being object holds b in it iff ex c being object st ordered_pair(b,c) in R;
+end;
+
+definition
+  let S be set;
+  private pred PairRelationDef: pair_relation(S) means
+    for p being object st p in S holds ex a, b being object st p = ordered_pair(a,b);
+end;
+
+definition
+  let R, S be set;
+  private pred CutDef: rectangular_cut(R,S) means
+    ex X, Y being set st S = set_intersection(R,cartesian_product(X,Y));
+end;
+
+definition
+  let R, S be set;
+  private pred EndsDef: keeps_edges(R,S) means
+    for x, y being object st x in graph_domain(S) & y in graph_range(S) &
+      ordered_pair(x,y) in R holds ordered_pair(x,y) in S;
+end;
+
+theorem RectangularCutCriterion:
+  for R, S being set st S c= R &
+    (for p being object st p in S holds ex a, b being object st p = ordered_pair(a,b))
+  holds
+    ((ex X, Y being set st S = set_intersection(R,cartesian_product(X,Y))) iff
+      (for x, y being object st x in graph_domain(S) & y in graph_range(S) &
+        ordered_pair(x,y) in R holds ordered_pair(x,y) in S)) &
+    ((ex X, Y being set st S = set_intersection(R,cartesian_product(X,Y))) iff
+      S = set_intersection(R,cartesian_product(graph_domain(S),graph_range(S))))
+proof
+  Result: (for R, S being set st S c= R & pair_relation(S) holds
+    (rectangular_cut(R,S) iff keeps_edges(R,S)) &
+    (rectangular_cut(R,S) iff
+      S = set_intersection(R,cartesian_product(graph_domain(S),graph_range(S)))))
+  proof
+    let R, S be set;
+    assume Data: S c= R & pair_relation(S);
+
+    :: An edge of a cut witnesses membership of each endpoint in its factor.
+    Every: (for X, Y being set holds
+      keeps_edges(R,set_intersection(R,cartesian_product(X,Y))))
+    proof
+      let X, Y be set;
+      Rule: (for x, y being object st
+        x in graph_domain(set_intersection(R,cartesian_product(X,Y))) &
+        y in graph_range(set_intersection(R,cartesian_product(X,Y))) &
+        ordered_pair(x,y) in R holds ordered_pair(x,y) in set_intersection(R,cartesian_product(X,Y)))
+      proof
+        let x, y be object;
+        assume Ends: x in graph_domain(set_intersection(R,cartesian_product(X,Y))) &
+          y in graph_range(set_intersection(R,cartesian_product(X,Y))) & ordered_pair(x,y) in R;
+        Row: (x in graph_domain(set_intersection(R,cartesian_product(X,Y))))
+        proof
+          thus thesis by Ends;
+        end;
+        Column: (y in graph_range(set_intersection(R,cartesian_product(X,Y))))
+        proof
+          thus thesis by Ends;
+        end;
+        Left: (x in X)
+        proof
+          thus thesis by Row, DomainDef, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Right: (y in Y)
+        proof
+          thus thesis by Column, GraphRangeDef, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        Edge: (ordered_pair(x,y) in R)
+        proof
+          thus thesis by Ends;
+        end;
+        thus thesis by Edge, Left, Right, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      thus thesis by Rule, EndsDef;
+    end;
+    Necessary: (rectangular_cut(R,S) implies keeps_edges(R,S))
+    proof
+      thus thesis by Every, CutDef;
+    end;
+
+    :: The two projections suffice even when neither contains a point.
+    Recover: (keeps_edges(R,S) implies
+      S = set_intersection(R,cartesian_product(graph_domain(S),graph_range(S))))
+    proof
+      assume Keep: keeps_edges(R,S);
+      Rule: (for x, y being object st x in graph_domain(S) & y in graph_range(S) &
+        ordered_pair(x,y) in R holds ordered_pair(x,y) in S)
+      proof
+        thus thesis by Keep, EndsDef;
+      end;
+      Include: (for p being object st p in S holds p in R)
+      proof
+        thus thesis by Data, SubsetDef;
+      end;
+      Pairs: (for x, y being object holds (ordered_pair(x,y) in S iff
+        ordered_pair(x,y) in set_intersection(R,cartesian_product(graph_domain(S),graph_range(S)))))
+      proof
+        let x, y be object;
+        Forward: (ordered_pair(x,y) in S implies
+          x in graph_domain(S) & y in graph_range(S) & ordered_pair(x,y) in R)
+        proof
+          assume Edge: ordered_pair(x,y) in S;
+          Outgoing: (ex v being object st ordered_pair(x,v) in S)
+          proof
+            take y;
+            thus thesis by Edge;
+          end;
+          Incoming: (ex u being object st ordered_pair(u,y) in S)
+          proof
+            take x;
+            thus thesis by Edge;
+          end;
+          Row: (x in graph_domain(S))
+          proof
+            thus thesis by Outgoing, DomainDef;
+          end;
+          Column: (y in graph_range(S))
+          proof
+            thus thesis by Incoming, GraphRangeDef;
+          end;
+          Lift: (ordered_pair(x,y) in S implies ordered_pair(x,y) in R)
+          proof
+            thus thesis by Include;
+          end;
+          thus thesis by Row, Column, Lift, Edge;
+        end;
+        Back: (x in graph_domain(S) & y in graph_range(S) & ordered_pair(x,y) in R
+          implies ordered_pair(x,y) in S)
+        proof
+          thus thesis by Rule;
+        end;
+        Entry: (ordered_pair(x,y) in set_intersection(R,cartesian_product(graph_domain(S),graph_range(S)))
+          iff x in graph_domain(S) & y in graph_range(S) & ordered_pair(x,y) in R)
+        proof
+          thus thesis by SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+        end;
+        thus thesis by Forward, Back, Entry;
+      end;
+
+      :: The pair hypothesis is needed on the S side only.
+      Shape: (for p being object st p in S holds ex a, b being object st p = ordered_pair(a,b))
+      proof
+        thus thesis by Data, PairRelationDef;
+      end;
+      Members: (for p being object holds
+        (p in S iff p in set_intersection(R,cartesian_product(graph_domain(S),graph_range(S)))))
+      proof
+        let p be object;
+        Left: (p in S implies p in set_intersection(R,cartesian_product(graph_domain(S),graph_range(S))))
+        proof
+          assume Hit: p in S;
+          Form: (ex a, b being object st p = ordered_pair(a,b))
+          proof
+            thus thesis by Hit, Shape;
+          end;
+          Match: (p in S iff p in set_intersection(R,cartesian_product(graph_domain(S),graph_range(S))))
+          proof
+            thus thesis by Form, Pairs;
+          end;
+          thus thesis by Hit, Match;
+        end;
+        Right: (p in set_intersection(R,cartesian_product(graph_domain(S),graph_range(S))) implies p in S)
+        proof
+          assume Hit: p in set_intersection(R,cartesian_product(graph_domain(S),graph_range(S)));
+          Form: (ex a, b being object st a in graph_domain(S) & b in graph_range(S) &
+            p = ordered_pair(a,b))
+          proof
+            thus thesis by Hit, SetIntersectionDef, CartesianProductDef;
+          end;
+          Match: (p in S iff p in set_intersection(R,cartesian_product(graph_domain(S),graph_range(S))))
+          proof
+            thus thesis by Form, Pairs;
+          end;
+          thus thesis by Hit, Match;
+        end;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Members;
+    end;
+    Witness: (S = set_intersection(R,cartesian_product(graph_domain(S),graph_range(S)))
+      implies rectangular_cut(R,S))
+    proof
+      assume Exact: S = set_intersection(R,cartesian_product(graph_domain(S),graph_range(S)));
+      Factors: (ex X, Y being set st S = set_intersection(R,cartesian_product(X,Y)))
+      proof
+        take graph_domain(S), graph_range(S);
+        thus thesis by Exact;
+      end;
+      thus thesis by Factors, CutDef;
+    end;
+    thus thesis by Necessary, Recover, Witness;
+  end;
+  thus thesis by Result, PairRelationDef, CutDef, EndsDef;
+end;
