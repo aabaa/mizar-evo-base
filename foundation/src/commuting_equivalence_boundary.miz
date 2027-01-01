@@ -1,0 +1,374 @@
+:: Formal #39 N2M14. Imports and seven predicates from Base #189 (956ca24b).
+:: The left factor acts first. All graphs and the saturated subset are supplied.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred LoopsDef: loops_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred SymmetryDef: symmetric_edges(R) means
+    for x, z being object st ordered_pair(x,z) in R holds ordered_pair(z,x) in R;
+end;
+
+definition
+  let R be set;
+  pred TransitivityDef: transitive_edges(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let A, R be set;
+  pred EquivalenceDef: equivalence_on(A,R) means
+    R c= cartesian_product(A,A) & loops_on(A,R) & symmetric_edges(R) & transitive_edges(R);
+end;
+
+definition
+  let x, z be object;
+  let A, R, S be set;
+  pred ViaDef: via_point(x,z,A,R,S) means
+    ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+definition
+  let A, R, S, P be set;
+  pred CompositeDef: square_composite(A,R,S,P) means
+    P c= cartesian_product(A,A) &
+    (for x, z being object holds (ordered_pair(x,z) in P iff
+      x in A & z in A & via_point(x,z,A,R,S)));
+end;
+
+definition
+  let A, E, C be set;
+  pred ClosedDef: equivalence_closed(A,E,C) means
+    C c= A & (for x, y being object st x in C & y in A & ordered_pair(x,y) in E
+      holds y in C);
+end;
+
+:: An exit stays in the ambient carrier. No complement or class set is needed.
+definition
+  let x be object;
+  let A, R, U be set;
+  pred ExitDef: has_exit(x,A,R,U) means
+    ex z being object st z in A & not z in U & ordered_pair(x,z) in R;
+end;
+
+definition
+  let x be object;
+  let A, E, F, U be set;
+  pred ClassExitDef: class_exit(x,A,E,F,U) means
+    ex m being object st m in A & ordered_pair(x,m) in E & has_exit(m,A,F,U);
+end;
+
+theorem CommutingEquivalenceBoundary:
+  for A, E, F, P, Q, U being set st equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q &
+    equivalence_closed(A,E,U)
+  holds for x being object st x in U holds
+    (for z being object st not z in U & ordered_pair(x,z) in P holds
+      via_point(x,z,A,E,F) & via_point(x,z,A,F,E) &
+      (for m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F
+        holds m in U) &
+      (for m being object st m in A & ordered_pair(x,m) in F & ordered_pair(m,z) in E
+        holds not m in U)) &
+    (has_exit(x,A,P,U) iff class_exit(x,A,E,F,U)) &
+    (class_exit(x,A,E,F,U) iff has_exit(x,A,F,U))
+proof
+  let A, E, F, P, Q, U be set;
+  assume Data: equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q &
+    equivalence_closed(A,E,U);
+  let x be object;
+  assume Start: x in U;
+
+  :: Commutation supplies the second order before any use of closure.
+  Forward: (for u, v being object holds (ordered_pair(u,v) in P iff
+    u in A & v in A & via_point(u,v,A,E,F)))
+  proof
+    Product: (square_composite(A,E,F,P))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Product, CompositeDef;
+  end;
+  Backward: (for u, v being object holds (ordered_pair(u,v) in P iff
+    u in A & v in A & via_point(u,v,A,F,E)))
+  proof
+    ReverseOrder: (square_composite(A,F,E,Q))
+    proof
+      thus thesis by Data;
+    end;
+    Equal: (P = Q)
+    proof
+      thus thesis by Data;
+    end;
+    Swapped: (square_composite(A,F,E,P))
+    proof
+      thus thesis by ReverseOrder, Equal;
+    end;
+    thus thesis by Swapped, CompositeDef;
+  end;
+
+  :: A first E step stays inside. A final E step to the outside must start outside.
+  Closed: (equivalence_closed(A,E,U))
+  proof
+    thus thesis by Data;
+  end;
+  Stay: (for u, v being object st u in U & v in A & ordered_pair(u,v) in E holds v in U)
+  proof
+    thus thesis by Closed, ClosedDef;
+  end;
+  Outside: (for m, z being object st z in A & not z in U & ordered_pair(m,z) in E
+    holds not m in U)
+  proof
+    let m, z be object;
+    assume Last: z in A & not z in U & ordered_pair(m,z) in E;
+    Rule: (m in U & z in A & ordered_pair(m,z) in E implies z in U)
+    proof
+      thus thesis by Stay;
+    end;
+    thus thesis by Last, Rule;
+  end;
+
+  Boundary: (for z being object st not z in U & ordered_pair(x,z) in P holds
+    via_point(x,z,A,E,F) & via_point(x,z,A,F,E) &
+    (for m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F
+      holds m in U) &
+    (for m being object st m in A & ordered_pair(x,m) in F & ordered_pair(m,z) in E
+      holds not m in U))
+  proof
+    let z be object;
+    assume Crossing: not z in U & ordered_pair(x,z) in P;
+    First: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+    proof
+      thus thesis by Forward;
+    end;
+    Second: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,F,E))
+    proof
+      thus thesis by Backward;
+    end;
+    EndPoint: (z in A & not z in U)
+    proof
+      thus thesis by Crossing, First;
+    end;
+    Paths: (via_point(x,z,A,E,F) & via_point(x,z,A,F,E))
+    proof
+      thus thesis by Crossing, First, Second;
+    end;
+    AllInside: (for m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F
+      holds m in U)
+    proof
+      let m be object;
+      assume Steps: m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F;
+      Rule: (x in U & m in A & ordered_pair(x,m) in E implies m in U)
+      proof
+        thus thesis by Stay;
+      end;
+      thus thesis by Start, Steps, Rule;
+    end;
+    AllOutside: (for m being object st m in A & ordered_pair(x,m) in F & ordered_pair(m,z) in E
+      holds not m in U)
+    proof
+      let m be object;
+      assume Steps: m in A & ordered_pair(x,m) in F & ordered_pair(m,z) in E;
+      Rule: (z in A & not z in U & ordered_pair(m,z) in E implies not m in U)
+      proof
+        thus thesis by Outside;
+      end;
+      thus thesis by EndPoint, Steps, Rule;
+    end;
+    thus thesis by Paths, AllInside, AllOutside;
+  end;
+
+  :: The forward path keeps z as the exit target from a point of the E-class.
+  FromProduct: (has_exit(x,A,P,U) implies class_exit(x,A,E,F,U))
+  proof
+    assume Escape: has_exit(x,A,P,U);
+    Hit: (ex z being object st z in A & not z in U & ordered_pair(x,z) in P)
+    proof
+      thus thesis by Escape, ExitDef;
+    end;
+    EachEnd: (for z being object st z in A holds
+      (not z in U & ordered_pair(x,z) in P implies class_exit(x,A,E,F,U)))
+    proof
+      let z be object;
+      assume EndPoint: z in A;
+      assume Crossing: not z in U & ordered_pair(x,z) in P;
+      Path: (via_point(x,z,A,E,F))
+      proof
+        Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+        proof
+          thus thesis by Forward;
+        end;
+        thus thesis by Crossing, Row;
+      end;
+      Middle: (ex m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F)
+      proof
+        thus thesis by Path, ViaDef;
+      end;
+      EachMiddle: (for m being object st m in A holds
+        (ordered_pair(x,m) in E & ordered_pair(m,z) in F implies class_exit(x,A,E,F,U)))
+      proof
+        let m be object;
+        assume Point: m in A;
+        assume Steps: ordered_pair(x,m) in E & ordered_pair(m,z) in F;
+        Target: (ex t being object st t in A & not t in U & ordered_pair(m,t) in F)
+        proof
+          take z;
+          thus thesis by EndPoint, Crossing, Steps;
+        end;
+        Leaves: (has_exit(m,A,F,U))
+        proof
+          thus thesis by Target, ExitDef;
+        end;
+        Witness: (ex u being object st u in A & ordered_pair(x,u) in E & has_exit(u,A,F,U))
+        proof
+          take m;
+          thus thesis by Point, Steps, Leaves;
+        end;
+        thus thesis by Witness, ClassExitDef;
+      end;
+      thus thesis by Middle, EachMiddle;
+    end;
+    thus thesis by Hit, EachEnd;
+  end;
+
+  Ambient: (x in A)
+  proof
+    Bound: (U c= A)
+    proof
+      thus thesis by Closed, ClosedDef;
+    end;
+    thus thesis by Start, Bound, SubsetDef;
+  end;
+
+  :: Conversely use the supplied class point as the middle of the forward path.
+  ToProduct: (class_exit(x,A,E,F,U) implies has_exit(x,A,P,U))
+  proof
+    assume Escape: class_exit(x,A,E,F,U);
+    Hit: (ex m being object st m in A & ordered_pair(x,m) in E & has_exit(m,A,F,U))
+    proof
+      thus thesis by Escape, ClassExitDef;
+    end;
+    EachMiddle: (for m being object st m in A holds
+      (ordered_pair(x,m) in E & has_exit(m,A,F,U) implies has_exit(x,A,P,U)))
+    proof
+      let m be object;
+      assume Point: m in A;
+      assume Choice: ordered_pair(x,m) in E & has_exit(m,A,F,U);
+      Target: (ex z being object st z in A & not z in U & ordered_pair(m,z) in F)
+      proof
+        thus thesis by Choice, ExitDef;
+      end;
+      EachEnd: (for z being object st z in A holds
+        (not z in U & ordered_pair(m,z) in F implies has_exit(x,A,P,U)))
+      proof
+        let z be object;
+        assume EndPoint: z in A;
+        assume Last: not z in U & ordered_pair(m,z) in F;
+        Witness: (ex u being object st u in A & ordered_pair(x,u) in E & ordered_pair(u,z) in F)
+        proof
+          take m;
+          thus thesis by Point, Choice, Last;
+        end;
+        Path: (via_point(x,z,A,E,F))
+        proof
+          thus thesis by Witness, ViaDef;
+        end;
+        Joined: (ordered_pair(x,z) in P)
+        proof
+          Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+          proof
+            thus thesis by Forward;
+          end;
+          thus thesis by Ambient, EndPoint, Path, Row;
+        end;
+        ExitPoint: (ex t being object st t in A & not t in U & ordered_pair(x,t) in P)
+        proof
+          take z;
+          thus thesis by EndPoint, Last, Joined;
+        end;
+        thus thesis by ExitPoint, ExitDef;
+      end;
+      thus thesis by Target, EachEnd;
+    end;
+    thus thesis by Hit, EachMiddle;
+  end;
+
+  :: The reverse path gives a new exit target m, which need not equal z.
+  Direct: (has_exit(x,A,P,U) implies has_exit(x,A,F,U))
+  proof
+    assume Escape: has_exit(x,A,P,U);
+    Hit: (ex z being object st z in A & not z in U & ordered_pair(x,z) in P)
+    proof
+      thus thesis by Escape, ExitDef;
+    end;
+    EachEnd: (for z being object st z in A holds
+      (not z in U & ordered_pair(x,z) in P implies has_exit(x,A,F,U)))
+    proof
+      let z be object;
+      assume EndPoint: z in A;
+      assume Crossing: not z in U & ordered_pair(x,z) in P;
+      Path: (via_point(x,z,A,F,E))
+      proof
+        Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,F,E))
+        proof
+          thus thesis by Backward;
+        end;
+        thus thesis by Crossing, Row;
+      end;
+      Middle: (ex m being object st m in A & ordered_pair(x,m) in F & ordered_pair(m,z) in E)
+      proof
+        thus thesis by Path, ViaDef;
+      end;
+      EachMiddle: (for m being object st m in A holds
+        (ordered_pair(x,m) in F & ordered_pair(m,z) in E implies has_exit(x,A,F,U)))
+      proof
+        let m be object;
+        assume Point: m in A;
+        assume Steps: ordered_pair(x,m) in F & ordered_pair(m,z) in E;
+        Beyond: (not m in U)
+        proof
+          Rule: (z in A & not z in U & ordered_pair(m,z) in E implies not m in U)
+          proof
+            thus thesis by Outside;
+          end;
+          thus thesis by EndPoint, Crossing, Steps, Rule;
+        end;
+        Witness: (ex t being object st t in A & not t in U & ordered_pair(x,t) in F)
+        proof
+          take m;
+          thus thesis by Point, Steps, Beyond;
+        end;
+        thus thesis by Witness, ExitDef;
+      end;
+      thus thesis by Middle, EachMiddle;
+    end;
+    thus thesis by Hit, EachEnd;
+  end;
+
+  SelfExit: (has_exit(x,A,F,U) implies class_exit(x,A,E,F,U))
+  proof
+    assume Escape: has_exit(x,A,F,U);
+    Factor: (equivalence_on(A,E))
+    proof
+      thus thesis by Data;
+    end;
+    Loops: (for u being object st u in A holds ordered_pair(u,u) in E)
+    proof
+      thus thesis by Factor, EquivalenceDef, LoopsDef;
+    end;
+    Witness: (ex m being object st m in A & ordered_pair(x,m) in E & has_exit(m,A,F,U))
+    proof
+      take x;
+      thus thesis by Ambient, Loops, Escape;
+    end;
+    thus thesis by Witness, ClassExitDef;
+  end;
+  thus thesis by Boundary, FromProduct, ToProduct, Direct, SelfExit;
+end;
