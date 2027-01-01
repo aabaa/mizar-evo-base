@@ -1,0 +1,390 @@
+:: Y17. Original Base proofs. Compare rows by membership, including empty rows.
+import .relations;
+import .subset;
+
+:: B74's row test, without constructing a second relation.
+definition
+  let x, y be object;
+  let R be set;
+  private pred SameDef: same_row(x,y,R) means
+    for z being object holds (ordered_pair(x,z) in R iff ordered_pair(y,z) in R);
+end;
+
+definition
+  let R be set;
+  private pred StableDef: stable_rows(R) means
+    for x, y being object st ordered_pair(x,y) in R holds same_row(x,y,R);
+end;
+
+definition
+  let R be set;
+  private pred RecoveryDef: range_recovery(R) means
+    for x, y being object holds
+      (ordered_pair(x,y) in R iff y in graph_range(R) & same_row(x,y,R));
+end;
+
+:: No carrier or reflexivity hypothesis. An incoming edge supplies the loop at y.
+theorem EdgeRowRecovery:
+  for R being set holds
+    ((for x, y being object st ordered_pair(x,y) in R holds
+        (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))) iff
+     (for x, y being object holds (ordered_pair(x,y) in R iff
+        y in graph_range(R) &
+        (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(y,z) in R)))))
+proof
+  Result: (for R being set holds (stable_rows(R) iff range_recovery(R)))
+  proof
+    let R be set;
+    Forward: (stable_rows(R) implies range_recovery(R))
+    proof
+      assume Stable: stable_rows(R);
+      Along: (for x, y being object st ordered_pair(x,y) in R holds same_row(x,y,R))
+      proof
+        thus thesis by Stable, StableDef;
+      end;
+      Loops: (for y being object st y in graph_range(R) holds ordered_pair(y,y) in R)
+      proof
+        let y be object;
+        assume Output: y in graph_range(R);
+        :: The singleton guard keeps the incoming source local to this proof.
+        Hit: (ex a being object st a in {a} & ordered_pair(a,y) in R)
+        proof
+          thus thesis by Output, GraphRangeDef;
+        end;
+        Each: (for a being object st a in {a} holds
+          (ordered_pair(a,y) in R implies ordered_pair(y,y) in R))
+        proof
+          let a be object;
+          assume Point: a in {a};
+          assume Edge: ordered_pair(a,y) in R;
+          Step: (ordered_pair(a,y) in R implies same_row(a,y,R))
+          proof
+            thus thesis by Along;
+          end;
+          Equal: (same_row(a,y,R))
+          proof
+            thus thesis by Edge, Step;
+          end;
+          AtTarget: (ordered_pair(a,y) in R iff ordered_pair(y,y) in R)
+          proof
+            thus thesis by Equal, SameDef;
+          end;
+          thus thesis by Edge, AtTarget;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Read: (for x, y being object holds
+        (ordered_pair(x,y) in R iff y in graph_range(R) & same_row(x,y,R)))
+      proof
+        let x, y be object;
+        Image: (ordered_pair(x,y) in R implies y in graph_range(R))
+        proof
+          assume Edge: ordered_pair(x,y) in R;
+          Witness: (ex a being object st ordered_pair(a,y) in R)
+          proof
+            take x;
+            thus thesis by Edge;
+          end;
+          thus thesis by Witness, GraphRangeDef;
+        end;
+        Step: (ordered_pair(x,y) in R implies same_row(x,y,R))
+        proof
+          thus thesis by Along;
+        end;
+        Restore: (y in graph_range(R) & same_row(x,y,R) implies ordered_pair(x,y) in R)
+        proof
+          assume Data: y in graph_range(R) & same_row(x,y,R);
+          Loop: (y in graph_range(R) implies ordered_pair(y,y) in R)
+          proof
+            thus thesis by Loops;
+          end;
+          AtTarget: (ordered_pair(x,y) in R iff ordered_pair(y,y) in R)
+          proof
+            thus thesis by Data, SameDef;
+          end;
+          thus thesis by Data, Loop, AtTarget;
+        end;
+        thus thesis by Image, Step, Restore;
+      end;
+      thus thesis by Read, RecoveryDef;
+    end;
+    Backward: (range_recovery(R) implies stable_rows(R))
+    proof
+      assume Recovery: range_recovery(R);
+      Read: (for x, y being object holds
+        (ordered_pair(x,y) in R iff y in graph_range(R) & same_row(x,y,R)))
+      proof
+        thus thesis by Recovery, RecoveryDef;
+      end;
+      Along: (for x, y being object st ordered_pair(x,y) in R holds same_row(x,y,R))
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Test: (ordered_pair(x,y) in R iff y in graph_range(R) & same_row(x,y,R))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Edge, Test;
+      end;
+      thus thesis by Along, StableDef;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+  thus thesis by Result, StableDef, RecoveryDef, SameDef;
+end;
+
+:: Private versions of B99's equivalence clauses.
+definition
+  let A, R be set;
+  private pred LoopsDef: loops_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  private pred SymmetryDef: symmetric_edges(R) means
+    for x, z being object st ordered_pair(x,z) in R holds ordered_pair(z,x) in R;
+end;
+
+definition
+  let R be set;
+  private pred TransitivityDef: transitive_edges(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let R be set;
+  private pred EuclideanDef: right_euclidean(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+      holds ordered_pair(y,z) in R;
+end;
+
+definition
+  let A, R be set;
+  private pred RowTestDef: row_test(A,R) means
+    for x, y being object holds
+      (ordered_pair(x,y) in R iff x in A & y in A & same_row(x,y,R));
+end;
+
+:: A square relation is its own row equivalence exactly when it is an equivalence.
+:: With loops, inclusion from the source row to the target row already suffices.
+theorem EquivalenceRowCriterion:
+  for A, R being set st R c= cartesian_product(A,A) holds
+    (((for x being object st x in A holds ordered_pair(x,x) in R) &
+      (for x, y being object st ordered_pair(x,y) in R holds ordered_pair(y,x) in R) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+        holds ordered_pair(x,z) in R)) iff
+     (for x, y being object holds (ordered_pair(x,y) in R iff x in A & y in A &
+        (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))))) &
+    ((for x, y being object holds (ordered_pair(x,y) in R iff x in A & y in A &
+        (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(y,z) in R)))) iff
+     ((for x being object st x in A holds ordered_pair(x,x) in R) &
+      (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+        holds ordered_pair(y,z) in R)))
+proof
+  Recovery: (for R being set holds (stable_rows(R) iff range_recovery(R)))
+  proof
+    thus thesis by EdgeRowRecovery, StableDef, RecoveryDef, SameDef;
+  end;
+  Result: (for A, R being set st R c= cartesian_product(A,A) holds
+    ((loops_on(A,R) & symmetric_edges(R) & transitive_edges(R)) iff row_test(A,R)) &
+    (row_test(A,R) iff (loops_on(A,R) & right_euclidean(R))))
+  proof
+    let A, R be set;
+    assume Square: R c= cartesian_product(A,A);
+    Ends: (for x, y being object st ordered_pair(x,y) in R holds x in A & y in A)
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in R;
+      Members: (for p being object st p in R holds p in cartesian_product(A,A))
+      proof
+        thus thesis by Square, SubsetDef;
+      end;
+      Apply: (ordered_pair(x,y) in R implies ordered_pair(x,y) in cartesian_product(A,A))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Edge, Apply, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    Identify: (loops_on(A,R) & symmetric_edges(R) & transitive_edges(R) implies row_test(A,R))
+    proof
+      assume Laws: loops_on(A,R) & symmetric_edges(R) & transitive_edges(R);
+      Reverse: (for x, y being object st ordered_pair(x,y) in R holds ordered_pair(y,x) in R)
+      proof
+        thus thesis by Laws, SymmetryDef;
+      end;
+      Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+        holds ordered_pair(x,z) in R)
+      proof
+        thus thesis by Laws, TransitivityDef;
+      end;
+      Along: (for x, y being object st ordered_pair(x,y) in R holds same_row(x,y,R))
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Flip: (ordered_pair(x,y) in R implies ordered_pair(y,x) in R)
+        proof
+          thus thesis by Reverse;
+        end;
+        Equal: (for z being object holds (ordered_pair(x,z) in R iff ordered_pair(y,z) in R))
+        proof
+          let z be object;
+          Left: (ordered_pair(y,x) in R & ordered_pair(x,z) in R implies ordered_pair(y,z) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          Right: (ordered_pair(x,y) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Edge, Flip, Left, Right;
+        end;
+        thus thesis by Equal, SameDef;
+      end;
+      Stable: (stable_rows(R))
+      proof
+        thus thesis by Along, StableDef;
+      end;
+      Criterion: (stable_rows(R) iff range_recovery(R))
+      proof
+        thus thesis by Recovery;
+      end;
+      Recovered: (range_recovery(R))
+      proof
+        thus thesis by Stable, Criterion;
+      end;
+      Read: (for x, y being object holds
+        (ordered_pair(x,y) in R iff y in graph_range(R) & same_row(x,y,R)))
+      proof
+        thus thesis by Recovered, RecoveryDef;
+      end;
+      Diagonal: (for y being object st y in A holds ordered_pair(y,y) in R)
+      proof
+        thus thesis by Laws, LoopsDef;
+      end;
+      Full: (for x, y being object holds
+        (ordered_pair(x,y) in R iff x in A & y in A & same_row(x,y,R)))
+      proof
+        let x, y be object;
+        Bound: (ordered_pair(x,y) in R implies x in A & y in A)
+        proof
+          thus thesis by Ends;
+        end;
+        Output: (y in A implies y in graph_range(R))
+        proof
+          assume Point: y in A;
+          Loop: (y in A implies ordered_pair(y,y) in R)
+          proof
+            thus thesis by Diagonal;
+          end;
+          Hit: (ex a being object st ordered_pair(a,y) in R)
+          proof
+            take y;
+            thus thesis by Point, Loop;
+          end;
+          thus thesis by Hit, GraphRangeDef;
+        end;
+        Test: (ordered_pair(x,y) in R iff y in graph_range(R) & same_row(x,y,R))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Bound, Output, Test;
+      end;
+      thus thesis by Full, RowTestDef;
+    end;
+
+    Extract: (row_test(A,R) implies loops_on(A,R) & right_euclidean(R))
+    proof
+      assume Exact: row_test(A,R);
+      Read: (for x, y being object holds
+        (ordered_pair(x,y) in R iff x in A & y in A & same_row(x,y,R)))
+      proof
+        thus thesis by Exact, RowTestDef;
+      end;
+      Diagonal: (for x being object st x in A holds ordered_pair(x,x) in R)
+      proof
+        let x be object;
+        assume Point: x in A;
+        Test: (ordered_pair(x,x) in R iff x in A & x in A & same_row(x,x,R))
+        proof
+          thus thesis by Read;
+        end;
+        thus thesis by Point, Test, SameDef;
+      end;
+      Fork: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+        holds ordered_pair(y,z) in R)
+      proof
+        let x, y, z be object;
+        assume Edges: ordered_pair(x,y) in R & ordered_pair(x,z) in R;
+        Test: (ordered_pair(x,y) in R iff x in A & y in A & same_row(x,y,R))
+        proof
+          thus thesis by Read;
+        end;
+        Equal: (same_row(x,y,R))
+        proof
+          thus thesis by Edges, Test;
+        end;
+        AtColumn: (ordered_pair(x,z) in R iff ordered_pair(y,z) in R)
+        proof
+          thus thesis by Equal, SameDef;
+        end;
+        thus thesis by Edges, AtColumn;
+      end;
+      thus thesis by Diagonal, Fork, LoopsDef, EuclideanDef;
+    end;
+
+    :: Compare at x to reverse the edge, then use the reversed edge at z.
+    Reconstruct: (loops_on(A,R) & right_euclidean(R) implies
+      symmetric_edges(R) & transitive_edges(R))
+    proof
+      assume Given: loops_on(A,R) & right_euclidean(R);
+      Diagonal: (for x being object st x in A holds ordered_pair(x,x) in R)
+      proof
+        thus thesis by Given, LoopsDef;
+      end;
+      Fork: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(x,z) in R
+        holds ordered_pair(y,z) in R)
+      proof
+        thus thesis by Given, EuclideanDef;
+      end;
+      Reverse: (for x, y being object st ordered_pair(x,y) in R holds ordered_pair(y,x) in R)
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in R;
+        Bound: (ordered_pair(x,y) in R implies x in A & y in A)
+        proof
+          thus thesis by Ends;
+        end;
+        Loop: (x in A implies ordered_pair(x,x) in R)
+        proof
+          thus thesis by Diagonal;
+        end;
+        Step: (ordered_pair(x,y) in R & ordered_pair(x,x) in R implies ordered_pair(y,x) in R)
+        proof
+          thus thesis by Fork;
+        end;
+        thus thesis by Edge, Bound, Loop, Step;
+      end;
+      Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+        holds ordered_pair(x,z) in R)
+      proof
+        let x, y, z be object;
+        assume Path: ordered_pair(x,y) in R & ordered_pair(y,z) in R;
+        Flip: (ordered_pair(x,y) in R implies ordered_pair(y,x) in R)
+        proof
+          thus thesis by Reverse;
+        end;
+        Step: (ordered_pair(y,x) in R & ordered_pair(y,z) in R implies ordered_pair(x,z) in R)
+        proof
+          thus thesis by Fork;
+        end;
+        thus thesis by Path, Flip, Step;
+      end;
+      thus thesis by Reverse, Chain, SymmetryDef, TransitivityDef;
+    end;
+    thus thesis by Identify, Extract, Reconstruct;
+  end;
+  thus thesis by Result, LoopsDef, SymmetryDef, TransitivityDef, RowTestDef, SameDef, EuclideanDef;
+end;
