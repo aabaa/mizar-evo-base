@@ -1,0 +1,192 @@
+:: GAP1-2. Original pointwise laws for editing two supplied input domains.
+import .relations;
+import .subset;
+
+definition
+  let R, X be set;
+  let y be object;
+  pred HitDef: hits(R,X,y) means
+    ex x being object st x in X & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, X, Y be set;
+  let y be object;
+  pred CommonDef: common_hit(R,X,Y,y) means
+    ex x being object st x in X & x in Y & ordered_pair(x,y) in R;
+  pred GapDef: image_gap(R,X,Y,y) means
+    hits(R,X,y) & hits(R,Y,y) & not common_hit(R,X,Y,y);
+end;
+
+definition
+  let R, X be set;
+  let a, y be object;
+  pred OtherDef: other_hit(R,X,a,y) means
+    ex x being object st x in X & ordered_pair(x,y) in R & x <> a;
+end;
+
+definition
+  let R, X, Y be set;
+  let a, y be object;
+  pred OtherCommonDef: other_common_hit(R,X,Y,a,y) means
+    ex x being object st x in X & x in Y & ordered_pair(x,y) in R & x <> a;
+  pred RemoveDef: gap_after_removing(R,X,Y,a,y) means
+    other_hit(R,X,a,y) & other_hit(R,Y,a,y) & not other_common_hit(R,X,Y,a,y);
+  :: The only source on the first side lies outside the second side.
+  pred SoleDef: sole_on_first(R,X,Y,a,y) means
+    a in X & not a in Y & ordered_pair(a,y) in R & not other_hit(R,X,a,y);
+end;
+
+:: Split the possible sources into old inputs and the adjoined point.
+:: When only X grows, a qualifies as a common input exactly when a is in Y.
+definition
+  let R, X, Y be set;
+  let a, y be object;
+  pred AddBothDef: gap_after_adding_both(R,X,Y,a,y) means
+    (hits(R,X,y) or ordered_pair(a,y) in R) &
+    (hits(R,Y,y) or ordered_pair(a,y) in R) &
+    not (common_hit(R,X,Y,y) or ordered_pair(a,y) in R);
+  pred AddLeftDef: gap_after_adding_left(R,X,Y,a,y) means
+    (hits(R,X,y) or ordered_pair(a,y) in R) & hits(R,Y,y) &
+    not (common_hit(R,X,Y,y) or (a in Y & ordered_pair(a,y) in R));
+end;
+
+theorem ImageGapEdits:
+  for R, X, Y being set holds
+    (for a, y being object st image_gap(R,X,Y,y) holds
+      (not gap_after_removing(R,X,Y,a,y) iff
+        (sole_on_first(R,X,Y,a,y) or sole_on_first(R,Y,X,a,y)))) &
+    (for a, y being object holds
+      (gap_after_adding_both(R,X,Y,a,y) iff
+        image_gap(R,X,Y,y) & not ordered_pair(a,y) in R) &
+      ((gap_after_adding_left(R,X,Y,a,y) & not image_gap(R,X,Y,y)) iff
+        not hits(R,X,y) & hits(R,Y,y) & ordered_pair(a,y) in R & not a in Y) &
+      ((image_gap(R,X,Y,y) & not gap_after_adding_left(R,X,Y,a,y)) iff
+        image_gap(R,X,Y,y) & a in Y & not a in X & ordered_pair(a,y) in R))
+proof
+  let R, X, Y be set;
+  Record: (for a, y being object st a in X & a in Y & ordered_pair(a,y) in R
+    holds common_hit(R,X,Y,y))
+  proof
+    let a, y be object;
+    assume Source: a in X & a in Y & ordered_pair(a,y) in R;
+    Witness: (ex x being object st x in X & x in Y & ordered_pair(x,y) in R)
+    proof
+      take a;
+      thus thesis by Source;
+    end;
+    thus thesis by Witness, CommonDef;
+  end;
+
+  Removal: (for a, y being object st image_gap(R,X,Y,y) holds
+    (not gap_after_removing(R,X,Y,a,y) iff
+      (sole_on_first(R,X,Y,a,y) or sole_on_first(R,Y,X,a,y))))
+  proof
+    let a, y be object;
+    assume Gap: image_gap(R,X,Y,y);
+    Separate: (not common_hit(R,X,Y,y))
+    proof
+      thus thesis by Gap, GapDef;
+    end;
+    Retained: (other_common_hit(R,X,Y,a,y) implies common_hit(R,X,Y,y))
+    proof
+      thus thesis by OtherCommonDef, CommonDef;
+    end;
+    Missing: (not other_common_hit(R,X,Y,a,y))
+    proof
+      thus thesis by Separate, Retained;
+    end;
+    Exclusive: (not (a in X & a in Y & ordered_pair(a,y) in R))
+    proof
+      Test: (a in X & a in Y & ordered_pair(a,y) in R implies common_hit(R,X,Y,y))
+      proof
+        thus thesis by Record;
+      end;
+      thus thesis by Separate, Test;
+    end;
+
+    :: Follow the actual source on either side through the deletion.
+    Split: (for U being set st hits(R,U,y) holds
+      (other_hit(R,U,a,y) or (a in U & ordered_pair(a,y) in R)))
+    proof
+      let U be set;
+      assume Hit: hits(R,U,y);
+      Found: (ex x being object st x in U & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Hit, HitDef;
+      end;
+      Each: (for x being object st x in U holds
+        (ordered_pair(x,y) in R implies
+          (other_hit(R,U,a,y) or (a in U & ordered_pair(a,y) in R))))
+      proof
+        let x be object;
+        assume Member: x in U;
+        assume Edge: ordered_pair(x,y) in R;
+        Survives: (x <> a implies other_hit(R,U,a,y))
+        proof
+          assume Different: x <> a;
+          Witness: (ex w being object st w in U & ordered_pair(w,y) in R & w <> a)
+          proof
+            take x;
+            thus thesis by Member, Edge, Different;
+          end;
+          thus thesis by Witness, OtherDef;
+        end;
+        Removed: (x = a implies (a in U & ordered_pair(a,y) in R))
+        proof
+          thus thesis by Member, Edge;
+        end;
+        thus thesis by Survives, Removed;
+      end;
+      thus thesis by Found, Each;
+    end;
+
+    Left: (not other_hit(R,X,a,y) iff sole_on_first(R,X,Y,a,y))
+    proof
+      Test: (hits(R,X,y) implies (other_hit(R,X,a,y) or (a in X & ordered_pair(a,y) in R)))
+      proof
+        thus thesis by Split;
+      end;
+      Hit: (hits(R,X,y))
+      proof
+        thus thesis by Gap, GapDef;
+      end;
+      thus thesis by Hit, Test, Exclusive, SoleDef;
+    end;
+    Right: (not other_hit(R,Y,a,y) iff sole_on_first(R,Y,X,a,y))
+    proof
+      Test: (hits(R,Y,y) implies (other_hit(R,Y,a,y) or (a in Y & ordered_pair(a,y) in R)))
+      proof
+        thus thesis by Split;
+      end;
+      Hit: (hits(R,Y,y))
+      proof
+        thus thesis by Gap, GapDef;
+      end;
+      thus thesis by Hit, Test, Exclusive, SoleDef;
+    end;
+    thus thesis by Left, Right, Missing, RemoveDef;
+  end;
+
+  Addition: (for a, y being object holds
+    (gap_after_adding_both(R,X,Y,a,y) iff
+      image_gap(R,X,Y,y) & not ordered_pair(a,y) in R) &
+    ((gap_after_adding_left(R,X,Y,a,y) & not image_gap(R,X,Y,y)) iff
+      not hits(R,X,y) & hits(R,Y,y) & ordered_pair(a,y) in R & not a in Y) &
+    ((image_gap(R,X,Y,y) & not gap_after_adding_left(R,X,Y,a,y)) iff
+      image_gap(R,X,Y,y) & a in Y & not a in X & ordered_pair(a,y) in R))
+  proof
+    let a, y be object;
+    :: A miss on X already rules out every old common witness.
+    Project: (common_hit(R,X,Y,y) implies hits(R,X,y))
+    proof
+      thus thesis by CommonDef, HitDef;
+    end;
+    Test: (a in X & a in Y & ordered_pair(a,y) in R implies common_hit(R,X,Y,y))
+    proof
+      thus thesis by Record;
+    end;
+    thus thesis by Project, Test, GapDef, AddBothDef, AddLeftDef;
+  end;
+  thus thesis by Removal, Addition;
+end;
