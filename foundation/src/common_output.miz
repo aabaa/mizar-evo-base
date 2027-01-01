@@ -1,0 +1,437 @@
+:: N2 and N3. Original Base draft. B is the supplied output carrier.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, z, b be object;
+  pred BothEdgesDef: both_edges(R,x,z,b) means
+    ordered_pair(x,b) in R & ordered_pair(z,b) in R;
+end;
+
+definition
+  let R, B be set;
+  let x, z, b be object;
+  pred CommonDef: common_output(R,B,x,z,b) means
+    b in B & both_edges(R,x,z,b);
+end;
+
+definition
+  let R, B be set;
+  let x, z be object;
+  pred ShareDef: share_output(R,B,x,z) means
+    ex b being object st b in B & both_edges(R,x,z,b);
+end;
+
+:: Only different witnesses require a further test at the endpoints.
+definition
+  let R, B be set;
+  let x, m, z be object;
+  pred BridgeDef: bridges_outputs(R,B,x,m,z) means
+    for b, d being object st common_output(R,B,x,m,b) &
+      common_output(R,B,m,z,d) & b <> d
+    holds share_output(R,B,x,z);
+end;
+
+definition
+  let R, B be set;
+  let m be object;
+  pred SingleRowDef: single_row(R,B,m) means
+    for b, d being object st b in B & d in B &
+      ordered_pair(m,b) in R & ordered_pair(m,d) in R holds b = d;
+end;
+
+definition
+  let R, B, C be set;
+  let x, z be object;
+  pred FactorDef: output_factor(R,B,C,x,z) means
+    for b being object holds (b in C iff common_output(R,B,x,z,b));
+end;
+
+definition
+  let R, B be set;
+  let x, z be object;
+  pred NoSquareDef: no_square(R,B,x,z) means
+    for b, d being object st b <> d holds
+      not (common_output(R,B,x,z,b) & common_output(R,B,x,z,d));
+end;
+
+definition
+  let C be set;
+  pred ThinDef: at_most_one(C) means
+    for b, d being object st b in C & d in C holds b = d;
+end;
+
+definition
+  let R, B, Y be set;
+  let x, z be object;
+  pred FitsDef: fits_rows(R,B,Y,x,z) means
+    for b being object st b in Y holds common_output(R,B,x,z,b);
+end;
+
+:: Once one witness is given, equality to it decides every other test.
+definition
+  let R, B be set;
+  let x, z be object;
+  pred DeterminesDef: determines_output(R,B,x,z) means
+    for b, d being object st common_output(R,B,x,z,b) holds
+      (common_output(R,B,x,z,d) iff b = d);
+end;
+
+theorem CommonOutputWitnesses:
+  for R, B being set holds
+    (for x, z being object holds
+      (for b being object st common_output(R,B,x,z,b) holds share_output(R,B,x,z)) &
+      (share_output(R,B,x,x) iff
+        (ex b being object st b in B & ordered_pair(x,b) in R)) &
+      (share_output(R,B,x,z) iff share_output(R,B,z,x))) &
+    (for x, m, z being object holds
+      ((share_output(R,B,x,m) & share_output(R,B,m,z) implies share_output(R,B,x,z))
+        iff bridges_outputs(R,B,x,m,z)) &
+      (single_row(R,B,m) implies bridges_outputs(R,B,x,m,z))) &
+    (for x, z being object st x <> z holds
+      (determines_output(R,B,x,z) iff no_square(R,B,x,z)) &
+      (for C being set st output_factor(R,B,C,x,z) holds
+        (for Y being set holds (Y c= C iff fits_rows(R,B,Y,x,z))) &
+        (at_most_one(C) iff no_square(R,B,x,z))))
+proof
+  let R, B be set;
+  Record: (for x, z, b being object st common_output(R,B,x,z,b)
+    holds share_output(R,B,x,z))
+  proof
+    let x, z, b be object;
+    assume Pair: common_output(R,B,x,z,b);
+    Witness: (ex v being object st v in B & both_edges(R,x,z,v))
+    proof
+      take b;
+      thus thesis by Pair, CommonDef;
+    end;
+    thus thesis by Witness, ShareDef;
+  end;
+
+  Basic: (for x, z being object holds
+    (for b being object st common_output(R,B,x,z,b) holds share_output(R,B,x,z)) &
+    (share_output(R,B,x,x) iff
+      (ex b being object st b in B & ordered_pair(x,b) in R)) &
+    (share_output(R,B,x,z) iff share_output(R,B,z,x)))
+  proof
+    let x, z be object;
+    Given: (for b being object st common_output(R,B,x,z,b) holds share_output(R,B,x,z))
+    proof
+      let b be object;
+      thus thesis by Record;
+    end;
+    thus thesis by Given, ShareDef, BothEdgesDef;
+  end;
+
+  Chain: (for x, m, z being object holds
+    ((share_output(R,B,x,m) & share_output(R,B,m,z) implies share_output(R,B,x,z))
+      iff bridges_outputs(R,B,x,m,z)) &
+    (single_row(R,B,m) implies bridges_outputs(R,B,x,m,z)))
+  proof
+    let x, m, z be object;
+    Need: ((share_output(R,B,x,m) & share_output(R,B,m,z) implies share_output(R,B,x,z))
+      implies bridges_outputs(R,B,x,m,z))
+    proof
+      assume Step: (share_output(R,B,x,m) & share_output(R,B,m,z) implies share_output(R,B,x,z));
+      Rule: (for b, d being object st common_output(R,B,x,m,b) &
+        common_output(R,B,m,z,d) & b <> d holds share_output(R,B,x,z))
+      proof
+        let b, d be object;
+        assume Data: common_output(R,B,x,m,b) & common_output(R,B,m,z,d) & b <> d;
+        Left: (common_output(R,B,x,m,b) implies share_output(R,B,x,m))
+        proof
+          thus thesis by Record;
+        end;
+        Right: (common_output(R,B,m,z,d) implies share_output(R,B,m,z))
+        proof
+          thus thesis by Record;
+        end;
+        First: (share_output(R,B,x,m))
+        proof
+          thus thesis by Data, Left;
+        end;
+        Second: (share_output(R,B,m,z))
+        proof
+          thus thesis by Data, Right;
+        end;
+        thus thesis by First, Second, Step;
+      end;
+      thus thesis by Rule, BridgeDef;
+    end;
+
+    :: Open one bounded witness at a time. Equal witnesses already join x to z.
+    Suffices: (bridges_outputs(R,B,x,m,z) implies
+      (share_output(R,B,x,m) & share_output(R,B,m,z) implies share_output(R,B,x,z)))
+    proof
+      assume Bridge: bridges_outputs(R,B,x,m,z);
+      assume Links: share_output(R,B,x,m) & share_output(R,B,m,z);
+      First: (ex b being object st b in B & both_edges(R,x,m,b))
+      proof
+        thus thesis by Links, ShareDef;
+      end;
+      Second: (ex d being object st d in B & both_edges(R,m,z,d))
+      proof
+        thus thesis by Links, ShareDef;
+      end;
+      EachFirst: (for b being object st b in B holds
+        (both_edges(R,x,m,b) implies share_output(R,B,x,z)))
+      proof
+        let b be object;
+        assume InB: b in B;
+        assume Left: both_edges(R,x,m,b);
+        EachSecond: (for d being object st d in B holds
+          (both_edges(R,m,z,d) implies share_output(R,B,x,z)))
+        proof
+          let d be object;
+          assume InD: d in B;
+          assume Right: both_edges(R,m,z,d);
+          Same: (b = d implies share_output(R,B,x,z))
+          proof
+            assume Equal: b = d;
+            Pair: (both_edges(R,x,z,b))
+            proof
+              thus thesis by Left, Right, Equal, BothEdgesDef;
+            end;
+            Join: (common_output(R,B,x,z,b) implies share_output(R,B,x,z))
+            proof
+              thus thesis by Record;
+            end;
+            thus thesis by InB, Pair, Join, CommonDef;
+          end;
+          LinksHere: (common_output(R,B,x,m,b) & common_output(R,B,m,z,d))
+          proof
+            thus thesis by InB, InD, Left, Right, CommonDef;
+          end;
+          Different: (common_output(R,B,x,m,b) & common_output(R,B,m,z,d) &
+            b <> d implies share_output(R,B,x,z))
+          proof
+            Rule: (for u, v being object st common_output(R,B,x,m,u) &
+              common_output(R,B,m,z,v) & u <> v holds share_output(R,B,x,z))
+            proof
+              thus thesis by Bridge, BridgeDef;
+            end;
+            thus thesis by Rule;
+          end;
+          thus thesis by LinksHere, Same, Different;
+        end;
+        thus thesis by Second, EachSecond;
+      end;
+      thus thesis by First, EachFirst;
+    end;
+
+    Local: (single_row(R,B,m) implies bridges_outputs(R,B,x,m,z))
+    proof
+      assume Unique: single_row(R,B,m);
+      Rule: (for b, d being object st common_output(R,B,x,m,b) &
+        common_output(R,B,m,z,d) & b <> d holds share_output(R,B,x,z))
+      proof
+        let b, d be object;
+        assume Data: common_output(R,B,x,m,b) & common_output(R,B,m,z,d) & b <> d;
+        Pair: (both_edges(R,x,m,b) & both_edges(R,m,z,d))
+        proof
+          thus thesis by Data, CommonDef;
+        end;
+        Middle: (ordered_pair(m,b) in R & ordered_pair(m,d) in R)
+        proof
+          thus thesis by Pair, BothEdgesDef;
+        end;
+        Bounds: (b in B & d in B)
+        proof
+          thus thesis by Data, CommonDef;
+        end;
+        Test: (b in B & d in B & ordered_pair(m,b) in R & ordered_pair(m,d) in R
+          implies b = d)
+        proof
+          Values: (for u, v being object st u in B & v in B &
+            ordered_pair(m,u) in R & ordered_pair(m,v) in R holds u = v)
+          proof
+            thus thesis by Unique, SingleRowDef;
+          end;
+          thus thesis by Values;
+        end;
+        Equal: (b = d)
+        proof
+          thus thesis by Bounds, Middle, Test;
+        end;
+        thus thesis by Data, Equal;
+      end;
+      thus thesis by Rule, BridgeDef;
+    end;
+    thus thesis by Need, Suffices, Local;
+  end;
+
+  TwoInputs: (for x, z being object st x <> z holds
+    (determines_output(R,B,x,z) iff no_square(R,B,x,z)) &
+    (for C being set st output_factor(R,B,C,x,z) holds
+      (for Y being set holds (Y c= C iff fits_rows(R,B,Y,x,z))) &
+      (at_most_one(C) iff no_square(R,B,x,z))))
+  proof
+    let x, z be object;
+    assume Distinct: x <> z;
+    :: This criterion does not require a set representing the common outputs.
+    Decision: (determines_output(R,B,x,z) iff no_square(R,B,x,z))
+    proof
+      Forward: (determines_output(R,B,x,z) implies no_square(R,B,x,z))
+      proof
+        assume Known: determines_output(R,B,x,z);
+        Rule: (for b, d being object st common_output(R,B,x,z,b) holds
+          (common_output(R,B,x,z,d) iff b = d))
+        proof
+          thus thesis by Known, DeterminesDef;
+        end;
+        Exclude: (for b, d being object st b <> d holds
+          not (common_output(R,B,x,z,b) & common_output(R,B,x,z,d)))
+        proof
+          let b, d be object;
+          Test: (common_output(R,B,x,z,b) implies (common_output(R,B,x,z,d) iff b = d))
+          proof
+            thus thesis by Rule;
+          end;
+          thus thesis by Test;
+        end;
+        thus thesis by Exclude, NoSquareDef;
+      end;
+      Back: (no_square(R,B,x,z) implies determines_output(R,B,x,z))
+      proof
+        assume Clear: no_square(R,B,x,z);
+        Rule: (for b, d being object st b <> d holds
+          not (common_output(R,B,x,z,b) & common_output(R,B,x,z,d)))
+        proof
+          thus thesis by Clear, NoSquareDef;
+        end;
+        Decide: (for b, d being object st common_output(R,B,x,z,b) holds
+          (common_output(R,B,x,z,d) iff b = d))
+        proof
+          let b, d be object;
+          assume Given: common_output(R,B,x,z,b);
+          Block: (b <> d implies
+            not (common_output(R,B,x,z,b) & common_output(R,B,x,z,d)))
+          proof
+            thus thesis by Rule;
+          end;
+          Same: (b = d implies common_output(R,B,x,z,d))
+          proof
+            assume Equal: b = d;
+            thus thesis by Given, Equal;
+          end;
+          thus thesis by Given, Block, Same;
+        end;
+        thus thesis by Decide, DeterminesDef;
+      end;
+      thus thesis by Forward, Back;
+    end;
+
+    :: C is supplied with its exact membership test. Y is any competing factor.
+    Factors: (for C being set st output_factor(R,B,C,x,z) holds
+        (for Y being set holds (Y c= C iff fits_rows(R,B,Y,x,z))) &
+        (at_most_one(C) iff no_square(R,B,x,z)))
+    proof
+      let C be set;
+      assume Exact: output_factor(R,B,C,x,z);
+      Greatest: (for Y being set holds (Y c= C iff fits_rows(R,B,Y,x,z)))
+      proof
+        let Y be set;
+        Forward: (Y c= C implies fits_rows(R,B,Y,x,z))
+        proof
+          assume Below: Y c= C;
+          Edges: (for b being object st b in Y holds common_output(R,B,x,z,b))
+          proof
+            let b be object;
+            Member: (b in Y implies b in C)
+            proof
+              thus thesis by Below, SubsetDef;
+            end;
+            Test: (b in C iff common_output(R,B,x,z,b))
+            proof
+              thus thesis by Exact, FactorDef;
+            end;
+            thus thesis by Member, Test;
+          end;
+          thus thesis by Edges, FitsDef;
+        end;
+        Back: (fits_rows(R,B,Y,x,z) implies Y c= C)
+        proof
+          assume Fits: fits_rows(R,B,Y,x,z);
+          Inclusion: (for b being object st b in Y holds b in C)
+          proof
+            let b be object;
+            Pair: (b in Y implies common_output(R,B,x,z,b))
+            proof
+              Rules: (for v being object st v in Y holds common_output(R,B,x,z,v))
+              proof
+                thus thesis by Fits, FitsDef;
+              end;
+              thus thesis by Rules;
+            end;
+            Test: (b in C iff common_output(R,B,x,z,b))
+            proof
+              thus thesis by Exact, FactorDef;
+            end;
+            thus thesis by Pair, Test;
+          end;
+          thus thesis by Inclusion, SubsetDef;
+        end;
+        thus thesis by Forward, Back;
+      end;
+      Exclude: (at_most_one(C) implies no_square(R,B,x,z))
+      proof
+        assume Thin: at_most_one(C);
+        Test: (for b, d being object st b <> d holds
+          not (common_output(R,B,x,z,b) & common_output(R,B,x,z,d)))
+        proof
+          let b, d be object;
+          Left: (b in C iff common_output(R,B,x,z,b))
+          proof
+            thus thesis by Exact, FactorDef;
+          end;
+          Right: (d in C iff common_output(R,B,x,z,d))
+          proof
+            thus thesis by Exact, FactorDef;
+          end;
+          Equal: (b in C & d in C implies b = d)
+          proof
+            Values: (for u, v being object st u in C & v in C holds u = v)
+            proof
+              thus thesis by Thin, ThinDef;
+            end;
+            thus thesis by Values;
+          end;
+          thus thesis by Left, Right, Equal;
+        end;
+        thus thesis by Test, NoSquareDef;
+      end;
+      Recover: (no_square(R,B,x,z) implies at_most_one(C))
+      proof
+        assume Clear: no_square(R,B,x,z);
+        Test: (for b, d being object st b in C & d in C holds b = d)
+        proof
+          let b, d be object;
+          Left: (b in C iff common_output(R,B,x,z,b))
+          proof
+            thus thesis by Exact, FactorDef;
+          end;
+          Right: (d in C iff common_output(R,B,x,z,d))
+          proof
+            thus thesis by Exact, FactorDef;
+          end;
+          Block: (b <> d implies
+            not (common_output(R,B,x,z,b) & common_output(R,B,x,z,d)))
+          proof
+            Rules: (for u, v being object st u <> v holds
+              not (common_output(R,B,x,z,u) & common_output(R,B,x,z,v)))
+            proof
+              thus thesis by Clear, NoSquareDef;
+            end;
+            thus thesis by Rules;
+          end;
+          thus thesis by Left, Right, Block;
+        end;
+        thus thesis by Test, ThinDef;
+      end;
+      thus thesis by Greatest, Exclude, Recover;
+    end;
+    thus thesis by Decision, Factors;
+  end;
+  thus thesis by Basic, Chain, TwoInputs;
+end;
