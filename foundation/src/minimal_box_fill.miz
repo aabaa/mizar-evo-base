@@ -1,0 +1,307 @@
+:: M04. Original Base result on the least addition to two supplied boxes.
+import .relations;
+import .subset;
+
+:: BX1 (#172). Supplied axes and boxes.
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+:: All equalities of boxes are tested at ordered pairs.
+definition
+  let R, I, J be set;
+  pred BoxDef: box_on(R,I,J) means
+    for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J));
+end;
+
+:: The two partners may be different. Each occurs in the indicated box.
+definition
+  let R be set;
+  let x be object;
+  pred FirstOccursDef: first_occurs(R,x) means
+    ex t being object st ordered_pair(x,t) in R;
+end;
+
+definition
+  let S be set;
+  let y be object;
+  pred SecondOccursDef: second_occurs(S,y) means
+    ex t being object st ordered_pair(t,y) in S;
+end;
+
+:: PB3 (#170). Closure at appearing coordinates.
+definition
+  let U be set;
+  let x be object;
+  pred FirstAppearsDef: first_appears(U,x) means
+    ex y being object st ordered_pair(x,y) in U;
+end;
+
+definition
+  let U be set;
+  let y be object;
+  pred SecondAppearsDef: second_appears(U,y) means
+    ex x being object st ordered_pair(x,y) in U;
+end;
+
+definition
+  let U be set;
+  pred RectangularDef: rectangular(U) means
+    for x, y being object st first_appears(U,x) & second_appears(U,y)
+    holds ordered_pair(x,y) in U;
+end;
+
+definition
+  let U, H be set;
+  pred PairsInDef: pairs_in(U,H) means
+    for x, y being object st ordered_pair(x,y) in U holds ordered_pair(x,y) in H;
+end;
+
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AxesDef: on_axes(I,J,K,L,x,y) means
+    (x in I or x in K) & (y in J or y in L);
+end;
+
+:: The four coordinate tests inside BX1 MissingCrossDef, at a fixed pair.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred GapDef: cross_gap(I,J,K,L,x,y) means
+    x in I & not x in K & y in L & not y in J;
+end;
+
+definition
+  let D, I, J, K, L be set;
+  pred ContainsGapsDef: contains_gaps(D,I,J,K,L) means
+    for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+    holds ordered_pair(x,y) in D;
+end;
+
+:: No restriction on D outside the axes.
+definition
+  let D, R, S, I, J, K, L be set;
+  pred CoversDef: covers_axes(D,R,S,I,J,K,L) means
+    for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D);
+end;
+
+theorem MinimalBoxFill:
+  for I, J, K, L being set st has_point(I) & has_point(J) & has_point(K) & has_point(L) holds
+  for R, S being set st box_on(R,I,J) & box_on(S,K,L) holds
+    (for x, y being object holds
+      (not (cross_gap(I,J,K,L,x,y) & cross_gap(K,L,I,J,x,y)) &
+       ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+         (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)) &
+       ((ordered_pair(x,y) in R or ordered_pair(x,y) in S or
+         cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff on_axes(I,J,K,L,x,y)))) &
+    (for H being set st rectangular(H) & pairs_in(R,H) & pairs_in(S,H) holds
+      contains_gaps(H,I,J,K,L)) &
+    (for D being set holds (covers_axes(D,R,S,I,J,K,L) iff contains_gaps(D,I,J,K,L)))
+proof
+  let I, J, K, L be set;
+  assume Points: has_point(I) & has_point(J) & has_point(K) & has_point(L);
+  let R, S be set;
+  assume Boxes: box_on(R,I,J) & box_on(S,K,L);
+
+  :: The original boxes may intersect. Only the added pieces are separated.
+  Split: (for x, y being object holds
+    (not (cross_gap(I,J,K,L,x,y) & cross_gap(K,L,I,J,x,y)) &
+     ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+       (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)) &
+     ((ordered_pair(x,y) in R or ordered_pair(x,y) in S or
+       cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff on_axes(I,J,K,L,x,y))))
+  proof
+    let x, y be object;
+    LawR: (for a, b being object holds (ordered_pair(a,b) in R iff (a in I & b in J)))
+    proof thus thesis by Boxes, BoxDef; end;
+    LawS: (for a, b being object holds (ordered_pair(a,b) in S iff (a in K & b in L)))
+    proof thus thesis by Boxes, BoxDef; end;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    thus thesis by InR, InS, AxesDef, GapDef;
+  end;
+
+  Forced: (for H being set st rectangular(H) & pairs_in(R,H) & pairs_in(S,H) holds
+    contains_gaps(H,I,J,K,L))
+  proof
+    let H be set;
+    assume Given: rectangular(H) & pairs_in(R,H) & pairs_in(S,H);
+    Mix: (for a, b being object st first_appears(H,a) & second_appears(H,b)
+      holds ordered_pair(a,b) in H)
+    proof thus thesis by Given, RectangularDef; end;
+    Every: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+      holds ordered_pair(x,y) in H)
+    proof
+      let x, y be object;
+      assume Gap: cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y);
+      Mixed: ((x in I or x in K) & (y in J or y in L))
+      proof thus thesis by Gap, GapDef; end;
+
+      :: Transport the BX1 partner pair into H before recording occurrence.
+      Row: (for U, A, B being set st box_on(U,A,B) & has_point(B) & pairs_in(U,H)
+        holds (x in A implies first_occurs(H,x)))
+      proof
+        let U, A, B be set;
+        assume Data: box_on(U,A,B) & has_point(B) & pairs_in(U,H);
+        assume InA: x in A;
+        Law: (for a, b being object holds (ordered_pair(a,b) in U iff (a in A & b in B)))
+        proof thus thesis by Data, BoxDef; end;
+        Lift: (for a, b being object st ordered_pair(a,b) in U holds ordered_pair(a,b) in H)
+        proof thus thesis by Data, PairsInDef; end;
+        Point: (ex t being object st t in B)
+        proof thus thesis by Data, HasPointDef; end;
+        Each: (for t being object st t in B holds first_occurs(H,x))
+        proof
+          let t be object;
+          assume Partner: t in B;
+          AtPair: (ordered_pair(x,t) in U iff (x in A & t in B))
+          proof thus thesis by Law; end;
+          Move: (ordered_pair(x,t) in U implies ordered_pair(x,t) in H)
+          proof thus thesis by Lift; end;
+          Found: (ex u being object st ordered_pair(x,u) in H)
+          proof
+            take t;
+            thus thesis by InA, Partner, AtPair, Move;
+          end;
+          thus thesis by Found, FirstOccursDef;
+        end;
+        thus thesis by Point, Each;
+      end;
+      Column: (for U, A, B being set st box_on(U,A,B) & has_point(A) & pairs_in(U,H)
+        holds (y in B implies second_occurs(H,y)))
+      proof
+        let U, A, B be set;
+        assume Data: box_on(U,A,B) & has_point(A) & pairs_in(U,H);
+        assume InB: y in B;
+        Law: (for a, b being object holds (ordered_pair(a,b) in U iff (a in A & b in B)))
+        proof thus thesis by Data, BoxDef; end;
+        Lift: (for a, b being object st ordered_pair(a,b) in U holds ordered_pair(a,b) in H)
+        proof thus thesis by Data, PairsInDef; end;
+        Point: (ex t being object st t in A)
+        proof thus thesis by Data, HasPointDef; end;
+        Each: (for t being object st t in A holds second_occurs(H,y))
+        proof
+          let t be object;
+          assume Partner: t in A;
+          AtPair: (ordered_pair(t,y) in U iff (t in A & y in B))
+          proof thus thesis by Law; end;
+          Move: (ordered_pair(t,y) in U implies ordered_pair(t,y) in H)
+          proof thus thesis by Lift; end;
+          Found: (ex u being object st ordered_pair(u,y) in H)
+          proof
+            take t;
+            thus thesis by InB, Partner, AtPair, Move;
+          end;
+          thus thesis by Found, SecondOccursDef;
+        end;
+        thus thesis by Point, Each;
+      end;
+
+      Left: (box_on(R,I,J) & pairs_in(R,H))
+      proof thus thesis by Boxes, Given; end;
+      Right: (box_on(S,K,L) & pairs_in(S,H))
+      proof thus thesis by Boxes, Given; end;
+      First: first_occurs(H,x)
+      proof
+        FromI: (box_on(R,I,J) & has_point(J) & pairs_in(R,H) implies
+          (x in I implies first_occurs(H,x)))
+        proof thus thesis by Row; end;
+        FromK: (box_on(S,K,L) & has_point(L) & pairs_in(S,H) implies
+          (x in K implies first_occurs(H,x)))
+        proof thus thesis by Row; end;
+        InJ: has_point(J)
+        proof thus thesis by Points; end;
+        InL: has_point(L)
+        proof thus thesis by Points; end;
+        One: (x in I implies first_occurs(H,x))
+        proof thus thesis by Left, InJ, FromI; end;
+        Two: (x in K implies first_occurs(H,x))
+        proof thus thesis by Right, InL, FromK; end;
+        thus thesis by Mixed, One, Two;
+      end;
+      Second: second_occurs(H,y)
+      proof
+        FromJ: (box_on(R,I,J) & has_point(I) & pairs_in(R,H) implies
+          (y in J implies second_occurs(H,y)))
+        proof thus thesis by Column; end;
+        FromL: (box_on(S,K,L) & has_point(K) & pairs_in(S,H) implies
+          (y in L implies second_occurs(H,y)))
+        proof thus thesis by Column; end;
+        InI: has_point(I)
+        proof thus thesis by Points; end;
+        InK: has_point(K)
+        proof thus thesis by Points; end;
+        One: (y in J implies second_occurs(H,y))
+        proof thus thesis by Left, InI, FromJ; end;
+        Two: (y in L implies second_occurs(H,y))
+        proof thus thesis by Right, InK, FromL; end;
+        thus thesis by Mixed, One, Two;
+      end;
+      AppearsX: first_appears(H,x)
+      proof thus thesis by First, FirstOccursDef, FirstAppearsDef; end;
+      AppearsY: second_appears(H,y)
+      proof thus thesis by Second, SecondOccursDef, SecondAppearsDef; end;
+      Close: (first_appears(H,x) & second_appears(H,y) implies ordered_pair(x,y) in H)
+      proof thus thesis by Mix; end;
+      thus thesis by AppearsX, AppearsY, Close;
+    end;
+    thus thesis by Every, ContainsGapsDef;
+  end;
+
+  Minimal: (for D being set holds (covers_axes(D,R,S,I,J,K,L) iff contains_gaps(D,I,J,K,L)))
+  proof
+    let D be set;
+    Necessary: (covers_axes(D,R,S,I,J,K,L) implies contains_gaps(D,I,J,K,L))
+    proof
+      assume Full: covers_axes(D,R,S,I,J,K,L);
+      Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+      proof thus thesis by Full, CoversDef; end;
+      AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+        holds ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Here: (on_axes(I,J,K,L,x,y) implies
+          (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+        proof thus thesis by Cover; end;
+        AtPair: (not (cross_gap(I,J,K,L,x,y) & cross_gap(K,L,I,J,x,y)) &
+          ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+            (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)) &
+          ((ordered_pair(x,y) in R or ordered_pair(x,y) in S or
+            cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff on_axes(I,J,K,L,x,y)))
+        proof thus thesis by Split; end;
+        thus thesis by Here, AtPair;
+      end;
+      thus thesis by AllGaps, ContainsGapsDef;
+    end;
+    Sufficient: (contains_gaps(D,I,J,K,L) implies covers_axes(D,R,S,I,J,K,L))
+    proof
+      assume Both: contains_gaps(D,I,J,K,L);
+      AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+        holds ordered_pair(x,y) in D)
+      proof thus thesis by Both, ContainsGapsDef; end;
+      Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+      proof
+        let x, y be object;
+        Here: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies ordered_pair(x,y) in D)
+        proof thus thesis by AllGaps; end;
+        AtPair: (not (cross_gap(I,J,K,L,x,y) & cross_gap(K,L,I,J,x,y)) &
+          ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+            (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)) &
+          ((ordered_pair(x,y) in R or ordered_pair(x,y) in S or
+            cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff on_axes(I,J,K,L,x,y)))
+        proof thus thesis by Split; end;
+        thus thesis by Here, AtPair;
+      end;
+      thus thesis by Cover, CoversDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+  thus thesis by Split, Forced, Minimal;
+end;
