@@ -1,0 +1,341 @@
+:: N3M03. Original Base result on a single rectangular addition.
+import .relations;
+import .subset;
+
+:: #196. Supplied boxes, pointwise missing regions and coverage.
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+:: All equalities of boxes are tested at ordered pairs.
+definition
+  let R, I, J be set;
+  pred BoxDef: box_on(R,I,J) means
+    for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J));
+end;
+
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AxesDef: on_axes(I,J,K,L,x,y) means
+    (x in I or x in K) & (y in J or y in L);
+end;
+
+:: The four coordinate tests inside BX1 MissingCrossDef, at a fixed pair.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred GapDef: cross_gap(I,J,K,L,x,y) means
+    x in I & not x in K & y in L & not y in J;
+end;
+
+definition
+  let D, I, J, K, L be set;
+  pred ContainsGapsDef: contains_gaps(D,I,J,K,L) means
+    for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+    holds ordered_pair(x,y) in D;
+end;
+
+:: No restriction on D outside the axes.
+definition
+  let D, R, S, I, J, K, L be set;
+  pred CoversDef: covers_axes(D,R,S,I,J,K,L) means
+    for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D);
+end;
+
+definition
+  let A, B be set;
+  let x be object;
+  pred DeltaDef: in_delta(A,B,x) means
+    (x in A & not x in B) or (x in B & not x in A);
+end;
+
+definition
+  let X, A, B be set;
+  pred IncludesDeltaDef: includes_delta(X,A,B) means
+    for x being object st in_delta(A,B,x) holds x in X;
+end;
+
+:: The least patch is a pair test. No difference set is postulated.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred PatchDef: in_patch(I,J,K,L,x,y) means
+    in_delta(I,K,x) & in_delta(J,L,y);
+end;
+
+definition
+  let D, I, J, K, L be set;
+  pred ContainsPatchDef: contains_patch(D,I,J,K,L) means
+    for x, y being object st in_patch(I,J,K,L,x,y) holds ordered_pair(x,y) in D;
+end;
+
+definition
+  let U, I, J, K, L be set;
+  let x, y be object;
+  pred HitDef: patch_hit(U,I,J,K,L,x,y) means
+    in_patch(I,J,K,L,x,y) & ordered_pair(x,y) in U;
+end;
+
+definition
+  let D, U be set;
+  pred MeetsDef: meets_box(D,U) means
+    ex x, y being object st ordered_pair(x,y) in D & ordered_pair(x,y) in U;
+end;
+
+theorem SingleRectangularPatch:
+  for I, J, K, L being set st has_point(I) & has_point(J) & has_point(K) & has_point(L) holds
+  for R, S being set st box_on(R,I,J) & box_on(S,K,L) holds
+  for a, b, c, d being object st cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d) holds
+    (for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or in_patch(I,J,K,L,x,y))) &
+    patch_hit(R,I,J,K,L,a,d) & patch_hit(S,I,J,K,L,c,b) &
+    (for X, Y, D being set st box_on(D,X,Y) holds
+      (covers_axes(D,R,S,I,J,K,L) iff (includes_delta(X,I,K) & includes_delta(Y,J,L))) &
+      (covers_axes(D,R,S,I,J,K,L) implies
+        (contains_patch(D,I,J,K,L) & meets_box(D,R) & meets_box(D,S))))
+proof
+  let I, J, K, L be set;
+  assume Points: has_point(I) & has_point(J) & has_point(K) & has_point(L);
+  let R, S be set;
+  assume Boxes: box_on(R,I,J) & box_on(S,K,L);
+  let a, b, c, d be object;
+  assume Witnesses: cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d);
+
+  LawR: (for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J)))
+  proof thus thesis by Boxes, BoxDef; end;
+  LawS: (for x, y being object holds (ordered_pair(x,y) in S iff (x in K & y in L)))
+  proof thus thesis by Boxes, BoxDef; end;
+
+  :: Recover the pointwise equivalence in #196 Split from the two laws.
+  Missing: (for x, y being object holds
+    ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+      (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)))
+  proof
+    let x, y be object;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    thus thesis by InR, InS, AxesDef, GapDef;
+  end;
+  Inside: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+    holds in_patch(I,J,K,L,x,y))
+  proof
+    let x, y be object;
+    thus thesis by GapDef, PatchDef, DeltaDef;
+  end;
+  Completion: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+    (ordered_pair(x,y) in R or ordered_pair(x,y) in S or in_patch(I,J,K,L,x,y)))
+  proof
+    let x, y be object;
+    Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+      (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+    proof thus thesis by Missing; end;
+    Add: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies in_patch(I,J,K,L,x,y))
+    proof thus thesis by Inside; end;
+    thus thesis by Exact, Add;
+  end;
+
+  :: Keep the two partners for each projection, then cross the witnesses.
+  FirstGap: cross_gap(I,J,K,L,a,b)
+  proof thus thesis by Witnesses; end;
+  SecondGap: cross_gap(K,L,I,J,c,d)
+  proof thus thesis by Witnesses; end;
+  RowI: (a in I & not a in K)
+  proof thus thesis by FirstGap, GapDef; end;
+  ColL: (b in L & not b in J)
+  proof thus thesis by FirstGap, GapDef; end;
+  RowK: (c in K & not c in I)
+  proof thus thesis by SecondGap, GapDef; end;
+  ColJ: (d in J & not d in L)
+  proof thus thesis by SecondGap, GapDef; end;
+  HitR: patch_hit(R,I,J,K,L,a,d)
+  proof
+    Here: (ordered_pair(a,d) in R iff (a in I & d in J))
+    proof thus thesis by LawR; end;
+    thus thesis by RowI, ColJ, Here, HitDef, PatchDef, DeltaDef;
+  end;
+  HitS: patch_hit(S,I,J,K,L,c,b)
+  proof
+    Here: (ordered_pair(c,b) in S iff (c in K & b in L))
+    proof thus thesis by LawS; end;
+    thus thesis by RowK, ColL, Here, HitDef, PatchDef, DeltaDef;
+  end;
+
+  Candidates: (for X, Y, D being set st box_on(D,X,Y) holds
+    (covers_axes(D,R,S,I,J,K,L) iff (includes_delta(X,I,K) & includes_delta(Y,J,L))) &
+    (covers_axes(D,R,S,I,J,K,L) implies
+      (contains_patch(D,I,J,K,L) & meets_box(D,R) & meets_box(D,S))))
+  proof
+    let X, Y, D be set;
+    assume Box: box_on(D,X,Y);
+    LawD: (for x, y being object holds (ordered_pair(x,y) in D iff (x in X & y in Y)))
+    proof thus thesis by Box, BoxDef; end;
+
+    :: #196 Minimal, locally specialized to D. No upper bound on D.
+    Residual: (covers_axes(D,R,S,I,J,K,L) iff contains_gaps(D,I,J,K,L))
+    proof
+      Necessary: (covers_axes(D,R,S,I,J,K,L) implies contains_gaps(D,I,J,K,L))
+      proof
+        assume Full: covers_axes(D,R,S,I,J,K,L);
+        Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+          (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+        proof thus thesis by Full, CoversDef; end;
+        AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+          holds ordered_pair(x,y) in D)
+        proof
+          let x, y be object;
+          Here: (on_axes(I,J,K,L,x,y) implies
+            (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+          proof thus thesis by Cover; end;
+          Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+            (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+          proof thus thesis by Missing; end;
+          thus thesis by Here, Exact;
+        end;
+        thus thesis by AllGaps, ContainsGapsDef;
+      end;
+      Sufficient: (contains_gaps(D,I,J,K,L) implies covers_axes(D,R,S,I,J,K,L))
+      proof
+        assume Both: contains_gaps(D,I,J,K,L);
+        AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+          holds ordered_pair(x,y) in D)
+        proof thus thesis by Both, ContainsGapsDef; end;
+        Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+          (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+        proof
+          let x, y be object;
+          Here: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies ordered_pair(x,y) in D)
+          proof thus thesis by AllGaps; end;
+          Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+            (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+          proof thus thesis by Missing; end;
+          thus thesis by Here, Exact;
+        end;
+        thus thesis by Cover, CoversDef;
+      end;
+      thus thesis by Necessary, Sufficient;
+    end;
+
+    Project: (contains_gaps(D,I,J,K,L) implies
+      (includes_delta(X,I,K) & includes_delta(Y,J,L)))
+    proof
+      assume Both: contains_gaps(D,I,J,K,L);
+      AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+        holds ordered_pair(x,y) in D)
+      proof thus thesis by Both, ContainsGapsDef; end;
+
+      :: For an arbitrary exclusive row, b or d supplies its missing column.
+      Rows: (for x being object st in_delta(I,K,x) holds x in X)
+      proof
+        let x be object;
+        assume Edge: in_delta(I,K,x);
+        Either: (cross_gap(I,J,K,L,x,b) or cross_gap(K,L,I,J,x,d))
+        proof thus thesis by Edge, ColL, ColJ, DeltaDef, GapDef; end;
+        AtB: ((cross_gap(I,J,K,L,x,b) or cross_gap(K,L,I,J,x,b)) implies ordered_pair(x,b) in D)
+        proof thus thesis by AllGaps; end;
+        AtD: ((cross_gap(I,J,K,L,x,d) or cross_gap(K,L,I,J,x,d)) implies ordered_pair(x,d) in D)
+        proof thus thesis by AllGaps; end;
+        Found: (ordered_pair(x,b) in D or ordered_pair(x,d) in D)
+        proof thus thesis by Either, AtB, AtD; end;
+        WithB: (ordered_pair(x,b) in D iff (x in X & b in Y))
+        proof thus thesis by LawD; end;
+        WithD: (ordered_pair(x,d) in D iff (x in X & d in Y))
+        proof thus thesis by LawD; end;
+        thus thesis by Found, WithB, WithD;
+      end;
+
+      :: For an arbitrary exclusive column the two possible rows are a and c.
+      Columns: (for y being object st in_delta(J,L,y) holds y in Y)
+      proof
+        let y be object;
+        assume Edge: in_delta(J,L,y);
+        Either: (cross_gap(I,J,K,L,a,y) or cross_gap(K,L,I,J,c,y))
+        proof thus thesis by Edge, RowI, RowK, DeltaDef, GapDef; end;
+        AtA: ((cross_gap(I,J,K,L,a,y) or cross_gap(K,L,I,J,a,y)) implies ordered_pair(a,y) in D)
+        proof thus thesis by AllGaps; end;
+        AtC: ((cross_gap(I,J,K,L,c,y) or cross_gap(K,L,I,J,c,y)) implies ordered_pair(c,y) in D)
+        proof thus thesis by AllGaps; end;
+        Found: (ordered_pair(a,y) in D or ordered_pair(c,y) in D)
+        proof thus thesis by Either, AtA, AtC; end;
+        WithA: (ordered_pair(a,y) in D iff (a in X & y in Y))
+        proof thus thesis by LawD; end;
+        WithC: (ordered_pair(c,y) in D iff (c in X & y in Y))
+        proof thus thesis by LawD; end;
+        thus thesis by Found, WithA, WithC;
+      end;
+      thus thesis by Rows, Columns, IncludesDeltaDef;
+    end;
+
+    Embed: (includes_delta(X,I,K) & includes_delta(Y,J,L) implies contains_patch(D,I,J,K,L))
+    proof
+      assume Axes: includes_delta(X,I,K) & includes_delta(Y,J,L);
+      Rows: (for x being object st in_delta(I,K,x) holds x in X)
+      proof thus thesis by Axes, IncludesDeltaDef; end;
+      Columns: (for y being object st in_delta(J,L,y) holds y in Y)
+      proof thus thesis by Axes, IncludesDeltaDef; end;
+      Every: (for x, y being object st in_patch(I,J,K,L,x,y) holds ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Row: (in_delta(I,K,x) implies x in X)
+        proof thus thesis by Rows; end;
+        Column: (in_delta(J,L,y) implies y in Y)
+        proof thus thesis by Columns; end;
+        Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+        proof thus thesis by LawD; end;
+        thus thesis by Row, Column, Here, PatchDef;
+      end;
+      thus thesis by Every, ContainsPatchDef;
+    end;
+    Fill: (contains_patch(D,I,J,K,L) implies contains_gaps(D,I,J,K,L))
+    proof
+      assume Whole: contains_patch(D,I,J,K,L);
+      Every: (for x, y being object st in_patch(I,J,K,L,x,y) holds ordered_pair(x,y) in D)
+      proof thus thesis by Whole, ContainsPatchDef; end;
+      AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+        holds ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Add: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies in_patch(I,J,K,L,x,y))
+        proof thus thesis by Inside; end;
+        Here: (in_patch(I,J,K,L,x,y) implies ordered_pair(x,y) in D)
+        proof thus thesis by Every; end;
+        thus thesis by Add, Here;
+      end;
+      thus thesis by AllGaps, ContainsGapsDef;
+    end;
+    Criterion: (covers_axes(D,R,S,I,J,K,L) iff (includes_delta(X,I,K) & includes_delta(Y,J,L)))
+    proof thus thesis by Residual, Project, Embed, Fill; end;
+
+    :: The same two hits persist in every covering box.
+    Forced: (covers_axes(D,R,S,I,J,K,L) implies
+      (contains_patch(D,I,J,K,L) & meets_box(D,R) & meets_box(D,S)))
+    proof
+      assume Full: covers_axes(D,R,S,I,J,K,L);
+      Whole: contains_patch(D,I,J,K,L)
+      proof thus thesis by Full, Criterion, Embed; end;
+      Every: (for x, y being object st in_patch(I,J,K,L,x,y) holds ordered_pair(x,y) in D)
+      proof thus thesis by Whole, ContainsPatchDef; end;
+      CommonR: (ex x, y being object st ordered_pair(x,y) in D & ordered_pair(x,y) in R)
+      proof
+        Here: (in_patch(I,J,K,L,a,d) implies ordered_pair(a,d) in D)
+        proof thus thesis by Every; end;
+        take a, d;
+        thus thesis by HitR, Here, HitDef;
+      end;
+      CommonS: (ex x, y being object st ordered_pair(x,y) in D & ordered_pair(x,y) in S)
+      proof
+        Here: (in_patch(I,J,K,L,c,b) implies ordered_pair(c,b) in D)
+        proof thus thesis by Every; end;
+        take c, b;
+        thus thesis by HitS, Here, HitDef;
+      end;
+      thus thesis by Whole, CommonR, CommonS, MeetsDef;
+    end;
+    thus thesis by Criterion, Forced;
+  end;
+  thus thesis by Completion, HitR, HitS, Candidates;
+end;
