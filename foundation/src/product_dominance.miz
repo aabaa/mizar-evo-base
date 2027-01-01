@@ -1,0 +1,218 @@
+:: Original result for supplied subsets of a product of posets.
+import .subset;
+import .relations;
+
+definition
+  let A, R be set;
+  pred FactorOrderDef: factor_order(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x,y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x,y,z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let A,B,R,S,U,V be set;
+  pred ProductSubsetsDef: product_subsets(A,B,R,S,U,V) means
+    factor_order(A,R) & factor_order(B,S) &
+    U c= cartesian_product(A,B) & V c= cartesian_product(A,B);
+end;
+
+:: The point condition from #144 on V alone. The two points may coincide.
+definition
+  let V be set;
+  pred CrossClosedDef: cross_closed(V) means
+    for c,t,s,d being object st ordered_pair(c,t) in V & ordered_pair(s,d) in V
+      holds ordered_pair(c,d) in V;
+end;
+
+:: Keep the other coordinate local to each witness.
+definition
+  let B,V be set;
+  let c be object;
+  pred FirstOccursDef: first_occurs(B,V,c) means
+    ex t being object st t in B & ordered_pair(c,t) in V;
+end;
+
+definition
+  let A,V be set;
+  let d be object;
+  pred SecondOccursDef: second_occurs(A,V,d) means
+    ex s being object st s in A & ordered_pair(s,d) in V;
+end;
+
+definition
+  let A,B,R,V be set;
+  let x be object;
+  pred FirstBoundDef: first_bound(A,B,R,V,x) means
+    ex c being object st c in A & ordered_pair(x,c) in R & first_occurs(B,V,c);
+end;
+
+definition
+  let A,B,S,V be set;
+  let y be object;
+  pred SecondBoundDef: second_bound(A,B,S,V,y) means
+    ex d being object st d in B & ordered_pair(y,d) in S & second_occurs(A,V,d);
+end;
+
+:: Compare both coordinates as in #138, using a single target point.
+definition
+  let A,B,R,S,V be set;
+  let x,y be object;
+  pred JointBoundDef: joint_bound(A,B,R,S,V,x,y) means
+    ex c,d being object st c in A & d in B & ordered_pair(x,c) in R &
+      ordered_pair(y,d) in S & ordered_pair(c,d) in V;
+end;
+
+definition
+  let A,B,R,S,U,V be set;
+  pred ProductDominatedDef: product_dominated(A,B,R,S,U,V) means
+    for x,y being object st ordered_pair(x,y) in U
+      holds joint_bound(A,B,R,S,V,x,y);
+  pred SeparatelyDominatedDef: separately_dominated(A,B,R,S,U,V) means
+    for x,y being object st ordered_pair(x,y) in U
+      holds first_bound(A,B,R,V,x) & second_bound(A,B,S,V,y);
+end;
+
+:: Empty U makes both tests vacuous. Empty V supplies neither kind of
+:: witness at any point. On two copies of the chain 0 < 1, U = {(1,1)}
+:: and V = {(1,0),(0,1)} pass the separate tests but fail the joint one.
+theorem ProductDominanceByCoordinates:
+  for A,B,R,S,U,V being set st product_subsets(A,B,R,S,U,V) holds
+    (product_dominated(A,B,R,S,U,V) implies separately_dominated(A,B,R,S,U,V)) &
+    (cross_closed(V) & separately_dominated(A,B,R,S,U,V) implies
+      product_dominated(A,B,R,S,U,V))
+proof
+  let A,B,R,S,U,V be set;
+  :: Only the witness conditions are needed once the product is specified.
+  Project: (product_dominated(A,B,R,S,U,V) implies separately_dominated(A,B,R,S,U,V))
+  proof
+    assume Joint: product_dominated(A,B,R,S,U,V);
+    JointLaw: (for x,y being object st ordered_pair(x,y) in U
+      holds joint_bound(A,B,R,S,V,x,y))
+    proof
+      thus thesis by Joint, ProductDominatedDef;
+    end;
+    SeparatePoints: (for x,y being object st ordered_pair(x,y) in U
+      holds first_bound(A,B,R,V,x) & second_bound(A,B,S,V,y))
+    proof
+      let x,y be object;
+      assume Source: ordered_pair(x,y) in U;
+      AtPoint: (ordered_pair(x,y) in U implies joint_bound(A,B,R,S,V,x,y))
+      proof
+        thus thesis by JointLaw;
+      end;
+      Above: joint_bound(A,B,R,S,V,x,y)
+      proof
+        thus thesis by Source, AtPoint;
+      end;
+      :: The very same pair supplies both occurrences.
+      thus thesis by Above, JointBoundDef, FirstBoundDef, SecondBoundDef,
+        FirstOccursDef, SecondOccursDef;
+    end;
+    thus thesis by SeparatePoints, SeparatelyDominatedDef;
+  end;
+  Combine: (cross_closed(V) & separately_dominated(A,B,R,S,U,V) implies
+    product_dominated(A,B,R,S,U,V))
+  proof
+    assume Given: cross_closed(V) & separately_dominated(A,B,R,S,U,V);
+    Cross: (for c,t,s,d being object st ordered_pair(c,t) in V & ordered_pair(s,d) in V
+      holds ordered_pair(c,d) in V)
+    proof
+      thus thesis by Given, CrossClosedDef;
+    end;
+    :: Discharge the unused coordinates t and s before comparing orders.
+    Mix: (for c,d being object st first_occurs(B,V,c) & second_occurs(A,V,d)
+      holds ordered_pair(c,d) in V)
+    proof
+      let c,d be object;
+      assume Both: first_occurs(B,V,c) & second_occurs(A,V,d);
+      WithFirst: (for t being object st t in B holds
+        (ordered_pair(c,t) in V implies ordered_pair(c,d) in V))
+      proof
+        let t be object;
+        assume InB: t in B;
+        assume Left: ordered_pair(c,t) in V;
+        WithSecond: (for s being object st s in A holds
+          (ordered_pair(s,d) in V implies ordered_pair(c,d) in V))
+        proof
+          let s be object;
+          assume InA: s in A;
+          assume Right: ordered_pair(s,d) in V;
+          Instance: (ordered_pair(c,t) in V & ordered_pair(s,d) in V implies
+            ordered_pair(c,d) in V)
+          proof
+            thus thesis by Cross;
+          end;
+          thus thesis by Instance, Left, Right;
+        end;
+        thus thesis by Both, SecondOccursDef, WithSecond;
+      end;
+      thus thesis by Both, FirstOccursDef, WithFirst;
+    end;
+    SeparateLaw: (for x,y being object st ordered_pair(x,y) in U
+      holds first_bound(A,B,R,V,x) & second_bound(A,B,S,V,y))
+    proof
+      thus thesis by Given, SeparatelyDominatedDef;
+    end;
+    JointPoints: (for x,y being object st ordered_pair(x,y) in U
+      holds joint_bound(A,B,R,S,V,x,y))
+    proof
+      let x,y be object;
+      assume Member: ordered_pair(x,y) in U;
+      Bounds: (ordered_pair(x,y) in U implies
+        first_bound(A,B,R,V,x) & second_bound(A,B,S,V,y))
+      proof
+        thus thesis by SeparateLaw;
+      end;
+      First: first_bound(A,B,R,V,x)
+      proof
+        thus thesis by Member, Bounds;
+      end;
+      Second: second_bound(A,B,S,V,y)
+      proof
+        thus thesis by Member, Bounds;
+      end;
+      UseFirst: (for c being object st c in A holds
+        (ordered_pair(x,c) in R & first_occurs(B,V,c) implies joint_bound(A,B,R,S,V,x,y)))
+      proof
+        let c be object;
+        assume CarrierA: c in A;
+        assume DomA: ordered_pair(x,c) in R & first_occurs(B,V,c);
+        UseSecond: (for d being object st d in B holds
+          (ordered_pair(y,d) in S & second_occurs(A,V,d) implies joint_bound(A,B,R,S,V,x,y)))
+        proof
+          let d be object;
+          assume CarrierB: d in B;
+          assume DomB: ordered_pair(y,d) in S & second_occurs(A,V,d);
+          EdgeRule: (first_occurs(B,V,c) & second_occurs(A,V,d) implies
+            ordered_pair(c,d) in V)
+          proof
+            thus thesis by Mix;
+          end;
+          Edge: ordered_pair(c,d) in V
+          proof
+            thus thesis by DomA, DomB, EdgeRule;
+          end;
+          Comparisons: (ordered_pair(x,c) in R & ordered_pair(y,d) in S)
+          proof
+            thus thesis by DomA, DomB;
+          end;
+          Witness: (ex a,b being object st a in A & b in B & ordered_pair(x,a) in R &
+            ordered_pair(y,b) in S & ordered_pair(a,b) in V)
+          proof
+            take c,d;
+            thus thesis by CarrierA, CarrierB, Comparisons, Edge;
+          end;
+          thus thesis by Witness, JointBoundDef;
+        end;
+        thus thesis by Second, SecondBoundDef, UseSecond;
+      end;
+      thus thesis by First, FirstBoundDef, UseFirst;
+    end;
+    thus thesis by JointPoints, ProductDominatedDef;
+  end;
+  thus thesis by Project, Combine;
+end;
