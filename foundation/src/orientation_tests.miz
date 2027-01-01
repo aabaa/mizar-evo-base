@@ -1,0 +1,228 @@
+:: Y14. Original Base comparison draft. A probe has two possible directions.
+import .relations;
+import .subset;
+
+:: The first observation detects absence. The second detects full occupancy.
+:: Together they determine the two membership bits up to exchanging them.
+theorem OrientationProbe:
+  for x, y being object holds
+    ex P being set st P = unordered_pair(ordered_pair(x,y),ordered_pair(y,x)) &
+      (for T being set holds
+        (set_intersection(P,T) c= {} iff
+          not ordered_pair(x,y) in T & not ordered_pair(y,x) in T) &
+        (P c= T iff ordered_pair(x,y) in T & ordered_pair(y,x) in T)) &
+      (for R, S being set holds
+        ((set_intersection(P,R) c= {} iff set_intersection(P,S) c= {}) iff
+         ((ordered_pair(x,y) in R or ordered_pair(y,x) in R) iff
+          (ordered_pair(x,y) in S or ordered_pair(y,x) in S)))) &
+      (for R, S being set st (set_intersection(P,R) c= {} iff set_intersection(P,S) c= {})
+       holds ((P c= R iff P c= S) iff
+         (((ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+           (ordered_pair(y,x) in R iff ordered_pair(y,x) in S)) or
+          ((ordered_pair(x,y) in R iff ordered_pair(y,x) in S) &
+           (ordered_pair(y,x) in R iff ordered_pair(x,y) in S))))) &
+      (for R, S being set holds for z, w being object st
+          not (ordered_pair(z,w) in R iff ordered_pair(w,z) in R) &
+          not (ordered_pair(z,w) in S iff ordered_pair(w,z) in S)
+        holds (((ordered_pair(x,y) in R iff ordered_pair(z,w) in R) iff
+                (ordered_pair(x,y) in S iff ordered_pair(z,w) in S)) iff
+          (((ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+            (ordered_pair(z,w) in R iff ordered_pair(z,w) in S) &
+            (ordered_pair(w,z) in R iff ordered_pair(w,z) in S)) or
+           (not (ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+            (ordered_pair(z,w) in R iff ordered_pair(w,z) in S) &
+            (ordered_pair(w,z) in R iff ordered_pair(z,w) in S)))))
+proof
+  let x, y be object;
+  take unordered_pair(ordered_pair(x,y),ordered_pair(y,x));
+
+  :: Prove both observation laws for any two objects, including a repeated one.
+  EmptyTest: (for T being set holds for a, b being object holds
+    (set_intersection(unordered_pair(a,b),T) c= {} iff not a in T & not b in T))
+  proof
+    let T be set;
+    let a, b be object;
+    Forward: (set_intersection(unordered_pair(a,b),T) c= {} implies not a in T & not b in T)
+    proof
+      assume Empty: set_intersection(unordered_pair(a,b),T) c= {};
+      None: (for p being object st p in set_intersection(unordered_pair(a,b),T) holds p in {})
+      proof
+        thus thesis by Empty, SubsetDef;
+      end;
+      Left: (a in set_intersection(unordered_pair(a,b),T) implies a in {})
+      proof
+        thus thesis by None;
+      end;
+      Right: (b in set_intersection(unordered_pair(a,b),T) implies b in {})
+      proof
+        thus thesis by None;
+      end;
+      thus thesis by Left, Right, SetIntersectionDef, UnorderedPairDef;
+    end;
+    Back: (not a in T & not b in T implies set_intersection(unordered_pair(a,b),T) c= {})
+    proof
+      assume Absent: not a in T & not b in T;
+      None: (for p being object st p in set_intersection(unordered_pair(a,b),T) holds p in {})
+      proof
+        let p be object;
+        assume Hit: p in set_intersection(unordered_pair(a,b),T);
+        Either: (p = a or p = b)
+        proof
+          thus thesis by Hit, SetIntersectionDef, UnorderedPairDef;
+        end;
+        Member: (p in T)
+        proof
+          thus thesis by Hit, SetIntersectionDef;
+        end;
+        thus thesis by Absent, Either, Member;
+      end;
+      thus thesis by None, SubsetDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  FullTest: (for T being set holds for a, b being object holds
+    (unordered_pair(a,b) c= T iff a in T & b in T))
+  proof
+    let T be set;
+    let a, b be object;
+    Forward: (unordered_pair(a,b) c= T implies a in T & b in T)
+    proof
+      assume Bound: unordered_pair(a,b) c= T;
+      Each: (for p being object st p in unordered_pair(a,b) holds p in T)
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Left: (a in unordered_pair(a,b) implies a in T)
+      proof
+        thus thesis by Each;
+      end;
+      Right: (b in unordered_pair(a,b) implies b in T)
+      proof
+        thus thesis by Each;
+      end;
+      thus thesis by Left, Right, UnorderedPairDef;
+    end;
+    Back: (a in T & b in T implies unordered_pair(a,b) c= T)
+    proof
+      assume Both: a in T & b in T;
+      Each: (for p being object st p in unordered_pair(a,b) holds p in T)
+      proof
+        let p be object;
+        assume Point: p in unordered_pair(a,b);
+        Either: (p = a or p = b)
+        proof
+          thus thesis by Point, UnorderedPairDef;
+        end;
+        thus thesis by Both, Either;
+      end;
+      thus thesis by Each, SubsetDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  Observe: (for T being set holds
+    (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),T) c= {} iff
+      not ordered_pair(x,y) in T & not ordered_pair(y,x) in T) &
+    (unordered_pair(ordered_pair(x,y),ordered_pair(y,x)) c= T iff
+      ordered_pair(x,y) in T & ordered_pair(y,x) in T))
+  proof
+    let T be set;
+    Absence: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),T) c= {} iff
+      not ordered_pair(x,y) in T & not ordered_pair(y,x) in T)
+    proof
+      thus thesis by EmptyTest;
+    end;
+    Both: (unordered_pair(ordered_pair(x,y),ordered_pair(y,x)) c= T iff
+      ordered_pair(x,y) in T & ordered_pair(y,x) in T)
+    proof
+      thus thesis by FullTest;
+    end;
+    thus thesis by Absence, Both;
+  end;
+
+  :: The empty test alone preserves undirected adjacency, including loops.
+  Support: (for R, S being set holds
+    ((set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+      set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {}) iff
+     ((ordered_pair(x,y) in R or ordered_pair(y,x) in R) iff
+       (ordered_pair(x,y) in S or ordered_pair(y,x) in S))))
+  proof
+    let R, S be set;
+    EmptyR: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+      not ordered_pair(x,y) in R & not ordered_pair(y,x) in R)
+    proof
+      thus thesis by EmptyTest;
+    end;
+    EmptyS: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {} iff
+      not ordered_pair(x,y) in S & not ordered_pair(y,x) in S)
+    proof
+      thus thesis by EmptyTest;
+    end;
+    thus thesis by EmptyR, EmptyS;
+  end;
+
+  :: On equal supports the full test distinguishes one direction from two.
+  Classify: (for R, S being set st
+    (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+     set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {})
+    holds ((unordered_pair(ordered_pair(x,y),ordered_pair(y,x)) c= R iff
+            unordered_pair(ordered_pair(x,y),ordered_pair(y,x)) c= S) iff
+      (((ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+        (ordered_pair(y,x) in R iff ordered_pair(y,x) in S)) or
+       ((ordered_pair(x,y) in R iff ordered_pair(y,x) in S) &
+        (ordered_pair(y,x) in R iff ordered_pair(x,y) in S)))))
+  proof
+    let R, S be set;
+    assume SameEmpty: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+      set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {});
+    EmptyR: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),R) c= {} iff
+      not ordered_pair(x,y) in R & not ordered_pair(y,x) in R)
+    proof
+      thus thesis by EmptyTest;
+    end;
+    EmptyS: (set_intersection(unordered_pair(ordered_pair(x,y),ordered_pair(y,x)),S) c= {} iff
+      not ordered_pair(x,y) in S & not ordered_pair(y,x) in S)
+    proof
+      thus thesis by EmptyTest;
+    end;
+    SameSupport: ((ordered_pair(x,y) in R or ordered_pair(y,x) in R) iff
+       (ordered_pair(x,y) in S or ordered_pair(y,x) in S))
+    proof
+      thus thesis by SameEmpty, EmptyR, EmptyS;
+    end;
+    FullR: (unordered_pair(ordered_pair(x,y),ordered_pair(y,x)) c= R iff
+      ordered_pair(x,y) in R & ordered_pair(y,x) in R)
+    proof
+      thus thesis by FullTest;
+    end;
+    FullS: (unordered_pair(ordered_pair(x,y),ordered_pair(y,x)) c= S iff
+      ordered_pair(x,y) in S & ordered_pair(y,x) in S)
+    proof
+      thus thesis by FullTest;
+    end;
+    thus thesis by SameSupport, FullR, FullS;
+  end;
+
+  :: Use the change at (x,y) to choose whether to reverse a singly occupied pair.
+  :: This works exactly when its direction relative to (x,y) is preserved.
+  Alignment: (for R, S being set holds for z, w being object st
+      not (ordered_pair(z,w) in R iff ordered_pair(w,z) in R) &
+      not (ordered_pair(z,w) in S iff ordered_pair(w,z) in S)
+    holds (((ordered_pair(x,y) in R iff ordered_pair(z,w) in R) iff
+            (ordered_pair(x,y) in S iff ordered_pair(z,w) in S)) iff
+      (((ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+        (ordered_pair(z,w) in R iff ordered_pair(z,w) in S) &
+        (ordered_pair(w,z) in R iff ordered_pair(w,z) in S)) or
+       (not (ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+        (ordered_pair(z,w) in R iff ordered_pair(w,z) in S) &
+        (ordered_pair(w,z) in R iff ordered_pair(z,w) in S)))))
+  proof
+    let R, S be set;
+    let z, w be object;
+    assume Single: not (ordered_pair(z,w) in R iff ordered_pair(w,z) in R) &
+      not (ordered_pair(z,w) in S iff ordered_pair(w,z) in S);
+    thus thesis by Single;
+  end;
+  thus thesis by Observe, Support, Classify, Alignment;
+end;
