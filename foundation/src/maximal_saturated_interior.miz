@@ -1,0 +1,552 @@
+:: Formal #39 N5M04. Base #189 predicates and #212's ambient exit test.
+:: The left factor acts first. K is supplied by its point condition.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred LoopsDef: loops_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred SymmetryDef: symmetric_edges(R) means
+    for x, z being object st ordered_pair(x,z) in R holds ordered_pair(z,x) in R;
+end;
+
+definition
+  let R be set;
+  pred TransitivityDef: transitive_edges(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let A, R be set;
+  pred EquivalenceDef: equivalence_on(A,R) means
+    R c= cartesian_product(A,A) & loops_on(A,R) & symmetric_edges(R) & transitive_edges(R);
+end;
+
+definition
+  let x, z be object;
+  let A, R, S be set;
+  pred ViaDef: via_point(x,z,A,R,S) means
+    ex m being object st m in A & ordered_pair(x,m) in R & ordered_pair(m,z) in S;
+end;
+
+definition
+  let A, R, S, P be set;
+  pred CompositeDef: square_composite(A,R,S,P) means
+    P c= cartesian_product(A,A) &
+    (for x, z being object holds (ordered_pair(x,z) in P iff
+      x in A & z in A & via_point(x,z,A,R,S)));
+end;
+
+definition
+  let A, E, C be set;
+  pred ClosedDef: equivalence_closed(A,E,C) means
+    C c= A & (for x, y being object st x in C & y in A & ordered_pair(x,y) in E
+      holds y in C);
+end;
+
+:: An exit stays in the ambient carrier. No complement or class set is needed.
+definition
+  let x be object;
+  let A, R, U be set;
+  pred ExitDef: has_exit(x,A,R,U) means
+    ex z being object st z in A & not z in U & ordered_pair(x,z) in R;
+end;
+
+definition
+  let A, R, U, K be set;
+  pred InteriorDef: exit_free_part(A,R,U,K) means
+    for x being object holds (x in K iff x in U & not has_exit(x,A,R,U));
+end;
+
+definition
+  let A, E, F, U, K be set;
+  pred GreatestDef: greatest_joint_part(A,E,F,U,K) means
+    K c= U & equivalence_closed(A,E,K) & equivalence_closed(A,F,K) &
+    (for C being set st C c= U & equivalence_closed(A,E,C) & equivalence_closed(A,F,C)
+      holds C c= K);
+end;
+
+theorem MaximalSaturatedInterior:
+  for A, E, F, P, Q, U being set st equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q &
+    equivalence_closed(A,E,U)
+  holds for K being set st exit_free_part(A,F,U,K) holds
+    exit_free_part(A,P,U,K) & greatest_joint_part(A,E,F,U,K) &
+    (for x being object st x in U & not x in K holds
+      (ex z being object st z in A & not z in U & ordered_pair(x,z) in F) &
+      (for y being object st y in A & ordered_pair(x,y) in E holds y in U & not y in K))
+proof
+  let A, E, F, P, Q, U be set;
+  assume Data: equivalence_on(A,E) & equivalence_on(A,F) &
+    square_composite(A,E,F,P) & square_composite(A,F,E,Q) & P = Q &
+    equivalence_closed(A,E,U);
+  let K be set;
+  assume Interior: exit_free_part(A,F,U,K);
+
+  DirectTest: (for x being object holds (x in K iff x in U & not has_exit(x,A,F,U)))
+  proof
+    thus thesis by Interior, InteriorDef;
+  end;
+  Closed: (equivalence_closed(A,E,U))
+  proof
+    thus thesis by Data;
+  end;
+  Ambient: (for x being object st x in U holds x in A)
+  proof
+    Bound: (U c= A)
+    proof
+      thus thesis by Closed, ClosedDef;
+    end;
+    thus thesis by Bound, SubsetDef;
+  end;
+  Stay: (for x, y being object st x in U & y in A & ordered_pair(x,y) in E holds y in U)
+  proof
+    thus thesis by Closed, ClosedDef;
+  end;
+  FirstFactor: (equivalence_on(A,E))
+  proof
+    thus thesis by Data;
+  end;
+  SecondFactor: (equivalence_on(A,F))
+  proof
+    thus thesis by Data;
+  end;
+
+  :: Read the two product laws separately. Only the second uses commutation.
+  Forward: (for u, v being object holds (ordered_pair(u,v) in P iff
+    u in A & v in A & via_point(u,v,A,E,F)))
+  proof
+    Product: (square_composite(A,E,F,P))
+    proof
+      thus thesis by Data;
+    end;
+    thus thesis by Product, CompositeDef;
+  end;
+  Backward: (for u, v being object holds (ordered_pair(u,v) in P iff
+    u in A & v in A & via_point(u,v,A,F,E)))
+  proof
+    ReverseOrder: (square_composite(A,F,E,Q))
+    proof
+      thus thesis by Data;
+    end;
+    Equal: (P = Q)
+    proof
+      thus thesis by Data;
+    end;
+    Swapped: (square_composite(A,F,E,P))
+    proof
+      thus thesis by ReverseOrder, Equal;
+    end;
+    thus thesis by Swapped, CompositeDef;
+  end;
+
+  :: #212. Shorten x F m E z to x F m. The outside target can change.
+  Shorten: (for x being object st has_exit(x,A,P,U) holds has_exit(x,A,F,U))
+  proof
+    let x be object;
+    assume Escape: has_exit(x,A,P,U);
+    Hit: (ex z being object st z in A & not z in U & ordered_pair(x,z) in P)
+    proof
+      thus thesis by Escape, ExitDef;
+    end;
+    EachEnd: (for z being object st z in A holds
+      (not z in U & ordered_pair(x,z) in P implies has_exit(x,A,F,U)))
+    proof
+      let z be object;
+      assume EndPoint: z in A;
+      assume Crossing: not z in U & ordered_pair(x,z) in P;
+      Path: (via_point(x,z,A,F,E))
+      proof
+        Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,F,E))
+        proof
+          thus thesis by Backward;
+        end;
+        thus thesis by Crossing, Row;
+      end;
+      Middle: (ex m being object st m in A & ordered_pair(x,m) in F & ordered_pair(m,z) in E)
+      proof
+        thus thesis by Path, ViaDef;
+      end;
+      EachMiddle: (for m being object st m in A holds
+        (ordered_pair(x,m) in F & ordered_pair(m,z) in E implies has_exit(x,A,F,U)))
+      proof
+        let m be object;
+        assume Point: m in A;
+        assume Steps: ordered_pair(x,m) in F & ordered_pair(m,z) in E;
+        Beyond: (not m in U)
+        proof
+          Rule: (m in U & z in A & ordered_pair(m,z) in E implies z in U)
+          proof
+            thus thesis by Stay;
+          end;
+          thus thesis by EndPoint, Crossing, Steps, Rule;
+        end;
+        Witness: (ex t being object st t in A & not t in U & ordered_pair(x,t) in F)
+        proof
+          take m;
+          thus thesis by Point, Steps, Beyond;
+        end;
+        thus thesis by Witness, ExitDef;
+      end;
+      thus thesis by Middle, EachMiddle;
+    end;
+    thus thesis by Hit, EachEnd;
+  end;
+
+  :: Prepend x E y to an exit from y. Use y = x for factor inclusion.
+  Lift: (for x, y being object st x in A & y in A & ordered_pair(x,y) in E &
+    has_exit(y,A,F,U) holds has_exit(x,A,P,U))
+  proof
+    let x, y be object;
+    assume Link: x in A & y in A & ordered_pair(x,y) in E & has_exit(y,A,F,U);
+    Hit: (ex z being object st z in A & not z in U & ordered_pair(y,z) in F)
+    proof
+      thus thesis by Link, ExitDef;
+    end;
+    EachEnd: (for z being object st z in A holds
+      (not z in U & ordered_pair(y,z) in F implies has_exit(x,A,P,U)))
+    proof
+      let z be object;
+      assume EndPoint: z in A;
+      assume Last: not z in U & ordered_pair(y,z) in F;
+      Path: (via_point(x,z,A,E,F))
+      proof
+        Middle: (ex m being object st m in A & ordered_pair(x,m) in E & ordered_pair(m,z) in F)
+        proof
+          take y;
+          thus thesis by Link, Last;
+        end;
+        thus thesis by Middle, ViaDef;
+      end;
+      Joined: (ordered_pair(x,z) in P)
+      proof
+        Row: (ordered_pair(x,z) in P iff x in A & z in A & via_point(x,z,A,E,F))
+        proof
+          thus thesis by Forward;
+        end;
+        Start: (x in A)
+        proof
+          thus thesis by Link;
+        end;
+        thus thesis by Start, EndPoint, Path, Row;
+      end;
+      Witness: (ex t being object st t in A & not t in U & ordered_pair(x,t) in P)
+      proof
+        take z;
+        thus thesis by EndPoint, Last, Joined;
+      end;
+      thus thesis by Witness, ExitDef;
+    end;
+    thus thesis by Hit, EachEnd;
+  end;
+
+  ProductTest: (for x being object holds (x in K iff x in U & not has_exit(x,A,P,U)))
+  proof
+    let x be object;
+    Test: (x in K iff x in U & not has_exit(x,A,F,U))
+    proof
+      thus thesis by DirectTest;
+    end;
+    Direct: (has_exit(x,A,P,U) implies has_exit(x,A,F,U))
+    proof
+      thus thesis by Shorten;
+    end;
+    Extend: (x in U & has_exit(x,A,F,U) implies has_exit(x,A,P,U))
+    proof
+      assume Start: x in U & has_exit(x,A,F,U);
+      Point: (x in A)
+      proof
+        thus thesis by Start, Ambient;
+      end;
+      Loop: (ordered_pair(x,x) in E)
+      proof
+        Loops: (for u being object st u in A holds ordered_pair(u,u) in E)
+        proof
+          thus thesis by FirstFactor, EquivalenceDef, LoopsDef;
+        end;
+        thus thesis by Point, Loops;
+      end;
+      Rule: (x in A & x in A & ordered_pair(x,x) in E & has_exit(x,A,F,U)
+        implies has_exit(x,A,P,U))
+      proof
+        thus thesis by Lift;
+      end;
+      thus thesis by Start, Point, Loop, Rule;
+    end;
+    thus thesis by Test, Direct, Extend;
+  end;
+  SamePart: (exit_free_part(A,P,U,K))
+  proof
+    thus thesis by ProductTest, InteriorDef;
+  end;
+
+  Inside: (for x being object st x in K holds x in U)
+  proof
+    let x be object;
+    assume Member: x in K;
+    Test: (x in K iff x in U & not has_exit(x,A,F,U))
+    proof
+      thus thesis by DirectTest;
+    end;
+    thus thesis by Member, Test;
+  end;
+  BoundK: (K c= A)
+  proof
+    Include: (for x being object st x in K holds x in A)
+    proof
+      let x be object;
+      assume Member: x in K;
+      thus thesis by Member, Inside, Ambient;
+    end;
+    thus thesis by Include, SubsetDef;
+  end;
+
+  :: A direct exit from an E-neighbour would be a product exit from K.
+  StableE: (for x, y being object st x in K & y in A & ordered_pair(x,y) in E holds y in K)
+  proof
+    let x, y be object;
+    assume Step: x in K & y in A & ordered_pair(x,y) in E;
+    Safe: (x in U & not has_exit(x,A,P,U))
+    proof
+      Test: (x in K iff x in U & not has_exit(x,A,P,U))
+      proof
+        thus thesis by ProductTest;
+      end;
+      thus thesis by Step, Test;
+    end;
+    Retained: (y in U)
+    proof
+      Rule: (x in U & y in A & ordered_pair(x,y) in E implies y in U)
+      proof
+        thus thesis by Stay;
+      end;
+      thus thesis by Step, Safe, Rule;
+    end;
+    NoExit: (not has_exit(y,A,F,U))
+    proof
+      Point: (x in A)
+      proof
+        thus thesis by Safe, Ambient;
+      end;
+      Rule: (x in A & y in A & ordered_pair(x,y) in E & has_exit(y,A,F,U)
+        implies has_exit(x,A,P,U))
+      proof
+        thus thesis by Lift;
+      end;
+      Edge: (y in A & ordered_pair(x,y) in E)
+      proof
+        thus thesis by Step;
+      end;
+      thus thesis by Point, Edge, Safe, Rule;
+    end;
+    Target: (y in K iff y in U & not has_exit(y,A,F,U))
+    proof
+      thus thesis by DirectTest;
+    end;
+    thus thesis by Retained, NoExit, Target;
+  end;
+
+  :: An F-neighbour is inside, and transitivity rules out any later F exit.
+  StableF: (for x, y being object st x in K & y in A & ordered_pair(x,y) in F holds y in K)
+  proof
+    let x, y be object;
+    assume Step: x in K & y in A & ordered_pair(x,y) in F;
+    Safe: (not has_exit(x,A,F,U))
+    proof
+      Test: (x in K iff x in U & not has_exit(x,A,F,U))
+      proof
+        thus thesis by DirectTest;
+      end;
+      thus thesis by Step, Test;
+    end;
+    Immediate: (not y in U implies has_exit(x,A,F,U))
+    proof
+      assume Outside: not y in U;
+      Witness: (ex z being object st z in A & not z in U & ordered_pair(x,z) in F)
+      proof
+        take y;
+        thus thesis by Step, Outside;
+      end;
+      thus thesis by Witness, ExitDef;
+    end;
+    Later: (has_exit(y,A,F,U) implies has_exit(x,A,F,U))
+    proof
+      assume Escape: has_exit(y,A,F,U);
+      Hit: (ex z being object st z in A & not z in U & ordered_pair(y,z) in F)
+      proof
+        thus thesis by Escape, ExitDef;
+      end;
+      EachEnd: (for z being object st z in A holds
+        (not z in U & ordered_pair(y,z) in F implies has_exit(x,A,F,U)))
+      proof
+        let z be object;
+        assume EndPoint: z in A;
+        assume Last: not z in U & ordered_pair(y,z) in F;
+        Joined: (ordered_pair(x,z) in F)
+        proof
+          Chain: (for u, v, w being object st ordered_pair(u,v) in F & ordered_pair(v,w) in F
+            holds ordered_pair(u,w) in F)
+          proof
+            thus thesis by SecondFactor, EquivalenceDef, TransitivityDef;
+          end;
+          Rule: (ordered_pair(x,y) in F & ordered_pair(y,z) in F implies ordered_pair(x,z) in F)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Step, Last, Rule;
+        end;
+        Witness: (ex t being object st t in A & not t in U & ordered_pair(x,t) in F)
+        proof
+          take z;
+          thus thesis by EndPoint, Last, Joined;
+        end;
+        thus thesis by Witness, ExitDef;
+      end;
+      thus thesis by Hit, EachEnd;
+    end;
+    Target: (y in K iff y in U & not has_exit(y,A,F,U))
+    proof
+      thus thesis by DirectTest;
+    end;
+    thus thesis by Safe, Immediate, Later, Target;
+  end;
+
+  Greatest: (greatest_joint_part(A,E,F,U,K))
+  proof
+    Below: (K c= U)
+    proof
+      thus thesis by Inside, SubsetDef;
+    end;
+    ClosedE: (equivalence_closed(A,E,K))
+    proof
+      thus thesis by BoundK, StableE, ClosedDef;
+    end;
+    ClosedF: (equivalence_closed(A,F,K))
+    proof
+      thus thesis by BoundK, StableF, ClosedDef;
+    end;
+    :: F-saturation alone suffices for this inclusion.
+    Contains: (for C being set st C c= U & equivalence_closed(A,E,C) & equivalence_closed(A,F,C)
+      holds C c= K)
+    proof
+      let C be set;
+      assume Inner: C c= U & equivalence_closed(A,E,C) & equivalence_closed(A,F,C);
+      Subdomain: (for x being object st x in C holds x in U)
+      proof
+        thus thesis by Inner, SubsetDef;
+      end;
+      Spread: (for x, y being object st x in C & y in A & ordered_pair(x,y) in F holds y in C)
+      proof
+        Factor: (equivalence_closed(A,F,C))
+        proof
+          thus thesis by Inner;
+        end;
+        thus thesis by Factor, ClosedDef;
+      end;
+      Include: (for x being object st x in C holds x in K)
+      proof
+        let x be object;
+        assume Start: x in C;
+        Member: (x in U)
+        proof
+          thus thesis by Start, Subdomain;
+        end;
+        Excludes: (has_exit(x,A,F,U) implies not x in C)
+        proof
+          assume Escape: has_exit(x,A,F,U);
+          Hit: (ex z being object st z in A & not z in U & ordered_pair(x,z) in F)
+          proof
+            thus thesis by Escape, ExitDef;
+          end;
+          EachEnd: (for z being object st z in A holds
+            (not z in U & ordered_pair(x,z) in F implies not x in C))
+          proof
+            let z be object;
+            assume EndPoint: z in A;
+            assume Last: not z in U & ordered_pair(x,z) in F;
+            Rule: (x in C & z in A & ordered_pair(x,z) in F implies z in C)
+            proof
+              thus thesis by Spread;
+            end;
+            Bound: (z in C implies z in U)
+            proof
+              thus thesis by Subdomain;
+            end;
+            thus thesis by EndPoint, Last, Rule, Bound;
+          end;
+          thus thesis by Hit, EachEnd;
+        end;
+        Test: (x in K iff x in U & not has_exit(x,A,F,U))
+        proof
+          thus thesis by DirectTest;
+        end;
+        thus thesis by Start, Member, Excludes, Test;
+      end;
+      thus thesis by Include, SubsetDef;
+    end;
+    thus thesis by Below, ClosedE, ClosedF, Contains, GreatestDef;
+  end;
+
+  :: Reverse an E edge to exclude re-entry into K.
+  Remainder: (for x being object st x in U & not x in K holds
+    (ex z being object st z in A & not z in U & ordered_pair(x,z) in F) &
+    (for y being object st y in A & ordered_pair(x,y) in E holds y in U & not y in K))
+  proof
+    let x be object;
+    assume Removed: x in U & not x in K;
+    Hit: (ex z being object st z in A & not z in U & ordered_pair(x,z) in F)
+    proof
+      Escape: (has_exit(x,A,F,U))
+      proof
+        Test: (x in K iff x in U & not has_exit(x,A,F,U))
+        proof
+          thus thesis by DirectTest;
+        end;
+        thus thesis by Removed, Test;
+      end;
+      thus thesis by Escape, ExitDef;
+    end;
+    Stable: (for y being object st y in A & ordered_pair(x,y) in E holds y in U & not y in K)
+    proof
+      let y be object;
+      assume Step: y in A & ordered_pair(x,y) in E;
+      Retained: (y in U)
+      proof
+        Rule: (x in U & y in A & ordered_pair(x,y) in E implies y in U)
+        proof
+          thus thesis by Stay;
+        end;
+        thus thesis by Removed, Step, Rule;
+      end;
+      Back: (ordered_pair(y,x) in E)
+      proof
+        Reverse: (for u, v being object st ordered_pair(u,v) in E holds ordered_pair(v,u) in E)
+        proof
+          thus thesis by FirstFactor, EquivalenceDef, SymmetryDef;
+        end;
+        Swap: (ordered_pair(x,y) in E implies ordered_pair(y,x) in E)
+        proof
+          thus thesis by Reverse;
+        end;
+        thus thesis by Step, Swap;
+      end;
+      Point: (x in A)
+      proof
+        thus thesis by Removed, Ambient;
+      end;
+      Rule: (y in K & x in A & ordered_pair(y,x) in E implies x in K)
+      proof
+        thus thesis by StableE;
+      end;
+      thus thesis by Retained, Removed, Point, Back, Rule;
+    end;
+    thus thesis by Hit, Stable;
+  end;
+  thus thesis by SamePart, Greatest, Remainder;
+end;
