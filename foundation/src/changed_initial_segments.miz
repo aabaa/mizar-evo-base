@@ -1,0 +1,634 @@
+:: N4M05. Original Base result. Local arguments from #198 and #204.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+:: IO1 uses the common direction only at a pair of points.
+definition
+  let R, S be set;
+  let x, y be object;
+  pred CommonDef: common_direction(R,S,x,y) means
+    ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+  pred SharedDef: shared_link(R,S,x,y) means
+    x <> y & (common_direction(R,S,x,y) or common_direction(R,S,y,x));
+  pred AgreeDef: directions_agree(R,S,x,y) means
+    (ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+    (ordered_pair(y,x) in R iff ordered_pair(y,x) in S);
+  pred FlipDef: flipped(R,S,x,y) means
+    (ordered_pair(x,y) in R & ordered_pair(y,x) in S) or
+    (ordered_pair(y,x) in R & ordered_pair(x,y) in S);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LinkDef: linked(R,x,y) means x <> y & comparable(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred AllDef: comparable_to_all(R,C,x) means
+    for y being object st y in C holds x = y or linked(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  pred ChainDef: chain(R,C) means
+    for x being object st x in C holds comparable_to_all(R,C,x);
+end;
+
+definition
+  let C be set;
+  let x, y be object;
+  pred DistinctDef: distinct_members(C,x,y) means x in C & y in C & x <> y;
+end;
+
+definition
+  let R, S, C be set;
+  let x, y be object;
+  pred ReversalDef: reversed_pair(R,S,C,x,y) means
+    distinct_members(C,x,y) & flipped(R,S,x,y);
+end;
+
+definition
+  let x, y, p be object;
+  pred EndpointDef: endpoint(x,y,p) means x = p or y = p;
+end;
+
+:: Only distinct pairs surviving deletion have to share a direction.
+definition
+  let R, S, C be set;
+  let p be object;
+  pred AfterDef: common_after_deletion(R,S,C,p) means
+    for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+      shared_link(R,S,x,y);
+end;
+
+:: The partner q lies on the indicated R-side of p.
+definition
+  let R, S, C be set;
+  let p, q be object;
+  pred LeftDef: left_partner(R,S,C,p,q) means
+    reversed_pair(R,S,C,p,q) & ordered_pair(q,p) in R;
+  pred RightDef: right_partner(R,S,C,p,q) means
+    reversed_pair(R,S,C,p,q) & ordered_pair(p,q) in R;
+end;
+
+definition
+  let R, S, C be set;
+  let p be object;
+  pred NoLeftDef: no_left_partner(R,S,C,p) means
+    for x being object st x in C holds not left_partner(R,S,C,p,x);
+  pred NoRightDef: no_right_partner(R,S,C,p) means
+    for y being object st y in C holds not right_partner(R,S,C,p,y);
+  pred HasLeftDef: has_left_partner(R,S,C,p) means
+    ex x being object st x in C & left_partner(R,S,C,p,x);
+end;
+
+:: The initial segment consists of the x in C with xRp, including p.
+definition
+  let R, S, C be set;
+  let p be object;
+  pred IncludedDef: segment_included(R,S,C,p) means
+    for x being object st x in C holds
+      (ordered_pair(x,p) in R implies ordered_pair(x,p) in S);
+end;
+
+definition
+  let R, S, C be set;
+  let p, x be object;
+  pred ChangedDef: segment_changed(R,S,C,p,x) means
+    x in C & not (ordered_pair(x,p) in R iff ordered_pair(x,p) in S);
+end;
+
+definition
+  let R, C be set;
+  let x, t, y be object;
+  pred BetweenDef: strict_between(R,C,x,t,y) means
+    t in C & x <> t & y <> t & ordered_pair(x,t) in R & ordered_pair(t,y) in R;
+end;
+
+theorem ChangedInitialSegments:
+  for A, R, S, C being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & C c= A & chain(R,C) holds
+    for p being object st p in C & common_after_deletion(R,S,C,p) holds
+      (segment_included(R,S,C,p) or segment_included(S,R,C,p)) &
+      (for x being object holds
+        (segment_changed(R,S,C,p,x) iff reversed_pair(R,S,C,p,x))) &
+      (for x, t, y being object st segment_changed(R,S,C,p,x) &
+        segment_changed(R,S,C,p,y) & t in C &
+        ordered_pair(x,t) in R & ordered_pair(t,y) in R holds segment_changed(R,S,C,p,t)) &
+      (for x being object st x in C holds
+        (left_partner(R,S,C,p,x) implies segment_included(S,R,C,p) & not segment_included(R,S,C,p)) &
+        (right_partner(R,S,C,p,x) implies segment_included(R,S,C,p) & not segment_included(S,R,C,p)))
+proof
+  let A, R, S, C be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & C c= A & chain(R,C);
+  let p be object;
+  assume Repair: p in C & common_after_deletion(R,S,C,p);
+  Pairs: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Data, AgreementDef; end;
+  Domain: (for x being object st x in C holds x in A)
+  proof thus thesis by Data, SubsetDef; end;
+  Chain: (chain(R,C))
+  proof thus thesis by Data; end;
+  First: (partial_order_on(A,R))
+  proof thus thesis by Data; end;
+  Second: (partial_order_on(A,S))
+  proof thus thesis by Data; end;
+  UniqueR: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+    holds x = y)
+  proof thus thesis by First, PartialOrderDef; end;
+  UniqueS: (for x, y being object st ordered_pair(x,y) in S & ordered_pair(y,x) in S
+    holds x = y)
+  proof thus thesis by Second, PartialOrderDef; end;
+  TransR: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+    holds ordered_pair(x,z) in R)
+  proof thus thesis by First, PartialOrderDef; end;
+  TransS: (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(y,z) in S
+    holds ordered_pair(x,z) in S)
+  proof thus thesis by Second, PartialOrderDef; end;
+
+  :: #198 Survivors and Same. Keep both implications for each surviving pair.
+  Good: (common_after_deletion(R,S,C,p))
+  proof thus thesis by Repair; end;
+  Survivors: (for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+    shared_link(R,S,x,y))
+  proof thus thesis by Good, AfterDef; end;
+  Agreement: (for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+    directions_agree(R,S,x,y))
+  proof
+    let x, y be object;
+    assume Remain: distinct_members(C,x,y) & not endpoint(x,y,p);
+    Kept: (distinct_members(C,x,y) & not endpoint(x,y,p) implies shared_link(R,S,x,y))
+    proof thus thesis by Survivors; end;
+    Shared: (shared_link(R,S,x,y))
+    proof thus thesis by Remain, Kept; end;
+    AntiR: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+    proof thus thesis by UniqueR; end;
+    AntiS: (ordered_pair(x,y) in S & ordered_pair(y,x) in S implies x = y)
+    proof thus thesis by UniqueS; end;
+    Same: (shared_link(R,S,x,y) iff linked(R,x,y) & directions_agree(R,S,x,y))
+    proof thus thesis by AntiR, AntiS, SharedDef, CommonDef, LinkDef, ComparableDef, AgreeDef; end;
+    thus thesis by Shared, Same;
+  end;
+
+  :: A reversal fixes the S-direction once its R-side is known.
+  Orient: (for q being object st reversed_pair(R,S,C,p,q) holds
+    (ordered_pair(q,p) in R implies ordered_pair(p,q) in S) &
+    (ordered_pair(p,q) in R implies ordered_pair(q,p) in S))
+  proof
+    let q be object;
+    assume Bad: reversed_pair(R,S,C,p,q);
+    Apart: (p <> q & flipped(R,S,p,q))
+    proof thus thesis by Bad, ReversalDef, DistinctDef; end;
+    Anti: (ordered_pair(p,q) in R & ordered_pair(q,p) in R implies p = q)
+    proof thus thesis by UniqueR; end;
+    thus thesis by Apart, Anti, FlipDef;
+  end;
+
+  :: A left witness excludes every right partner.
+  Exclude: (has_left_partner(R,S,C,p) implies no_right_partner(R,S,C,p))
+  proof
+    assume Occupied: has_left_partner(R,S,C,p);
+    All: (for y being object st y in C holds not right_partner(R,S,C,p,y))
+    proof
+      let y be object;
+      assume Member: y in C;
+      Each: (for x being object st x in C holds
+        (left_partner(R,S,C,p,x) implies not right_partner(R,S,C,p,y)))
+      proof
+        let x be object;
+        assume Other: x in C;
+        assume Left: left_partner(R,S,C,p,x);
+        Clash: (right_partner(R,S,C,p,y) implies x = y)
+        proof
+          assume Right: right_partner(R,S,C,p,y);
+          Edges: (ordered_pair(x,p) in R & ordered_pair(p,y) in R)
+          proof thus thesis by Left, Right, LeftDef, RightDef; end;
+          XRule: (reversed_pair(R,S,C,p,x) implies
+            (ordered_pair(x,p) in R implies ordered_pair(p,x) in S) &
+            (ordered_pair(p,x) in R implies ordered_pair(x,p) in S))
+          proof thus thesis by Orient; end;
+          YRule: (reversed_pair(R,S,C,p,y) implies
+            (ordered_pair(y,p) in R implies ordered_pair(p,y) in S) &
+            (ordered_pair(p,y) in R implies ordered_pair(y,p) in S))
+          proof thus thesis by Orient; end;
+          BackX: (ordered_pair(p,x) in S)
+          proof thus thesis by Left, XRule, LeftDef; end;
+          BackY: (ordered_pair(y,p) in S)
+          proof thus thesis by Right, YRule, RightDef; end;
+          Across: (ordered_pair(x,p) in R & ordered_pair(p,y) in R implies ordered_pair(x,y) in R)
+          proof thus thesis by TransR; end;
+          Back: (ordered_pair(y,p) in S & ordered_pair(p,x) in S implies ordered_pair(y,x) in S)
+          proof thus thesis by TransS; end;
+          Forward: (ordered_pair(x,y) in R)
+          proof thus thesis by Across, Edges; end;
+          Reverse: (ordered_pair(y,x) in S)
+          proof thus thesis by Back, BackX, BackY; end;
+          XP: (x <> p)
+          proof thus thesis by Left, LeftDef, ReversalDef, DistinctDef; end;
+          YP: (y <> p)
+          proof thus thesis by Right, RightDef, ReversalDef, DistinctDef; end;
+          Away: (not endpoint(x,y,p))
+          proof thus thesis by XP, YP, EndpointDef; end;
+          Pair: (x <> y implies distinct_members(C,x,y))
+          proof thus thesis by Member, Other, DistinctDef; end;
+          Kept: (distinct_members(C,x,y) & not endpoint(x,y,p) implies directions_agree(R,S,x,y))
+          proof thus thesis by Agreement; end;
+          Same: (x <> y implies directions_agree(R,S,x,y))
+          proof thus thesis by Pair, Away, Kept; end;
+          Match: (x <> y implies ordered_pair(x,y) in S)
+          proof thus thesis by Same, Forward, AgreeDef; end;
+          Anti: (ordered_pair(y,x) in S & ordered_pair(x,y) in S implies y = x)
+          proof thus thesis by UniqueS; end;
+          thus thesis by Match, Reverse, Anti;
+        end;
+        Distinct: (right_partner(R,S,C,p,y) implies x <> y)
+        proof
+          assume Right: right_partner(R,S,C,p,y);
+          Equal: (x = y implies ordered_pair(p,x) in R)
+          proof
+            assume Identity: x = y;
+            thus thesis by Identity, Right, RightDef;
+          end;
+          Apart: (p <> x & ordered_pair(x,p) in R)
+          proof thus thesis by Left, LeftDef, ReversalDef, DistinctDef; end;
+          Anti: (ordered_pair(p,x) in R & ordered_pair(x,p) in R implies p = x)
+          proof thus thesis by UniqueR; end;
+          thus thesis by Equal, Apart, Anti;
+        end;
+        thus thesis by Clash, Distinct;
+      end;
+      thus thesis by Occupied, Each, HasLeftDef;
+    end;
+    thus thesis by All, NoRightDef;
+  end;
+  Vacant: (not has_left_partner(R,S,C,p) implies no_left_partner(R,S,C,p))
+  proof
+    assume None: not has_left_partner(R,S,C,p);
+    All: (for x being object st x in C holds not left_partner(R,S,C,p,x))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Supply: (left_partner(R,S,C,p,x) implies has_left_partner(R,S,C,p))
+      proof
+        assume Left: left_partner(R,S,C,p,x);
+        Witness: (ex z being object st z in C & left_partner(R,S,C,p,z))
+        proof
+          take x;
+          thus thesis by Member, Left;
+        end;
+        thus thesis by Witness, HasLeftDef;
+      end;
+      thus thesis by None, Supply;
+    end;
+    thus thesis by All, NoLeftDef;
+  end;
+  Side: (no_left_partner(R,S,C,p) or no_right_partner(R,S,C,p))
+  proof thus thesis by Vacant, Exclude; end;
+
+  :: #204. A strict intermediate on either side is itself a partner.
+  Interval: (for q, t being object st reversed_pair(R,S,C,p,q) holds
+    (strict_between(R,C,q,t,p) or strict_between(R,C,p,t,q) implies reversed_pair(R,S,C,p,t)))
+  proof
+    let q, t be object;
+    assume Bad: reversed_pair(R,S,C,p,q);
+    assume Position: strict_between(R,C,q,t,p) or strict_between(R,C,p,t,q);
+    Survivor: (q in C & q <> p)
+    proof thus thesis by Bad, ReversalDef, DistinctDef; end;
+    FromLeft: (strict_between(R,C,q,t,p) implies t in C & p <> t & q <> t)
+    proof thus thesis by BetweenDef; end;
+    FromRight: (strict_between(R,C,p,t,q) implies t in C & p <> t & q <> t)
+    proof thus thesis by BetweenDef; end;
+    Middle: (t in C & t <> p & q <> t)
+    proof thus thesis by Position, FromLeft, FromRight; end;
+    NewPair: (distinct_members(C,p,t))
+    proof thus thesis by Repair, Middle, DistinctDef; end;
+    :: Both q and t survive. Transport qRt on the left and tRq on the right.
+    Kept: (distinct_members(C,q,t) & not endpoint(q,t,p))
+    proof thus thesis by Survivor, Middle, DistinctDef, EndpointDef; end;
+    Rule: (distinct_members(C,q,t) & not endpoint(q,t,p) implies directions_agree(R,S,q,t))
+    proof thus thesis by Agreement; end;
+    Same: (directions_agree(R,S,q,t))
+    proof thus thesis by Kept, Rule; end;
+    AtQ: (reversed_pair(R,S,C,p,q) implies
+      (ordered_pair(q,p) in R implies ordered_pair(p,q) in S) &
+      (ordered_pair(p,q) in R implies ordered_pair(q,p) in S))
+    proof thus thesis by Orient; end;
+    Left: (ordered_pair(q,t) in R & ordered_pair(t,p) in R implies left_partner(R,S,C,p,t))
+    proof
+      assume Between: ordered_pair(q,t) in R & ordered_pair(t,p) in R;
+      Across: (ordered_pair(q,t) in R & ordered_pair(t,p) in R implies ordered_pair(q,p) in R)
+      proof thus thesis by TransR; end;
+      Far: (ordered_pair(q,p) in R)
+      proof thus thesis by Between, Across; end;
+      Back: (ordered_pair(p,q) in S)
+      proof thus thesis by Bad, AtQ, Far; end;
+      Link: (ordered_pair(q,t) in S)
+      proof thus thesis by Same, Between, AgreeDef; end;
+      Join: (ordered_pair(p,q) in S & ordered_pair(q,t) in S implies ordered_pair(p,t) in S)
+      proof thus thesis by TransS; end;
+      Near: (ordered_pair(p,t) in S)
+      proof thus thesis by Back, Link, Join; end;
+      Flip: (flipped(R,S,p,t))
+      proof thus thesis by Between, Near, FlipDef; end;
+      thus thesis by NewPair, Flip, Between, LeftDef, ReversalDef;
+    end;
+    Right: (ordered_pair(p,t) in R & ordered_pair(t,q) in R implies right_partner(R,S,C,p,t))
+    proof
+      assume Between: ordered_pair(p,t) in R & ordered_pair(t,q) in R;
+      Across: (ordered_pair(p,t) in R & ordered_pair(t,q) in R implies ordered_pair(p,q) in R)
+      proof thus thesis by TransR; end;
+      Far: (ordered_pair(p,q) in R)
+      proof thus thesis by Between, Across; end;
+      Back: (ordered_pair(q,p) in S)
+      proof thus thesis by Bad, AtQ, Far; end;
+      Link: (ordered_pair(t,q) in S)
+      proof thus thesis by Same, Between, AgreeDef; end;
+      Join: (ordered_pair(t,q) in S & ordered_pair(q,p) in S implies ordered_pair(t,p) in S)
+      proof thus thesis by TransS; end;
+      Near: (ordered_pair(t,p) in S)
+      proof thus thesis by Back, Link, Join; end;
+      Flip: (flipped(R,S,p,t))
+      proof thus thesis by Between, Near, FlipDef; end;
+      thus thesis by NewPair, Flip, Between, RightDef, ReversalDef;
+    end;
+    LeftPoint: (strict_between(R,C,q,t,p) implies
+      ordered_pair(q,t) in R & ordered_pair(t,p) in R)
+    proof thus thesis by BetweenDef; end;
+    RightPoint: (strict_between(R,C,p,t,q) implies
+      ordered_pair(p,t) in R & ordered_pair(t,q) in R)
+    proof thus thesis by BetweenDef; end;
+    LeftFlip: (strict_between(R,C,q,t,p) implies reversed_pair(R,S,C,p,t))
+    proof thus thesis by LeftPoint, Left, LeftDef; end;
+    RightFlip: (strict_between(R,C,p,t,q) implies reversed_pair(R,S,C,p,t))
+    proof thus thesis by RightPoint, Right, RightDef; end;
+    thus thesis by Position, LeftFlip, RightFlip;
+  end;
+
+  :: #198 transfers the chain comparison to S off the diagonal.
+  :: On the diagonal both closed segments contain p.
+  AtP: (ordered_pair(p,p) in R & ordered_pair(p,p) in S)
+  proof
+    InA: (p in A)
+    proof thus thesis by Repair, Domain; end;
+    ReflR: (for x being object st x in A holds ordered_pair(x,x) in R)
+    proof thus thesis by First, PartialOrderDef; end;
+    ReflS: (for x being object st x in A holds ordered_pair(x,x) in S)
+    proof thus thesis by Second, PartialOrderDef; end;
+    thus thesis by InA, ReflR, ReflS;
+  end;
+  Classify: (for x being object st x in C holds
+    (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+    (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+  proof
+    let x be object;
+    assume Member: x in C;
+    Guard: (distinct_members(C,p,x) iff p <> x)
+    proof thus thesis by Member, Repair, DistinctDef; end;
+    Diagonal: (p = x implies ordered_pair(x,p) in R & ordered_pair(x,p) in S)
+    proof
+      assume Equal: p = x;
+      thus thesis by Equal, AtP;
+    end;
+    Off: (p <> x implies
+      (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+      (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+    proof
+      assume Apart: p <> x;
+      Members: (p in C & x in C & p <> x)
+      proof thus thesis by Repair, Member, Apart; end;
+      Row: (comparable_to_all(R,C,p))
+      proof thus thesis by Members, Chain, ChainDef; end;
+      Old: (linked(R,p,x))
+      proof thus thesis by Members, Row, AllDef; end;
+      Both: (p in A & x in A)
+      proof thus thesis by Members, Domain; end;
+      Rule: (p in A & x in A & p <> x implies
+        (comparable(R,p,x) iff comparable(S,p,x)))
+      proof thus thesis by Pairs; end;
+      Links: (linked(R,p,x) iff linked(S,p,x))
+      proof thus thesis by Rule, Both, LinkDef; end;
+      New: (linked(S,p,x))
+      proof thus thesis by Old, Links; end;
+      AntiR: (ordered_pair(p,x) in R & ordered_pair(x,p) in R implies p = x)
+      proof thus thesis by UniqueR; end;
+      AntiS: (ordered_pair(p,x) in S & ordered_pair(x,p) in S implies p = x)
+      proof thus thesis by UniqueS; end;
+      Pair: (distinct_members(C,p,x))
+      proof thus thesis by Guard, Apart; end;
+      thus thesis by Pair, Old, New, AntiR, AntiS, LinkDef, ComparableDef, LeftDef, RightDef, ReversalDef, FlipDef;
+    end;
+    On: (p = x implies not left_partner(R,S,C,p,x) & not right_partner(R,S,C,p,x))
+    proof thus thesis by Guard, LeftDef, RightDef, ReversalDef; end;
+    thus thesis by Off, On, Diagonal;
+  end;
+  Exact: (for x being object holds
+    (segment_changed(R,S,C,p,x) iff reversed_pair(R,S,C,p,x)))
+  proof
+    let x be object;
+    Cases: (x in C implies
+      (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+      (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+    proof thus thesis by Classify; end;
+    Split: (reversed_pair(R,S,C,p,x) iff left_partner(R,S,C,p,x) or right_partner(R,S,C,p,x))
+    proof thus thesis by LeftDef, RightDef, ReversalDef, FlipDef; end;
+    Inside: (reversed_pair(R,S,C,p,x) implies x in C)
+    proof thus thesis by ReversalDef, DistinctDef; end;
+    thus thesis by Cases, Split, Inside, ChangedDef;
+  end;
+
+  :: Absence of a loss gives one inclusion. Absence of a gain gives the other.
+  Forward: (no_left_partner(R,S,C,p) implies segment_included(R,S,C,p))
+  proof
+    assume None: no_left_partner(R,S,C,p);
+    All: (for x being object st x in C holds
+      (ordered_pair(x,p) in R implies ordered_pair(x,p) in S))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Clear: (not left_partner(R,S,C,p,x))
+      proof thus thesis by Member, None, NoLeftDef; end;
+      Cases: (x in C implies
+        (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+        (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+      proof thus thesis by Classify; end;
+      thus thesis by Member, Clear, Cases;
+    end;
+    thus thesis by All, IncludedDef;
+  end;
+  Backward: (no_right_partner(R,S,C,p) implies segment_included(S,R,C,p))
+  proof
+    assume None: no_right_partner(R,S,C,p);
+    All: (for x being object st x in C holds
+      (ordered_pair(x,p) in S implies ordered_pair(x,p) in R))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Clear: (not right_partner(R,S,C,p,x))
+      proof thus thesis by Member, None, NoRightDef; end;
+      Cases: (x in C implies
+        (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+        (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+      proof thus thesis by Classify; end;
+      thus thesis by Member, Clear, Cases;
+    end;
+    thus thesis by All, IncludedDef;
+  end;
+  Nested: (segment_included(R,S,C,p) or segment_included(S,R,C,p))
+  proof thus thesis by Side, Forward, Backward; end;
+  Strict: (for x being object st x in C holds
+    (left_partner(R,S,C,p,x) implies segment_included(S,R,C,p) & not segment_included(R,S,C,p)) &
+    (right_partner(R,S,C,p,x) implies segment_included(R,S,C,p) & not segment_included(S,R,C,p)))
+  proof
+    let x be object;
+    assume Member: x in C;
+    Cases: (x in C implies
+      (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+      (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+    proof thus thesis by Classify; end;
+    KeepR: (segment_included(R,S,C,p) implies
+      (ordered_pair(x,p) in R implies ordered_pair(x,p) in S))
+    proof
+      assume Inc: segment_included(R,S,C,p);
+      thus thesis by Inc, Member, IncludedDef;
+    end;
+    KeepS: (segment_included(S,R,C,p) implies
+      (ordered_pair(x,p) in S implies ordered_pair(x,p) in R))
+    proof
+      assume Inc: segment_included(S,R,C,p);
+      thus thesis by Inc, Member, IncludedDef;
+    end;
+    Loss: (left_partner(R,S,C,p,x) implies not segment_included(R,S,C,p))
+    proof thus thesis by Cases, Member, KeepR; end;
+    Gain: (right_partner(R,S,C,p,x) implies not segment_included(S,R,C,p))
+    proof thus thesis by Cases, Member, KeepS; end;
+    thus thesis by Nested, Loss, Gain;
+  end;
+
+  :: If xRtRy and both ends change, t cannot be p. Extend the interval
+  :: to p on the common side, then apply Interval at the farther end.
+  Convex: (for x, t, y being object st segment_changed(R,S,C,p,x) &
+    segment_changed(R,S,C,p,y) & t in C &
+    ordered_pair(x,t) in R & ordered_pair(t,y) in R holds segment_changed(R,S,C,p,t))
+  proof
+    let x, t, y be object;
+    assume Span: segment_changed(R,S,C,p,x) & segment_changed(R,S,C,p,y) & t in C &
+      ordered_pair(x,t) in R & ordered_pair(t,y) in R;
+    AtX: (segment_changed(R,S,C,p,x) iff reversed_pair(R,S,C,p,x))
+    proof thus thesis by Exact; end;
+    AtY: (segment_changed(R,S,C,p,y) iff reversed_pair(R,S,C,p,y))
+    proof thus thesis by Exact; end;
+    AtT: (segment_changed(R,S,C,p,t) iff reversed_pair(R,S,C,p,t))
+    proof thus thesis by Exact; end;
+    XFlip: (reversed_pair(R,S,C,p,x))
+    proof thus thesis by Span, AtX; end;
+    YFlip: (reversed_pair(R,S,C,p,y))
+    proof thus thesis by Span, AtY; end;
+    Edges: (t in C & ordered_pair(x,t) in R & ordered_pair(t,y) in R)
+    proof thus thesis by Span; end;
+    Before: (no_left_partner(R,S,C,p) implies not ordered_pair(x,p) in R)
+    proof
+      assume None: no_left_partner(R,S,C,p);
+      Member: (x in C)
+      proof thus thesis by XFlip, ReversalDef, DistinctDef; end;
+      Clear: (not left_partner(R,S,C,p,x))
+      proof thus thesis by Member, None, NoLeftDef; end;
+      thus thesis by Clear, XFlip, LeftDef;
+    end;
+    After: (no_right_partner(R,S,C,p) implies not ordered_pair(p,y) in R)
+    proof
+      assume None: no_right_partner(R,S,C,p);
+      Member: (y in C)
+      proof thus thesis by YFlip, ReversalDef, DistinctDef; end;
+      Clear: (not right_partner(R,S,C,p,y))
+      proof thus thesis by Member, None, NoRightDef; end;
+      thus thesis by Clear, YFlip, RightDef;
+    end;
+    NoCross: (not (ordered_pair(x,p) in R & ordered_pair(p,y) in R))
+    proof thus thesis by Side, Before, After; end;
+    IfCenter: (t = p implies ordered_pair(x,p) in R & ordered_pair(p,y) in R)
+    proof
+      assume Equal: t = p;
+      thus thesis by Equal, Edges;
+    end;
+    Away: (p <> t)
+    proof thus thesis by NoCross, IfCenter; end;
+    XSide: (ordered_pair(x,p) in R or ordered_pair(p,x) in R)
+    proof thus thesis by XFlip, ReversalDef, FlipDef; end;
+    YSide: (ordered_pair(y,p) in R or ordered_pair(p,y) in R)
+    proof thus thesis by YFlip, ReversalDef, FlipDef; end;
+    Extend: (ordered_pair(y,p) in R or ordered_pair(p,x) in R)
+    proof thus thesis by XSide, YSide, NoCross; end;
+    JoinLeft: (ordered_pair(t,y) in R & ordered_pair(y,p) in R implies ordered_pair(t,p) in R)
+    proof thus thesis by TransR; end;
+    JoinRight: (ordered_pair(p,x) in R & ordered_pair(x,t) in R implies ordered_pair(p,t) in R)
+    proof thus thesis by TransR; end;
+    Direction: (ordered_pair(t,p) in R or ordered_pair(p,t) in R)
+    proof
+      Path: (ordered_pair(x,t) in R & ordered_pair(t,y) in R)
+      proof thus thesis by Edges; end;
+      thus thesis by Path, Extend, JoinLeft, JoinRight;
+    end;
+    Left: (ordered_pair(t,p) in R implies reversed_pair(R,S,C,p,t))
+    proof
+      assume Below: ordered_pair(t,p) in R;
+      Endpoint: (x = t implies reversed_pair(R,S,C,p,t))
+      proof
+        assume Equal: x = t;
+        thus thesis by Equal, XFlip;
+      end;
+      Interior: (x <> t implies strict_between(R,C,x,t,p))
+      proof thus thesis by Edges, Away, Below, BetweenDef; end;
+      Rule: (reversed_pair(R,S,C,p,x) implies
+        (strict_between(R,C,x,t,p) or strict_between(R,C,p,t,x) implies reversed_pair(R,S,C,p,t)))
+      proof thus thesis by Interval; end;
+      thus thesis by Endpoint, Interior, Rule, XFlip;
+    end;
+    Right: (ordered_pair(p,t) in R implies reversed_pair(R,S,C,p,t))
+    proof
+      assume Above: ordered_pair(p,t) in R;
+      Endpoint: (y = t implies reversed_pair(R,S,C,p,t))
+      proof
+        assume Equal: y = t;
+        thus thesis by Equal, YFlip;
+      end;
+      Interior: (y <> t implies strict_between(R,C,p,t,y))
+      proof thus thesis by Edges, Away, Above, BetweenDef; end;
+      Rule: (reversed_pair(R,S,C,p,y) implies
+        (strict_between(R,C,y,t,p) or strict_between(R,C,p,t,y) implies reversed_pair(R,S,C,p,t)))
+      proof thus thesis by Interval; end;
+      thus thesis by Endpoint, Interior, Rule, YFlip;
+    end;
+    thus thesis by Direction, Left, Right, AtT;
+  end;
+  thus thesis by Nested, Exact, Convex, Strict;
+end;
