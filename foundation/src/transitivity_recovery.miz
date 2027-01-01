@@ -1,0 +1,1199 @@
+:: Original pointwise restriction and single deletion laws.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y, b be object;
+  pred BothDef: both_reach(R,x,y,b) means
+    ordered_pair(x,b) in R & ordered_pair(y,b) in R;
+end;
+
+definition
+  let R, B be set;
+  let x, y, b be object;
+  pred ViaDef: via_output(R,B,x,y,b) means b in B & both_reach(R,x,y,b);
+end;
+
+definition
+  let R, B be set;
+  let x, y be object;
+  pred JoinedDef: joined(R,B,x,y) means
+    ex b being object st b in B & both_reach(R,x,y,b);
+end;
+
+definition
+  let R, B be set;
+  let m, x, b be object;
+  pred RayDef: ray(R,B,m,x,b) means m <> x & via_output(R,B,m,x,b);
+end;
+
+definition
+  let R, B, U be set;
+  let m, b be object;
+  pred LiveDef: live(R,B,U,m,b) means
+    ex x being object st x in U & ray(R,B,m,x,b);
+end;
+
+definition
+  let R, B, U be set;
+  let m be object;
+  pred ThroughDef: through(R,B,U,m) means
+    for x, y being object st x in U & y in U & joined(R,B,x,m) & joined(R,B,m,y)
+    holds joined(R,B,x,y);
+end;
+
+definition
+  let R, B, U be set;
+  let m be object;
+  pred NarrowDef: narrow(R,B,U,m) means
+    for b, c being object st live(R,B,U,m,b) & live(R,B,U,m,c) holds b = c;
+end;
+
+definition
+  let R, B, U be set;
+  let m be object;
+  pred CenterBoundDef: center_bound(R,B,U,m) means
+    for x, b, c being object st x in U & ray(R,B,m,x,b) & ray(R,B,m,x,c)
+    holds b = c;
+end;
+
+definition
+  let U be set;
+  let x, y be object;
+  pred PointsDef: two_points(U,x,y) means x in U & y in U;
+end;
+
+definition
+  let b, c, d be object;
+  pred RepeatDef: repeated_output(b,c,d) means b = c or d = b or d = c;
+end;
+
+:: Exclude just the six edges m,b,x,d,y,c,m with distinct inputs
+:: and distinct outputs. No distinctness between the two sides is required.
+definition
+  let R, B be set;
+  let m, x, y be object;
+  pred SafePairDef: safe_pair(R,B,m,x,y) means
+    for b, c, d being object st ray(R,B,m,x,b) & ray(R,B,m,y,c) &
+      via_output(R,B,x,y,d) holds repeated_output(b,c,d);
+end;
+
+definition
+  let R, B, U be set;
+  let m be object;
+  pred ExclusionDef: local_exclusion(R,B,U,m) means
+    for x, y being object st x in U & y in U & x <> y holds safe_pair(R,B,m,x,y);
+end;
+
+definition
+  let R, B, S, T be set;
+  let m be object;
+  pred LocalRulesDef: local_rules(R,B,S,T,m) means
+    center_bound(R,B,S,m) & local_exclusion(R,B,T,m);
+end;
+
+:: A column is cleared when all its original partners of m are omitted.
+definition
+  let R, B, S, T be set;
+  let m, b be object;
+  pred ClearedDef: cleared(R,B,S,T,m,b) means
+    for x being object st x in S holds (ray(R,B,m,x,b) implies not x in T);
+end;
+
+definition
+  let R, B, S, T be set;
+  let m be object;
+  pred CutDef: cuts_pairs(R,B,S,T,m) means
+    for b, c being object st live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c
+    holds (cleared(R,B,S,T,m,b) or cleared(R,B,S,T,m,c));
+end;
+
+definition
+  let R, B, S, T be set;
+  let m be object;
+  pred RecoveryDef: recovers(R,B,S,T,m) means
+    not through(R,B,S,m) & through(R,B,T,m);
+end;
+
+:: Point tests keep comparisons with a fixed input or output local.
+definition
+  let T be set;
+  let x, a be object;
+  pred RetainDef: retained_after(T,x,a) means x in T iff x <> a;
+end;
+
+definition
+  let R, B be set;
+  let m, a, b, x be object;
+  pred PartnerTestDef: partner_test(R,B,m,a,b,x) means ray(R,B,m,x,b) implies x = a;
+end;
+
+definition
+  let d, b, c be object;
+  pred EitherDef: either_output(d,b,c) means d = b or d = c;
+end;
+
+definition
+  let S, T be set;
+  let a be object;
+  pred DeleteDef: drops_point(S,T,a) means a in S &
+    (for x being object st x in S holds retained_after(T,x,a));
+end;
+
+definition
+  let R, B, S be set;
+  let m, a, b be object;
+  pred SoleDef: sole_other(R,B,S,m,a,b) means ray(R,B,m,a,b) &
+    (for x being object st x in S holds partner_test(R,B,m,a,b,x));
+end;
+
+definition
+  let R, B, S be set;
+  let m, b, c be object;
+  pred CoverDef: covers_live(R,B,S,m,b,c) means
+    for d being object st live(R,B,S,m,d) holds either_output(d,b,c);
+end;
+
+:: Name the output whose sole other point is a first.
+definition
+  let R, B, S be set;
+  let m, a, b, c be object;
+  pred ExactDef: exact_pair(R,B,S,m,a,b,c) means
+    live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c &
+    sole_other(R,B,S,m,a,b) & covers_live(R,B,S,m,b,c);
+end;
+
+definition
+  let R, B, S be set;
+  let m, a, b be object;
+  pred MateDef: has_mate(R,B,S,m,a,b) means
+    ex c being object st c in B & exact_pair(R,B,S,m,a,b,c);
+end;
+
+definition
+  let R, B, S be set;
+  let m, a be object;
+  pred TwoDef: two_with_sole(R,B,S,m,a) means
+    ex b being object st b in B & has_mate(R,B,S,m,a,b);
+end;
+
+definition
+  let R, B, S, T be set;
+  let m be object;
+  pred ProfileDef: restriction_profile(R,B,S,T,m) means
+    (through(R,B,S,m) implies through(R,B,T,m)) &
+    (for b being object holds
+      (live(R,B,T,m,b) iff live(R,B,S,m,b) & not cleared(R,B,S,T,m,b))) &
+    (narrow(R,B,T,m) iff cuts_pairs(R,B,S,T,m));
+end;
+
+definition
+  let R, B, S, T be set;
+  let m, a be object;
+  pred RepairDef: repair_test(R,B,S,T,m,a) means
+    (recovers(R,B,S,T,m) iff two_with_sole(R,B,S,m,a)) &
+    (recovers(R,B,S,T,m) implies joined(R,B,m,a));
+end;
+
+theorem TransitivityRecovery:
+  for R, B, S, T being set st T c= S holds
+  for m being object st m in T holds
+    restriction_profile(R,B,S,T,m) &
+    (local_rules(R,B,S,T,m) implies
+      (through(R,B,T,m) iff narrow(R,B,T,m))) &
+    (for a being object st drops_point(S,T,a) holds
+      m <> a &
+      (for b being object st live(R,B,S,m,b) holds
+        (cleared(R,B,S,T,m,b) iff sole_other(R,B,S,m,a,b))) &
+      (center_bound(R,B,S,m) & local_exclusion(R,B,S,m) implies
+        repair_test(R,B,S,T,m,a)))
+proof
+  let R, B, S, T be set;
+  assume Inclusion: T c= S;
+  let m be object;
+  assume Retained: m in T;
+
+  Inherited: (through(R,B,S,m) implies through(R,B,T,m))
+  proof
+    assume Old: through(R,B,S,m);
+    Paths: (for x, y being object st x in S & y in S & joined(R,B,x,m) &
+      joined(R,B,m,y) holds joined(R,B,x,y))
+    proof
+      thus thesis by Old, ThroughDef;
+    end;
+    Restricted: (for x, y being object st x in T & y in T & joined(R,B,x,m) &
+      joined(R,B,m,y) holds joined(R,B,x,y))
+    proof
+      let x, y be object;
+      assume Path: x in T & y in T & joined(R,B,x,m) & joined(R,B,m,y);
+      Points: x in T & y in T
+      proof
+        thus thesis by Path;
+      end;
+      Larger: x in S & y in S
+      proof
+        Left: x in S
+        proof
+          thus thesis by Points, Inclusion, SubsetDef;
+        end;
+        Right: y in S
+        proof
+          thus thesis by Points, Inclusion, SubsetDef;
+        end;
+        thus thesis by Left, Right;
+      end;
+      Close: (x in S & y in S & joined(R,B,x,m) & joined(R,B,m,y) implies joined(R,B,x,y))
+      proof
+        thus thesis by Paths;
+      end;
+      Links: joined(R,B,x,m) & joined(R,B,m,y)
+      proof
+        thus thesis by Path;
+      end;
+      thus thesis by Close, Larger, Links;
+    end;
+    thus thesis by Restricted, ThroughDef;
+  end;
+
+  :: Move an individual witness, keeping the same output.
+  Witness: (for U being set holds for x, b being object st x in U &
+    ray(R,B,m,x,b) holds live(R,B,U,m,b))
+  proof
+    let U be set;
+    let x, b be object;
+    assume Other: x in U & ray(R,B,m,x,b);
+    Found: (ex u being object st u in U & ray(R,B,m,u,b))
+    proof
+      take x;
+      thus thesis by Other;
+    end;
+    thus thesis by Found, LiveDef;
+  end;
+  Transfer: (for b being object holds
+    (live(R,B,T,m,b) iff live(R,B,S,m,b) & not cleared(R,B,S,T,m,b)))
+  proof
+    let b be object;
+    Keep: (live(R,B,T,m,b) implies live(R,B,S,m,b) & not cleared(R,B,S,T,m,b))
+    proof
+      assume Survives: live(R,B,T,m,b);
+      Each: (for x being object st x in T holds
+        (ray(R,B,m,x,b) implies live(R,B,S,m,b) & not cleared(R,B,S,T,m,b)))
+      proof
+        let x be object;
+        assume Inside: x in T;
+        assume Partner: ray(R,B,m,x,b);
+        Before: x in S
+        proof
+          thus thesis by Inside, Inclusion, SubsetDef;
+        end;
+        Counts: (x in S & ray(R,B,m,x,b) implies live(R,B,S,m,b))
+        proof
+          thus thesis by Witness;
+        end;
+        Present: live(R,B,S,m,b)
+        proof
+          thus thesis by Before, Partner, Counts;
+        end;
+        Impossible: (cleared(R,B,S,T,m,b) implies not x in T)
+        proof
+          assume Gone: cleared(R,B,S,T,m,b);
+          thus thesis by Gone, Before, Partner, ClearedDef;
+        end;
+        thus thesis by Inside, Impossible, Present;
+      end;
+      thus thesis by Each, Survives, LiveDef;
+    end;
+    Absent: (not live(R,B,T,m,b) implies cleared(R,B,S,T,m,b))
+    proof
+      assume Missing: not live(R,B,T,m,b);
+      AllGone: (for x being object st x in S holds
+        (ray(R,B,m,x,b) implies not x in T))
+      proof
+        let x be object;
+        assume Original: x in S;
+        Also: (x in T & ray(R,B,m,x,b) implies live(R,B,T,m,b))
+        proof
+          thus thesis by Witness;
+        end;
+        thus thesis by Missing, Also;
+      end;
+      thus thesis by AllGone, ClearedDef;
+    end;
+    thus thesis by Keep, Absent;
+  end;
+  Cut: (narrow(R,B,T,m) iff cuts_pairs(R,B,S,T,m))
+  proof
+    Only: (narrow(R,B,T,m) implies cuts_pairs(R,B,S,T,m))
+    proof
+      assume Few: narrow(R,B,T,m);
+      Limit: (for b, c being object st live(R,B,T,m,b) & live(R,B,T,m,c) holds b = c)
+      proof
+        thus thesis by Few, NarrowDef;
+      end;
+      Every: (for b, c being object st live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c
+        holds (cleared(R,B,S,T,m,b) or cleared(R,B,S,T,m,c)))
+      proof
+        let b, c be object;
+        assume Pair: live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c;
+        Small: (live(R,B,T,m,b) & live(R,B,T,m,c) implies b = c)
+        proof
+          thus thesis by Limit;
+        end;
+        Left: (live(R,B,T,m,b) iff live(R,B,S,m,b) & not cleared(R,B,S,T,m,b))
+        proof
+          thus thesis by Transfer;
+        end;
+        Right: (live(R,B,T,m,c) iff live(R,B,S,m,c) & not cleared(R,B,S,T,m,c))
+        proof
+          thus thesis by Transfer;
+        end;
+        First: (not cleared(R,B,S,T,m,b) implies live(R,B,T,m,b))
+        proof
+          thus thesis by Left, Pair;
+        end;
+        Second: (not cleared(R,B,S,T,m,c) implies live(R,B,T,m,c))
+        proof
+          thus thesis by Right, Pair;
+        end;
+        Different: b <> c
+        proof
+          thus thesis by Pair;
+        end;
+        thus thesis by Small, First, Second, Different;
+      end;
+      thus thesis by Every, CutDef;
+    end;
+    Enough: (cuts_pairs(R,B,S,T,m) implies narrow(R,B,T,m))
+    proof
+      assume Hit: cuts_pairs(R,B,S,T,m);
+      Every: (for b, c being object st live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c
+        holds (cleared(R,B,S,T,m,b) or cleared(R,B,S,T,m,c)))
+      proof
+        thus thesis by Hit, CutDef;
+      end;
+      Limit: (for b, c being object st live(R,B,T,m,b) & live(R,B,T,m,c) holds b = c)
+      proof
+        let b, c be object;
+        assume Both: live(R,B,T,m,b) & live(R,B,T,m,c);
+        Left: (live(R,B,T,m,b) iff live(R,B,S,m,b) & not cleared(R,B,S,T,m,b))
+        proof
+          thus thesis by Transfer;
+        end;
+        Right: (live(R,B,T,m,c) iff live(R,B,S,m,c) & not cleared(R,B,S,T,m,c))
+        proof
+          thus thesis by Transfer;
+        end;
+        Remain: live(R,B,S,m,b) & not cleared(R,B,S,T,m,b) &
+          live(R,B,S,m,c) & not cleared(R,B,S,T,m,c)
+        proof
+          thus thesis by Both, Left, Right;
+        end;
+        Cannot: (live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c implies
+          (cleared(R,B,S,T,m,b) or cleared(R,B,S,T,m,c)))
+        proof
+          thus thesis by Every;
+        end;
+        thus thesis by Cannot, Remain;
+      end;
+      thus thesis by Limit, NarrowDef;
+    end;
+    thus thesis by Only, Enough;
+  end;
+
+  Profile: restriction_profile(R,B,S,T,m)
+  proof
+    thus thesis by Inherited, Transfer, Cut, ProfileDef;
+  end;
+
+  :: Bridge the cut test to paths, using only uniqueness at m.
+  Link: (for x, y, b being object st via_output(R,B,x,y,b) holds joined(R,B,x,y))
+  proof
+    let x, y, b be object;
+    assume Edges: via_output(R,B,x,y,b);
+    Found: (ex d being object st d in B & both_reach(R,x,y,d))
+    proof
+      take b;
+      thus thesis by Edges, ViaDef;
+    end;
+    thus thesis by Found, JoinedDef;
+  end;
+  Local: (for U being set st U c= S & center_bound(R,B,S,m) & local_exclusion(R,B,U,m)
+    holds (through(R,B,U,m) iff narrow(R,B,U,m)))
+  proof
+    let U be set;
+    assume Rules: U c= S & center_bound(R,B,S,m) & local_exclusion(R,B,U,m);
+    Bound: (for x, b, c being object st x in U & ray(R,B,m,x,b) & ray(R,B,m,x,c)
+      holds b = c)
+    proof
+      let x, b, c be object;
+      assume Rays: x in U & ray(R,B,m,x,b) & ray(R,B,m,x,c);
+      Point: x in U
+      proof
+        thus thesis by Rays;
+      end;
+      Before: x in S
+      proof
+        thus thesis by Rules, Point, SubsetDef;
+      end;
+      Law: (for u, p, q being object st u in S & ray(R,B,m,u,p) & ray(R,B,m,u,q)
+        holds p = q)
+      proof
+        thus thesis by Rules, CenterBoundDef;
+      end;
+      Here: (x in S & ray(R,B,m,x,b) & ray(R,B,m,x,c) implies b = c)
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Here, Before, Rays;
+    end;
+
+    :: Each possible closing edge forces the two labels to agree.
+    Same: (for x, y, b, c being object st two_points(U,x,y) &
+      ray(R,B,m,x,b) & ray(R,B,m,y,c) & joined(R,B,x,y) holds b = c)
+    proof
+      let x, y, b, c be object;
+      assume Data: two_points(U,x,y) & ray(R,B,m,x,b) & ray(R,B,m,y,c) & joined(R,B,x,y);
+      Points: x in U & y in U
+      proof
+        thus thesis by Data, PointsDef;
+      end;
+      Rays: ray(R,B,m,x,b) & ray(R,B,m,y,c)
+      proof
+        thus thesis by Data;
+      end;
+      Limit: (x in U & ray(R,B,m,x,b) & ray(R,B,m,x,c) implies b = c)
+      proof
+        thus thesis by Bound;
+      end;
+      Coincide: (x = y implies b = c)
+      proof
+        assume Equal: x = y;
+        Other: ray(R,B,m,x,c)
+        proof
+          thus thesis by Equal, Rays;
+        end;
+        thus thesis by Points, Rays, Other, Limit;
+      end;
+      Separate: (x <> y implies b = c)
+      proof
+        assume Distinct: x <> y;
+        Pairs: (for u, v being object st u in U & v in U & u <> v holds safe_pair(R,B,m,u,v))
+        proof
+          thus thesis by Rules, ExclusionDef;
+        end;
+        Here: (x in U & y in U & x <> y implies safe_pair(R,B,m,x,y))
+        proof
+          thus thesis by Pairs;
+        end;
+        Safe: safe_pair(R,B,m,x,y)
+        proof
+          thus thesis by Points, Distinct, Here;
+        end;
+        Cycles: (for p, q, r being object st ray(R,B,m,x,p) & ray(R,B,m,y,q) &
+          via_output(R,B,x,y,r) holds repeated_output(p,q,r))
+        proof
+          thus thesis by Safe, SafePairDef;
+        end;
+        Each: (for d being object st d in B holds (both_reach(R,x,y,d) implies b = c))
+        proof
+          let d be object;
+          assume Output: d in B;
+          assume Close: both_reach(R,x,y,d);
+          Test: (ray(R,B,m,x,b) & ray(R,B,m,y,c) & via_output(R,B,x,y,d)
+            implies repeated_output(b,c,d))
+          proof
+            thus thesis by Cycles;
+          end;
+          Repeat: repeated_output(b,c,d)
+          proof
+            thus thesis by Test, Rays, Output, Close, ViaDef;
+          end;
+          AtB: (d = b implies b = c)
+          proof
+            assume Equal: d = b;
+            EndpointEdge: ordered_pair(y,b) in R
+            proof
+              thus thesis by Equal, Close, BothDef;
+            end;
+            Source: m <> y & via_output(R,B,m,x,b)
+            proof
+              thus thesis by Rays, RayDef;
+            end;
+            NewRay: ray(R,B,m,y,b)
+            proof
+              thus thesis by EndpointEdge, Source, RayDef, ViaDef, BothDef;
+            end;
+            OtherLimit: (y in U & ray(R,B,m,y,b) & ray(R,B,m,y,c) implies b = c)
+            proof
+              thus thesis by Bound;
+            end;
+            thus thesis by Points, Rays, NewRay, OtherLimit;
+          end;
+          AtC: (d = c implies b = c)
+          proof
+            assume Equal: d = c;
+            EndpointEdge: ordered_pair(x,c) in R
+            proof
+              thus thesis by Equal, Close, BothDef;
+            end;
+            Source: m <> x & via_output(R,B,m,y,c)
+            proof
+              thus thesis by Rays, RayDef;
+            end;
+            NewRay: ray(R,B,m,x,c)
+            proof
+              thus thesis by EndpointEdge, Source, RayDef, ViaDef, BothDef;
+            end;
+            thus thesis by Points, Rays, NewRay, Limit;
+          end;
+          thus thesis by Repeat, AtB, AtC, RepeatDef;
+        end;
+        Common: joined(R,B,x,y)
+        proof
+          thus thesis by Data;
+        end;
+        thus thesis by Each, Common, JoinedDef;
+      end;
+      thus thesis by Coincide, Separate;
+    end;
+    Forward: (through(R,B,U,m) implies narrow(R,B,U,m))
+    proof
+      assume Transitive: through(R,B,U,m);
+      Paths: (for x, y being object st x in U & y in U &
+        joined(R,B,x,m) & joined(R,B,m,y) holds joined(R,B,x,y))
+      proof
+        thus thesis by Transitive, ThroughDef;
+      end;
+      Few: (for b, c being object st live(R,B,U,m,b) & live(R,B,U,m,c) holds b = c)
+      proof
+        let b, c be object;
+        assume Shared: live(R,B,U,m,b) & live(R,B,U,m,c);
+        First: (for x being object st x in U holds (ray(R,B,m,x,b) implies b = c))
+        proof
+          let x be object;
+          assume X: x in U;
+          assume Left: ray(R,B,m,x,b);
+          Second: (for y being object st y in U holds (ray(R,B,m,y,c) implies b = c))
+          proof
+            let y be object;
+            assume Y: y in U;
+            assume Right: ray(R,B,m,y,c);
+            FromX: (via_output(R,B,x,m,b) implies joined(R,B,x,m))
+            proof
+              thus thesis by Link;
+            end;
+            ToY: (via_output(R,B,m,y,c) implies joined(R,B,m,y))
+            proof
+              thus thesis by Link;
+            end;
+            Start: joined(R,B,x,m)
+            proof
+              thus thesis by FromX, Left, RayDef, ViaDef, BothDef;
+            end;
+            Finish: joined(R,B,m,y)
+            proof
+              thus thesis by ToY, Right, RayDef;
+            end;
+            Path: (x in U & y in U & joined(R,B,x,m) & joined(R,B,m,y) implies joined(R,B,x,y))
+            proof
+              thus thesis by Paths;
+            end;
+            Close: joined(R,B,x,y)
+            proof
+              thus thesis by X, Y, Start, Finish, Path;
+            end;
+            Agree: (two_points(U,x,y) & ray(R,B,m,x,b) & ray(R,B,m,y,c) &
+              joined(R,B,x,y) implies b = c)
+            proof
+              thus thesis by Same;
+            end;
+            thus thesis by X, Y, Left, Right, Close, Agree, PointsDef;
+          end;
+          Other: live(R,B,U,m,c)
+          proof
+            thus thesis by Shared;
+          end;
+          thus thesis by Second, Other, LiveDef;
+        end;
+        One: live(R,B,U,m,b)
+        proof
+          thus thesis by Shared;
+        end;
+        thus thesis by First, One, LiveDef;
+      end;
+      thus thesis by Few, NarrowDef;
+    end;
+    Back: (narrow(R,B,U,m) implies through(R,B,U,m))
+    proof
+      assume Small: narrow(R,B,U,m);
+      Few: (for b, c being object st live(R,B,U,m,b) & live(R,B,U,m,c) holds b = c)
+      proof
+        thus thesis by Small, NarrowDef;
+      end;
+      Paths: (for x, y being object st x in U & y in U &
+        joined(R,B,x,m) & joined(R,B,m,y) holds joined(R,B,x,y))
+      proof
+        let x, y be object;
+        assume Path: x in U & y in U & joined(R,B,x,m) & joined(R,B,m,y);
+        Left: joined(R,B,x,m)
+        proof
+          thus thesis by Path;
+        end;
+        Right: joined(R,B,m,y)
+        proof
+          thus thesis by Path;
+        end;
+        Endpoint: ((m = x or m = y) implies joined(R,B,x,y))
+        proof
+          First: (m = x implies joined(R,B,x,y))
+          proof
+            thus thesis by Right;
+          end;
+          Second: (m = y implies joined(R,B,x,y))
+          proof
+            thus thesis by Left;
+          end;
+          thus thesis by First, Second;
+        end;
+        Others: (m <> x & m <> y implies joined(R,B,x,y))
+        proof
+          assume Away: m <> x & m <> y;
+          First: (for b being object st b in B holds
+            (both_reach(R,x,m,b) implies joined(R,B,x,y)))
+          proof
+            let b be object;
+            assume BOne: b in B;
+            assume Start: both_reach(R,x,m,b);
+            RayX: ray(R,B,m,x,b)
+            proof
+              thus thesis by Away, BOne, Start, RayDef, ViaDef, BothDef;
+            end;
+            AtX: (x in U & ray(R,B,m,x,b) implies live(R,B,U,m,b))
+            proof
+              thus thesis by Witness;
+            end;
+            LiveX: live(R,B,U,m,b)
+            proof
+              thus thesis by Path, RayX, AtX;
+            end;
+            Second: (for c being object st c in B holds
+              (both_reach(R,m,y,c) implies joined(R,B,x,y)))
+            proof
+              let c be object;
+              assume BTwo: c in B;
+              assume Finish: both_reach(R,m,y,c);
+              RayY: ray(R,B,m,y,c)
+              proof
+                thus thesis by Away, BTwo, Finish, RayDef, ViaDef;
+              end;
+              AtY: (y in U & ray(R,B,m,y,c) implies live(R,B,U,m,c))
+              proof
+                thus thesis by Witness;
+              end;
+              LiveY: live(R,B,U,m,c)
+              proof
+                thus thesis by Path, RayY, AtY;
+              end;
+              Limit: (live(R,B,U,m,b) & live(R,B,U,m,c) implies b = c)
+              proof
+                thus thesis by Few;
+              end;
+              Equal: b = c
+              proof
+                thus thesis by LiveX, LiveY, Limit;
+              end;
+              Edges: via_output(R,B,x,y,b)
+              proof
+                EndpointEdge: ordered_pair(y,b) in R
+                proof
+                  thus thesis by Equal, Finish, BothDef;
+                end;
+                thus thesis by BOne, Start, EndpointEdge, ViaDef, BothDef;
+              end;
+              UseB: (via_output(R,B,x,y,b) implies joined(R,B,x,y))
+              proof
+                thus thesis by Link;
+              end;
+              thus thesis by UseB, Edges;
+            end;
+            thus thesis by Second, Right, JoinedDef;
+          end;
+          thus thesis by First, Left, JoinedDef;
+        end;
+        thus thesis by Endpoint, Others;
+      end;
+      thus thesis by Paths, ThroughDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+  RestrictedTest: (local_rules(R,B,S,T,m) implies
+    (through(R,B,T,m) iff narrow(R,B,T,m)))
+  proof
+    Here: (T c= S & center_bound(R,B,S,m) & local_exclusion(R,B,T,m) implies
+      (through(R,B,T,m) iff narrow(R,B,T,m)))
+    proof
+      thus thesis by Local;
+    end;
+    thus thesis by Here, Inclusion, LocalRulesDef;
+  end;
+
+  :: Delete one supplied point. The center is retained, so it cannot be a.
+  Deletion: (for a being object st drops_point(S,T,a) holds
+    m <> a &
+    (for b being object st live(R,B,S,m,b) holds
+      (cleared(R,B,S,T,m,b) iff sole_other(R,B,S,m,a,b))) &
+    (center_bound(R,B,S,m) & local_exclusion(R,B,S,m) implies
+      repair_test(R,B,S,T,m,a)))
+  proof
+    let a be object;
+    assume Edit: drops_point(S,T,a);
+    Rule: (for x being object st x in S holds retained_after(T,x,a))
+    proof
+      thus thesis by Edit, DeleteDef;
+    end;
+    Removed: a in S
+    proof
+      thus thesis by Edit, DeleteDef;
+    end;
+    Different: m <> a
+    proof
+      Center: m in S
+      proof
+        thus thesis by Retained, Inclusion, SubsetDef;
+      end;
+      thus thesis by Center, Retained, Rule, RetainDef;
+    end;
+    Loss: (for b being object st live(R,B,S,m,b) holds
+      (cleared(R,B,S,T,m,b) iff sole_other(R,B,S,m,a,b)))
+    proof
+      let b be object;
+      assume Shared: live(R,B,S,m,b);
+      Lost: (cleared(R,B,S,T,m,b) implies sole_other(R,B,S,m,a,b))
+      proof
+        assume Cleared: cleared(R,B,S,T,m,b);
+        Unique: (for x being object st x in S holds partner_test(R,B,m,a,b,x))
+        proof
+          let x be object;
+          assume Point: x in S;
+          Membership: (x in T iff x <> a)
+          proof
+            thus thesis by Rule, Point, RetainDef;
+          end;
+          Omitted: (ray(R,B,m,x,b) implies not x in T)
+          proof
+            thus thesis by Cleared, Point, ClearedDef;
+          end;
+          thus thesis by Membership, Omitted, PartnerTestDef;
+        end;
+        Each: (for x being object st x in S holds
+          (ray(R,B,m,x,b) implies ray(R,B,m,a,b)))
+        proof
+          let x be object;
+          assume Point: x in S;
+          assume Other: ray(R,B,m,x,b);
+          Equal: x = a
+          proof
+            thus thesis by Unique, Point, Other, PartnerTestDef;
+          end;
+          thus thesis by Other, Equal;
+        end;
+        Actual: ray(R,B,m,a,b)
+        proof
+          thus thesis by Shared, Each, LiveDef;
+        end;
+        thus thesis by Actual, Unique, SoleDef;
+      end;
+      Converse: (sole_other(R,B,S,m,a,b) implies cleared(R,B,S,T,m,b))
+      proof
+        assume Sole: sole_other(R,B,S,m,a,b);
+        AllGone: (for x being object st x in S holds (ray(R,B,m,x,b) implies not x in T))
+        proof
+          let x be object;
+          assume Point: x in S;
+          Membership: (x in T iff x <> a)
+          proof
+            thus thesis by Rule, Point, RetainDef;
+          end;
+          Same: (ray(R,B,m,x,b) implies x = a)
+          proof
+            thus thesis by Sole, Point, SoleDef, PartnerTestDef;
+          end;
+          thus thesis by Membership, Same;
+        end;
+        thus thesis by AllGone, ClearedDef;
+      end;
+      thus thesis by Lost, Converse;
+    end;
+
+    Single: (center_bound(R,B,S,m) & local_exclusion(R,B,S,m) implies
+      repair_test(R,B,S,T,m,a))
+    proof
+      assume Conditions: center_bound(R,B,S,m) & local_exclusion(R,B,S,m);
+      Original: (through(R,B,S,m) iff narrow(R,B,S,m))
+      proof
+        Reflexive: S c= S
+        proof
+          Identity: (for x being object st x in S holds x in S)
+          proof
+            let x be object;
+            assume Point: x in S;
+            thus thesis by Point;
+          end;
+          thus thesis by Identity, SubsetDef;
+        end;
+        Test: (S c= S & center_bound(R,B,S,m) & local_exclusion(R,B,S,m) implies
+          (through(R,B,S,m) iff narrow(R,B,S,m)))
+        proof
+          thus thesis by Local;
+        end;
+        thus thesis by Reflexive, Conditions, Test;
+      end;
+      After: (through(R,B,T,m) iff narrow(R,B,T,m))
+      proof
+        AllPairs: (for x, y being object st x in S & y in S & x <> y
+          holds safe_pair(R,B,m,x,y))
+        proof
+          thus thesis by Conditions, ExclusionDef;
+        end;
+        Remaining: (for x, y being object st x in T & y in T & x <> y
+          holds safe_pair(R,B,m,x,y))
+        proof
+          let x, y be object;
+          assume Pair: x in T & y in T & x <> y;
+          First: x in S
+          proof
+            thus thesis by Pair, Inclusion, SubsetDef;
+          end;
+          Second: y in S
+          proof
+            thus thesis by Pair, Inclusion, SubsetDef;
+          end;
+          Here: (x in S & y in S & x <> y implies safe_pair(R,B,m,x,y))
+          proof
+            thus thesis by AllPairs;
+          end;
+          thus thesis by First, Second, Here, Pair;
+        end;
+        Safe: local_exclusion(R,B,T,m)
+        proof
+          thus thesis by Remaining, ExclusionDef;
+        end;
+        thus thesis by Conditions, Safe, RestrictedTest, LocalRulesDef;
+      end;
+      Change: (recovers(R,B,S,T,m) iff not narrow(R,B,S,m) & narrow(R,B,T,m))
+      proof
+        thus thesis by Original, After, RecoveryDef;
+      end;
+      :: Two different columns cannot both be lost at a.
+      AtMostOne: (for b, c being object st live(R,B,S,m,b) & live(R,B,S,m,c) &
+        cleared(R,B,S,T,m,b) & cleared(R,B,S,T,m,c) holds b = c)
+      proof
+        let b, c be object;
+        assume Gone: live(R,B,S,m,b) & live(R,B,S,m,c) &
+          cleared(R,B,S,T,m,b) & cleared(R,B,S,T,m,c);
+        Left: (live(R,B,S,m,b) implies
+          (cleared(R,B,S,T,m,b) iff sole_other(R,B,S,m,a,b)))
+        proof
+          thus thesis by Loss;
+        end;
+        Right: (live(R,B,S,m,c) implies
+          (cleared(R,B,S,T,m,c) iff sole_other(R,B,S,m,a,c)))
+        proof
+          thus thesis by Loss;
+        end;
+        RayB: ray(R,B,m,a,b)
+        proof
+          thus thesis by Left, Gone, SoleDef;
+        end;
+        RayC: ray(R,B,m,a,c)
+        proof
+          thus thesis by Right, Gone, SoleDef;
+        end;
+        Law: (for x, p, q being object st x in S & ray(R,B,m,x,p) & ray(R,B,m,x,q)
+          holds p = q)
+        proof
+          thus thesis by Conditions, CenterBoundDef;
+        end;
+        Here: (a in S & ray(R,B,m,a,b) & ray(R,B,m,a,c) implies b = c)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Here, Removed, RayB, RayC;
+      end;
+      Output: (for b being object st live(R,B,S,m,b) holds b in B)
+      proof
+        let b be object;
+        assume Shared: live(R,B,S,m,b);
+        Each: (for x being object st x in S holds (ray(R,B,m,x,b) implies b in B))
+        proof
+          let x be object;
+          assume Point: x in S;
+          assume Partner: ray(R,B,m,x,b);
+          thus thesis by Partner, RayDef, ViaDef;
+        end;
+        thus thesis by Shared, Each, LiveDef;
+      end;
+
+      Necessary: (recovers(R,B,S,T,m) implies two_with_sole(R,B,S,m,a))
+      proof
+        assume Fixed: recovers(R,B,S,T,m);
+        Small: narrow(R,B,T,m)
+        proof
+          thus thesis by Fixed, Change;
+        end;
+        Every: (for b, c being object st live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c
+          holds (cleared(R,B,S,T,m,b) or cleared(R,B,S,T,m,c)))
+        proof
+          Hit: cuts_pairs(R,B,S,T,m)
+          proof
+            thus thesis by Small, Cut;
+          end;
+          thus thesis by Hit, CutDef;
+        end;
+        :: Orient a pair with its cleared output first. A third live
+        :: output must either be cleared too or coincide with the survivor.
+        Build: (for b, c being object st live(R,B,S,m,b) & live(R,B,S,m,c) &
+          b <> c & cleared(R,B,S,T,m,b) holds two_with_sole(R,B,S,m,a))
+        proof
+          let b, c be object;
+          assume Pair: live(R,B,S,m,b) & live(R,B,S,m,c) &
+            b <> c & cleared(R,B,S,T,m,b);
+          Unique: (live(R,B,S,m,b) & live(R,B,S,m,c) &
+            cleared(R,B,S,T,m,b) & cleared(R,B,S,T,m,c) implies b = c)
+          proof
+            thus thesis by AtMostOne;
+          end;
+          Survives: not cleared(R,B,S,T,m,c)
+          proof
+            thus thesis by Unique, Pair;
+          end;
+          Alternatives: (for d being object st live(R,B,S,m,d) holds either_output(d,b,c))
+          proof
+            let d be object;
+            assume Shared: live(R,B,S,m,d);
+            Same: (live(R,B,S,m,d) & live(R,B,S,m,b) &
+              cleared(R,B,S,T,m,d) & cleared(R,B,S,T,m,b) implies d = b)
+            proof
+              thus thesis by AtMostOne;
+            end;
+            Lost: (cleared(R,B,S,T,m,d) implies d = b)
+            proof
+              First: live(R,B,S,m,b) & cleared(R,B,S,T,m,b)
+              proof
+                thus thesis by Pair;
+              end;
+              thus thesis by Shared, Same, First;
+            end;
+            Hit: (live(R,B,S,m,d) & live(R,B,S,m,c) & d <> c implies
+              (cleared(R,B,S,T,m,d) or cleared(R,B,S,T,m,c)))
+            proof
+              thus thesis by Every;
+            end;
+            Second: live(R,B,S,m,c)
+            proof
+              thus thesis by Pair;
+            end;
+            thus thesis by Shared, Second, Hit, Survives, Lost, EitherDef;
+          end;
+          Cover: covers_live(R,B,S,m,b,c)
+          proof
+            thus thesis by Alternatives, CoverDef;
+          end;
+          Character: (live(R,B,S,m,b) implies
+            (cleared(R,B,S,T,m,b) iff sole_other(R,B,S,m,a,b)))
+          proof
+            thus thesis by Loss;
+          end;
+          Sole: sole_other(R,B,S,m,a,b)
+          proof
+            thus thesis by Pair, Character;
+          end;
+          Exact: exact_pair(R,B,S,m,a,b,c)
+          proof
+            thus thesis by Pair, Sole, Cover, ExactDef;
+          end;
+          Left: (live(R,B,S,m,b) implies b in B)
+          proof
+            thus thesis by Output;
+          end;
+          Right: (live(R,B,S,m,c) implies c in B)
+          proof
+            thus thesis by Output;
+          end;
+          Second: (ex q being object st q in B & exact_pair(R,B,S,m,a,b,q))
+          proof
+            take c;
+            thus thesis by Right, Pair, Exact;
+          end;
+          Mate: has_mate(R,B,S,m,a,b)
+          proof
+            thus thesis by Second, MateDef;
+          end;
+          First: (ex p being object st p in B & has_mate(R,B,S,m,a,p))
+          proof
+            take b;
+            thus thesis by Left, Pair, Mate;
+          end;
+          thus thesis by First, TwoDef;
+        end;
+        Without: (not two_with_sole(R,B,S,m,a) implies narrow(R,B,S,m))
+        proof
+          assume NoPair: not two_with_sole(R,B,S,m,a);
+          Few: (for b, c being object st live(R,B,S,m,b) & live(R,B,S,m,c) holds b = c)
+          proof
+            let b, c be object;
+            assume Both: live(R,B,S,m,b) & live(R,B,S,m,c);
+            Hit: (live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c implies
+              (cleared(R,B,S,T,m,b) or cleared(R,B,S,T,m,c)))
+            proof
+              thus thesis by Every;
+            end;
+            Left: (live(R,B,S,m,b) & live(R,B,S,m,c) &
+              b <> c & cleared(R,B,S,T,m,b) implies two_with_sole(R,B,S,m,a))
+            proof
+              thus thesis by Build;
+            end;
+            Right: (live(R,B,S,m,c) & live(R,B,S,m,b) &
+              c <> b & cleared(R,B,S,T,m,c) implies two_with_sole(R,B,S,m,a))
+            proof
+              thus thesis by Build;
+            end;
+            Reverse: (b <> c implies c <> b)
+            proof
+              Swap: (c = b implies b = c)
+              proof
+                assume Equality: c = b;
+                thus thesis by Equality;
+              end;
+              thus thesis by Swap;
+            end;
+            Miss: (b <> c implies not cleared(R,B,S,T,m,c))
+            proof
+              thus thesis by Both, Reverse, Right, NoPair;
+            end;
+            thus thesis by Both, Hit, Left, Miss, NoPair;
+          end;
+          thus thesis by Few, NarrowDef;
+        end;
+        thus thesis by Without, Change, Fixed;
+      end;
+
+      Sufficient: (two_with_sole(R,B,S,m,a) implies recovers(R,B,S,T,m) & joined(R,B,m,a))
+      proof
+        assume Two: two_with_sole(R,B,S,m,a);
+        First: (for b being object st b in B holds
+          (has_mate(R,B,S,m,a,b) implies recovers(R,B,S,T,m) & joined(R,B,m,a)))
+        proof
+          let b be object;
+          assume BOne: b in B;
+          assume Mate: has_mate(R,B,S,m,a,b);
+          Second: (for c being object st c in B holds
+            (exact_pair(R,B,S,m,a,b,c) implies recovers(R,B,S,T,m) & joined(R,B,m,a)))
+          proof
+            let c be object;
+            assume BTwo: c in B;
+            assume Exact: exact_pair(R,B,S,m,a,b,c);
+            Pair: live(R,B,S,m,b) & live(R,B,S,m,c) & b <> c
+            proof
+              thus thesis by Exact, ExactDef;
+            end;
+            Sole: sole_other(R,B,S,m,a,b)
+            proof
+              thus thesis by Exact, ExactDef;
+            end;
+            Neighbor: joined(R,B,m,a)
+            proof
+              Here: (via_output(R,B,m,a,b) implies joined(R,B,m,a))
+              proof
+                thus thesis by Link;
+              end;
+              thus thesis by Sole, Here, SoleDef, RayDef;
+            end;
+            Broken: not narrow(R,B,S,m)
+            proof
+              WouldAgree: (narrow(R,B,S,m) implies b = c)
+              proof
+                assume Few: narrow(R,B,S,m);
+                Limit: (for p, q being object st live(R,B,S,m,p) & live(R,B,S,m,q)
+                  holds p = q)
+                proof
+                  thus thesis by Few, NarrowDef;
+                end;
+                Here: (live(R,B,S,m,b) & live(R,B,S,m,c) implies b = c)
+                proof
+                  thus thesis by Limit;
+                end;
+                thus thesis by Pair, Here;
+              end;
+              thus thesis by Pair, WouldAgree;
+            end;
+            Character: (live(R,B,S,m,b) implies
+              (cleared(R,B,S,T,m,b) iff sole_other(R,B,S,m,a,b)))
+            proof
+              thus thesis by Loss;
+            end;
+            Gone: cleared(R,B,S,T,m,b)
+            proof
+              thus thesis by Pair, Character, Sole;
+            end;
+            Cover: covers_live(R,B,S,m,b,c)
+            proof
+              thus thesis by Exact, ExactDef;
+            end;
+            Alternatives: (for d being object st live(R,B,S,m,d) holds either_output(d,b,c))
+            proof
+              thus thesis by Cover, CoverDef;
+            end;
+            Survivor: (for d being object st live(R,B,T,m,d) holds d = c)
+            proof
+              let d be object;
+              assume Remains: live(R,B,T,m,d);
+              Before: (live(R,B,T,m,d) iff live(R,B,S,m,d) & not cleared(R,B,S,T,m,d))
+              proof
+                thus thesis by Transfer;
+              end;
+              AtB: (d = b implies cleared(R,B,S,T,m,d))
+              proof
+                thus thesis by Gone;
+              end;
+              Either: (live(R,B,S,m,d) implies either_output(d,b,c))
+              proof
+                thus thesis by Alternatives;
+              end;
+              thus thesis by Remains, Before, AtB, Either, EitherDef;
+            end;
+            Few: (for p, q being object st live(R,B,T,m,p) & live(R,B,T,m,q) holds p = q)
+            proof
+              let p, q be object;
+              assume Remaining: live(R,B,T,m,p) & live(R,B,T,m,q);
+              Left: (live(R,B,T,m,p) implies p = c)
+              proof
+                thus thesis by Survivor;
+              end;
+              Right: (live(R,B,T,m,q) implies q = c)
+              proof
+                thus thesis by Survivor;
+              end;
+              Equal: p = c & q = c
+              proof
+                thus thesis by Remaining, Left, Right;
+              end;
+              thus thesis by Equal;
+            end;
+            Small: narrow(R,B,T,m)
+            proof
+              thus thesis by Few, NarrowDef;
+            end;
+            thus thesis by Broken, Small, Change, Neighbor;
+          end;
+          thus thesis by Mate, Second, MateDef;
+        end;
+        thus thesis by Two, First, TwoDef;
+      end;
+      thus thesis by Necessary, Sufficient, RepairDef;
+    end;
+    thus thesis by Different, Loss, Single;
+  end;
+  thus thesis by Profile, RestrictedTest, Deletion;
+end;
