@@ -1,0 +1,376 @@
+:: Original JX05-07. R contains fixed edges, H indexes unobserved rows.
+import .relations;
+import .subset;
+
+:: Binary union from B105 and bounded symmetric difference from B43.
+definition
+  let X, Y be set;
+  func BinaryUnionDef: binary_union(X,Y) -> set means
+    for p being object holds p in it iff p in X or p in Y;
+end;
+
+definition
+  let x be object;
+  let A, B be set;
+  private pred DiffersDef: differs(x,A,B) means
+    (x in A & not x in B) or (x in B & not x in A);
+end;
+
+definition
+  let C, A, B be set;
+  private func DisagreementDef: disagreement(C,A,B) -> set means
+    for x being object holds x in it iff x in C & differs(x,A,B);
+end;
+
+definition
+  let R, X be set;
+  let y be object;
+  pred ReachDef: reaches(R,X,y) means
+    ex x being object st x in X & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, X, Y be set;
+  let y be object;
+  pred GapDef: image_gap(R,X,Y,y) means
+    reaches(R,X,y) & reaches(R,Y,y) & not reaches(R,set_intersection(X,Y),y);
+end;
+
+:: Toward a gap, edges outside the common inputs may be added and
+:: those inside may be dropped. Only the column at y matters.
+definition
+  let F, G, C be set;
+  let y be object;
+  private pred ShiftDef: shifts(F,G,C,y) means
+    for x being object holds
+      (ordered_pair(x,y) in F & not x in C implies ordered_pair(x,y) in G) &
+      (ordered_pair(x,y) in G & x in C implies ordered_pair(x,y) in F);
+end;
+
+definition
+  let H, B, C, D, K be set;
+  pred FillDef: fills_columns(H,B,C,D,K) means
+    K c= cartesian_product(H,B) &
+    (for x, y being object holds
+      (ordered_pair(x,y) in K iff x in H & y in B & (x in C iff not y in D)));
+end;
+
+definition
+  let R, X, Y, D, T, K be set;
+  private pred MatchDef: keeps_matches(R,X,Y,D,T,K) means
+    for y being object holds
+      ((y in D iff image_gap(binary_union(R,T),X,Y,y)) implies
+       (y in D iff image_gap(binary_union(R,K),X,Y,y)));
+end;
+
+:: One choice of K works against every competitor and for every R.
+:: It realizes all of D whenever any choice of hidden rows does.
+theorem ImageGapCompletion:
+  for H, B, X, Y, D being set holds
+    ex K being set st fills_columns(H,B,set_intersection(X,Y),D,K) &
+      (for R, T being set st T c= cartesian_product(H,B) holds
+        for y being object holds
+          ((y in D iff image_gap(binary_union(R,T),X,Y,y)) implies
+           (y in D iff image_gap(binary_union(R,K),X,Y,y))))
+proof
+  Record: (for F, Z being set holds for x, y being object st
+    x in Z & ordered_pair(x,y) in F holds reaches(F,Z,y))
+  proof
+    let F, Z be set;
+    let x, y be object;
+    assume Edge: x in Z & ordered_pair(x,y) in F;
+    Witness: (ex u being object st u in Z & ordered_pair(u,y) in F)
+    proof
+      take x;
+      thus thesis by Edge;
+    end;
+    thus thesis by Witness, ReachDef;
+  end;
+
+  :: With no common witness, every old witness is outside C.
+  Retain: (for F, G, C, Z being set holds for y being object st
+    shifts(F,G,C,y) & not reaches(F,C,y) & reaches(F,Z,y) holds reaches(G,Z,y))
+  proof
+    let F, G, C, Z be set;
+    let y be object;
+    assume Data: shifts(F,G,C,y) & not reaches(F,C,y) & reaches(F,Z,y);
+    Rule: (for x being object holds
+      (ordered_pair(x,y) in F & not x in C implies ordered_pair(x,y) in G) &
+      (ordered_pair(x,y) in G & x in C implies ordered_pair(x,y) in F))
+    proof
+      thus thesis by Data, ShiftDef;
+    end;
+    Found: (ex x being object st x in Z & ordered_pair(x,y) in F)
+    proof
+      thus thesis by Data, ReachDef;
+    end;
+    Each: (for x being object st x in Z holds
+      (ordered_pair(x,y) in F implies reaches(G,Z,y)))
+    proof
+      let x be object;
+      assume Input: x in Z;
+      assume Edge: ordered_pair(x,y) in F;
+      Common: (x in C & ordered_pair(x,y) in F implies reaches(F,C,y))
+      proof
+        thus thesis by Record;
+      end;
+      Outside: (not x in C)
+      proof
+        thus thesis by Common, Edge, Data;
+      end;
+      Move: ((ordered_pair(x,y) in F & not x in C implies ordered_pair(x,y) in G) &
+        (ordered_pair(x,y) in G & x in C implies ordered_pair(x,y) in F))
+      proof
+        thus thesis by Rule;
+      end;
+      Use: (x in Z & ordered_pair(x,y) in G implies reaches(G,Z,y))
+      proof
+        thus thesis by Record;
+      end;
+      thus thesis by Input, Edge, Outside, Move, Use;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: Any new common witness was already present.
+  Reflect: (for F, G, C being set holds for y being object st
+    shifts(F,G,C,y) & reaches(G,C,y) holds reaches(F,C,y))
+  proof
+    let F, G, C be set;
+    let y be object;
+    assume Data: shifts(F,G,C,y) & reaches(G,C,y);
+    Rule: (for x being object holds
+      (ordered_pair(x,y) in F & not x in C implies ordered_pair(x,y) in G) &
+      (ordered_pair(x,y) in G & x in C implies ordered_pair(x,y) in F))
+    proof
+      thus thesis by Data, ShiftDef;
+    end;
+    Found: (ex x being object st x in C & ordered_pair(x,y) in G)
+    proof
+      thus thesis by Data, ReachDef;
+    end;
+    Each: (for x being object st x in C holds
+      (ordered_pair(x,y) in G implies reaches(F,C,y)))
+    proof
+      let x be object;
+      assume Input: x in C;
+      assume Edge: ordered_pair(x,y) in G;
+      Move: ((ordered_pair(x,y) in F & not x in C implies ordered_pair(x,y) in G) &
+        (ordered_pair(x,y) in G & x in C implies ordered_pair(x,y) in F))
+      proof
+        thus thesis by Rule;
+      end;
+      Use: (x in C & ordered_pair(x,y) in F implies reaches(F,C,y))
+      proof
+        thus thesis by Record;
+      end;
+      thus thesis by Input, Edge, Move, Use;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Transfer: (for F, G, X, Y being set holds for y being object st
+    shifts(F,G,set_intersection(X,Y),y) & image_gap(F,X,Y,y) holds image_gap(G,X,Y,y))
+  proof
+    let F, G, X, Y be set;
+    let y be object;
+    assume Data: shifts(F,G,set_intersection(X,Y),y) & image_gap(F,X,Y,y);
+    Left: (shifts(F,G,set_intersection(X,Y),y) &
+      not reaches(F,set_intersection(X,Y),y) & reaches(F,X,y) implies reaches(G,X,y))
+    proof
+      thus thesis by Retain;
+    end;
+    Right: (shifts(F,G,set_intersection(X,Y),y) &
+      not reaches(F,set_intersection(X,Y),y) & reaches(F,Y,y) implies reaches(G,Y,y))
+    proof
+      thus thesis by Retain;
+    end;
+    Both: (reaches(G,X,y) & reaches(G,Y,y))
+    proof
+      thus thesis by Data, Left, Right, GapDef;
+    end;
+    Common: (shifts(F,G,set_intersection(X,Y),y) & reaches(G,set_intersection(X,Y),y)
+      implies reaches(F,set_intersection(X,Y),y))
+    proof
+      thus thesis by Reflect;
+    end;
+    Absent: (not reaches(G,set_intersection(X,Y),y))
+    proof
+      thus thesis by Data, Common, GapDef;
+    end;
+    thus thesis by Both, Absent, GapDef;
+  end;
+
+  :: On a requested column K includes every optional edge outside C.
+  :: On all other columns it includes precisely the optional edges inside C.
+  Compare: (for H, B, C, D, K, R, T being set holds for y being object st
+    fills_columns(H,B,C,D,K) & T c= cartesian_product(H,B) holds
+      (y in D implies shifts(binary_union(R,T),binary_union(R,K),C,y)) &
+      (not y in D implies shifts(binary_union(R,K),binary_union(R,T),C,y)))
+  proof
+    let H, B, C, D, K, R, T be set;
+    let y be object;
+    assume Data: fills_columns(H,B,C,D,K) & T c= cartesian_product(H,B);
+    Fill: (for u, v being object holds
+      (ordered_pair(u,v) in K iff u in H & v in B & (u in C iff not v in D)))
+    proof
+      thus thesis by Data, FillDef;
+    end;
+    Bound: (for p being object st p in T holds p in cartesian_product(H,B))
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    CompareEdges: (for x being object holds
+      (y in D implies
+        ((ordered_pair(x,y) in T & not x in C implies ordered_pair(x,y) in K) &
+         (ordered_pair(x,y) in K & x in C implies ordered_pair(x,y) in T))) &
+      (not y in D implies
+        ((ordered_pair(x,y) in K & not x in C implies ordered_pair(x,y) in T) &
+         (ordered_pair(x,y) in T & x in C implies ordered_pair(x,y) in K))))
+    proof
+      let x be object;
+      Inside: (ordered_pair(x,y) in T implies ordered_pair(x,y) in cartesian_product(H,B))
+      proof
+        thus thesis by Bound;
+      end;
+      Ends: (ordered_pair(x,y) in T implies x in H & y in B)
+      proof
+        thus thesis by Inside, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Test: (ordered_pair(x,y) in K iff x in H & y in B & (x in C iff not y in D))
+      proof
+        thus thesis by Fill;
+      end;
+      thus thesis by Ends, Test;
+    end;
+    Positive: (y in D implies shifts(binary_union(R,T),binary_union(R,K),C,y))
+    proof
+      assume Want: y in D;
+      Every: (for x being object holds
+        (ordered_pair(x,y) in binary_union(R,T) & not x in C implies
+          ordered_pair(x,y) in binary_union(R,K)) &
+        (ordered_pair(x,y) in binary_union(R,K) & x in C implies
+          ordered_pair(x,y) in binary_union(R,T)))
+      proof
+        let x be object;
+        Point: ((y in D implies
+          ((ordered_pair(x,y) in T & not x in C implies ordered_pair(x,y) in K) &
+           (ordered_pair(x,y) in K & x in C implies ordered_pair(x,y) in T))) &
+          (not y in D implies
+          ((ordered_pair(x,y) in K & not x in C implies ordered_pair(x,y) in T) &
+           (ordered_pair(x,y) in T & x in C implies ordered_pair(x,y) in K))))
+        proof
+          thus thesis by CompareEdges;
+        end;
+        thus thesis by Want, Point, BinaryUnionDef;
+      end;
+      thus thesis by Every, ShiftDef;
+    end;
+    Negative: (not y in D implies shifts(binary_union(R,K),binary_union(R,T),C,y))
+    proof
+      assume Avoid: not y in D;
+      Every: (for x being object holds
+        (ordered_pair(x,y) in binary_union(R,K) & not x in C implies
+          ordered_pair(x,y) in binary_union(R,T)) &
+        (ordered_pair(x,y) in binary_union(R,T) & x in C implies
+          ordered_pair(x,y) in binary_union(R,K)))
+      proof
+        let x be object;
+        Point: ((y in D implies
+          ((ordered_pair(x,y) in T & not x in C implies ordered_pair(x,y) in K) &
+           (ordered_pair(x,y) in K & x in C implies ordered_pair(x,y) in T))) &
+          (not y in D implies
+          ((ordered_pair(x,y) in K & not x in C implies ordered_pair(x,y) in T) &
+           (ordered_pair(x,y) in T & x in C implies ordered_pair(x,y) in K))))
+        proof
+          thus thesis by CompareEdges;
+        end;
+        thus thesis by Avoid, Point, BinaryUnionDef;
+      end;
+      thus thesis by Every, ShiftDef;
+    end;
+    thus thesis by Positive, Negative;
+  end;
+
+  Optimal: (for H, B, X, Y, D, K, R, T being set st
+    fills_columns(H,B,set_intersection(X,Y),D,K) & T c= cartesian_product(H,B)
+    holds keeps_matches(R,X,Y,D,T,K))
+  proof
+    let H, B, X, Y, D, K, R, T be set;
+    assume Given: fills_columns(H,B,set_intersection(X,Y),D,K) & T c= cartesian_product(H,B);
+    Matches: (for y being object holds
+      ((y in D iff image_gap(binary_union(R,T),X,Y,y)) implies
+       (y in D iff image_gap(binary_union(R,K),X,Y,y))))
+    proof
+      let y be object;
+      Rule: (fills_columns(H,B,set_intersection(X,Y),D,K) & T c= cartesian_product(H,B)
+        implies
+        ((y in D implies shifts(binary_union(R,T),binary_union(R,K),set_intersection(X,Y),y)) &
+         (not y in D implies shifts(binary_union(R,K),binary_union(R,T),set_intersection(X,Y),y))))
+      proof
+        thus thesis by Compare;
+      end;
+      Directions: ((y in D implies shifts(binary_union(R,T),binary_union(R,K),set_intersection(X,Y),y)) &
+        (not y in D implies shifts(binary_union(R,K),binary_union(R,T),set_intersection(X,Y),y)))
+      proof
+        thus thesis by Rule, Given;
+      end;
+      Create: (shifts(binary_union(R,T),binary_union(R,K),set_intersection(X,Y),y) &
+        image_gap(binary_union(R,T),X,Y,y) implies image_gap(binary_union(R,K),X,Y,y))
+      proof
+        thus thesis by Transfer;
+      end;
+      Repair: (shifts(binary_union(R,K),binary_union(R,T),set_intersection(X,Y),y) &
+        image_gap(binary_union(R,K),X,Y,y) implies image_gap(binary_union(R,T),X,Y,y))
+      proof
+        thus thesis by Transfer;
+      end;
+      thus thesis by Directions, Create, Repair;
+    end;
+    thus thesis by Matches, MatchDef;
+  end;
+
+  :: Clip the symmetric difference of the two rectangles to H times B.
+  Build: (for H, B, C, D being set holds fills_columns(H,B,C,D,
+    disagreement(cartesian_product(H,B),cartesian_product(C,B),cartesian_product(H,D))))
+  proof
+    let H, B, C, D be set;
+    Limit: (disagreement(cartesian_product(H,B),cartesian_product(C,B),cartesian_product(H,D))
+      c= cartesian_product(H,B))
+    proof
+      thus thesis by DisagreementDef, SubsetDef;
+    end;
+    Edges: (for x, y being object holds
+      (ordered_pair(x,y) in disagreement(cartesian_product(H,B),cartesian_product(C,B),cartesian_product(H,D))
+        iff x in H & y in B & (x in C iff not y in D)))
+    proof
+      let x, y be object;
+      thus thesis by DisagreementDef, DiffersDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    thus thesis by Limit, Edges, FillDef;
+  end;
+
+  let H, B, X, Y, D be set;
+  Chosen: (fills_columns(H,B,set_intersection(X,Y),D,
+    disagreement(cartesian_product(H,B),cartesian_product(set_intersection(X,Y),B),cartesian_product(H,D))))
+  proof
+    thus thesis by Build;
+  end;
+  All: (for R, T being set st T c= cartesian_product(H,B) holds
+    keeps_matches(R,X,Y,D,T,
+      disagreement(cartesian_product(H,B),cartesian_product(set_intersection(X,Y),B),cartesian_product(H,D))))
+  proof
+    let R, T be set;
+    assume Optional: T c= cartesian_product(H,B);
+    Test: (fills_columns(H,B,set_intersection(X,Y),D,
+      disagreement(cartesian_product(H,B),cartesian_product(set_intersection(X,Y),B),cartesian_product(H,D))) &
+      T c= cartesian_product(H,B) implies keeps_matches(R,X,Y,D,T,
+        disagreement(cartesian_product(H,B),cartesian_product(set_intersection(X,Y),B),cartesian_product(H,D))))
+    proof
+      thus thesis by Optimal;
+    end;
+    thus thesis by Chosen, Optional, Test;
+  end;
+  take disagreement(cartesian_product(H,B),cartesian_product(set_intersection(X,Y),B),cartesian_product(H,D));
+  thus thesis by Chosen, All, MatchDef;
+end;
