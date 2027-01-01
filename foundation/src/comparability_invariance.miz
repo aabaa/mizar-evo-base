@@ -1,0 +1,417 @@
+:: OC1. Original Base result on two partial orders and a supplied subset.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+:: Only off-diagonal pairs can obstruct an addition.
+definition
+  let R be set;
+  let x, y be object;
+  pred GapPairDef: incomparable_pair(R,x,y) means x <> y & not comparable(R,x,y);
+  pred LinkPairDef: comparable_pair(R,x,y) means x <> y & comparable(R,x,y);
+end;
+
+:: The two ways that a distinct member of C can obstruct adjoining x.
+definition
+  let R, C be set;
+  let x be object;
+  pred GapDef: has_incomparable(R,C,x) means
+    ex y being object st y in C & incomparable_pair(R,x,y);
+  pred LinkDef: has_comparable_peer(R,C,x) means
+    ex y being object st y in C & comparable_pair(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  pred ChainDef: chain(R,C) means
+    for x being object st x in C holds not has_incomparable(R,C,x);
+  pred AntichainDef: antichain(R,C) means
+    for x being object st x in C holds not has_comparable_peer(R,C,x);
+end;
+
+definition
+  let U, C be set;
+  let x be object;
+  pred AdditionInDef: addition_in(U,C,x) means C c= U & x in U;
+end;
+
+:: Test the old pairs and all pairs incident to x.
+definition
+  let R, C be set;
+  let x be object;
+  pred ChainWithDef: chain_with(R,C,x) means
+    chain(R,C) & not has_incomparable(R,C,x);
+  pred AntichainWithDef: antichain_with(R,C,x) means
+    antichain(R,C) & not has_comparable_peer(R,C,x);
+end;
+
+:: Test D with x adjoined. D = C tests one addition. Marking any x in
+:: a proper superset D tests D itself, including when C is empty.
+definition
+  let R, U, C be set;
+  pred MaxChainDef: maximal_chain(R,U,C) means
+    C c= U & chain(R,C) &
+    (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+      chain_with(R,D,x) holds D c= C & x in C);
+  pred MaxAntichainDef: maximal_antichain(R,U,C) means
+    C c= U & antichain(R,C) &
+    (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+      antichain_with(R,D,x) holds D c= C & x in C);
+end;
+
+theorem ComparabilityInvariance:
+  for A, R, S, U being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A holds
+    (for C being set st C c= U holds
+      (chain(R,C) iff chain(S,C)) & (antichain(R,C) iff antichain(S,C))) &
+    (for C being set holds for x being object st addition_in(U,C,x) holds
+      (chain_with(R,C,x) iff chain_with(S,C,x)) &
+      (antichain_with(R,C,x) iff antichain_with(S,C,x))) &
+    (for C being set st C c= U holds
+      (maximal_chain(R,U,C) iff maximal_chain(S,U,C)) &
+      (maximal_antichain(R,U,C) iff maximal_antichain(S,U,C)))
+proof
+  let A, R, S, U be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A;
+  Pairs: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Data, AgreementDef; end;
+  Domain: (for x being object st x in U holds x in A)
+  proof thus thesis by Data, SubsetDef; end;
+
+  :: A witness against adding x works unchanged in the other order.
+  Points: (for C being set holds for x being object st addition_in(U,C,x) holds
+    (has_incomparable(R,C,x) iff has_incomparable(S,C,x)) &
+    (has_comparable_peer(R,C,x) iff has_comparable_peer(S,C,x)))
+  proof
+    let C be set;
+    let x be object;
+    assume Proposed: addition_in(U,C,x);
+    Here: (C c= U & x in U)
+    proof thus thesis by Proposed, AdditionInDef; end;
+    Left: (x in A)
+    proof thus thesis by Here, Domain; end;
+    AtMember: (for y being object st y in C holds
+      (incomparable_pair(R,x,y) iff incomparable_pair(S,x,y)) &
+      (comparable_pair(R,x,y) iff comparable_pair(S,x,y)))
+    proof
+      let y be object;
+      assume Member: y in C;
+      Right: (y in A)
+      proof thus thesis by Member, Here, SubsetDef, Domain; end;
+      Rule: (x in A & y in A & x <> y implies
+        (comparable(R,x,y) iff comparable(S,x,y)))
+      proof thus thesis by Pairs; end;
+      thus thesis by Left, Right, Rule, GapPairDef, LinkPairDef;
+    end;
+
+    :: A missing comparison blocks a chain.
+    GapForward: (has_incomparable(R,C,x) implies has_incomparable(S,C,x))
+    proof
+      assume Obstacle: has_incomparable(R,C,x);
+      Found: (ex y being object st y in C & incomparable_pair(R,x,y))
+      proof thus thesis by Obstacle, GapDef; end;
+      Transfer: (for y being object st y in C holds
+        (incomparable_pair(R,x,y) implies has_incomparable(S,C,x)))
+      proof
+        let y be object;
+        assume Member: y in C;
+        assume Test: incomparable_pair(R,x,y);
+        Witness: (ex z being object st z in C & incomparable_pair(S,x,z))
+        proof
+          take y;
+          thus thesis by Member, Test, AtMember;
+        end;
+        thus thesis by Witness, GapDef;
+      end;
+      thus thesis by Found, Transfer;
+    end;
+    GapBackward: (has_incomparable(S,C,x) implies has_incomparable(R,C,x))
+    proof
+      assume Obstacle: has_incomparable(S,C,x);
+      Found: (ex y being object st y in C & incomparable_pair(S,x,y))
+      proof thus thesis by Obstacle, GapDef; end;
+      Transfer: (for y being object st y in C holds
+        (incomparable_pair(S,x,y) implies has_incomparable(R,C,x)))
+      proof
+        let y be object;
+        assume Member: y in C;
+        assume Test: incomparable_pair(S,x,y);
+        Witness: (ex z being object st z in C & incomparable_pair(R,x,z))
+        proof
+          take y;
+          thus thesis by Member, Test, AtMember;
+        end;
+        thus thesis by Witness, GapDef;
+      end;
+      thus thesis by Found, Transfer;
+    end;
+
+    :: A present comparison blocks an antichain.
+    LinkForward: (has_comparable_peer(R,C,x) implies has_comparable_peer(S,C,x))
+    proof
+      assume Obstacle: has_comparable_peer(R,C,x);
+      Found: (ex y being object st y in C & comparable_pair(R,x,y))
+      proof thus thesis by Obstacle, LinkDef; end;
+      Transfer: (for y being object st y in C holds
+        (comparable_pair(R,x,y) implies has_comparable_peer(S,C,x)))
+      proof
+        let y be object;
+        assume Member: y in C;
+        assume Test: comparable_pair(R,x,y);
+        Witness: (ex z being object st z in C & comparable_pair(S,x,z))
+        proof
+          take y;
+          thus thesis by Member, Test, AtMember;
+        end;
+        thus thesis by Witness, LinkDef;
+      end;
+      thus thesis by Found, Transfer;
+    end;
+    LinkBackward: (has_comparable_peer(S,C,x) implies has_comparable_peer(R,C,x))
+    proof
+      assume Obstacle: has_comparable_peer(S,C,x);
+      Found: (ex y being object st y in C & comparable_pair(S,x,y))
+      proof thus thesis by Obstacle, LinkDef; end;
+      Transfer: (for y being object st y in C holds
+        (comparable_pair(S,x,y) implies has_comparable_peer(R,C,x)))
+      proof
+        let y be object;
+        assume Member: y in C;
+        assume Test: comparable_pair(S,x,y);
+        Witness: (ex z being object st z in C & comparable_pair(R,x,z))
+        proof
+          take y;
+          thus thesis by Member, Test, AtMember;
+        end;
+        thus thesis by Witness, LinkDef;
+      end;
+      thus thesis by Found, Transfer;
+    end;
+    thus thesis by GapForward, GapBackward, LinkForward, LinkBackward;
+  end;
+
+  :: Test x against the rest of C for each x already in C.
+  Subsets: (for C being set st C c= U holds
+    (chain(R,C) iff chain(S,C)) & (antichain(R,C) iff antichain(S,C)))
+  proof
+    let C be set;
+    assume Inside: C c= U;
+    Members: (for x being object st x in C holds
+      (has_incomparable(R,C,x) iff has_incomparable(S,C,x)) &
+      (has_comparable_peer(R,C,x) iff has_comparable_peer(S,C,x)))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Both: (addition_in(U,C,x))
+      proof
+        InDomain: (x in U)
+        proof thus thesis by Inside, Member, SubsetDef; end;
+        thus thesis by Inside, InDomain, AdditionInDef;
+      end;
+      Rule: (addition_in(U,C,x) implies
+        (has_incomparable(R,C,x) iff has_incomparable(S,C,x)) &
+        (has_comparable_peer(R,C,x) iff has_comparable_peer(S,C,x)))
+      proof thus thesis by Points; end;
+      thus thesis by Rule, Both;
+    end;
+    Chains: (chain(R,C) iff chain(S,C))
+    proof thus thesis by Members, ChainDef; end;
+    Antichains: (antichain(R,C) iff antichain(S,C))
+    proof thus thesis by Members, AntichainDef; end;
+    thus thesis by Chains, Antichains;
+  end;
+
+  :: For a proposed addition we need both the old pairs and the new ones.
+  Additions: (for C being set holds for x being object st addition_in(U,C,x) holds
+    (chain_with(R,C,x) iff chain_with(S,C,x)) &
+    (antichain_with(R,C,x) iff antichain_with(S,C,x)))
+  proof
+    let C be set;
+    let x be object;
+    assume Here: addition_in(U,C,x);
+    Inside: (C c= U)
+    proof thus thesis by Here, AdditionInDef; end;
+    OldPairs: (C c= U implies
+      (chain(R,C) iff chain(S,C)) & (antichain(R,C) iff antichain(S,C)))
+    proof thus thesis by Subsets; end;
+    NewPairs: (addition_in(U,C,x) implies
+      (has_incomparable(R,C,x) iff has_incomparable(S,C,x)) &
+      (has_comparable_peer(R,C,x) iff has_comparable_peer(S,C,x)))
+    proof thus thesis by Points; end;
+    ChainStep: (chain_with(R,C,x) iff chain_with(S,C,x))
+    proof
+      Old: (chain(R,C) iff chain(S,C))
+      proof thus thesis by Inside, OldPairs; end;
+      New: (has_incomparable(R,C,x) iff has_incomparable(S,C,x))
+      proof thus thesis by Here, NewPairs; end;
+      thus thesis by Old, New, ChainWithDef;
+    end;
+    AntichainStep: (antichain_with(R,C,x) iff antichain_with(S,C,x))
+    proof
+      Old: (antichain(R,C) iff antichain(S,C))
+      proof thus thesis by Inside, OldPairs; end;
+      New: (has_comparable_peer(R,C,x) iff has_comparable_peer(S,C,x))
+      proof thus thesis by Here, NewPairs; end;
+      thus thesis by Old, New, AntichainWithDef;
+    end;
+    thus thesis by ChainStep, AntichainStep;
+  end;
+
+  :: Every marked extension in one order is the same extension in the other.
+  Maximality: (for C being set st C c= U holds
+    (maximal_chain(R,U,C) iff maximal_chain(S,U,C)) &
+    (maximal_antichain(R,U,C) iff maximal_antichain(S,U,C)))
+  proof
+    let C be set;
+    assume Inside: C c= U;
+    Same: (C c= U implies
+      (chain(R,C) iff chain(S,C)) & (antichain(R,C) iff antichain(S,C)))
+    proof thus thesis by Subsets; end;
+
+    ChainForward: (maximal_chain(R,U,C) implies maximal_chain(S,U,C))
+    proof
+      assume Maximal: maximal_chain(R,U,C);
+      Old: (chain(R,C))
+      proof thus thesis by Maximal, MaxChainDef; end;
+      New: (chain(S,C))
+      proof thus thesis by Inside, Old, Same; end;
+      Limit: (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+        chain_with(R,D,x) holds D c= C & x in C)
+      proof thus thesis by Maximal, MaxChainDef; end;
+      Return: (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+        chain_with(S,D,x) holds D c= C & x in C)
+      proof
+        let D be set;
+        let x be object;
+        assume Larger: C c= D & addition_in(U,D,x) & chain_with(S,D,x);
+        Transfer: (addition_in(U,D,x) implies
+          (chain_with(R,D,x) iff chain_with(S,D,x)) &
+          (antichain_with(R,D,x) iff antichain_with(S,D,x)))
+        proof thus thesis by Additions; end;
+        Applies: (C c= D & addition_in(U,D,x) & chain_with(R,D,x))
+        proof thus thesis by Larger, Transfer; end;
+        Rule: (C c= D & addition_in(U,D,x) & chain_with(R,D,x) implies
+          D c= C & x in C)
+        proof thus thesis by Limit; end;
+        thus thesis by Applies, Rule;
+      end;
+      thus thesis by Inside, New, Return, MaxChainDef;
+    end;
+    ChainBackward: (maximal_chain(S,U,C) implies maximal_chain(R,U,C))
+    proof
+      assume Maximal: maximal_chain(S,U,C);
+      Old: (chain(S,C))
+      proof thus thesis by Maximal, MaxChainDef; end;
+      New: (chain(R,C))
+      proof thus thesis by Inside, Old, Same; end;
+      Limit: (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+        chain_with(S,D,x) holds D c= C & x in C)
+      proof thus thesis by Maximal, MaxChainDef; end;
+      Return: (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+        chain_with(R,D,x) holds D c= C & x in C)
+      proof
+        let D be set;
+        let x be object;
+        assume Larger: C c= D & addition_in(U,D,x) & chain_with(R,D,x);
+        Transfer: (addition_in(U,D,x) implies
+          (chain_with(R,D,x) iff chain_with(S,D,x)) &
+          (antichain_with(R,D,x) iff antichain_with(S,D,x)))
+        proof thus thesis by Additions; end;
+        Applies: (C c= D & addition_in(U,D,x) & chain_with(S,D,x))
+        proof thus thesis by Larger, Transfer; end;
+        Rule: (C c= D & addition_in(U,D,x) & chain_with(S,D,x) implies
+          D c= C & x in C)
+        proof thus thesis by Limit; end;
+        thus thesis by Applies, Rule;
+      end;
+      thus thesis by Inside, New, Return, MaxChainDef;
+    end;
+
+    AntichainForward: (maximal_antichain(R,U,C) implies maximal_antichain(S,U,C))
+    proof
+      assume Maximal: maximal_antichain(R,U,C);
+      Old: (antichain(R,C))
+      proof thus thesis by Maximal, MaxAntichainDef; end;
+      New: (antichain(S,C))
+      proof thus thesis by Inside, Old, Same; end;
+      Limit: (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+        antichain_with(R,D,x) holds D c= C & x in C)
+      proof thus thesis by Maximal, MaxAntichainDef; end;
+      Return: (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+        antichain_with(S,D,x) holds D c= C & x in C)
+      proof
+        let D be set;
+        let x be object;
+        assume Larger: C c= D & addition_in(U,D,x) & antichain_with(S,D,x);
+        Transfer: (addition_in(U,D,x) implies
+          (chain_with(R,D,x) iff chain_with(S,D,x)) &
+          (antichain_with(R,D,x) iff antichain_with(S,D,x)))
+        proof thus thesis by Additions; end;
+        Applies: (C c= D & addition_in(U,D,x) & antichain_with(R,D,x))
+        proof thus thesis by Larger, Transfer; end;
+        Rule: (C c= D & addition_in(U,D,x) & antichain_with(R,D,x) implies
+          D c= C & x in C)
+        proof thus thesis by Limit; end;
+        thus thesis by Applies, Rule;
+      end;
+      thus thesis by Inside, New, Return, MaxAntichainDef;
+    end;
+    AntichainBackward: (maximal_antichain(S,U,C) implies maximal_antichain(R,U,C))
+    proof
+      assume Maximal: maximal_antichain(S,U,C);
+      Old: (antichain(S,C))
+      proof thus thesis by Maximal, MaxAntichainDef; end;
+      New: (antichain(R,C))
+      proof thus thesis by Inside, Old, Same; end;
+      Limit: (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+        antichain_with(S,D,x) holds D c= C & x in C)
+      proof thus thesis by Maximal, MaxAntichainDef; end;
+      Return: (for D being set holds for x being object st C c= D & addition_in(U,D,x) &
+        antichain_with(R,D,x) holds D c= C & x in C)
+      proof
+        let D be set;
+        let x be object;
+        assume Larger: C c= D & addition_in(U,D,x) & antichain_with(R,D,x);
+        Transfer: (addition_in(U,D,x) implies
+          (chain_with(R,D,x) iff chain_with(S,D,x)) &
+          (antichain_with(R,D,x) iff antichain_with(S,D,x)))
+        proof thus thesis by Additions; end;
+        Applies: (C c= D & addition_in(U,D,x) & antichain_with(S,D,x))
+        proof thus thesis by Larger, Transfer; end;
+        Rule: (C c= D & addition_in(U,D,x) & antichain_with(S,D,x) implies
+          D c= C & x in C)
+        proof thus thesis by Limit; end;
+        thus thesis by Applies, Rule;
+      end;
+      thus thesis by Inside, New, Return, MaxAntichainDef;
+    end;
+    thus thesis by ChainForward, ChainBackward, AntichainForward, AntichainBackward;
+  end;
+  thus thesis by Subsets, Additions, Maximality;
+end;
