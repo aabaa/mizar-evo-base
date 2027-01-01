@@ -1,0 +1,526 @@
+:: Original Base results (W25). The order, join and meet predicates
+:: follow B142. In each bound predicate the candidate comes last.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y);
+end;
+
+definition
+  let A, R be set;
+  let a, c, p be object;
+  pred JoinDef: join_in(A,R,a,c,p) means
+    p in A & ordered_pair(a,p) in R & ordered_pair(c,p) in R &
+    (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(c,x) in R
+      holds ordered_pair(p,x) in R);
+end;
+
+definition
+  let A, R be set;
+  let b, d, q be object;
+  pred MeetDef: meet_in(A,R,b,d,q) means
+    q in A & ordered_pair(q,b) in R & ordered_pair(q,d) in R &
+    (for x being object st x in A & ordered_pair(x,b) in R & ordered_pair(x,d) in R
+      holds ordered_pair(x,q) in R);
+end;
+
+:: Compare the two bounded membership conditions at every object.
+definition
+  let A, R be set;
+  let a, b, p be object;
+  pred UpperGeneratorDef: generates_upper(A,R,a,b,p) means
+    p in A & (for x being object holds
+      (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R iff
+        x in A & ordered_pair(p,x) in R));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred PrincipalUpperDef: principal_upper(A,R,a,b) means
+    ex p being object st p in A & generates_upper(A,R,a,b,p);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred HasJoinDef: has_join(A,R,a,b) means
+    ex p being object st p in A & join_in(A,R,a,b,p);
+end;
+
+definition
+  let A, R be set;
+  let a, b, p be object;
+  pred LowerGeneratorDef: generates_lower(A,R,a,b,p) means
+    p in A & (for x being object holds
+      (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R iff
+        x in A & ordered_pair(x,p) in R));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred PrincipalLowerDef: principal_lower(A,R,a,b) means
+    ex p being object st p in A & generates_lower(A,R,a,b,p);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred HasMeetDef: has_meet(A,R,a,b) means
+    ex p being object st p in A & meet_in(A,R,a,b,p);
+end;
+
+theorem PrincipalCommonUpperBounds:
+  for A, R being set st partial_order_on(A,R) holds
+  for a, b being object st a in A & b in A holds
+    (for p being object holds (generates_upper(A,R,a,b,p) iff join_in(A,R,a,b,p))) &
+    (principal_upper(A,R,a,b) iff has_join(A,R,a,b)) &
+    (for p, q being object st generates_upper(A,R,a,b,p) & generates_upper(A,R,a,b,q)
+      holds p = q)
+proof
+  let A, R be set;
+  assume Order: partial_order_on(A,R);
+  let a, b be object;
+  assume Points: a in A & b in A;
+  Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+    holds ordered_pair(x,z) in R)
+  proof
+    thus thesis by Order, PartialOrderDef;
+  end;
+
+  Criterion: (for p being object holds
+    (generates_upper(A,R,a,b,p) iff join_in(A,R,a,b,p)))
+  proof
+    let p be object;
+    FromGenerator: (generates_upper(A,R,a,b,p) implies join_in(A,R,a,b,p))
+    proof
+      assume Generator: generates_upper(A,R,a,b,p);
+      Law: (for x being object holds
+        (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R iff
+          x in A & ordered_pair(p,x) in R))
+      proof
+        thus thesis by Generator, UpperGeneratorDef;
+      end;
+      :: Test at p itself to show that the generator is a common bound.
+      Bound: (p in A & ordered_pair(a,p) in R & ordered_pair(b,p) in R)
+      proof
+        Member: (p in A)
+        proof
+          thus thesis by Generator, UpperGeneratorDef;
+        end;
+        Reflexive: (for x being object st x in A holds ordered_pair(x,x) in R)
+        proof
+          thus thesis by Order, PartialOrderDef;
+        end;
+        Self: (p in A implies ordered_pair(p,p) in R)
+        proof
+          thus thesis by Reflexive;
+        end;
+        AtPoint: (p in A & ordered_pair(a,p) in R & ordered_pair(b,p) in R iff
+          p in A & ordered_pair(p,p) in R)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Member, Self, AtPoint;
+      end;
+      Least: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+        holds ordered_pair(p,x) in R)
+      proof
+        let x be object;
+        Test: (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R iff
+          x in A & ordered_pair(p,x) in R)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Test;
+      end;
+      thus thesis by Bound, Least, JoinDef;
+    end;
+
+    FromJoin: (join_in(A,R,a,b,p) implies generates_upper(A,R,a,b,p))
+    proof
+      assume Join: join_in(A,R,a,b,p);
+      Member: (p in A)
+      proof
+        thus thesis by Join, JoinDef;
+      end;
+      Bound: (ordered_pair(a,p) in R & ordered_pair(b,p) in R)
+      proof
+        thus thesis by Join, JoinDef;
+      end;
+      Least: (for x being object st x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+        holds ordered_pair(p,x) in R)
+      proof
+        thus thesis by Join, JoinDef;
+      end;
+      Law: (for x being object holds
+        (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R iff
+          x in A & ordered_pair(p,x) in R))
+      proof
+        let x be object;
+        Compare: (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R
+          implies ordered_pair(p,x) in R)
+        proof
+          thus thesis by Least;
+        end;
+        :: Transitivity carries both comparisons through p.
+        Extend: (ordered_pair(p,x) in R implies
+          ordered_pair(a,x) in R & ordered_pair(b,x) in R)
+        proof
+          First: (ordered_pair(a,p) in R & ordered_pair(p,x) in R implies ordered_pair(a,x) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          Second: (ordered_pair(b,p) in R & ordered_pair(p,x) in R implies ordered_pair(b,x) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Bound, First, Second;
+        end;
+        thus thesis by Compare, Extend;
+      end;
+      thus thesis by Member, Law, UpperGeneratorDef;
+    end;
+    thus thesis by FromGenerator, FromJoin;
+  end;
+
+  :: Carry the very same witness across the equivalence in each direction.
+  ToJoin: (principal_upper(A,R,a,b) implies has_join(A,R,a,b))
+  proof
+    assume Principal: principal_upper(A,R,a,b);
+    Found: (ex p being object st p in A & generates_upper(A,R,a,b,p))
+    proof
+      thus thesis by Principal, PrincipalUpperDef;
+    end;
+    Each: (for p being object st p in A holds
+      (generates_upper(A,R,a,b,p) implies has_join(A,R,a,b)))
+    proof
+      let p be object;
+      assume Member: p in A;
+      assume Generator: generates_upper(A,R,a,b,p);
+      Rule: (generates_upper(A,R,a,b,p) iff join_in(A,R,a,b,p))
+      proof
+        thus thesis by Criterion;
+      end;
+      Witness: (ex t being object st t in A & join_in(A,R,a,b,t))
+      proof
+        take p;
+        thus thesis by Member, Generator, Rule;
+      end;
+      thus thesis by Witness, HasJoinDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  ToPrincipal: (has_join(A,R,a,b) implies principal_upper(A,R,a,b))
+  proof
+    assume ExistsJoin: has_join(A,R,a,b);
+    Found: (ex p being object st p in A & join_in(A,R,a,b,p))
+    proof
+      thus thesis by ExistsJoin, HasJoinDef;
+    end;
+    Each: (for p being object st p in A holds
+      (join_in(A,R,a,b,p) implies principal_upper(A,R,a,b)))
+    proof
+      let p be object;
+      assume Member: p in A;
+      assume Join: join_in(A,R,a,b,p);
+      Rule: (generates_upper(A,R,a,b,p) iff join_in(A,R,a,b,p))
+      proof
+        thus thesis by Criterion;
+      end;
+      Witness: (ex t being object st t in A & generates_upper(A,R,a,b,t))
+      proof
+        take p;
+        thus thesis by Member, Join, Rule;
+      end;
+      thus thesis by Witness, PrincipalUpperDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: The second generator is a common bound, so it passes the first test.
+  CompareGenerators: (for p, q being object st
+    generates_upper(A,R,a,b,p) & generates_upper(A,R,a,b,q) holds ordered_pair(p,q) in R)
+  proof
+    let p, q be object;
+    assume Both: generates_upper(A,R,a,b,p) & generates_upper(A,R,a,b,q);
+    First: (for x being object holds
+      (x in A & ordered_pair(a,x) in R & ordered_pair(b,x) in R iff
+        x in A & ordered_pair(p,x) in R))
+    proof
+      thus thesis by Both, UpperGeneratorDef;
+    end;
+    Test: (q in A & ordered_pair(a,q) in R & ordered_pair(b,q) in R iff
+      q in A & ordered_pair(p,q) in R)
+    proof
+      thus thesis by First;
+    end;
+    Second: (join_in(A,R,a,b,q))
+    proof
+      Rule: (generates_upper(A,R,a,b,q) iff join_in(A,R,a,b,q))
+      proof
+        thus thesis by Criterion;
+      end;
+      thus thesis by Both, Rule;
+    end;
+    thus thesis by Second, JoinDef, Test;
+  end;
+  Unique: (for p, q being object st generates_upper(A,R,a,b,p) & generates_upper(A,R,a,b,q)
+    holds p = q)
+  proof
+    let p, q be object;
+    Forward: (generates_upper(A,R,a,b,p) & generates_upper(A,R,a,b,q)
+      implies ordered_pair(p,q) in R)
+    proof
+      thus thesis by CompareGenerators;
+    end;
+    Backward: (generates_upper(A,R,a,b,q) & generates_upper(A,R,a,b,p)
+      implies ordered_pair(q,p) in R)
+    proof
+      thus thesis by CompareGenerators;
+    end;
+    Antisymmetric: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y)
+    proof
+      thus thesis by Order, PartialOrderDef;
+    end;
+    Equal: (ordered_pair(p,q) in R & ordered_pair(q,p) in R implies p = q)
+    proof
+      thus thesis by Antisymmetric;
+    end;
+    thus thesis by Forward, Backward, Equal;
+  end;
+  thus thesis by Criterion, ToJoin, ToPrincipal, Unique;
+end;
+
+theorem PrincipalCommonLowerBounds:
+  for A, R being set st partial_order_on(A,R) holds
+  for a, b being object st a in A & b in A holds
+    (for p being object holds (generates_lower(A,R,a,b,p) iff meet_in(A,R,a,b,p))) &
+    (principal_lower(A,R,a,b) iff has_meet(A,R,a,b)) &
+    (for p, q being object st generates_lower(A,R,a,b,p) & generates_lower(A,R,a,b,q)
+      holds p = q)
+proof
+  let A, R be set;
+  assume Order: partial_order_on(A,R);
+  let a, b be object;
+  assume Points: a in A & b in A;
+  Chain: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+    holds ordered_pair(x,z) in R)
+  proof
+    thus thesis by Order, PartialOrderDef;
+  end;
+
+  Criterion: (for p being object holds
+    (generates_lower(A,R,a,b,p) iff meet_in(A,R,a,b,p)))
+  proof
+    let p be object;
+    FromGenerator: (generates_lower(A,R,a,b,p) implies meet_in(A,R,a,b,p))
+    proof
+      assume Generator: generates_lower(A,R,a,b,p);
+      Law: (for x being object holds
+        (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R iff
+          x in A & ordered_pair(x,p) in R))
+      proof
+        thus thesis by Generator, LowerGeneratorDef;
+      end;
+      :: Test at p itself to show that the generator is a common bound.
+      Bound: (p in A & ordered_pair(p,a) in R & ordered_pair(p,b) in R)
+      proof
+        Member: (p in A)
+        proof
+          thus thesis by Generator, LowerGeneratorDef;
+        end;
+        Reflexive: (for x being object st x in A holds ordered_pair(x,x) in R)
+        proof
+          thus thesis by Order, PartialOrderDef;
+        end;
+        Self: (p in A implies ordered_pair(p,p) in R)
+        proof
+          thus thesis by Reflexive;
+        end;
+        AtPoint: (p in A & ordered_pair(p,a) in R & ordered_pair(p,b) in R iff
+          p in A & ordered_pair(p,p) in R)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Member, Self, AtPoint;
+      end;
+      Greatest: (for x being object st x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+        holds ordered_pair(x,p) in R)
+      proof
+        let x be object;
+        Test: (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R iff
+          x in A & ordered_pair(x,p) in R)
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Test;
+      end;
+      thus thesis by Bound, Greatest, MeetDef;
+    end;
+
+    FromMeet: (meet_in(A,R,a,b,p) implies generates_lower(A,R,a,b,p))
+    proof
+      assume Meet: meet_in(A,R,a,b,p);
+      Member: (p in A)
+      proof
+        thus thesis by Meet, MeetDef;
+      end;
+      Bound: (ordered_pair(p,a) in R & ordered_pair(p,b) in R)
+      proof
+        thus thesis by Meet, MeetDef;
+      end;
+      Greatest: (for x being object st x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+        holds ordered_pair(x,p) in R)
+      proof
+        thus thesis by Meet, MeetDef;
+      end;
+      Law: (for x being object holds
+        (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R iff
+          x in A & ordered_pair(x,p) in R))
+      proof
+        let x be object;
+        Compare: (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R
+          implies ordered_pair(x,p) in R)
+        proof
+          thus thesis by Greatest;
+        end;
+        :: Transitivity carries both comparisons through p.
+        Extend: (ordered_pair(x,p) in R implies
+          ordered_pair(x,a) in R & ordered_pair(x,b) in R)
+        proof
+          First: (ordered_pair(x,p) in R & ordered_pair(p,a) in R implies ordered_pair(x,a) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          Second: (ordered_pair(x,p) in R & ordered_pair(p,b) in R implies ordered_pair(x,b) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          thus thesis by Bound, First, Second;
+        end;
+        thus thesis by Compare, Extend;
+      end;
+      thus thesis by Member, Law, LowerGeneratorDef;
+    end;
+    thus thesis by FromGenerator, FromMeet;
+  end;
+
+  :: Carry the very same witness across the equivalence in each direction.
+  ToMeet: (principal_lower(A,R,a,b) implies has_meet(A,R,a,b))
+  proof
+    assume Principal: principal_lower(A,R,a,b);
+    Found: (ex p being object st p in A & generates_lower(A,R,a,b,p))
+    proof
+      thus thesis by Principal, PrincipalLowerDef;
+    end;
+    Each: (for p being object st p in A holds
+      (generates_lower(A,R,a,b,p) implies has_meet(A,R,a,b)))
+    proof
+      let p be object;
+      assume Member: p in A;
+      assume Generator: generates_lower(A,R,a,b,p);
+      Rule: (generates_lower(A,R,a,b,p) iff meet_in(A,R,a,b,p))
+      proof
+        thus thesis by Criterion;
+      end;
+      Witness: (ex t being object st t in A & meet_in(A,R,a,b,t))
+      proof
+        take p;
+        thus thesis by Member, Generator, Rule;
+      end;
+      thus thesis by Witness, HasMeetDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  ToPrincipal: (has_meet(A,R,a,b) implies principal_lower(A,R,a,b))
+  proof
+    assume ExistsMeet: has_meet(A,R,a,b);
+    Found: (ex p being object st p in A & meet_in(A,R,a,b,p))
+    proof
+      thus thesis by ExistsMeet, HasMeetDef;
+    end;
+    Each: (for p being object st p in A holds
+      (meet_in(A,R,a,b,p) implies principal_lower(A,R,a,b)))
+    proof
+      let p be object;
+      assume Member: p in A;
+      assume Meet: meet_in(A,R,a,b,p);
+      Rule: (generates_lower(A,R,a,b,p) iff meet_in(A,R,a,b,p))
+      proof
+        thus thesis by Criterion;
+      end;
+      Witness: (ex t being object st t in A & generates_lower(A,R,a,b,t))
+      proof
+        take p;
+        thus thesis by Member, Meet, Rule;
+      end;
+      thus thesis by Witness, PrincipalLowerDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: The second generator is a common bound, so it passes the first test.
+  CompareGenerators: (for p, q being object st
+    generates_lower(A,R,a,b,p) & generates_lower(A,R,a,b,q) holds ordered_pair(q,p) in R)
+  proof
+    let p, q be object;
+    assume Both: generates_lower(A,R,a,b,p) & generates_lower(A,R,a,b,q);
+    First: (for x being object holds
+      (x in A & ordered_pair(x,a) in R & ordered_pair(x,b) in R iff
+        x in A & ordered_pair(x,p) in R))
+    proof
+      thus thesis by Both, LowerGeneratorDef;
+    end;
+    Test: (q in A & ordered_pair(q,a) in R & ordered_pair(q,b) in R iff
+      q in A & ordered_pair(q,p) in R)
+    proof
+      thus thesis by First;
+    end;
+    Second: (meet_in(A,R,a,b,q))
+    proof
+      Rule: (generates_lower(A,R,a,b,q) iff meet_in(A,R,a,b,q))
+      proof
+        thus thesis by Criterion;
+      end;
+      thus thesis by Both, Rule;
+    end;
+    thus thesis by Second, MeetDef, Test;
+  end;
+  Unique: (for p, q being object st generates_lower(A,R,a,b,p) & generates_lower(A,R,a,b,q)
+    holds p = q)
+  proof
+    let p, q be object;
+    Forward: (generates_lower(A,R,a,b,p) & generates_lower(A,R,a,b,q)
+      implies ordered_pair(q,p) in R)
+    proof
+      thus thesis by CompareGenerators;
+    end;
+    Backward: (generates_lower(A,R,a,b,q) & generates_lower(A,R,a,b,p)
+      implies ordered_pair(p,q) in R)
+    proof
+      thus thesis by CompareGenerators;
+    end;
+    Antisymmetric: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y)
+    proof
+      thus thesis by Order, PartialOrderDef;
+    end;
+    Equal: (ordered_pair(p,q) in R & ordered_pair(q,p) in R implies p = q)
+    proof
+      thus thesis by Antisymmetric;
+    end;
+    thus thesis by Forward, Backward, Equal;
+  end;
+  thus thesis by Criterion, ToMeet, ToPrincipal, Unique;
+end;
