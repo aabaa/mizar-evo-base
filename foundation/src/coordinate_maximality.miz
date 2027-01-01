@@ -1,0 +1,217 @@
+:: PB3. Original Base results for a supplied subset of a product.
+import .relations;
+import .subset;
+
+:: Occurrence needs a partner in U. No projection sets are required.
+definition
+  let U be set;
+  let x be object;
+  pred FirstAppearsDef: first_appears(U,x) means
+    ex y being object st ordered_pair(x,y) in U;
+end;
+
+definition
+  let U be set;
+  let y be object;
+  pred SecondAppearsDef: second_appears(U,y) means
+    ex x being object st ordered_pair(x,y) in U;
+end;
+
+definition
+  let U be set;
+  pred RectangularDef: rectangular(U) means
+    for x, y being object st first_appears(U,x) & second_appears(U,y)
+    holds ordered_pair(x,y) in U;
+end;
+
+:: R and S point upwards. A strict improvement changes the value.
+definition
+  let R be set;
+  let a, x be object;
+  pred ImprovesDef: improves(R,a,x) means
+    ordered_pair(a,x) in R & a <> x;
+end;
+
+definition
+  let R, S be set;
+  let a, b, x, y be object;
+  pred ProductImprovementDef: improves_pair(R,S,a,b,x,y) means
+    ordered_pair(a,x) in R & ordered_pair(b,y) in S & (a <> x or b <> y);
+end;
+
+definition
+  let U, R be set;
+  let a be object;
+  pred FirstMaximalDef: first_maximal(U,R,a) means
+    first_appears(U,a) &
+    (for x being object st first_appears(U,x) holds not improves(R,a,x));
+end;
+
+definition
+  let U, S be set;
+  let b be object;
+  pred SecondMaximalDef: second_maximal(U,S,b) means
+    second_appears(U,b) &
+    (for y being object st second_appears(U,y) holds not improves(S,b,y));
+end;
+
+definition
+  let U, R, S be set;
+  let a, b be object;
+  pred ProductMaximalDef: product_maximal(U,R,S,a,b) means
+    ordered_pair(a,b) in U &
+    (for x, y being object st ordered_pair(x,y) in U
+     holds not improves_pair(R,S,a,b,x,y));
+end;
+
+theorem MaximalCoordinatesGiveProductMaximal:
+  for A, B, U, R, S being set holds
+    (for a, b being object st U c= cartesian_product(A,B) &
+      ordered_pair(a,b) in U & first_maximal(U,R,a) & second_maximal(U,S,b)
+     holds product_maximal(U,R,S,a,b))
+proof
+  let A, B, U, R, S be set;
+  let a, b be object;
+  assume Hyp: U c= cartesian_product(A,B) &
+    ordered_pair(a,b) in U & first_maximal(U,R,a) & second_maximal(U,S,b);
+  FirstLaw: (for x being object st first_appears(U,x) holds not improves(R,a,x))
+  proof
+    thus thesis by Hyp, FirstMaximalDef;
+  end;
+  SecondLaw: (for y being object st second_appears(U,y) holds not improves(S,b,y))
+  proof
+    thus thesis by Hyp, SecondMaximalDef;
+  end;
+  Maximal: (for x, y being object st ordered_pair(x,y) in U
+    holds not improves_pair(R,S,a,b,x,y))
+  proof
+    let x, y be object;
+    assume Row: ordered_pair(x,y) in U;
+    FirstWitness: (ex t being object st ordered_pair(x,t) in U)
+    proof
+      take y;
+      thus thesis by Row;
+    end;
+    SecondWitness: (ex t being object st ordered_pair(t,y) in U)
+    proof
+      take x;
+      thus thesis by Row;
+    end;
+    HereX: first_appears(U,x)
+    proof
+      thus thesis by FirstWitness, FirstAppearsDef;
+    end;
+    HereY: second_appears(U,y)
+    proof
+      thus thesis by SecondWitness, SecondAppearsDef;
+    end;
+    AtX: (first_appears(U,x) implies not improves(R,a,x))
+    proof
+      thus thesis by FirstLaw;
+    end;
+    AtY: (second_appears(U,y) implies not improves(S,b,y))
+    proof
+      thus thesis by SecondLaw;
+    end;
+    NoLeft: not improves(R,a,x)
+    proof
+      thus thesis by HereX, AtX;
+    end;
+    NoRight: not improves(S,b,y)
+    proof
+      thus thesis by HereY, AtY;
+    end;
+    thus thesis by NoLeft, NoRight, ImprovesDef, ProductImprovementDef;
+  end;
+  thus thesis by Hyp, Maximal, ProductMaximalDef;
+end;
+
+:: Only the two displayed instances of reflexivity are needed.
+theorem RectangularProductMaximalGivesMaximalCoordinates:
+  for A, B, U, R, S being set holds
+    (for a, b being object st U c= cartesian_product(A,B) & rectangular(U) &
+      ordered_pair(a,a) in R & ordered_pair(b,b) in S & product_maximal(U,R,S,a,b)
+     holds first_maximal(U,R,a) & second_maximal(U,S,b))
+proof
+  let A, B, U, R, S be set;
+  let a, b be object;
+  assume Hyp: U c= cartesian_product(A,B) & rectangular(U) &
+    ordered_pair(a,a) in R & ordered_pair(b,b) in S & product_maximal(U,R,S,a,b);
+  Point: ordered_pair(a,b) in U
+  proof
+    thus thesis by Hyp, ProductMaximalDef;
+  end;
+  FirstWitness: (ex t being object st ordered_pair(a,t) in U)
+  proof
+    take b;
+    thus thesis by Point;
+  end;
+  SecondWitness: (ex t being object st ordered_pair(t,b) in U)
+  proof
+    take a;
+    thus thesis by Point;
+  end;
+  HereA: first_appears(U,a)
+  proof
+    thus thesis by FirstWitness, FirstAppearsDef;
+  end;
+  HereB: second_appears(U,b)
+  proof
+    thus thesis by SecondWitness, SecondAppearsDef;
+  end;
+  Cross: (for x, y being object st first_appears(U,x) & second_appears(U,y)
+    holds ordered_pair(x,y) in U)
+  proof
+    thus thesis by Hyp, RectangularDef;
+  end;
+  Maximal: (for x, y being object st ordered_pair(x,y) in U
+    holds not improves_pair(R,S,a,b,x,y))
+  proof
+    thus thesis by Hyp, ProductMaximalDef;
+  end;
+  FirstLaw: (for x being object st first_appears(U,x) holds not improves(R,a,x))
+  proof
+    let x be object;
+    assume Appears: first_appears(U,x);
+    Mix: (first_appears(U,x) & second_appears(U,b) implies ordered_pair(x,b) in U)
+    proof
+      thus thesis by Cross;
+    end;
+    Test: (ordered_pair(x,b) in U implies not improves_pair(R,S,a,b,x,b))
+    proof
+      thus thesis by Maximal;
+    end;
+    Blocked: not improves_pair(R,S,a,b,x,b)
+    proof
+      thus thesis by Appears, HereB, Mix, Test;
+    end;
+    Fixed: ordered_pair(b,b) in S
+    proof
+      thus thesis by Hyp;
+    end;
+    thus thesis by Fixed, Blocked, ProductImprovementDef, ImprovesDef;
+  end;
+  SecondLaw: (for y being object st second_appears(U,y) holds not improves(S,b,y))
+  proof
+    let y be object;
+    assume Appears: second_appears(U,y);
+    Mix: (first_appears(U,a) & second_appears(U,y) implies ordered_pair(a,y) in U)
+    proof
+      thus thesis by Cross;
+    end;
+    Test: (ordered_pair(a,y) in U implies not improves_pair(R,S,a,b,a,y))
+    proof
+      thus thesis by Maximal;
+    end;
+    Blocked: not improves_pair(R,S,a,b,a,y)
+    proof
+      thus thesis by HereA, Appears, Mix, Test;
+    end;
+    Fixed: ordered_pair(a,a) in R
+    proof
+      thus thesis by Hyp;
+    end;
+    thus thesis by Fixed, Blocked, ProductImprovementDef, ImprovesDef;
+  end;
+  thus thesis by HereA, HereB, FirstLaw, SecondLaw, FirstMaximalDef, SecondMaximalDef;
+end;
