@@ -1,0 +1,310 @@
+:: AI1 and AI2. Original Base proof for a supplied pointwise intersection.
+:: SharedDef and PointDef are the tests of #188, #182 and #151.
+import .relations;
+import .subset;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred SharedDef: shared_by(R,U,y) means
+    for u being object st u in U holds ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred PointDef: closure_point(R,U,x) means
+    for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, S, T be set;
+  pred IntersectionDef: common_edges(R,S,T) means
+    for a, b being object holds
+      (ordered_pair(a,b) in T iff ordered_pair(a,b) in R & ordered_pair(a,b) in S);
+end;
+
+definition
+  let R, S, U be set;
+  pred AttributesDef: same_attributes(R,S,U) means
+    for y being object holds (shared_by(R,U,y) iff shared_by(S,U,y));
+end;
+
+:: The universal test excludes exactly the witnesses in the existential.
+definition
+  let R, S, U be set;
+  let x be object;
+  pred OnlyDef: covers_only(R,S,U,x) means
+    for y being object holds not (shared_by(R,U,y) & not shared_by(S,U,y) &
+      not ordered_pair(x,y) in R);
+  pred GapDef: exclusive_gap(R,S,U,x) means
+    ex y being object st shared_by(R,U,y) & not shared_by(S,U,y) &
+      not ordered_pair(x,y) in R;
+end;
+
+theorem CommonAttributeIntersection:
+  for R, S, T, U being set st common_edges(R,S,T) holds
+    (for y being object holds (shared_by(T,U,y) iff shared_by(R,U,y) & shared_by(S,U,y))) &
+    (for x being object holds
+      (closure_point(R,U,x) & closure_point(S,U,x) implies closure_point(T,U,x)) &
+      (closure_point(T,U,x) & not closure_point(R,U,x) iff
+        closure_point(T,U,x) & not covers_only(R,S,U,x)) &
+      (closure_point(T,U,x) & not closure_point(S,U,x) iff
+        closure_point(T,U,x) & not covers_only(S,R,U,x)) &
+      (closure_point(T,U,x) implies
+        (covers_only(R,S,U,x) & covers_only(S,R,U,x) iff closure_point(R,U,x) & closure_point(S,U,x))) &
+      (same_attributes(R,S,U) implies
+        (closure_point(T,U,x) iff closure_point(R,U,x) & closure_point(S,U,x)))) &
+    (for x being object holds
+      (not covers_only(R,S,U,x) implies exclusive_gap(R,S,U,x)) &
+      (not covers_only(S,R,U,x) implies exclusive_gap(S,R,U,x)))
+proof
+  let R, S, T, U be set;
+  assume Intersection: common_edges(R,S,T);
+  Edges: (for a, b being object holds
+    (ordered_pair(a,b) in T iff ordered_pair(a,b) in R & ordered_pair(a,b) in S))
+  proof thus thesis by Intersection, IntersectionDef; end;
+
+  :: AI1. Project each input edge, then combine the two rows at the same u.
+  Sharing: (for y being object holds (shared_by(T,U,y) iff shared_by(R,U,y) & shared_by(S,U,y)))
+  proof
+    let y be object;
+    Project: (shared_by(T,U,y) implies shared_by(R,U,y) & shared_by(S,U,y))
+    proof
+      assume Shared: shared_by(T,U,y);
+      RowsR: (for u being object st u in U holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        assume Member: u in U;
+        Both: (ordered_pair(u,y) in T)
+        proof thus thesis by Shared, SharedDef, Member; end;
+        Rule: (ordered_pair(u,y) in T iff ordered_pair(u,y) in R & ordered_pair(u,y) in S)
+        proof thus thesis by Edges; end;
+        thus thesis by Both, Rule;
+      end;
+      RowsS: (for u being object st u in U holds ordered_pair(u,y) in S)
+      proof
+        let u be object;
+        assume Member: u in U;
+        Both: (ordered_pair(u,y) in T)
+        proof thus thesis by Shared, SharedDef, Member; end;
+        Rule: (ordered_pair(u,y) in T iff ordered_pair(u,y) in R & ordered_pair(u,y) in S)
+        proof thus thesis by Edges; end;
+        thus thesis by Both, Rule;
+      end;
+      thus thesis by RowsR, RowsS, SharedDef;
+    end;
+    Combine: (shared_by(R,U,y) & shared_by(S,U,y) implies shared_by(T,U,y))
+    proof
+      assume Shared: shared_by(R,U,y) & shared_by(S,U,y);
+      Rows: (for u being object st u in U holds ordered_pair(u,y) in T)
+      proof
+        let u be object;
+        assume Member: u in U;
+        Left: (ordered_pair(u,y) in R)
+        proof thus thesis by Shared, SharedDef, Member; end;
+        Right: (ordered_pair(u,y) in S)
+        proof thus thesis by Shared, SharedDef, Member; end;
+        Rule: (ordered_pair(u,y) in T iff ordered_pair(u,y) in R & ordered_pair(u,y) in S)
+        proof thus thesis by Edges; end;
+        thus thesis by Left, Right, Rule;
+      end;
+      thus thesis by Rows, SharedDef;
+    end;
+    thus thesis by Project, Combine;
+  end;
+
+  Test: (for A being set holds for x, y being object st closure_point(A,U,x)
+    holds (shared_by(A,U,y) implies ordered_pair(x,y) in A))
+  proof
+    let A be set;
+    let x, y be object;
+    assume Point: closure_point(A,U,x);
+    AllEdges: (for b being object st shared_by(A,U,b) holds ordered_pair(x,b) in A)
+    proof thus thesis by Point, PointDef; end;
+    thus thesis by AllEdges;
+  end;
+
+  Points: (for x being object holds
+    (closure_point(R,U,x) & closure_point(S,U,x) implies closure_point(T,U,x)) &
+    (closure_point(T,U,x) & not closure_point(R,U,x) iff
+      closure_point(T,U,x) & not covers_only(R,S,U,x)) &
+    (closure_point(T,U,x) & not closure_point(S,U,x) iff
+      closure_point(T,U,x) & not covers_only(S,R,U,x)) &
+    (closure_point(T,U,x) implies
+      (covers_only(R,S,U,x) & covers_only(S,R,U,x) iff closure_point(R,U,x) & closure_point(S,U,x))) &
+    (same_attributes(R,S,U) implies
+      (closure_point(T,U,x) iff closure_point(R,U,x) & closure_point(S,U,x))))
+  proof
+    let x be object;
+    Forward: (closure_point(R,U,x) & closure_point(S,U,x) implies closure_point(T,U,x))
+    proof
+      assume Passed: closure_point(R,U,x) & closure_point(S,U,x);
+      Tests: (for y being object st shared_by(T,U,y) holds ordered_pair(x,y) in T)
+      proof
+        let y be object;
+        assume Shared: shared_by(T,U,y);
+        Split: (shared_by(T,U,y) iff shared_by(R,U,y) & shared_by(S,U,y))
+        proof thus thesis by Sharing; end;
+        Left: (closure_point(R,U,x) implies (shared_by(R,U,y) implies ordered_pair(x,y) in R))
+        proof thus thesis by Test; end;
+        Right: (closure_point(S,U,x) implies (shared_by(S,U,y) implies ordered_pair(x,y) in S))
+        proof thus thesis by Test; end;
+        RowR: (ordered_pair(x,y) in R)
+        proof thus thesis by Passed, Shared, Split, Left; end;
+        RowS: (ordered_pair(x,y) in S)
+        proof thus thesis by Passed, Shared, Split, Right; end;
+        Rule: (ordered_pair(x,y) in T iff ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+        proof thus thesis by Edges; end;
+        thus thesis by RowR, RowS, Rule;
+      end;
+      thus thesis by Tests, PointDef;
+    end;
+
+    :: A missing edge at even one exclusive attribute refutes that side.
+    Necessary: (for A, B being set st closure_point(A,U,x) holds covers_only(A,B,U,x))
+    proof
+      let A, B be set;
+      assume Point: closure_point(A,U,x);
+      Clear: (for y being object holds not (shared_by(A,U,y) & not shared_by(B,U,y) &
+        not ordered_pair(x,y) in A))
+      proof
+        let y be object;
+        Row: (closure_point(A,U,x) implies (shared_by(A,U,y) implies ordered_pair(x,y) in A))
+        proof thus thesis by Test; end;
+        thus thesis by Point, Row;
+      end;
+      thus thesis by Clear, OnlyDef;
+    end;
+
+    :: Apply the #188 loss argument to T against each factor.
+    Remaining: (closure_point(T,U,x) implies
+      (covers_only(R,S,U,x) iff closure_point(R,U,x)) &
+      (covers_only(S,R,U,x) iff closure_point(S,U,x)))
+    proof
+      assume Pass: closure_point(T,U,x);
+      Joint: (for y being object st shared_by(R,U,y) & shared_by(S,U,y)
+        holds ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+      proof
+        let y be object;
+        assume Both: shared_by(R,U,y) & shared_by(S,U,y);
+        Split: (shared_by(T,U,y) iff shared_by(R,U,y) & shared_by(S,U,y))
+        proof thus thesis by Sharing; end;
+        Row: (closure_point(T,U,x) implies (shared_by(T,U,y) implies ordered_pair(x,y) in T))
+        proof thus thesis by Test; end;
+        Common: (ordered_pair(x,y) in T)
+        proof thus thesis by Pass, Both, Split, Row; end;
+        Rule: (ordered_pair(x,y) in T iff ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+        proof thus thesis by Edges; end;
+        thus thesis by Common, Rule;
+      end;
+      Left: (covers_only(R,S,U,x) implies closure_point(R,U,x))
+      proof
+        assume Covered: covers_only(R,S,U,x);
+        Clear: (for b being object holds not (shared_by(R,U,b) & not shared_by(S,U,b) &
+          not ordered_pair(x,b) in R))
+        proof thus thesis by Covered, OnlyDef; end;
+        Tests: (for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R)
+        proof
+          let y be object;
+          Both: (shared_by(R,U,y) & shared_by(S,U,y) implies
+            ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+          proof thus thesis by Joint; end;
+          Other: (not (shared_by(R,U,y) & not shared_by(S,U,y) & not ordered_pair(x,y) in R))
+          proof thus thesis by Clear; end;
+          thus thesis by Both, Other;
+        end;
+        thus thesis by Tests, PointDef;
+      end;
+      Right: (covers_only(S,R,U,x) implies closure_point(S,U,x))
+      proof
+        assume Covered: covers_only(S,R,U,x);
+        Clear: (for b being object holds not (shared_by(S,U,b) & not shared_by(R,U,b) &
+          not ordered_pair(x,b) in S))
+        proof thus thesis by Covered, OnlyDef; end;
+        Tests: (for y being object st shared_by(S,U,y) holds ordered_pair(x,y) in S)
+        proof
+          let y be object;
+          Both: (shared_by(R,U,y) & shared_by(S,U,y) implies
+            ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+          proof thus thesis by Joint; end;
+          Other: (not (shared_by(S,U,y) & not shared_by(R,U,y) & not ordered_pair(x,y) in S))
+          proof thus thesis by Clear; end;
+          thus thesis by Both, Other;
+        end;
+        thus thesis by Tests, PointDef;
+      end;
+      NeedR: (closure_point(R,U,x) implies covers_only(R,S,U,x))
+      proof thus thesis by Necessary; end;
+      NeedS: (closure_point(S,U,x) implies covers_only(S,R,U,x))
+      proof thus thesis by Necessary; end;
+      thus thesis by Left, Right, NeedR, NeedS;
+    end;
+
+    :: AI2. Equality of the shared tests makes both remaining checks vacuous.
+    Stable: (same_attributes(R,S,U) implies covers_only(R,S,U,x) & covers_only(S,R,U,x))
+    proof
+      assume Same: same_attributes(R,S,U);
+      ClearR: (for y being object holds not (shared_by(R,U,y) & not shared_by(S,U,y) &
+        not ordered_pair(x,y) in R))
+      proof
+        let y be object;
+        Match: (shared_by(R,U,y) iff shared_by(S,U,y))
+        proof thus thesis by Same, AttributesDef; end;
+        thus thesis by Match;
+      end;
+      ClearS: (for y being object holds not (shared_by(S,U,y) & not shared_by(R,U,y) &
+        not ordered_pair(x,y) in S))
+      proof
+        let y be object;
+        Match: (shared_by(R,U,y) iff shared_by(S,U,y))
+        proof thus thesis by Same, AttributesDef; end;
+        thus thesis by Match;
+      end;
+      thus thesis by ClearR, ClearS, OnlyDef;
+    end;
+    thus thesis by Forward, Remaining, Stable;
+  end;
+
+  :: Make the witness in each negated universal explicit at the same x.
+  Witnesses: (for x being object holds
+    (not covers_only(R,S,U,x) implies exclusive_gap(R,S,U,x)) &
+    (not covers_only(S,R,U,x) implies exclusive_gap(S,R,U,x)))
+  proof
+    let x be object;
+    Detect: (for A, B being set st not covers_only(A,B,U,x) holds exclusive_gap(A,B,U,x))
+    proof
+      let A, B be set;
+      Exclude: (not exclusive_gap(A,B,U,x) implies covers_only(A,B,U,x))
+      proof
+        assume None: not exclusive_gap(A,B,U,x);
+        Clear: (for y being object holds not (shared_by(A,U,y) & not shared_by(B,U,y) &
+          not ordered_pair(x,y) in A))
+        proof
+          let y be object;
+          Found: (shared_by(A,U,y) & not shared_by(B,U,y) & not ordered_pair(x,y) in A
+            implies exclusive_gap(A,B,U,x))
+          proof
+            assume Gap: shared_by(A,U,y) & not shared_by(B,U,y) & not ordered_pair(x,y) in A;
+            Witness: (ex b being object st shared_by(A,U,b) & not shared_by(B,U,b) &
+              not ordered_pair(x,b) in A)
+            proof
+              take y;
+              thus thesis by Gap;
+            end;
+            thus thesis by Witness, GapDef;
+          end;
+          thus thesis by None, Found;
+        end;
+        thus thesis by Clear, OnlyDef;
+      end;
+      thus thesis by Exclude;
+    end;
+    Left: (not covers_only(R,S,U,x) implies exclusive_gap(R,S,U,x))
+    proof thus thesis by Detect; end;
+    Right: (not covers_only(S,R,U,x) implies exclusive_gap(S,R,U,x))
+    proof thus thesis by Detect; end;
+    thus thesis by Left, Right;
+  end;
+  thus thesis by Sharing, Points, Witnesses;
+end;
