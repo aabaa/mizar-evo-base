@@ -1,0 +1,338 @@
+:: Y07. Original Base result on the product of the two projections.
+import .relations;
+import .subset;
+
+:: The first projection from M07, dual to GraphRangeDef.
+definition
+  let R be set;
+  func DomainDef: graph_domain(R) -> set means
+    for b being object holds b in it iff ex c being object st ordered_pair(b,c) in R;
+end;
+
+definition
+  let R be set;
+  private pred PairRelationDef: pair_relation(R) means
+    for p being object st p in R holds
+      ex a, b being object st p = ordered_pair(a,b);
+end;
+
+definition
+  let R, S be set;
+  private pred CrossDef: crosses_into(R,S) means
+    for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in S;
+end;
+
+definition
+  let R, H be set;
+  private pred LeastDef: least_cross_closed(R,H) means
+    crosses_into(H,H) & (for S being set st R c= S & crosses_into(S,S) holds H c= S);
+end;
+
+theorem RectangleHull:
+  for R being set holds
+    (for S being set holds
+      (cartesian_product(graph_domain(R),graph_range(R)) c= S iff
+        (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+          holds ordered_pair(x,w) in S))) &
+    ((for p being object st p in R holds ex a, b being object st p = ordered_pair(a,b))
+      implies
+      R c= cartesian_product(graph_domain(R),graph_range(R)) &
+      (R = cartesian_product(graph_domain(R),graph_range(R)) iff
+        (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+          holds ordered_pair(x,w) in R)) &
+      ((for x, y, z, w being object st
+        ordered_pair(x,y) in cartesian_product(graph_domain(R),graph_range(R)) &
+        ordered_pair(z,w) in cartesian_product(graph_domain(R),graph_range(R))
+        holds ordered_pair(x,w) in cartesian_product(graph_domain(R),graph_range(R))) &
+      (for S being set st R c= S &
+        (for x, y, z, w being object st ordered_pair(x,y) in S & ordered_pair(z,w) in S
+          holds ordered_pair(x,w) in S)
+        holds cartesian_product(graph_domain(R),graph_range(R)) c= S)))
+proof
+  Result: (for R being set holds
+    (for S being set holds
+      (cartesian_product(graph_domain(R),graph_range(R)) c= S iff crosses_into(R,S))) &
+    (pair_relation(R) implies
+      R c= cartesian_product(graph_domain(R),graph_range(R)) &
+      (R = cartesian_product(graph_domain(R),graph_range(R)) iff crosses_into(R,R)) &
+      least_cross_closed(R,cartesian_product(graph_domain(R),graph_range(R)))))
+  proof
+    let R be set;
+    :: Each of the two edges supplies one coordinate.
+    Mix: (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+      holds ordered_pair(x,w) in cartesian_product(graph_domain(R),graph_range(R)))
+    proof
+      let x, y, z, w be object;
+      assume Edges: ordered_pair(x,y) in R & ordered_pair(z,w) in R;
+      Outgoing: (ex t being object st ordered_pair(x,t) in R)
+      proof
+        take y;
+        thus thesis by Edges;
+      end;
+      Incoming: (ex t being object st ordered_pair(t,w) in R)
+      proof
+        take z;
+        thus thesis by Edges;
+      end;
+      Row: (x in graph_domain(R))
+      proof
+        thus thesis by Outgoing, DomainDef;
+      end;
+      Column: (w in graph_range(R))
+      proof
+        thus thesis by Incoming, GraphRangeDef;
+      end;
+      thus thesis by Row, Column, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+
+    Test: (for S being set holds
+      (cartesian_product(graph_domain(R),graph_range(R)) c= S iff crosses_into(R,S)))
+    proof
+      let S be set;
+      Forward: (cartesian_product(graph_domain(R),graph_range(R)) c= S implies crosses_into(R,S))
+      proof
+        assume Bound: cartesian_product(graph_domain(R),graph_range(R)) c= S;
+        Members: (for p being object st p in cartesian_product(graph_domain(R),graph_range(R))
+          holds p in S)
+        proof
+          thus thesis by Bound, SubsetDef;
+        end;
+        Rule: (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+          holds ordered_pair(x,w) in S)
+        proof
+          let x, y, z, w be object;
+          assume Edges: ordered_pair(x,y) in R & ordered_pair(z,w) in R;
+          Build: (ordered_pair(x,y) in R & ordered_pair(z,w) in R implies
+            ordered_pair(x,w) in cartesian_product(graph_domain(R),graph_range(R)))
+          proof
+            thus thesis by Mix;
+          end;
+          Move: (ordered_pair(x,w) in cartesian_product(graph_domain(R),graph_range(R))
+            implies ordered_pair(x,w) in S)
+          proof
+            thus thesis by Members;
+          end;
+          thus thesis by Edges, Build, Move;
+        end;
+        thus thesis by Rule, CrossDef;
+      end;
+
+      Backward: (crosses_into(R,S) implies cartesian_product(graph_domain(R),graph_range(R)) c= S)
+      proof
+        assume Cross: crosses_into(R,S);
+        Rule: (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+          holds ordered_pair(x,w) in S)
+        proof
+          thus thesis by Cross, CrossDef;
+        end;
+        :: Read the two witnesses independently. Each belongs to its own singleton.
+        Fill: (for x, w being object st x in graph_domain(R) & w in graph_range(R)
+          holds ordered_pair(x,w) in S)
+        proof
+          let x, w be object;
+          assume Ends: x in graph_domain(R) & w in graph_range(R);
+          Outgoing: (ex y being object st y in unordered_pair(y,y) & ordered_pair(x,y) in R)
+          proof
+            thus thesis by Ends, DomainDef, UnorderedPairDef;
+          end;
+          Incoming: (ex z being object st z in unordered_pair(z,z) & ordered_pair(z,w) in R)
+          proof
+            thus thesis by Ends, GraphRangeDef, UnorderedPairDef;
+          end;
+          EachRow: (for y being object st y in unordered_pair(y,y) holds
+            (ordered_pair(x,y) in R implies ordered_pair(x,w) in S))
+          proof
+            let y be object;
+            assume FirstGuard: y in unordered_pair(y,y);
+            assume First: ordered_pair(x,y) in R;
+            EachColumn: (for z being object st z in unordered_pair(z,z) holds
+              (ordered_pair(z,w) in R implies ordered_pair(x,w) in S))
+            proof
+              let z be object;
+              assume SecondGuard: z in unordered_pair(z,z);
+              assume Second: ordered_pair(z,w) in R;
+              Apply: (ordered_pair(x,y) in R & ordered_pair(z,w) in R implies ordered_pair(x,w) in S)
+              proof
+                thus thesis by Rule;
+              end;
+              thus thesis by First, Second, Apply;
+            end;
+            thus thesis by Incoming, EachColumn;
+          end;
+          thus thesis by Outgoing, EachRow;
+        end;
+        OnPairs: (for x, w being object holds
+          (ordered_pair(x,w) in cartesian_product(graph_domain(R),graph_range(R)) iff
+           ordered_pair(x,w) in cartesian_product(graph_domain(R),graph_range(R)) &
+           ordered_pair(x,w) in S))
+        proof
+          let x, w be object;
+          Entry: (ordered_pair(x,w) in cartesian_product(graph_domain(R),graph_range(R)) iff
+            x in graph_domain(R) & w in graph_range(R))
+          proof
+            thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+          end;
+          Join: (x in graph_domain(R) & w in graph_range(R) implies ordered_pair(x,w) in S)
+          proof
+            thus thesis by Fill;
+          end;
+          thus thesis by Entry, Join;
+        end;
+        Members: (for p being object st p in cartesian_product(graph_domain(R),graph_range(R))
+          holds p in S)
+        proof
+          let p be object;
+          assume Hit: p in cartesian_product(graph_domain(R),graph_range(R));
+          Form: (ex x, w being object st x in graph_domain(R) & w in graph_range(R) &
+            p = ordered_pair(x,w))
+          proof
+            thus thesis by Hit, CartesianProductDef;
+          end;
+          Match: (p in cartesian_product(graph_domain(R),graph_range(R)) iff
+            p in cartesian_product(graph_domain(R),graph_range(R)) & p in S)
+          proof
+            thus thesis by Form, OnPairs;
+          end;
+          thus thesis by Hit, Match;
+        end;
+        thus thesis by Members, SubsetDef;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+
+    :: Only the inclusion from R into the product needs the pair assumption.
+    Characterization: (pair_relation(R) implies
+      R c= cartesian_product(graph_domain(R),graph_range(R)) &
+      (R = cartesian_product(graph_domain(R),graph_range(R)) iff crosses_into(R,R)) &
+      least_cross_closed(R,cartesian_product(graph_domain(R),graph_range(R))))
+    proof
+      assume Relation: pair_relation(R);
+      Pairs: (for p being object st p in R holds ex a, b being object st p = ordered_pair(a,b))
+      proof
+        thus thesis by Relation, PairRelationDef;
+      end;
+      Cover: (R c= cartesian_product(graph_domain(R),graph_range(R)))
+      proof
+        Repeat: (for x, y being object holds (ordered_pair(x,y) in R iff
+          ordered_pair(x,y) in R &
+          ordered_pair(x,y) in cartesian_product(graph_domain(R),graph_range(R))))
+        proof
+          let x, y be object;
+          Twice: (ordered_pair(x,y) in R & ordered_pair(x,y) in R implies
+            ordered_pair(x,y) in cartesian_product(graph_domain(R),graph_range(R)))
+          proof
+            thus thesis by Mix;
+          end;
+          thus thesis by Twice;
+        end;
+        Members: (for p being object st p in R holds
+          p in cartesian_product(graph_domain(R),graph_range(R)))
+        proof
+          let p be object;
+          assume Hit: p in R;
+          Form: (ex a, b being object st p = ordered_pair(a,b))
+          proof
+            thus thesis by Hit, Pairs;
+          end;
+          Match: (p in R iff p in R & p in cartesian_product(graph_domain(R),graph_range(R)))
+          proof
+            thus thesis by Form, Repeat;
+          end;
+          thus thesis by Hit, Match;
+        end;
+        thus thesis by Members, SubsetDef;
+      end;
+
+      Exact: (R = cartesian_product(graph_domain(R),graph_range(R)) iff crosses_into(R,R))
+      proof
+        Equal: (for X, Y being set holds (X = Y iff X c= Y & Y c= X))
+        proof
+          let X, Y be set;
+          Same: (X = Y implies X c= Y & Y c= X)
+          proof
+            thus thesis by SubsetDef;
+          end;
+          Mutual: (X c= Y & Y c= X implies X = Y)
+          proof
+            assume Both: X c= Y & Y c= X;
+            Agreement: (for p being object holds (p in X iff p in Y))
+            proof
+              thus thesis by Both, SubsetDef;
+            end;
+            thus thesis by Agreement;
+          end;
+          thus thesis by Same, Mutual;
+        end;
+        Compare: (R = cartesian_product(graph_domain(R),graph_range(R)) iff
+          R c= cartesian_product(graph_domain(R),graph_range(R)) &
+          cartesian_product(graph_domain(R),graph_range(R)) c= R)
+        proof
+          thus thesis by Equal;
+        end;
+        Reverse: (cartesian_product(graph_domain(R),graph_range(R)) c= R iff crosses_into(R,R))
+        proof
+          thus thesis by Test;
+        end;
+        thus thesis by Cover, Compare, Reverse;
+      end;
+
+      Products: (for X, Y being set holds
+        crosses_into(cartesian_product(X,Y),cartesian_product(X,Y)))
+      proof
+        thus thesis by CrossDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+      Stable: (crosses_into(cartesian_product(graph_domain(R),graph_range(R)),
+        cartesian_product(graph_domain(R),graph_range(R))))
+      proof
+        thus thesis by Products;
+      end;
+      Least: (for S being set st R c= S & crosses_into(S,S)
+        holds cartesian_product(graph_domain(R),graph_range(R)) c= S)
+      proof
+        let S be set;
+        assume Given: R c= S & crosses_into(S,S);
+        Include: (for p being object st p in R holds p in S)
+        proof
+          thus thesis by Given, SubsetDef;
+        end;
+        Closed: (for x, y, z, w being object st ordered_pair(x,y) in S & ordered_pair(z,w) in S
+          holds ordered_pair(x,w) in S)
+        proof
+          thus thesis by Given, CrossDef;
+        end;
+        Rule: (for x, y, z, w being object st ordered_pair(x,y) in R & ordered_pair(z,w) in R
+          holds ordered_pair(x,w) in S)
+        proof
+          let x, y, z, w be object;
+          assume Edges: ordered_pair(x,y) in R & ordered_pair(z,w) in R;
+          First: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S)
+          proof
+            thus thesis by Include;
+          end;
+          Second: (ordered_pair(z,w) in R implies ordered_pair(z,w) in S)
+          proof
+            thus thesis by Include;
+          end;
+          Join: (ordered_pair(x,y) in S & ordered_pair(z,w) in S implies ordered_pair(x,w) in S)
+          proof
+            thus thesis by Closed;
+          end;
+          thus thesis by Edges, First, Second, Join;
+        end;
+        Cross: (crosses_into(R,S))
+        proof
+          thus thesis by Rule, CrossDef;
+        end;
+        Apply: (cartesian_product(graph_domain(R),graph_range(R)) c= S iff crosses_into(R,S))
+        proof
+          thus thesis by Test;
+        end;
+        thus thesis by Cross, Apply;
+      end;
+      thus thesis by Cover, Exact, Stable, Least, LeastDef;
+    end;
+    thus thesis by Test, Characterization;
+  end;
+  thus thesis by Result, PairRelationDef, CrossDef, LeastDef;
+end;
