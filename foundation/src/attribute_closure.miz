@@ -1,0 +1,473 @@
+:: N8. Universal output tests for a supplied input U, including the empty input.
+import .relations;
+import .subset;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred SharedDef: shared_by(R,U,y) means
+    for u being object st u in U holds ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred PointDef: closure_point(R,U,x) means
+    for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R;
+end;
+
+:: Iterate by substituting the point test for membership.
+definition
+  let R, U be set;
+  let y be object;
+  pred AfterDef: shared_after_closure(R,U,y) means
+    for z being object st closure_point(R,U,z) holds ordered_pair(z,y) in R;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred TwiceDef: second_point(R,U,x) means
+    for y being object st shared_after_closure(R,U,y) holds ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, U, V be set;
+  pred SameDef: same_outputs(R,U,V) means
+    for y being object holds (shared_by(R,U,y) iff shared_by(R,V,y));
+end;
+
+definition
+  let R, U, V be set;
+  pred WithinDef: within_closure(R,U,V) means
+    for v being object st v in V holds closure_point(R,U,v);
+end;
+
+definition
+  let R, V be set;
+  let y be object;
+  pred MissDef: missed_by_some(R,V,y) means
+    ex v being object st v in V & not ordered_pair(v,y) in R;
+end;
+
+definition
+  let R, U, V be set;
+  pred RetainDef: retains_misses(R,U,V) means
+    for y being object st not shared_by(R,U,y) holds missed_by_some(R,V,y);
+end;
+
+definition
+  let R, U, C be set;
+  pred RepresentsDef: represents_closure(R,U,C) means
+    for x being object holds (x in C iff closure_point(R,U,x));
+end;
+
+definition
+  let R, U be set;
+  pred LawsDef: point_closure_laws(R,U) means
+    (for x being object st x in U holds closure_point(R,U,x)) &
+    (for V being set st U c= V holds
+      for x being object st closure_point(R,U,x) holds closure_point(R,V,x)) &
+    (for x being object holds (second_point(R,U,x) iff closure_point(R,U,x)));
+end;
+
+theorem CommonAttributeClosure:
+  for R, U being set holds
+    point_closure_laws(R,U) &
+    (for V being set holds (same_outputs(R,U,V) iff
+      within_closure(R,U,V) & retains_misses(R,U,V))) &
+    (for C being set st represents_closure(R,U,C) holds
+      U c= C & same_outputs(R,U,C) &
+      (for V being set st same_outputs(R,U,V) holds V c= C))
+proof
+  let R, U be set;
+  ApplyPoint: (for x, y being object st closure_point(R,U,x) holds
+    (shared_by(R,U,y) implies ordered_pair(x,y) in R))
+  proof
+    let x, y be object;
+    assume Point: closure_point(R,U,x);
+    Rule: (for b being object st shared_by(R,U,b) holds ordered_pair(x,b) in R)
+    proof
+      thus thesis by Point, PointDef;
+    end;
+    thus thesis by Rule;
+  end;
+
+  Extensive: (for x being object st x in U holds closure_point(R,U,x))
+  proof
+    let x be object;
+    assume Input: x in U;
+    Edges: (for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R)
+    proof
+      let y be object;
+      assume Shared: shared_by(R,U,y);
+      Row: (x in U implies ordered_pair(x,y) in R)
+      proof
+        thus thesis by Shared, SharedDef;
+      end;
+      thus thesis by Input, Row;
+    end;
+    thus thesis by Edges, PointDef;
+  end;
+
+  Monotone: (for V being set st U c= V holds
+    for x being object st closure_point(R,U,x) holds closure_point(R,V,x))
+  proof
+    let V be set;
+    assume Larger: U c= V;
+    let x be object;
+    assume Point: closure_point(R,U,x);
+    Edges: (for y being object st shared_by(R,V,y) holds ordered_pair(x,y) in R)
+    proof
+      let y be object;
+      assume Shared: shared_by(R,V,y);
+      Original: (for u being object st u in U holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        Include: (u in U implies u in V)
+        proof
+          thus thesis by Larger, SubsetDef;
+        end;
+        Row: (u in V implies ordered_pair(u,y) in R)
+        proof
+          thus thesis by Shared, SharedDef;
+        end;
+        thus thesis by Include, Row;
+      end;
+      Common: (shared_by(R,U,y))
+      proof
+        thus thesis by Original, SharedDef;
+      end;
+      Test: (closure_point(R,U,x) implies (shared_by(R,U,y) implies ordered_pair(x,y) in R))
+      proof
+        thus thesis by ApplyPoint;
+      end;
+      thus thesis by Point, Common, Test;
+    end;
+    thus thesis by Edges, PointDef;
+  end;
+
+  Stable: (for y being object holds (shared_after_closure(R,U,y) iff shared_by(R,U,y)))
+  proof
+    let y be object;
+    Forward: (shared_after_closure(R,U,y) implies shared_by(R,U,y))
+    proof
+      assume After: shared_after_closure(R,U,y);
+      Rows: (for u being object st u in U holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        Inward: (u in U implies closure_point(R,U,u))
+        proof
+          thus thesis by Extensive;
+        end;
+        Edge: (closure_point(R,U,u) implies ordered_pair(u,y) in R)
+        proof
+          Rule: (for z being object st closure_point(R,U,z) holds ordered_pair(z,y) in R)
+          proof
+            thus thesis by After, AfterDef;
+          end;
+          thus thesis by Rule;
+        end;
+        thus thesis by Inward, Edge;
+      end;
+      thus thesis by Rows, SharedDef;
+    end;
+    Back: (shared_by(R,U,y) implies shared_after_closure(R,U,y))
+    proof
+      assume Shared: shared_by(R,U,y);
+      Rows: (for z being object st closure_point(R,U,z) holds ordered_pair(z,y) in R)
+      proof
+        let z be object;
+        Test: (closure_point(R,U,z) implies (shared_by(R,U,y) implies ordered_pair(z,y) in R))
+        proof
+          thus thesis by ApplyPoint;
+        end;
+        thus thesis by Test, Shared;
+      end;
+      thus thesis by Rows, AfterDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  Idempotent: (for x being object holds (second_point(R,U,x) iff closure_point(R,U,x)))
+  proof
+    let x be object;
+    Forward: (second_point(R,U,x) implies closure_point(R,U,x))
+    proof
+      assume Twice: second_point(R,U,x);
+      Rows: (for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R)
+      proof
+        let y be object;
+        Match: (shared_after_closure(R,U,y) iff shared_by(R,U,y))
+        proof
+          thus thesis by Stable;
+        end;
+        Edge: (shared_after_closure(R,U,y) implies ordered_pair(x,y) in R)
+        proof
+          Rule: (for b being object st shared_after_closure(R,U,b) holds ordered_pair(x,b) in R)
+          proof
+            thus thesis by Twice, TwiceDef;
+          end;
+          thus thesis by Rule;
+        end;
+        thus thesis by Match, Edge;
+      end;
+      thus thesis by Rows, PointDef;
+    end;
+    Back: (closure_point(R,U,x) implies second_point(R,U,x))
+    proof
+      assume Point: closure_point(R,U,x);
+      Rows: (for y being object st shared_after_closure(R,U,y) holds ordered_pair(x,y) in R)
+      proof
+        let y be object;
+        Match: (shared_after_closure(R,U,y) iff shared_by(R,U,y))
+        proof
+          thus thesis by Stable;
+        end;
+        Edge: (closure_point(R,U,x) implies (shared_by(R,U,y) implies ordered_pair(x,y) in R))
+        proof
+          thus thesis by ApplyPoint;
+        end;
+        thus thesis by Point, Match, Edge;
+      end;
+      thus thesis by Rows, TwiceDef;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  Laws: (point_closure_laws(R,U))
+  proof
+    thus thesis by Extensive, Monotone, Idempotent, LawsDef;
+  end;
+
+  :: A nonshared output has an actual counterexample in the replacement.
+  Missing: (for V being set holds for y being object holds
+    (not shared_by(R,V,y) iff missed_by_some(R,V,y)))
+  proof
+    let V be set;
+    let y be object;
+    NoMiss: (not missed_by_some(R,V,y) implies shared_by(R,V,y))
+    proof
+      assume None: not missed_by_some(R,V,y);
+      AllRows: (for v being object st v in V holds ordered_pair(v,y) in R)
+      proof
+        let v be object;
+        Detect: (v in V & not ordered_pair(v,y) in R implies missed_by_some(R,V,y))
+        proof
+          assume Failure: v in V & not ordered_pair(v,y) in R;
+          Witness: (ex w being object st w in V & not ordered_pair(w,y) in R)
+          proof
+            take v;
+            thus thesis by Failure;
+          end;
+          thus thesis by Witness, MissDef;
+        end;
+        thus thesis by Detect, None;
+      end;
+      thus thesis by AllRows, SharedDef;
+    end;
+    Exclude: (shared_by(R,V,y) implies not missed_by_some(R,V,y))
+    proof
+      assume Shared: shared_by(R,V,y);
+      Conflict: (missed_by_some(R,V,y) implies not shared_by(R,V,y))
+      proof
+        assume Miss: missed_by_some(R,V,y);
+        thus thesis by Shared, Miss, SharedDef, MissDef;
+      end;
+      thus thesis by Shared, Conflict;
+    end;
+    thus thesis by NoMiss, Exclude;
+  end;
+
+  :: Containment prevents losses. The witnesses independently prevent gains.
+  Replacements: (for V being set holds (same_outputs(R,U,V) iff
+    within_closure(R,U,V) & retains_misses(R,U,V)))
+  proof
+    let V be set;
+    Need: (same_outputs(R,U,V) implies within_closure(R,U,V) & retains_misses(R,U,V))
+    proof
+      assume Same: same_outputs(R,U,V);
+      Inside: (for v being object st v in V holds closure_point(R,U,v))
+      proof
+        let v be object;
+        assume Member: v in V;
+        Edges: (for y being object st shared_by(R,U,y) holds ordered_pair(v,y) in R)
+        proof
+          let y be object;
+          assume Old: shared_by(R,U,y);
+          Match: (shared_by(R,U,y) iff shared_by(R,V,y))
+          proof
+            thus thesis by Same, SameDef;
+          end;
+          New: (shared_by(R,V,y))
+          proof
+            thus thesis by Old, Match;
+          end;
+          thus thesis by New, SharedDef, Member;
+        end;
+        thus thesis by Edges, PointDef;
+      end;
+      Keep: (for y being object st not shared_by(R,U,y) holds missed_by_some(R,V,y))
+      proof
+        let y be object;
+        Match: (shared_by(R,U,y) iff shared_by(R,V,y))
+        proof
+          thus thesis by Same, SameDef;
+        end;
+        Detect: (not shared_by(R,V,y) iff missed_by_some(R,V,y))
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Match, Detect;
+      end;
+      thus thesis by Inside, Keep, WithinDef, RetainDef;
+    end;
+    Enough: (within_closure(R,U,V) & retains_misses(R,U,V) implies same_outputs(R,U,V))
+    proof
+      assume Both: within_closure(R,U,V) & retains_misses(R,U,V);
+      Inside: (for v being object st v in V holds closure_point(R,U,v))
+      proof
+        thus thesis by Both, WithinDef;
+      end;
+      Keep: (for y being object st not shared_by(R,U,y) holds missed_by_some(R,V,y))
+      proof
+        thus thesis by Both, RetainDef;
+      end;
+      Match: (for y being object holds (shared_by(R,U,y) iff shared_by(R,V,y)))
+      proof
+        let y be object;
+        Preserve: (shared_by(R,U,y) implies shared_by(R,V,y))
+        proof
+          assume Old: shared_by(R,U,y);
+          Rows: (for v being object st v in V holds ordered_pair(v,y) in R)
+          proof
+            let v be object;
+            Include: (v in V implies closure_point(R,U,v))
+            proof
+              thus thesis by Inside;
+            end;
+            Edge: (closure_point(R,U,v) implies (shared_by(R,U,y) implies ordered_pair(v,y) in R))
+            proof
+              thus thesis by ApplyPoint;
+            end;
+            thus thesis by Include, Edge, Old;
+          end;
+          thus thesis by Rows, SharedDef;
+        end;
+        Miss: (not shared_by(R,U,y) implies missed_by_some(R,V,y))
+        proof
+          thus thesis by Keep;
+        end;
+        Detect: (not shared_by(R,V,y) iff missed_by_some(R,V,y))
+        proof
+          thus thesis by Missing;
+        end;
+        thus thesis by Preserve, Miss, Detect;
+      end;
+      thus thesis by Match, SameDef;
+    end;
+    thus thesis by Need, Enough;
+  end;
+
+  Greatest: (for C being set st represents_closure(R,U,C) holds
+    U c= C & same_outputs(R,U,C) &
+    (for V being set st same_outputs(R,U,V) holds V c= C))
+  proof
+    let C be set;
+    assume Exact: represents_closure(R,U,C);
+    Contains: (for x being object st x in U holds x in C)
+    proof
+      let x be object;
+      Include: (x in U implies closure_point(R,U,x))
+      proof
+        thus thesis by Extensive;
+      end;
+      Test: (x in C iff closure_point(R,U,x))
+      proof
+        thus thesis by Exact, RepresentsDef;
+      end;
+      thus thesis by Include, Test;
+    end;
+    Inside: (for x being object st x in C holds closure_point(R,U,x))
+    proof
+      let x be object;
+      Test: (x in C iff closure_point(R,U,x))
+      proof
+        thus thesis by Exact, RepresentsDef;
+      end;
+      thus thesis by Test;
+    end;
+    Keep: (for y being object st not shared_by(R,U,y) holds missed_by_some(R,C,y))
+    proof
+      let y be object;
+      Restrict: (shared_by(R,C,y) implies shared_by(R,U,y))
+      proof
+        assume Shared: shared_by(R,C,y);
+        Rows: (for x being object st x in U holds ordered_pair(x,y) in R)
+        proof
+          let x be object;
+          Include: (x in U implies x in C)
+          proof
+            thus thesis by Contains;
+          end;
+          Edge: (x in C implies ordered_pair(x,y) in R)
+          proof
+            thus thesis by Shared, SharedDef;
+          end;
+          thus thesis by Include, Edge;
+        end;
+        thus thesis by Rows, SharedDef;
+      end;
+      Detect: (not shared_by(R,C,y) iff missed_by_some(R,C,y))
+      proof
+        thus thesis by Missing;
+      end;
+      thus thesis by Restrict, Detect;
+    end;
+    Same: (same_outputs(R,U,C))
+    proof
+      Criterion: (same_outputs(R,U,C) iff within_closure(R,U,C) & retains_misses(R,U,C))
+      proof
+        thus thesis by Replacements;
+      end;
+      Bound: (within_closure(R,U,C))
+      proof
+        thus thesis by Inside, WithinDef;
+      end;
+      Retained: (retains_misses(R,U,C))
+      proof
+        thus thesis by Keep, RetainDef;
+      end;
+      thus thesis by Criterion, Bound, Retained;
+    end;
+    Upper: (for V being set st same_outputs(R,U,V) holds V c= C)
+    proof
+      let V be set;
+      assume Equal: same_outputs(R,U,V);
+      Criterion: (same_outputs(R,U,V) iff within_closure(R,U,V) & retains_misses(R,U,V))
+      proof
+        thus thesis by Replacements;
+      end;
+      Bound: (within_closure(R,U,V))
+      proof
+        thus thesis by Equal, Criterion;
+      end;
+      Inclusion: (for v being object st v in V holds v in C)
+      proof
+        let v be object;
+        Point: (v in V implies closure_point(R,U,v))
+        proof
+          thus thesis by Bound, WithinDef;
+        end;
+        Test: (v in C iff closure_point(R,U,v))
+        proof
+          thus thesis by Exact, RepresentsDef;
+        end;
+        thus thesis by Point, Test;
+      end;
+      thus thesis by Inclusion, SubsetDef;
+    end;
+    thus thesis by Contains, SubsetDef, Same, Upper;
+  end;
+  thus thesis by Laws, Replacements, Greatest;
+end;
