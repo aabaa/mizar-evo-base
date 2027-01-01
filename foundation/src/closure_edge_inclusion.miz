@@ -1,0 +1,337 @@
+:: AR1 and AR2. Original Base comparison at fixed U. SharedDef and PointDef
+:: are the common point tests of #182 and #151.
+import .relations;
+import .subset;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred SharedDef: shared_by(R,U,y) means
+    for u being object st u in U holds ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, U be set;
+  let x be object;
+  pred PointDef: closure_point(R,U,x) means
+    for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R;
+end;
+
+:: Each exclusion is the universal negation of the corresponding witness.
+definition
+  let R, S, U be set;
+  let x be object;
+  pred NoGapDef: no_new_gap(R,S,U,x) means
+    for y being object holds not (shared_by(S,U,y) & not shared_by(R,U,y) &
+      not ordered_pair(x,y) in S);
+  pred GapDef: has_new_gap(R,S,U,x) means
+    ex y being object st shared_by(S,U,y) & not shared_by(R,U,y) &
+      not ordered_pair(x,y) in S;
+  pred NoAdditionDef: no_old_addition(R,S,U,x) means
+    for y being object holds not (shared_by(R,U,y) & ordered_pair(x,y) in S &
+      not ordered_pair(x,y) in R);
+  pred AdditionDef: has_old_addition(R,S,U,x) means
+    ex y being object st shared_by(R,U,y) & ordered_pair(x,y) in S &
+      not ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, S, U be set;
+  pred SameDef: same_points(R,S,U) means
+    for x being object holds (closure_point(R,U,x) iff closure_point(S,U,x));
+  pred AbsenceDef: no_differences(R,S,U) means
+    for x being object holds
+      (closure_point(R,U,x) implies no_new_gap(R,S,U,x)) &
+      (closure_point(S,U,x) implies no_old_addition(R,S,U,x));
+  pred AttributesDef: same_attributes(R,S,U) means
+    for y being object holds (shared_by(R,U,y) iff shared_by(S,U,y));
+  pred EdgesDef: same_old_edges(R,S,U) means
+    for x, y being object st shared_by(R,U,y) holds
+      (ordered_pair(x,y) in R iff ordered_pair(x,y) in S);
+end;
+
+theorem ClosureEdgeInclusion:
+  for R, S being set st R c= S holds
+    (for U being set holds for y being object st shared_by(R,U,y) holds shared_by(S,U,y)) &
+    (for U being set holds for x being object holds
+      (closure_point(R,U,x) & not closure_point(S,U,x) iff
+        closure_point(R,U,x) & not no_new_gap(R,S,U,x)) &
+      (closure_point(S,U,x) & not closure_point(R,U,x) iff
+        closure_point(S,U,x) & not no_old_addition(R,S,U,x))) &
+    (for U being set holds
+      (for x being object holds
+        (not no_new_gap(R,S,U,x) implies has_new_gap(R,S,U,x)) &
+        (not no_old_addition(R,S,U,x) implies has_old_addition(R,S,U,x))) &
+      (same_points(R,S,U) iff no_differences(R,S,U)) &
+      (for x being object holds
+        (same_attributes(R,S,U) implies (closure_point(R,U,x) implies closure_point(S,U,x))) &
+        (same_old_edges(R,S,U) implies (closure_point(S,U,x) implies closure_point(R,U,x)))))
+proof
+  let R, S be set;
+  assume Included: R c= S;
+  Transfer: (for p being object st p in R holds p in S)
+  proof thus thesis by Included, SubsetDef; end;
+  Preserve: (for U being set holds for y being object st shared_by(R,U,y) holds shared_by(S,U,y))
+  proof
+    let U be set;
+    let y be object;
+    assume Old: shared_by(R,U,y);
+    Rows: (for u being object st u in U holds ordered_pair(u,y) in S)
+    proof
+      let u be object;
+      assume Member: u in U;
+      Original: (ordered_pair(u,y) in R)
+      proof thus thesis by Old, SharedDef, Member; end;
+      Move: (ordered_pair(u,y) in R implies ordered_pair(u,y) in S)
+      proof thus thesis by Transfer; end;
+      thus thesis by Original, Move;
+    end;
+    thus thesis by Rows, SharedDef;
+  end;
+
+  ApplyPoint: (for T, U being set holds for x, y being object st closure_point(T,U,x)
+    holds (shared_by(T,U,y) implies ordered_pair(x,y) in T))
+  proof
+    let T, U be set;
+    let x, y be object;
+    assume Point: closure_point(T,U,x);
+    Tests: (for b being object st shared_by(T,U,b) holds ordered_pair(x,b) in T)
+    proof thus thesis by Point, PointDef; end;
+    thus thesis by Tests;
+  end;
+
+  Differences: (for U being set holds for x being object holds
+    (closure_point(R,U,x) & not closure_point(S,U,x) iff
+      closure_point(R,U,x) & not no_new_gap(R,S,U,x)) &
+    (closure_point(S,U,x) & not closure_point(R,U,x) iff
+      closure_point(S,U,x) & not no_old_addition(R,S,U,x)))
+  proof
+    let U be set;
+    let x be object;
+
+    :: AR1. An old test already passes in S by edge inclusion.
+    Forward: (closure_point(R,U,x) & no_new_gap(R,S,U,x) implies closure_point(S,U,x))
+    proof
+      assume Ready: closure_point(R,U,x) & no_new_gap(R,S,U,x);
+      Clear: (for y being object holds not (shared_by(S,U,y) & not shared_by(R,U,y) &
+        not ordered_pair(x,y) in S))
+      proof thus thesis by Ready, NoGapDef; end;
+      Tests: (for y being object st shared_by(S,U,y) holds ordered_pair(x,y) in S)
+      proof
+        let y be object;
+        Old: (closure_point(R,U,x) implies (shared_by(R,U,y) implies ordered_pair(x,y) in R))
+        proof thus thesis by ApplyPoint; end;
+        Move: (ordered_pair(x,y) in R implies ordered_pair(x,y) in S)
+        proof thus thesis by Transfer; end;
+        New: (not (shared_by(S,U,y) & not shared_by(R,U,y) & not ordered_pair(x,y) in S))
+        proof thus thesis by Clear; end;
+        thus thesis by Ready, Old, Move, New;
+      end;
+      thus thesis by Tests, PointDef;
+    end;
+    ExcludeGap: (closure_point(S,U,x) implies no_new_gap(R,S,U,x))
+    proof
+      assume Pass: closure_point(S,U,x);
+      Clear: (for y being object holds not (shared_by(S,U,y) & not shared_by(R,U,y) &
+        not ordered_pair(x,y) in S))
+      proof
+        let y be object;
+        Test: (closure_point(S,U,x) implies (shared_by(S,U,y) implies ordered_pair(x,y) in S))
+        proof thus thesis by ApplyPoint; end;
+        thus thesis by Pass, Test;
+      end;
+      thus thesis by Clear, NoGapDef;
+    end;
+    Loss: (closure_point(R,U,x) & not closure_point(S,U,x) iff
+      closure_point(R,U,x) & not no_new_gap(R,S,U,x))
+    proof thus thesis by Forward, ExcludeGap; end;
+
+    :: AR2. A passing S row has every old test edge in S.
+    Backward: (closure_point(S,U,x) & no_old_addition(R,S,U,x) implies closure_point(R,U,x))
+    proof
+      assume Ready: closure_point(S,U,x) & no_old_addition(R,S,U,x);
+      Clear: (for y being object holds not (shared_by(R,U,y) & ordered_pair(x,y) in S &
+        not ordered_pair(x,y) in R))
+      proof thus thesis by Ready, NoAdditionDef; end;
+      Tests: (for y being object st shared_by(R,U,y) holds ordered_pair(x,y) in R)
+      proof
+        let y be object;
+        Still: (shared_by(R,U,y) implies shared_by(S,U,y))
+        proof thus thesis by Preserve; end;
+        Test: (closure_point(S,U,x) implies (shared_by(S,U,y) implies ordered_pair(x,y) in S))
+        proof thus thesis by ApplyPoint; end;
+        Old: (not (shared_by(R,U,y) & ordered_pair(x,y) in S & not ordered_pair(x,y) in R))
+        proof thus thesis by Clear; end;
+        thus thesis by Ready, Still, Test, Old;
+      end;
+      thus thesis by Tests, PointDef;
+    end;
+    ExcludeAddition: (closure_point(R,U,x) implies no_old_addition(R,S,U,x))
+    proof
+      assume Pass: closure_point(R,U,x);
+      Clear: (for y being object holds not (shared_by(R,U,y) & ordered_pair(x,y) in S &
+        not ordered_pair(x,y) in R))
+      proof
+        let y be object;
+        Test: (closure_point(R,U,x) implies (shared_by(R,U,y) implies ordered_pair(x,y) in R))
+        proof thus thesis by ApplyPoint; end;
+        thus thesis by Pass, Test;
+      end;
+      thus thesis by Clear, NoAdditionDef;
+    end;
+    Gain: (closure_point(S,U,x) & not closure_point(R,U,x) iff
+      closure_point(S,U,x) & not no_old_addition(R,S,U,x))
+    proof thus thesis by Backward, ExcludeAddition; end;
+
+    thus thesis by Loss, Gain;
+  end;
+
+  Consequences: (for U being set holds
+    (for x being object holds
+      (not no_new_gap(R,S,U,x) implies has_new_gap(R,S,U,x)) &
+      (not no_old_addition(R,S,U,x) implies has_old_addition(R,S,U,x))) &
+    (same_points(R,S,U) iff no_differences(R,S,U)) &
+    (for x being object holds
+      (same_attributes(R,S,U) implies (closure_point(R,U,x) implies closure_point(S,U,x))) &
+      (same_old_edges(R,S,U) implies (closure_point(S,U,x) implies closure_point(R,U,x)))))
+  proof
+    let U be set;
+    Witnesses: (for x being object holds
+      (not no_new_gap(R,S,U,x) implies has_new_gap(R,S,U,x)) &
+      (not no_old_addition(R,S,U,x) implies has_old_addition(R,S,U,x)))
+    proof
+      let x be object;
+      :: Exhibit the attribute in each failed universal exclusion.
+      NoGap: (not has_new_gap(R,S,U,x) implies no_new_gap(R,S,U,x))
+      proof
+        assume None: not has_new_gap(R,S,U,x);
+        Clear: (for y being object holds not (shared_by(S,U,y) & not shared_by(R,U,y) &
+          not ordered_pair(x,y) in S))
+        proof
+          let y be object;
+          Detect: (shared_by(S,U,y) & not shared_by(R,U,y) & not ordered_pair(x,y) in S
+            implies has_new_gap(R,S,U,x))
+          proof
+            assume Gap: shared_by(S,U,y) & not shared_by(R,U,y) & not ordered_pair(x,y) in S;
+            Witness: (ex b being object st shared_by(S,U,b) & not shared_by(R,U,b) &
+              not ordered_pair(x,b) in S)
+            proof
+              take y;
+              thus thesis by Gap;
+            end;
+            thus thesis by Witness, GapDef;
+          end;
+          thus thesis by None, Detect;
+        end;
+        thus thesis by Clear, NoGapDef;
+      end;
+      NoAddition: (not has_old_addition(R,S,U,x) implies no_old_addition(R,S,U,x))
+      proof
+        assume None: not has_old_addition(R,S,U,x);
+        Clear: (for y being object holds not (shared_by(R,U,y) & ordered_pair(x,y) in S &
+          not ordered_pair(x,y) in R))
+        proof
+          let y be object;
+          Detect: (shared_by(R,U,y) & ordered_pair(x,y) in S & not ordered_pair(x,y) in R
+            implies has_old_addition(R,S,U,x))
+          proof
+            assume Added: shared_by(R,U,y) & ordered_pair(x,y) in S & not ordered_pair(x,y) in R;
+            Witness: (ex b being object st shared_by(R,U,b) & ordered_pair(x,b) in S &
+              not ordered_pair(x,b) in R)
+            proof
+              take y;
+              thus thesis by Added;
+            end;
+            thus thesis by Witness, AdditionDef;
+          end;
+          thus thesis by None, Detect;
+        end;
+        thus thesis by Clear, NoAdditionDef;
+      end;
+      thus thesis by NoGap, NoAddition;
+    end;
+
+    :: Absence is tested only at points passing the respective source closure.
+    Necessary: (same_points(R,S,U) implies no_differences(R,S,U))
+    proof
+      assume Equal: same_points(R,S,U);
+      Clear: (for x being object holds
+        (closure_point(R,U,x) implies no_new_gap(R,S,U,x)) &
+        (closure_point(S,U,x) implies no_old_addition(R,S,U,x)))
+      proof
+        let x be object;
+        Match: (closure_point(R,U,x) iff closure_point(S,U,x))
+        proof thus thesis by Equal, SameDef; end;
+        Rule: ((closure_point(R,U,x) & not closure_point(S,U,x) iff
+          closure_point(R,U,x) & not no_new_gap(R,S,U,x)) &
+          (closure_point(S,U,x) & not closure_point(R,U,x) iff
+            closure_point(S,U,x) & not no_old_addition(R,S,U,x)))
+        proof thus thesis by Differences; end;
+        thus thesis by Match, Rule;
+      end;
+      thus thesis by Clear, AbsenceDef;
+    end;
+    Sufficient: (no_differences(R,S,U) implies same_points(R,S,U))
+    proof
+      assume Clear: no_differences(R,S,U);
+      Equal: (for x being object holds (closure_point(R,U,x) iff closure_point(S,U,x)))
+      proof
+        let x be object;
+        Neither: ((closure_point(R,U,x) implies no_new_gap(R,S,U,x)) &
+          (closure_point(S,U,x) implies no_old_addition(R,S,U,x)))
+        proof thus thesis by Clear, AbsenceDef; end;
+        Rule: ((closure_point(R,U,x) & not closure_point(S,U,x) iff
+          closure_point(R,U,x) & not no_new_gap(R,S,U,x)) &
+          (closure_point(S,U,x) & not closure_point(R,U,x) iff
+            closure_point(S,U,x) & not no_old_addition(R,S,U,x)))
+        proof thus thesis by Differences; end;
+        thus thesis by Neither, Rule;
+      end;
+      thus thesis by Equal, SameDef;
+    end;
+
+    Inclusions: (for x being object holds
+      (same_attributes(R,S,U) implies (closure_point(R,U,x) implies closure_point(S,U,x))) &
+      (same_old_edges(R,S,U) implies (closure_point(S,U,x) implies closure_point(R,U,x))))
+    proof
+      let x be object;
+      Rule: ((closure_point(R,U,x) & not closure_point(S,U,x) iff
+        closure_point(R,U,x) & not no_new_gap(R,S,U,x)) &
+        (closure_point(S,U,x) & not closure_point(R,U,x) iff
+          closure_point(S,U,x) & not no_old_addition(R,S,U,x)))
+      proof thus thesis by Differences; end;
+      StableTests: (same_attributes(R,S,U) implies no_new_gap(R,S,U,x))
+      proof
+        assume Same: same_attributes(R,S,U);
+        Clear: (for y being object holds not (shared_by(S,U,y) & not shared_by(R,U,y) &
+          not ordered_pair(x,y) in S))
+        proof
+          let y be object;
+          Match: (shared_by(R,U,y) iff shared_by(S,U,y))
+          proof thus thesis by Same, AttributesDef; end;
+          thus thesis by Match;
+        end;
+        thus thesis by Clear, NoGapDef;
+      end;
+      StableEdges: (same_old_edges(R,S,U) implies no_old_addition(R,S,U,x))
+      proof
+        assume Same: same_old_edges(R,S,U);
+        AllEdges: (for a, b being object st shared_by(R,U,b) holds
+          (ordered_pair(a,b) in R iff ordered_pair(a,b) in S))
+        proof thus thesis by Same, EdgesDef; end;
+        Clear: (for y being object holds not (shared_by(R,U,y) & ordered_pair(x,y) in S &
+          not ordered_pair(x,y) in R))
+        proof
+          let y be object;
+          Match: (shared_by(R,U,y) implies (ordered_pair(x,y) in R iff ordered_pair(x,y) in S))
+          proof thus thesis by AllEdges; end;
+          thus thesis by Match;
+        end;
+        thus thesis by Clear, NoAdditionDef;
+      end;
+      thus thesis by Rule, StableTests, StableEdges;
+    end;
+    thus thesis by Witnesses, Necessary, Sufficient, Inclusions;
+  end;
+  thus thesis by Preserve, Differences, Consequences;
+end;
