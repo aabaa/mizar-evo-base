@@ -1,0 +1,476 @@
+:: QF1 and QF2. Original Base results using the order and selection definitions of #176.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred WeakDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: strictly_before(R,x,y) means le(R,x,y) & not le(R,y,x);
+end;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for u being object st u in A holds le(R,u,u)) &
+    (for u, v, w being object st le(R,u,v) & le(R,v,w) holds le(R,u,w)) &
+    (for u, v being object st le(R,u,v) & le(R,v,u) holds u = v) &
+    (for u, v being object st u in A & v in A holds (le(R,u,v) or le(R,v,u)));
+end;
+
+:: The threshold a and the candidate x vary independently.
+definition
+  let A, R be set;
+  let a, x be object;
+  pred EligibleDef: eligible(A,R,a,x) means x in A & le(R,a,x);
+end;
+
+definition
+  let A, R, S be set;
+  let a, x be object;
+  pred SelectionDef: selected(A,R,S,a,x) means
+    eligible(A,R,a,x) &
+    (for w being object st eligible(A,R,a,w) holds le(S,w,x));
+end;
+
+definition
+  let R, S be set;
+  let a, b, z be object;
+  pred MeetsDef: meets(R,S,a,b,z) means le(R,a,z) & le(S,b,z);
+end;
+
+definition
+  let A, R, S be set;
+  let a, b, z be object;
+  pred JointDef: joint(A,R,S,a,b,z) means z in A & meets(R,S,a,b,z);
+end;
+
+definition
+  let A, R, S be set;
+  let a, b be object;
+  pred FeasibleDef: feasible(A,R,S,a,b) means
+    ex w being object st w in A & meets(R,S,a,b,w);
+end;
+
+definition
+  let R, S be set;
+  let x, y be object;
+  pred OpposedDef: opposed(R,S,x,y) means
+    x <> y & strictly_before(R,x,y) & strictly_before(S,y,x);
+end;
+
+:: QF1. Only the forward selections are supplied.
+theorem ThresholdFeasibility:
+  for A, R, S being set st total_order_on(A,R) & total_order_on(A,S) holds
+  for a, b, x being object st a in A & b in A & selected(A,R,S,a,x) holds
+    (feasible(A,R,S,a,b) iff le(S,b,x)) &
+    (feasible(A,R,S,a,b) implies joint(A,R,S,a,b,x)) &
+    (for ap, xp being object st ap in A & le(R,a,ap) & selected(A,R,S,ap,xp) holds
+      ((feasible(A,R,S,a,b) & not feasible(A,R,S,ap,b)) iff
+        strictly_before(S,xp,b) & le(S,b,x)) &
+      (feasible(A,R,S,a,b) & not feasible(A,R,S,ap,b) implies
+        not eligible(A,R,ap,x) & opposed(R,S,x,xp)))
+proof
+  let A, R, S be set;
+  assume Orders: total_order_on(A,R) & total_order_on(A,S);
+  let a, b, x be object;
+  assume Given: a in A & b in A & selected(A,R,S,a,x);
+  First: (total_order_on(A,R))
+  proof thus thesis by Orders; end;
+  Second: (total_order_on(A,S))
+  proof thus thesis by Orders; end;
+  ChainR: (for u, v, w being object st le(R,u,v) & le(R,v,w) holds le(R,u,w))
+  proof thus thesis by First, TotalOrderDef; end;
+  ChainS: (for u, v, w being object st le(S,u,v) & le(S,v,w) holds le(S,u,w))
+  proof thus thesis by Second, TotalOrderDef; end;
+
+  :: Use the same test at each supplied R threshold.
+  Test: (for p, t being object st selected(A,R,S,p,t) holds
+    (feasible(A,R,S,p,b) iff le(S,b,t)) &
+    (feasible(A,R,S,p,b) implies joint(A,R,S,p,b,t)))
+  proof
+    let p, t be object;
+    assume Top: selected(A,R,S,p,t);
+    Inside: (eligible(A,R,p,t))
+    proof thus thesis by Top, SelectionDef; end;
+    Bound: (for w being object st eligible(A,R,p,w) holds le(S,w,t))
+    proof thus thesis by Top, SelectionDef; end;
+    Necessary: (feasible(A,R,S,p,b) implies le(S,b,t))
+    proof
+      assume Found: feasible(A,R,S,p,b);
+      Each: (for z being object st z in A holds (meets(R,S,p,b,z) implies le(S,b,t)))
+      proof
+        let z be object;
+        assume Point: z in A;
+        assume Both: meets(R,S,p,b,z);
+        Step: (eligible(A,R,p,z) implies le(S,z,t))
+        proof thus thesis by Bound; end;
+        Path: (le(S,b,z) & le(S,z,t) implies le(S,b,t))
+        proof thus thesis by ChainS; end;
+        thus thesis by Point, Both, Step, Path, MeetsDef, EligibleDef;
+      end;
+      thus thesis by Found, Each, FeasibleDef;
+    end;
+    Qualifies: (le(S,b,t) implies joint(A,R,S,p,b,t))
+    proof thus thesis by Inside, EligibleDef, JointDef, MeetsDef; end;
+    Sufficient: (joint(A,R,S,p,b,t) implies feasible(A,R,S,p,b))
+    proof
+      assume Both: joint(A,R,S,p,b,t);
+      Witness: (ex w being object st w in A & meets(R,S,p,b,w))
+      proof
+        take t;
+        thus thesis by Both, JointDef;
+      end;
+      thus thesis by Witness, FeasibleDef;
+    end;
+    thus thesis by Necessary, Qualifies, Sufficient;
+  end;
+
+  Old: (selected(A,R,S,a,x))
+  proof thus thesis by Given; end;
+  Original: ((feasible(A,R,S,a,b) iff le(S,b,x)) &
+    (feasible(A,R,S,a,b) implies joint(A,R,S,a,b,x)))
+  proof
+    Apply: (selected(A,R,S,a,x) implies
+      (feasible(A,R,S,a,b) iff le(S,b,x)) &
+      (feasible(A,R,S,a,b) implies joint(A,R,S,a,b,x)))
+    proof thus thesis by Test; end;
+    thus thesis by Old, Apply;
+  end;
+  Loss: (for ap, xp being object st ap in A & le(R,a,ap) & selected(A,R,S,ap,xp) holds
+    ((feasible(A,R,S,a,b) & not feasible(A,R,S,ap,b)) iff
+      strictly_before(S,xp,b) & le(S,b,x)) &
+    (feasible(A,R,S,a,b) & not feasible(A,R,S,ap,b) implies
+      not eligible(A,R,ap,x) & opposed(R,S,x,xp)))
+  proof
+    let ap, xp be object;
+    assume Raised: ap in A & le(R,a,ap) & selected(A,R,S,ap,xp);
+    New: (selected(A,R,S,ap,xp))
+    proof thus thesis by Raised; end;
+    Later: (feasible(A,R,S,ap,b) iff le(S,b,xp))
+    proof
+      Apply: (selected(A,R,S,ap,xp) implies
+        (feasible(A,R,S,ap,b) iff le(S,b,xp)) &
+        (feasible(A,R,S,ap,b) implies joint(A,R,S,ap,b,xp)))
+      proof thus thesis by Test; end;
+      thus thesis by New, Apply;
+    end;
+    NewPoint: (eligible(A,R,ap,xp))
+    proof thus thesis by New, SelectionDef; end;
+    OldPoint: (eligible(A,R,a,x))
+    proof thus thesis by Old, SelectionDef; end;
+    Below: (not le(S,b,xp) iff strictly_before(S,xp,b))
+    proof
+      Law: (for u, v being object st u in A & v in A holds (le(S,u,v) or le(S,v,u)))
+      proof thus thesis by Second, TotalOrderDef; end;
+      Step: (b in A & xp in A implies (le(S,b,xp) or le(S,xp,b)))
+      proof thus thesis by Law; end;
+      Points: (b in A & xp in A)
+      proof thus thesis by Given, NewPoint, EligibleDef; end;
+      thus thesis by Points, Step, StrictDef;
+    end;
+    Interval: ((feasible(A,R,S,a,b) & not feasible(A,R,S,ap,b)) iff
+      strictly_before(S,xp,b) & le(S,b,x))
+    proof thus thesis by Original, Later, Below; end;
+
+    :: At loss, x cannot compete for the new maximum. The new
+    :: maximum still competes for the old one by nesting.
+    Change: (feasible(A,R,S,a,b) & not feasible(A,R,S,ap,b) implies
+      not eligible(A,R,ap,x) & opposed(R,S,x,xp))
+    proof
+      assume Lost: feasible(A,R,S,a,b) & not feasible(A,R,S,ap,b);
+      Cut: (le(S,b,x) & not le(S,b,xp))
+      proof thus thesis by Lost, Original, Later; end;
+      Different: (x <> xp)
+      proof
+        EqualCase: (x = xp implies le(S,b,xp))
+        proof
+          assume Same: x = xp;
+          Edge: (le(S,b,x))
+          proof thus thesis by Cut; end;
+          thus thesis by Edge, Same, WeakDef;
+        end;
+        thus thesis by Cut, EqualCase;
+      end;
+      NoRise: (not le(S,x,xp))
+      proof
+        Path: (le(S,b,x) & le(S,x,xp) implies le(S,b,xp))
+        proof thus thesis by ChainS; end;
+        thus thesis by Cut, Path;
+      end;
+      Outside: (not eligible(A,R,ap,x))
+      proof
+        Bound: (for w being object st eligible(A,R,ap,w) holds le(S,w,xp))
+        proof thus thesis by New, SelectionDef; end;
+        Step: (eligible(A,R,ap,x) implies le(S,x,xp))
+        proof thus thesis by Bound; end;
+        thus thesis by NoRise, Step;
+      end;
+      Backward: (strictly_before(S,xp,x))
+      proof
+        Nested: (eligible(A,R,a,xp))
+        proof
+          Path: (le(R,a,ap) & le(R,ap,xp) implies le(R,a,xp))
+          proof thus thesis by ChainR; end;
+          thus thesis by Raised, NewPoint, Path, EligibleDef;
+        end;
+        Bound: (for w being object st eligible(A,R,a,w) holds le(S,w,x))
+        proof thus thesis by Old, SelectionDef; end;
+        Step: (eligible(A,R,a,xp) implies le(S,xp,x))
+        proof thus thesis by Bound; end;
+        thus thesis by Nested, Step, NoRise, StrictDef;
+      end;
+      Forward: (strictly_before(R,x,xp))
+      proof
+        Points: (x in A & xp in A)
+        proof thus thesis by OldPoint, NewPoint, EligibleDef; end;
+        NoReturn: (not le(R,xp,x))
+        proof
+          Path: (le(R,ap,xp) & le(R,xp,x) implies le(R,ap,x))
+          proof thus thesis by ChainR; end;
+          thus thesis by NewPoint, Points, Outside, Path, EligibleDef;
+        end;
+        Law: (for u, v being object st u in A & v in A holds (le(R,u,v) or le(R,v,u)))
+        proof thus thesis by First, TotalOrderDef; end;
+        Step: (x in A & xp in A implies (le(R,x,xp) or le(R,xp,x)))
+        proof thus thesis by Law; end;
+        thus thesis by Points, Step, NoReturn, StrictDef;
+      end;
+      thus thesis by Outside, Different, Forward, Backward, OpposedDef;
+    end;
+    thus thesis by Interval, Change;
+  end;
+  thus thesis by Original, Loss;
+end;
+
+:: The same w must bound every joint point in both orders.
+definition
+  let A, R, S be set;
+  let a, b, w be object;
+  pred BoundsDef: bounds_joint(A,R,S,a,b,w) means
+    for z being object st joint(A,R,S,a,b,z) holds le(R,z,w) & le(S,z,w);
+end;
+
+definition
+  let A, R, S be set;
+  let a, b be object;
+  pred CommonDef: has_joint_maximum(A,R,S,a,b) means
+    ex w being object st w in A & meets(R,S,a,b,w) & bounds_joint(A,R,S,a,b,w);
+end;
+
+definition
+  let A, R, S be set;
+  let a, b, x, y be object;
+  pred WitnessesDef: joint_witnesses(A,R,S,a,b,x,y) means
+    joint(A,R,S,a,b,x) & joint(A,R,S,a,b,y);
+end;
+
+:: QF2. Use the two independent selections directly.
+theorem JointMaximum:
+  for A, R, S being set st total_order_on(A,R) & total_order_on(A,S) holds
+  for a, b, x, y being object st a in A & b in A &
+    selected(A,R,S,a,x) & selected(A,S,R,b,y) holds
+    (feasible(A,R,S,a,b) iff le(R,a,y)) &
+    (feasible(A,R,S,a,b) implies joint_witnesses(A,R,S,a,b,x,y)) &
+    (x = y iff has_joint_maximum(A,R,S,a,b)) &
+    (feasible(A,R,S,a,b) & x <> y implies opposed(R,S,x,y))
+proof
+  let A, R, S be set;
+  assume Orders: total_order_on(A,R) & total_order_on(A,S);
+  let a, b, x, y be object;
+  assume Given: a in A & b in A & selected(A,R,S,a,x) & selected(A,S,R,b,y);
+  First: (total_order_on(A,R))
+  proof thus thesis by Orders; end;
+  Second: (total_order_on(A,S))
+  proof thus thesis by Orders; end;
+  AntiR: (for u, v being object st le(R,u,v) & le(R,v,u) holds u = v)
+  proof thus thesis by First, TotalOrderDef; end;
+  AntiS: (for u, v being object st le(S,u,v) & le(S,v,u) holds u = v)
+  proof thus thesis by Second, TotalOrderDef; end;
+  Left: (selected(A,R,S,a,x))
+  proof thus thesis by Given; end;
+  Right: (selected(A,S,R,b,y))
+  proof thus thesis by Given; end;
+  AtX: (eligible(A,R,a,x))
+  proof thus thesis by Left, SelectionDef; end;
+  AtY: (eligible(A,S,b,y))
+  proof thus thesis by Right, SelectionDef; end;
+
+  :: Each joint point lies R-below y and S-below x.
+  Cross: (for t being object st joint(A,R,S,a,b,t) holds le(R,t,y) & le(S,t,x))
+  proof
+    let t be object;
+    assume Inside: joint(A,R,S,a,b,t);
+    UpperR: (for w being object st eligible(A,S,b,w) holds le(R,w,y))
+    proof thus thesis by Right, SelectionDef; end;
+    UpperS: (for w being object st eligible(A,R,a,w) holds le(S,w,x))
+    proof thus thesis by Left, SelectionDef; end;
+    StepR: (eligible(A,S,b,t) implies le(R,t,y))
+    proof thus thesis by UpperR; end;
+    StepS: (eligible(A,R,a,t) implies le(S,t,x))
+    proof thus thesis by UpperS; end;
+    thus thesis by Inside, StepR, StepS, JointDef, MeetsDef, EligibleDef;
+  end;
+
+  Necessary: (feasible(A,R,S,a,b) implies le(R,a,y) & le(S,b,x))
+  proof
+    assume Found: feasible(A,R,S,a,b);
+    Each: (for t being object st t in A holds
+      (meets(R,S,a,b,t) implies le(R,a,y) & le(S,b,x)))
+    proof
+      let t be object;
+      assume Point: t in A;
+      assume Both: meets(R,S,a,b,t);
+      Edges: (le(R,t,y) & le(S,t,x))
+      proof
+        Step: (joint(A,R,S,a,b,t) implies le(R,t,y) & le(S,t,x))
+        proof thus thesis by Cross; end;
+        thus thesis by Point, Both, Step, JointDef;
+      end;
+      ChainR: (for u, v, w being object st le(R,u,v) & le(R,v,w) holds le(R,u,w))
+      proof thus thesis by First, TotalOrderDef; end;
+      ChainS: (for u, v, w being object st le(S,u,v) & le(S,v,w) holds le(S,u,w))
+      proof thus thesis by Second, TotalOrderDef; end;
+      PathR: (le(R,a,t) & le(R,t,y) implies le(R,a,y))
+      proof thus thesis by ChainR; end;
+      PathS: (le(S,b,t) & le(S,t,x) implies le(S,b,x))
+      proof thus thesis by ChainS; end;
+      thus thesis by Both, Edges, PathR, PathS, MeetsDef;
+    end;
+    thus thesis by Found, Each, FeasibleDef;
+  end;
+  Sufficient: (le(R,a,y) implies feasible(A,R,S,a,b))
+  proof
+    assume High: le(R,a,y);
+    Witness: (ex w being object st w in A & meets(R,S,a,b,w))
+    proof
+      take y;
+      thus thesis by High, AtY, EligibleDef, MeetsDef;
+    end;
+    thus thesis by Witness, FeasibleDef;
+  end;
+  BothInside: (feasible(A,R,S,a,b) implies joint_witnesses(A,R,S,a,b,x,y))
+  proof
+    assume Found: feasible(A,R,S,a,b);
+    X: (joint(A,R,S,a,b,x))
+    proof thus thesis by Found, Necessary, AtX, EligibleDef, JointDef, MeetsDef; end;
+    Y: (joint(A,R,S,a,b,y))
+    proof thus thesis by Found, Necessary, AtY, EligibleDef, JointDef, MeetsDef; end;
+    thus thesis by X, Y, WitnessesDef;
+  end;
+
+  :: Equality itself supplies a joint point, even without assuming feasibility.
+  Same: (x = y implies has_joint_maximum(A,R,S,a,b))
+  proof
+    assume Equal: x = y;
+    High: (le(S,b,x))
+    proof thus thesis by AtY, Equal, EligibleDef, WeakDef; end;
+    Upper: (for t being object st joint(A,R,S,a,b,t) holds le(R,t,x) & le(S,t,x))
+    proof
+      let t be object;
+      assume Inside: joint(A,R,S,a,b,t);
+      Step: (joint(A,R,S,a,b,t) implies le(R,t,y) & le(S,t,x))
+      proof thus thesis by Cross; end;
+      Edges: (le(R,t,y) & le(S,t,x))
+      proof thus thesis by Inside, Step; end;
+      thus thesis by Edges, Equal, WeakDef;
+    end;
+    Bound: (bounds_joint(A,R,S,a,b,x))
+    proof thus thesis by Upper, BoundsDef; end;
+    Witness: (ex w being object st w in A & meets(R,S,a,b,w) & bounds_joint(A,R,S,a,b,w))
+    proof
+      take x;
+      thus thesis by AtX, High, Bound, EligibleDef, MeetsDef;
+    end;
+    thus thesis by Witness, CommonDef;
+  end;
+  Unique: (has_joint_maximum(A,R,S,a,b) implies x = y)
+  proof
+    assume Common: has_joint_maximum(A,R,S,a,b);
+    Each: (for t being object st t in A holds
+      (meets(R,S,a,b,t) & bounds_joint(A,R,S,a,b,t) implies x = y))
+    proof
+      let t be object;
+      assume Point: t in A;
+      assume Top: meets(R,S,a,b,t) & bounds_joint(A,R,S,a,b,t);
+      Found: (feasible(A,R,S,a,b))
+      proof
+        Witness: (ex w being object st w in A & meets(R,S,a,b,w))
+        proof
+          take t;
+          thus thesis by Point, Top;
+        end;
+        thus thesis by Witness, FeasibleDef;
+      end;
+      Inside: (joint(A,R,S,a,b,x) & joint(A,R,S,a,b,y))
+      proof thus thesis by Found, BothInside, WitnessesDef; end;
+      Upper: (for z being object st joint(A,R,S,a,b,z) holds le(R,z,t) & le(S,z,t))
+      proof thus thesis by Top, BoundsDef; end;
+      Edges: (le(R,t,y) & le(S,t,x))
+      proof
+        Step: (joint(A,R,S,a,b,t) implies le(R,t,y) & le(S,t,x))
+        proof thus thesis by Cross; end;
+        thus thesis by Point, Top, Step, JointDef;
+      end;
+      ToX: (x = t)
+      proof
+        Step: (joint(A,R,S,a,b,x) implies le(R,x,t) & le(S,x,t))
+        proof thus thesis by Upper; end;
+        Back: (le(S,x,t))
+        proof thus thesis by Inside, Step; end;
+        Rule: (le(S,x,t) & le(S,t,x) implies x = t)
+        proof thus thesis by AntiS; end;
+        thus thesis by Back, Edges, Rule;
+      end;
+      ToY: (t = y)
+      proof
+        Step: (joint(A,R,S,a,b,y) implies le(R,y,t) & le(S,y,t))
+        proof thus thesis by Upper; end;
+        Back: (le(R,y,t))
+        proof thus thesis by Inside, Step; end;
+        Rule: (le(R,t,y) & le(R,y,t) implies t = y)
+        proof thus thesis by AntiR; end;
+        thus thesis by Back, Edges, Rule;
+      end;
+      thus thesis by ToX, ToY;
+    end;
+    thus thesis by Common, Each, CommonDef;
+  end;
+
+  Opposite: (feasible(A,R,S,a,b) & x <> y implies opposed(R,S,x,y))
+  proof
+    assume Split: feasible(A,R,S,a,b) & x <> y;
+    Inside: (joint(A,R,S,a,b,x) & joint(A,R,S,a,b,y))
+    proof thus thesis by Split, BothInside, WitnessesDef; end;
+    Forward: (strictly_before(R,x,y))
+    proof
+      Step: (joint(A,R,S,a,b,x) implies le(R,x,y) & le(S,x,x))
+      proof thus thesis by Cross; end;
+      Edge: (le(R,x,y))
+      proof thus thesis by Inside, Step; end;
+      Rule: (le(R,x,y) & le(R,y,x) implies x = y)
+      proof thus thesis by AntiR; end;
+      thus thesis by Split, Edge, Rule, StrictDef;
+    end;
+    Backward: (strictly_before(S,y,x))
+    proof
+      Step: (joint(A,R,S,a,b,y) implies le(R,y,y) & le(S,y,x))
+      proof thus thesis by Cross; end;
+      Edge: (le(S,y,x))
+      proof thus thesis by Inside, Step; end;
+      Rule: (le(S,x,y) & le(S,y,x) implies x = y)
+      proof thus thesis by AntiS; end;
+      thus thesis by Split, Edge, Rule, StrictDef;
+    end;
+    thus thesis by Split, Forward, Backward, OpposedDef;
+  end;
+  ReverseTest: (feasible(A,R,S,a,b) iff le(R,a,y))
+  proof thus thesis by Necessary, Sufficient; end;
+  thus thesis by ReverseTest, BothInside, Same, Unique, Opposite;
+end;
