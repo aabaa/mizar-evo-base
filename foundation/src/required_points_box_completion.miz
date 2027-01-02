@@ -1,0 +1,512 @@
+:: N9M13. Original Base result on required points in one protected completion.
+import .relations;
+import .subset;
+
+:: Existing first projection from M07 and Y07.
+definition
+  let R be set;
+  func DomainDef: graph_domain(R) -> set means
+    for b being object holds b in it iff ex c being object st ordered_pair(b,c) in R;
+end;
+
+:: #196. Supplied boxes, pointwise missing regions and coverage.
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+:: All equalities of boxes are tested at ordered pairs.
+definition
+  let R, I, J be set;
+  pred BoxDef: box_on(R,I,J) means
+    for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J));
+end;
+
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AxesDef: on_axes(I,J,K,L,x,y) means
+    (x in I or x in K) & (y in J or y in L);
+end;
+
+:: The four coordinate tests inside BX1 MissingCrossDef, at a fixed pair.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred GapDef: cross_gap(I,J,K,L,x,y) means
+    x in I & not x in K & y in L & not y in J;
+end;
+
+definition
+  let D, I, J, K, L be set;
+  pred ContainsGapsDef: contains_gaps(D,I,J,K,L) means
+    for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+    holds ordered_pair(x,y) in D;
+end;
+
+:: No restriction on D outside the axes.
+definition
+  let D, R, S, I, J, K, L be set;
+  pred CoversDef: covers_axes(D,R,S,I,J,K,L) means
+    for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D);
+end;
+
+definition
+  let A, B be set;
+  let x be object;
+  pred DeltaDef: in_delta(A,B,x) means
+    (x in A & not x in B) or (x in B & not x in A);
+end;
+
+:: #206. The pair test for the symmetric difference product.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred PatchDef: in_patch(I,J,K,L,x,y) means
+    in_delta(I,K,x) & in_delta(J,L,y);
+end;
+
+:: #221. Protection is tested at every protected pair.
+definition
+  let D, B be set;
+  pred AvoidsDef: avoids(D,B) means
+    for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D;
+end;
+
+definition
+  let Z, I, J, K, L be set;
+  pred WithinDef: within_axes(Z,I,J,K,L) means
+    for x, y being object st ordered_pair(x,y) in Z holds on_axes(I,J,K,L,x,y);
+end;
+
+definition
+  let D, Z be set;
+  pred CarriesDef: carries(D,Z) means
+    for x, y being object st ordered_pair(x,y) in Z holds ordered_pair(x,y) in D;
+end;
+
+definition
+  let M, Z, R, S, I, J, K, L be set;
+  pred CompletionDef: bounded_completion(M,Z,R,S,I,J,K,L) means
+    within_axes(M,I,J,K,L) & covers_axes(M,R,S,I,J,K,L) & carries(M,Z);
+end;
+
+:: P is the projection of Z on this axis.
+definition
+  let U, I, K, P be set;
+  pred RequiredAxisDef: required_axis(U,I,K,P) means
+    for x being object holds (x in U iff (in_delta(I,K,x) or x in P));
+end;
+
+definition
+  let B, Z, R, S, I, J, K, L be set;
+  pred PossibleDef: can_complete(B,Z,R,S,I,J,K,L) means
+    ex X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & carries(D,Z) & avoids(D,B);
+end;
+
+theorem RequiredPointsBoxCompletion:
+  for I, J, K, L being set st has_point(I) & has_point(J) & has_point(K) & has_point(L) holds
+  for R, S being set st box_on(R,I,J) & box_on(S,K,L) holds
+  for a, b, c, d being object st cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d) holds
+  for Z being set st within_axes(Z,I,J,K,L) holds
+  for U, V, M being set st required_axis(U,I,K,graph_domain(Z)) &
+    required_axis(V,J,L,graph_range(Z)) & box_on(M,U,V) holds
+    bounded_completion(M,Z,R,S,I,J,K,L) &
+    (for X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & carries(D,Z) holds
+      U c= X & V c= Y & carries(D,M) & (for B being set st avoids(D,B) holds avoids(M,B))) &
+    (for B being set st avoids(M,B) holds can_complete(B,Z,R,S,I,J,K,L))
+proof
+  let I, J, K, L be set;
+  assume Points: has_point(I) & has_point(J) & has_point(K) & has_point(L);
+  let R, S be set;
+  assume Boxes: box_on(R,I,J) & box_on(S,K,L);
+  let a, b, c, d be object;
+  assume Witnesses: cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d);
+  let Z be set;
+  assume Bound: within_axes(Z,I,J,K,L);
+  let U, V, M be set;
+  assume Product: required_axis(U,I,K,graph_domain(Z)) &
+    required_axis(V,J,L,graph_range(Z)) & box_on(M,U,V);
+
+  LawR: (for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J)))
+  proof thus thesis by Boxes, BoxDef; end;
+  LawS: (for x, y being object holds (ordered_pair(x,y) in S iff (x in K & y in L)))
+  proof thus thesis by Boxes, BoxDef; end;
+
+  :: Recover the pointwise equivalence in #196 Split from the two laws.
+  Missing: (for x, y being object holds
+    ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+      (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)))
+  proof
+    let x, y be object;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    thus thesis by InR, InS, AxesDef, GapDef;
+  end;
+
+  :: Both gap witnesses are needed to force all the rows and columns.
+  FirstGap: cross_gap(I,J,K,L,a,b)
+  proof thus thesis by Witnesses; end;
+  SecondGap: cross_gap(K,L,I,J,c,d)
+  proof thus thesis by Witnesses; end;
+  RowI: (a in I & not a in K)
+  proof thus thesis by FirstGap, GapDef; end;
+  ColL: (b in L & not b in J)
+  proof thus thesis by FirstGap, GapDef; end;
+  RowK: (c in K & not c in I)
+  proof thus thesis by SecondGap, GapDef; end;
+  ColJ: (d in J & not d in L)
+  proof thus thesis by SecondGap, GapDef; end;
+
+  LawU: (for x being object holds (x in U iff (in_delta(I,K,x) or x in graph_domain(Z))))
+  proof thus thesis by Product, RequiredAxisDef; end;
+  LawV: (for y being object holds (y in V iff (in_delta(J,L,y) or y in graph_range(Z))))
+  proof thus thesis by Product, RequiredAxisDef; end;
+  LawM: (for x, y being object holds (ordered_pair(x,y) in M iff (x in U & y in V)))
+  proof thus thesis by Product, BoxDef; end;
+
+  :: The projections inherit the two bounds even when Z is empty.
+  GivenPairs: (for x, y being object st ordered_pair(x,y) in Z holds on_axes(I,J,K,L,x,y))
+  proof thus thesis by Bound, WithinDef; end;
+  RowBound: (for x being object st x in graph_domain(Z) holds (x in I or x in K))
+  proof
+    let x be object;
+    assume Row: x in graph_domain(Z);
+    Partner: (ex v being object st v in graph_range(Z) & ordered_pair(x,v) in Z)
+    proof thus thesis by Row, DomainDef, GraphRangeDef; end;
+    Each: (for v being object st v in graph_range(Z) holds
+      (ordered_pair(x,v) in Z implies (x in I or x in K)))
+    proof
+      let v be object;
+      Move: (ordered_pair(x,v) in Z implies on_axes(I,J,K,L,x,v))
+      proof thus thesis by GivenPairs; end;
+      thus thesis by Move, AxesDef;
+    end;
+    thus thesis by Partner, Each;
+  end;
+  ColumnBound: (for y being object st y in graph_range(Z) holds (y in J or y in L))
+  proof
+    let y be object;
+    assume Column: y in graph_range(Z);
+    Partner: (ex u being object st u in graph_domain(Z) & ordered_pair(u,y) in Z)
+    proof thus thesis by Column, GraphRangeDef, DomainDef; end;
+    Each: (for u being object st u in graph_domain(Z) holds
+      (ordered_pair(u,y) in Z implies (y in J or y in L)))
+    proof
+      let u be object;
+      Move: (ordered_pair(u,y) in Z implies on_axes(I,J,K,L,u,y))
+      proof thus thesis by GivenPairs; end;
+      thus thesis by Move, AxesDef;
+    end;
+    thus thesis by Partner, Each;
+  end;
+
+  Bounded: within_axes(M,I,J,K,L)
+  proof
+    Inside: (for x, y being object st ordered_pair(x,y) in M holds on_axes(I,J,K,L,x,y))
+    proof
+      let x, y be object;
+      Row: (x in U iff (in_delta(I,K,x) or x in graph_domain(Z)))
+      proof thus thesis by LawU; end;
+      Column: (y in V iff (in_delta(J,L,y) or y in graph_range(Z)))
+      proof thus thesis by LawV; end;
+      First: (x in graph_domain(Z) implies (x in I or x in K))
+      proof thus thesis by RowBound; end;
+      Second: (y in graph_range(Z) implies (y in J or y in L))
+      proof thus thesis by ColumnBound; end;
+      RowIn: (x in U implies (x in I or x in K))
+      proof thus thesis by Row, First, DeltaDef; end;
+      ColumnIn: (y in V implies (y in J or y in L))
+      proof thus thesis by Column, Second, DeltaDef; end;
+      Here: (ordered_pair(x,y) in M iff (x in U & y in V))
+      proof thus thesis by LawM; end;
+      InRows: (ordered_pair(x,y) in M implies (x in I or x in K))
+      proof thus thesis by Here, RowIn; end;
+      InColumns: (ordered_pair(x,y) in M implies (y in J or y in L))
+      proof thus thesis by Here, ColumnIn; end;
+      thus thesis by InRows, InColumns, AxesDef;
+    end;
+    thus thesis by Inside, WithinDef;
+  end;
+
+  :: Attainment has two obligations. The old patch still fills both gaps.
+  Patch: (for x, y being object st in_patch(I,J,K,L,x,y) holds ordered_pair(x,y) in M)
+  proof
+    let x, y be object;
+    Row: (x in U iff (in_delta(I,K,x) or x in graph_domain(Z)))
+    proof thus thesis by LawU; end;
+    Column: (y in V iff (in_delta(J,L,y) or y in graph_range(Z)))
+    proof thus thesis by LawV; end;
+    InBoth: (in_patch(I,J,K,L,x,y) implies (x in U & y in V))
+    proof thus thesis by Row, Column, PatchDef; end;
+    Here: (ordered_pair(x,y) in M iff (x in U & y in V))
+    proof thus thesis by LawM; end;
+    thus thesis by InBoth, Here;
+  end;
+
+  :: Both missing portions lie in M, so #196 gives coverage.
+  Complete: covers_axes(M,R,S,I,J,K,L)
+  proof
+    Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in M))
+    proof
+      let x, y be object;
+      Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+        (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+      proof thus thesis by Missing; end;
+      Inside: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies in_patch(I,J,K,L,x,y))
+      proof thus thesis by GapDef, PatchDef, DeltaDef; end;
+      Here: (in_patch(I,J,K,L,x,y) implies ordered_pair(x,y) in M)
+      proof thus thesis by Patch; end;
+      Fill: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies ordered_pair(x,y) in M)
+      proof thus thesis by Inside, Here; end;
+      thus thesis by Exact, Fill;
+    end;
+    thus thesis by Cover, CoversDef;
+  end;
+
+  :: Each required pair supplies a witness for each of its coordinates.
+  Ends: (for x, y being object st ordered_pair(x,y) in Z holds
+    x in graph_domain(Z) & y in graph_range(Z))
+  proof
+    let x, y be object;
+    assume Edge: ordered_pair(x,y) in Z;
+    Outgoing: (ex v being object st ordered_pair(x,v) in Z)
+    proof
+      take y;
+      thus thesis by Edge;
+    end;
+    Incoming: (ex u being object st ordered_pair(u,y) in Z)
+    proof
+      take x;
+      thus thesis by Edge;
+    end;
+    thus thesis by Outgoing, Incoming, DomainDef, GraphRangeDef;
+  end;
+  Required: carries(M,Z)
+  proof
+    AllPairs: (for x, y being object st ordered_pair(x,y) in Z holds ordered_pair(x,y) in M)
+    proof
+      let x, y be object;
+      Project: (ordered_pair(x,y) in Z implies x in graph_domain(Z) & y in graph_range(Z))
+      proof thus thesis by Ends; end;
+      Row: (x in U iff (in_delta(I,K,x) or x in graph_domain(Z)))
+      proof thus thesis by LawU; end;
+      Column: (y in V iff (in_delta(J,L,y) or y in graph_range(Z)))
+      proof thus thesis by LawV; end;
+      InRow: (ordered_pair(x,y) in Z implies x in U)
+      proof thus thesis by Project, Row; end;
+      InColumn: (ordered_pair(x,y) in Z implies y in V)
+      proof thus thesis by Project, Column; end;
+      Here: (ordered_pair(x,y) in M iff (x in U & y in V))
+      proof thus thesis by LawM; end;
+      thus thesis by InRow, InColumn, Here;
+    end;
+    thus thesis by AllPairs, CarriesDef;
+  end;
+
+  Least: (for X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & carries(D,Z) holds
+      U c= X & V c= Y & carries(D,M) & (for B being set st avoids(D,B) holds avoids(M,B)))
+  proof
+    let X, Y, D be set;
+    assume Candidate: box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & carries(D,Z);
+    Repair: (box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L))
+    proof thus thesis by Candidate; end;
+    LawD: (for x, y being object holds (ordered_pair(x,y) in D iff (x in X & y in Y)))
+    proof thus thesis by Repair, BoxDef; end;
+
+    :: The necessary direction of #196 for this arbitrary addition.
+    Full: covers_axes(D,R,S,I,J,K,L)
+    proof thus thesis by Repair; end;
+    Both: contains_gaps(D,I,J,K,L)
+    proof
+      Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+      proof thus thesis by Full, CoversDef; end;
+      AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+        holds ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Here: (on_axes(I,J,K,L,x,y) implies
+          (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+        proof thus thesis by Cover; end;
+        Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+          (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+        proof thus thesis by Missing; end;
+        thus thesis by Here, Exact;
+      end;
+      thus thesis by AllGaps, ContainsGapsDef;
+    end;
+    AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+      holds ordered_pair(x,y) in D)
+    proof thus thesis by Both, ContainsGapsDef; end;
+
+    :: Project as in #206 using the opposite exclusive partners.
+    Rows: (for x being object st in_delta(I,K,x) holds x in X)
+    proof
+      let x be object;
+      assume Edge: in_delta(I,K,x);
+      Either: (cross_gap(I,J,K,L,x,b) or cross_gap(K,L,I,J,x,d))
+      proof thus thesis by Edge, ColL, ColJ, DeltaDef, GapDef; end;
+      AtB: ((cross_gap(I,J,K,L,x,b) or cross_gap(K,L,I,J,x,b)) implies ordered_pair(x,b) in D)
+      proof thus thesis by AllGaps; end;
+      AtD: ((cross_gap(I,J,K,L,x,d) or cross_gap(K,L,I,J,x,d)) implies ordered_pair(x,d) in D)
+      proof thus thesis by AllGaps; end;
+      Found: (ordered_pair(x,b) in D or ordered_pair(x,d) in D)
+      proof thus thesis by Either, AtB, AtD; end;
+      WithB: (ordered_pair(x,b) in D iff (x in X & b in Y))
+      proof thus thesis by LawD; end;
+      WithD: (ordered_pair(x,d) in D iff (x in X & d in Y))
+      proof thus thesis by LawD; end;
+      thus thesis by Found, WithB, WithD;
+    end;
+
+    :: For an arbitrary exclusive column the two possible rows are a and c.
+    Columns: (for y being object st in_delta(J,L,y) holds y in Y)
+    proof
+      let y be object;
+      assume Edge: in_delta(J,L,y);
+      Either: (cross_gap(I,J,K,L,a,y) or cross_gap(K,L,I,J,c,y))
+      proof thus thesis by Edge, RowI, RowK, DeltaDef, GapDef; end;
+      AtA: ((cross_gap(I,J,K,L,a,y) or cross_gap(K,L,I,J,a,y)) implies ordered_pair(a,y) in D)
+      proof thus thesis by AllGaps; end;
+      AtC: ((cross_gap(I,J,K,L,c,y) or cross_gap(K,L,I,J,c,y)) implies ordered_pair(c,y) in D)
+      proof thus thesis by AllGaps; end;
+      Found: (ordered_pair(a,y) in D or ordered_pair(c,y) in D)
+      proof thus thesis by Either, AtA, AtC; end;
+      WithA: (ordered_pair(a,y) in D iff (a in X & y in Y))
+      proof thus thesis by LawD; end;
+      WithC: (ordered_pair(c,y) in D iff (c in X & y in Y))
+      proof thus thesis by LawD; end;
+      thus thesis by Found, WithA, WithC;
+    end;
+
+    :: A pair of Z need not be missing. Its two coordinates are compulsory
+    :: because D itself must carry the pair.
+    Given: (for x, y being object st ordered_pair(x,y) in Z holds ordered_pair(x,y) in D)
+    proof thus thesis by Candidate, CarriesDef; end;
+    Entry: (for x, y being object st ordered_pair(x,y) in Z holds x in X & y in Y)
+    proof
+      let x, y be object;
+      Place: (ordered_pair(x,y) in Z implies ordered_pair(x,y) in D)
+      proof thus thesis by Given; end;
+      Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+      proof thus thesis by LawD; end;
+      thus thesis by Place, Here;
+    end;
+    First: (for x being object st x in graph_domain(Z) holds x in X)
+    proof
+      let x be object;
+      assume Row: x in graph_domain(Z);
+      Partner: (ex v being object st v in graph_range(Z) & ordered_pair(x,v) in Z)
+      proof thus thesis by Row, DomainDef, GraphRangeDef; end;
+      Each: (for v being object st v in graph_range(Z) holds
+        (ordered_pair(x,v) in Z implies x in X))
+      proof
+        let v be object;
+        Move: (ordered_pair(x,v) in Z implies x in X & v in Y)
+        proof thus thesis by Entry; end;
+        thus thesis by Move;
+      end;
+      thus thesis by Partner, Each;
+    end;
+    Second: (for y being object st y in graph_range(Z) holds y in Y)
+    proof
+      let y be object;
+      assume Column: y in graph_range(Z);
+      Partner: (ex u being object st u in graph_domain(Z) & ordered_pair(u,y) in Z)
+      proof thus thesis by Column, GraphRangeDef, DomainDef; end;
+      Each: (for u being object st u in graph_domain(Z) holds
+        (ordered_pair(u,y) in Z implies y in Y))
+      proof
+        let u be object;
+        Move: (ordered_pair(u,y) in Z implies u in X & y in Y)
+        proof thus thesis by Entry; end;
+        thus thesis by Move;
+      end;
+      thus thesis by Partner, Each;
+    end;
+
+    MinRows: (for x being object st x in U holds x in X)
+    proof
+      let x be object;
+      Test: (x in U iff (in_delta(I,K,x) or x in graph_domain(Z)))
+      proof thus thesis by LawU; end;
+      GapRow: (in_delta(I,K,x) implies x in X)
+      proof thus thesis by Rows; end;
+      RequiredRow: (x in graph_domain(Z) implies x in X)
+      proof thus thesis by First; end;
+      thus thesis by Test, GapRow, RequiredRow;
+    end;
+    MinColumns: (for y being object st y in V holds y in Y)
+    proof
+      let y be object;
+      Test: (y in V iff (in_delta(J,L,y) or y in graph_range(Z)))
+      proof thus thesis by LawV; end;
+      GapColumn: (in_delta(J,L,y) implies y in Y)
+      proof thus thesis by Columns; end;
+      RequiredColumn: (y in graph_range(Z) implies y in Y)
+      proof thus thesis by Second; end;
+      thus thesis by Test, GapColumn, RequiredColumn;
+    end;
+    Axes: (U c= X & V c= Y)
+    proof thus thesis by MinRows, MinColumns, SubsetDef; end;
+
+    Include: (for x, y being object st ordered_pair(x,y) in M holds ordered_pair(x,y) in D)
+    proof
+      let x, y be object;
+      Row: (x in U implies x in X)
+      proof thus thesis by MinRows; end;
+      Column: (y in V implies y in Y)
+      proof thus thesis by MinColumns; end;
+      Small: (ordered_pair(x,y) in M iff (x in U & y in V))
+      proof thus thesis by LawM; end;
+      Large: (ordered_pair(x,y) in D iff (x in X & y in Y))
+      proof thus thesis by LawD; end;
+      thus thesis by Small, Row, Column, Large;
+    end;
+    Minimum: carries(D,M)
+    proof thus thesis by Include, CarriesDef; end;
+
+    :: #221 protection descends to the entire enlarged product.
+    Necessary: (for B being set st avoids(D,B) holds avoids(M,B))
+    proof
+      let B be set;
+      assume Safe: avoids(D,B);
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof thus thesis by Safe, AvoidsDef; end;
+      Clear: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in M)
+      proof
+        let x, y be object;
+        Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in D)
+        proof thus thesis by Apart; end;
+        Must: (ordered_pair(x,y) in M implies ordered_pair(x,y) in D)
+        proof thus thesis by Include; end;
+        thus thesis by Out, Must;
+      end;
+      thus thesis by Clear, AvoidsDef;
+    end;
+    thus thesis by Axes, Minimum, Necessary;
+  end;
+
+  Sufficient: (for B being set st avoids(M,B) holds can_complete(B,Z,R,S,I,J,K,L))
+  proof
+    let B be set;
+    assume Safe: avoids(M,B);
+    Shape: box_on(M,U,V)
+    proof thus thesis by Product; end;
+    Witness: (ex X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) &
+      carries(D,Z) & avoids(D,B))
+    proof
+      take U, V, M;
+      thus thesis by Shape, Complete, Required, Safe;
+    end;
+    thus thesis by Witness, PossibleDef;
+  end;
+  Attained: bounded_completion(M,Z,R,S,I,J,K,L)
+  proof thus thesis by Bounded, Complete, Required, CompletionDef; end;
+  thus thesis by Attained, Least, Sufficient;
+end;
