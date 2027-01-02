@@ -1,0 +1,470 @@
+:: N7M08. Original Base result. Definitions from Base #176, lines 5-42.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred WeakDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred StrictDef: strictly_before(R,x,y) means le(R,x,y) & not le(R,y,x);
+end;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for u being object st u in A holds le(R,u,u)) &
+    (for u, v, w being object st le(R,u,v) & le(R,v,w) holds le(R,u,w)) &
+    (for u, v being object st le(R,u,v) & le(R,v,u) holds u = v) &
+    (for u, v being object st u in A & v in A holds (le(R,u,v) or le(R,v,u)));
+end;
+
+:: The threshold a and the candidate x vary independently.
+definition
+  let A, R be set;
+  let a, x be object;
+  pred EligibleDef: eligible(A,R,a,x) means x in A & le(R,a,x);
+end;
+
+definition
+  let A, R, S be set;
+  let a, x be object;
+  pred SelectionDef: selected(A,R,S,a,x) means
+    eligible(A,R,a,x) &
+    (for w being object st eligible(A,R,a,w) holds le(S,w,x));
+  pred BetterDef: has_better(A,R,S,a,x) means
+    ex w being object st w in A & le(R,a,w) & strictly_before(S,x,w);
+end;
+
+:: Only the domain of competition changes. Both orders stay on A.
+definition
+  let A, D be set;
+  let a, x be object;
+  pred KeepsDef: keeps(A,D,a,x) means D c= A & a in D & x in D;
+end;
+
+definition
+  let A, R, S be set;
+  let a, x, z be object;
+  pred ImprovesDef: improves(A,R,S,a,x,z) means
+    eligible(A,R,a,z) & strictly_before(S,x,z);
+end;
+
+definition
+  let A, D, R, S be set;
+  let a, x be object;
+  pred ExcludesDef: excludes(A,D,R,S,a,x) means
+    for z being object st improves(A,R,S,a,x,z) holds not z in D;
+  pred ComplementDef: complement_of_improvers(A,D,R,S,a,x) means
+    for z being object holds (z in D iff z in A & not improves(A,R,S,a,x,z));
+end;
+
+theorem ThresholdRestriction:
+  for A, R, S being set st total_order_on(A,R) & total_order_on(A,S) holds
+  for a, x being object st a in A & eligible(A,R,a,x) holds
+    (for D being set st keeps(A,D,a,x) holds
+      (selected(D,R,S,a,x) iff excludes(A,D,R,S,a,x)) &
+      (strictly_before(S,x,a) implies not selected(D,R,S,a,x))) &
+    (for D being set st D c= A & a in D holds
+      for y being object st selected(A,R,S,a,y) & y in D holds
+        selected(D,R,S,a,y) &
+        (for p being object st selected(D,R,S,a,p) holds p = y)) &
+    (for M being set st complement_of_improvers(A,M,R,S,a,x) holds
+      (not strictly_before(S,x,a) implies keeps(A,M,a,x) & selected(M,R,S,a,x)) &
+      (for D being set st keeps(A,D,a,x) & selected(D,R,S,a,x) holds D c= M))
+proof
+  let A, R, S be set;
+  assume Orders: total_order_on(A,R) & total_order_on(A,S);
+  let a, x be object;
+  assume Fixed: a in A & eligible(A,R,a,x);
+  First: (total_order_on(A,R))
+  proof
+    thus thesis by Orders;
+  end;
+  Second: (total_order_on(A,S))
+  proof
+    thus thesis by Orders;
+  end;
+  Start: (eligible(A,R,a,a))
+  proof
+    Refl: (for u being object st u in A holds le(R,u,u))
+    proof
+      thus thesis by First, TotalOrderDef;
+    end;
+    Step: (a in A implies le(R,a,a))
+    proof
+      thus thesis by Refl;
+    end;
+    thus thesis by Fixed, Step, EligibleDef;
+  end;
+
+  :: #176 AtPoint, with the competition domain as a parameter.
+  AtPoint: (for B being set holds for p, z being object st
+    selected(B,R,S,a,p) & eligible(B,R,a,z) holds le(S,z,p))
+  proof
+    let B be set;
+    let p, z be object;
+    assume Data: selected(B,R,S,a,p) & eligible(B,R,a,z);
+    All: (for w being object st eligible(B,R,a,w) holds le(S,w,p))
+    proof
+      thus thesis by Data, SelectionDef;
+    end;
+    Step: (eligible(B,R,a,z) implies le(S,z,p))
+    proof
+      thus thesis by All;
+    end;
+    thus thesis by Data, Step;
+  end;
+
+  Classification: (for D being set st keeps(A,D,a,x) holds
+    (selected(D,R,S,a,x) iff excludes(A,D,R,S,a,x)) &
+    (strictly_before(S,x,a) implies not selected(D,R,S,a,x)))
+  proof
+    let D be set;
+    assume Kept: keeps(A,D,a,x);
+    Inclusion: (for z being object st z in D holds z in A)
+    proof
+      thus thesis by Kept, KeepsDef, SubsetDef;
+    end;
+    Feasible: (eligible(D,R,a,x))
+    proof
+      thus thesis by Fixed, Kept, KeepsDef, EligibleDef;
+    end;
+    Higher: (for z being object st eligible(D,R,a,z) & strictly_before(S,x,z)
+      holds has_better(D,R,S,a,x))
+    proof
+      let z be object;
+      assume Rise: eligible(D,R,a,z) & strictly_before(S,x,z);
+      Witness: (ex w being object st w in D & le(R,a,w) & strictly_before(S,x,w))
+      proof
+        take z;
+        thus thesis by Rise, EligibleDef;
+      end;
+      thus thesis by Witness, BetterDef;
+    end;
+
+    :: Re-derive the PX3 criterion on D. Comparability comes from A.
+    Criterion: (selected(D,R,S,a,x) iff eligible(D,R,a,x) & not has_better(D,R,S,a,x))
+    proof
+      Conflict: (has_better(D,R,S,a,x) implies not selected(D,R,S,a,x))
+      proof
+        assume Rival: has_better(D,R,S,a,x);
+        Test: (for z being object st z in D holds
+          (le(R,a,z) & strictly_before(S,x,z) implies not selected(D,R,S,a,x)))
+        proof
+          let z be object;
+          assume Point: z in D;
+          assume Rise: le(R,a,z) & strictly_before(S,x,z);
+          Qualifies: (eligible(D,R,a,z))
+          proof
+            thus thesis by Point, Rise, EligibleDef;
+          end;
+          Bound: (selected(D,R,S,a,x) & eligible(D,R,a,z) implies le(S,z,x))
+          proof
+            thus thesis by AtPoint;
+          end;
+          thus thesis by Rise, Qualifies, Bound, StrictDef;
+        end;
+        thus thesis by Rival, BetterDef, Test;
+      end;
+      Sufficient: (eligible(D,R,a,x) & not has_better(D,R,S,a,x) implies selected(D,R,S,a,x))
+      proof
+        assume Clear: eligible(D,R,a,x) & not has_better(D,R,S,a,x);
+        Greatest: (for z being object st eligible(D,R,a,z) holds le(S,z,x))
+        proof
+          let z be object;
+          assume Competitor: eligible(D,R,a,z);
+          Points: (x in A & z in A)
+          proof
+            Lift: (z in D implies z in A)
+            proof
+              thus thesis by Inclusion;
+            end;
+            thus thesis by Fixed, Competitor, Lift, EligibleDef;
+          end;
+          Compare: (le(S,x,z) or le(S,z,x))
+          proof
+            Law: (for u, v being object st u in A & v in A holds (le(S,u,v) or le(S,v,u)))
+            proof
+              thus thesis by Second, TotalOrderDef;
+            end;
+            Step: (x in A & z in A implies (le(S,x,z) or le(S,z,x)))
+            proof
+              thus thesis by Law;
+            end;
+            thus thesis by Points, Step;
+          end;
+          Better: (eligible(D,R,a,z) & strictly_before(S,x,z) implies has_better(D,R,S,a,x))
+          proof
+            thus thesis by Higher;
+          end;
+          thus thesis by Clear, Competitor, Compare, Better, StrictDef;
+        end;
+        thus thesis by Clear, Greatest, SelectionDef;
+      end;
+      thus thesis by Feasible, Conflict, Sufficient;
+    end;
+
+    :: An ambient improver is a PX3 witness exactly when it survives.
+    Outside: (not has_better(D,R,S,a,x) implies excludes(A,D,R,S,a,x))
+    proof
+      assume Clear: not has_better(D,R,S,a,x);
+      All: (for z being object st improves(A,R,S,a,x,z) holds not z in D)
+      proof
+        let z be object;
+        assume Rival: improves(A,R,S,a,x,z);
+        Step: (eligible(D,R,a,z) & strictly_before(S,x,z) implies has_better(D,R,S,a,x))
+        proof
+          thus thesis by Higher;
+        end;
+        thus thesis by Clear, Rival, Step, ImprovesDef, EligibleDef;
+      end;
+      thus thesis by All, ExcludesDef;
+    end;
+    Inside: (has_better(D,R,S,a,x) implies not excludes(A,D,R,S,a,x))
+    proof
+      assume Rival: has_better(D,R,S,a,x);
+      Test: (for z being object st z in D holds
+        (le(R,a,z) & strictly_before(S,x,z) implies not excludes(A,D,R,S,a,x)))
+      proof
+        let z be object;
+        assume Point: z in D;
+        assume Rise: le(R,a,z) & strictly_before(S,x,z);
+        Improver: (improves(A,R,S,a,x,z))
+        proof
+          Lift: (z in D implies z in A)
+          proof
+            thus thesis by Inclusion;
+          end;
+          thus thesis by Point, Lift, Rise, EligibleDef, ImprovesDef;
+        end;
+        Blocked: (excludes(A,D,R,S,a,x) implies not z in D)
+        proof
+          assume Clear: excludes(A,D,R,S,a,x);
+          All: (for w being object st improves(A,R,S,a,x,w) holds not w in D)
+          proof
+            thus thesis by Clear, ExcludesDef;
+          end;
+          Step: (improves(A,R,S,a,x,z) implies not z in D)
+          proof
+            thus thesis by All;
+          end;
+          thus thesis by Improver, Step;
+        end;
+        thus thesis by Point, Blocked;
+      end;
+      thus thesis by Rival, BetterDef, Test;
+    end;
+    Impossible: (strictly_before(S,x,a) implies not selected(D,R,S,a,x))
+    proof
+      Lower: (eligible(D,R,a,a))
+      proof
+        thus thesis by Start, Kept, KeepsDef, EligibleDef;
+      end;
+      Step: (eligible(D,R,a,a) & strictly_before(S,x,a) implies has_better(D,R,S,a,x))
+      proof
+        thus thesis by Higher;
+      end;
+      thus thesis by Lower, Step, Criterion;
+    end;
+    thus thesis by Feasible, Criterion, Outside, Inside, Impossible;
+  end;
+
+  :: Every surviving competitor already faced the original winner.
+  Retention: (for D being set st D c= A & a in D holds
+    for y being object st selected(A,R,S,a,y) & y in D holds
+      selected(D,R,S,a,y) &
+      (for p being object st selected(D,R,S,a,p) holds p = y))
+  proof
+    let D be set;
+    assume Domain: D c= A & a in D;
+    let y be object;
+    assume Old: selected(A,R,S,a,y) & y in D;
+    Survives: (eligible(D,R,a,y))
+    proof
+      thus thesis by Old, SelectionDef, EligibleDef;
+    end;
+    Bound: (for z being object st eligible(D,R,a,z) holds le(S,z,y))
+    proof
+      let z be object;
+      assume Competitor: eligible(D,R,a,z);
+      Earlier: (eligible(A,R,a,z))
+      proof
+        Inclusion: (for w being object st w in D holds w in A)
+        proof
+          thus thesis by Domain, SubsetDef;
+        end;
+        Lift: (z in D implies z in A)
+        proof
+          thus thesis by Inclusion;
+        end;
+        thus thesis by Competitor, Lift, EligibleDef;
+      end;
+      Step: (selected(A,R,S,a,y) & eligible(A,R,a,z) implies le(S,z,y))
+      proof
+        thus thesis by AtPoint;
+      end;
+      thus thesis by Old, Earlier, Step;
+    end;
+    Still: (selected(D,R,S,a,y))
+    proof
+      thus thesis by Survives, Bound, SelectionDef;
+    end;
+    Unique: (for p being object st selected(D,R,S,a,p) holds p = y)
+    proof
+      let p be object;
+      assume New: selected(D,R,S,a,p);
+      Below: (le(S,p,y))
+      proof
+        Step: (eligible(D,R,a,p) implies le(S,p,y))
+        proof
+          thus thesis by Bound;
+        end;
+        thus thesis by New, Step, SelectionDef;
+      end;
+      Above: (le(S,y,p))
+      proof
+        Step: (selected(D,R,S,a,p) & eligible(D,R,a,y) implies le(S,y,p))
+        proof
+          thus thesis by AtPoint;
+        end;
+        thus thesis by New, Survives, Step;
+      end;
+      Anti: (for u, v being object st le(S,u,v) & le(S,v,u) holds u = v)
+      proof
+        thus thesis by Second, TotalOrderDef;
+      end;
+      Step: (le(S,p,y) & le(S,y,p) implies p = y)
+      proof
+        thus thesis by Anti;
+      end;
+      thus thesis by Below, Above, Step;
+    end;
+    thus thesis by Still, Unique;
+  end;
+
+  :: M is supplied by its membership law. No set constructor is required.
+  Largest: (for M being set st complement_of_improvers(A,M,R,S,a,x) holds
+    (not strictly_before(S,x,a) implies keeps(A,M,a,x) & selected(M,R,S,a,x)) &
+    (for D being set st keeps(A,D,a,x) & selected(D,R,S,a,x) holds D c= M))
+  proof
+    let M be set;
+    assume Given: complement_of_improvers(A,M,R,S,a,x);
+    Law: (for z being object holds (z in M iff z in A & not improves(A,R,S,a,x,z)))
+    proof
+      thus thesis by Given, ComplementDef;
+    end;
+    Works: (not strictly_before(S,x,a) implies keeps(A,M,a,x) & selected(M,R,S,a,x))
+    proof
+      assume Safe: not strictly_before(S,x,a);
+      Sub: (M c= A)
+      proof
+        All: (for z being object st z in M holds z in A)
+        proof
+          let z be object;
+          assume Point: z in M;
+          Step: (z in M iff z in A & not improves(A,R,S,a,x,z))
+          proof
+            thus thesis by Law;
+          end;
+          thus thesis by Point, Step;
+        end;
+        thus thesis by All, SubsetDef;
+      end;
+      Lower: (a in M)
+      proof
+        Step: (a in M iff a in A & not improves(A,R,S,a,x,a))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Fixed, Safe, Step, ImprovesDef;
+      end;
+      Candidate: (x in M)
+      proof
+        Step: (x in M iff x in A & not improves(A,R,S,a,x,x))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Fixed, Step, ImprovesDef, EligibleDef, StrictDef;
+      end;
+      Kept: (keeps(A,M,a,x))
+      proof
+        thus thesis by Sub, Lower, Candidate, KeepsDef;
+      end;
+      Clear: (excludes(A,M,R,S,a,x))
+      proof
+        All: (for z being object st improves(A,R,S,a,x,z) holds not z in M)
+        proof
+          let z be object;
+          assume Rival: improves(A,R,S,a,x,z);
+          Step: (z in M iff z in A & not improves(A,R,S,a,x,z))
+          proof
+            thus thesis by Law;
+          end;
+          thus thesis by Rival, Step;
+        end;
+        thus thesis by All, ExcludesDef;
+      end;
+      Apply: (keeps(A,M,a,x) implies
+        (selected(M,R,S,a,x) iff excludes(A,M,R,S,a,x)) &
+        (strictly_before(S,x,a) implies not selected(M,R,S,a,x)))
+      proof
+        thus thesis by Classification;
+      end;
+      thus thesis by Kept, Clear, Apply;
+    end;
+    Contains: (for D being set st keeps(A,D,a,x) & selected(D,R,S,a,x) holds D c= M)
+    proof
+      let D be set;
+      assume Success: keeps(A,D,a,x) & selected(D,R,S,a,x);
+      Clear: (excludes(A,D,R,S,a,x))
+      proof
+        Apply: (keeps(A,D,a,x) implies
+          (selected(D,R,S,a,x) iff excludes(A,D,R,S,a,x)) &
+          (strictly_before(S,x,a) implies not selected(D,R,S,a,x)))
+        proof
+          thus thesis by Classification;
+        end;
+        thus thesis by Success, Apply;
+      end;
+      All: (for z being object st z in D holds z in M)
+      proof
+        let z be object;
+        assume Point: z in D;
+        Ambient: (z in A)
+        proof
+          Inclusion: (for w being object st w in D holds w in A)
+          proof
+            thus thesis by Success, KeepsDef, SubsetDef;
+          end;
+          Lift: (z in D implies z in A)
+          proof
+            thus thesis by Inclusion;
+          end;
+          thus thesis by Point, Lift;
+        end;
+        Exclusion: (for w being object st improves(A,R,S,a,x,w) holds not w in D)
+        proof
+          thus thesis by Clear, ExcludesDef;
+        end;
+        Outside: (improves(A,R,S,a,x,z) implies not z in D)
+        proof
+          thus thesis by Exclusion;
+        end;
+        Step: (z in M iff z in A & not improves(A,R,S,a,x,z))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Point, Ambient, Outside, Step;
+      end;
+      thus thesis by All, SubsetDef;
+    end;
+    thus thesis by Works, Contains;
+  end;
+  thus thesis by Classification, Retention, Largest;
+end;
