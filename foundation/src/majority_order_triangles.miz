@@ -1,0 +1,788 @@
+:: N9M10. Strict majority of three total orders. See majority_order_triangles.md.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred ReflexiveDef: reflexive_on(A,R) means
+    for x being object st x in A holds ordered_pair(x,x) in R;
+end;
+
+definition
+  let R be set;
+  pred ChainDef: transitive_relation(R) means
+    for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R;
+end;
+
+definition
+  let R be set;
+  pred AntiDef: antisymmetric_relation(R) means
+    for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y;
+end;
+
+definition
+  let A, R be set;
+  pred PreorderDef: preorder_on(A,R) means
+    R c= cartesian_product(A,A) & reflexive_on(A,R) & transitive_relation(R);
+end;
+
+definition
+  let A, R be set;
+  pred PartialDef: partial_order_on(A,R) means
+    preorder_on(A,R) & antisymmetric_relation(R);
+end;
+
+definition
+  let A be set;
+  let x, y be object;
+  pred DistinctDef: distinct_on(A,x,y) means x in A & y in A & x <> y;
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let R, K be set;
+  let x, y be object;
+  pred LostDef: lost(R,K,x,y) means comparable(R,x,y) & not comparable(K,x,y);
+end;
+
+:: The first order points one way and the other two point the other way.
+definition
+  let P, Q, W be set;
+  let x, y be object;
+  pred MinorityDef: minority(P,Q,W,x,y) means
+    (ordered_pair(x,y) in P & ordered_pair(y,x) in Q & ordered_pair(y,x) in W) or
+    (ordered_pair(y,x) in P & ordered_pair(x,y) in Q & ordered_pair(x,y) in W);
+end;
+
+definition
+  let P, Q, W be set;
+  let x, y be object;
+  pred UniqueDef: unique_minority(P,Q,W,x,y) means
+    (minority(P,Q,W,x,y) & not minority(Q,P,W,x,y) & not minority(W,P,Q,x,y)) or
+    (minority(Q,P,W,x,y) & not minority(P,Q,W,x,y) & not minority(W,P,Q,x,y)) or
+    (minority(W,P,Q,x,y) & not minority(P,Q,W,x,y) & not minority(Q,P,W,x,y));
+end;
+
+definition
+  let A, R be set;
+  pred TotalDef: total_order_on(A,R) means
+    partial_order_on(A,R) &
+    (for x, y being object st distinct_on(A,x,y) holds comparable(R,x,y));
+end;
+
+:: A vote uses the original reflexive relation. Only the direction is strict.
+definition
+  let P, Q, W be set;
+  let x, y be object;
+  pred SupportDef: supported(P,Q,W,x,y) means
+    (ordered_pair(x,y) in P & ordered_pair(x,y) in Q) or
+    (ordered_pair(x,y) in Q & ordered_pair(x,y) in W) or
+    (ordered_pair(x,y) in W & ordered_pair(x,y) in P);
+  pred TwoDef: two_supporters(P,Q,W,x,y) means
+    (ordered_pair(x,y) in P & ordered_pair(x,y) in Q & not ordered_pair(x,y) in W) or
+    (ordered_pair(x,y) in Q & ordered_pair(x,y) in W & not ordered_pair(x,y) in P) or
+    (ordered_pair(x,y) in W & ordered_pair(x,y) in P & not ordered_pair(x,y) in Q);
+  pred UnanimousDef: unanimous(P,Q,W,x,y) means
+    ordered_pair(x,y) in P & ordered_pair(x,y) in Q & ordered_pair(x,y) in W;
+  pred DissentDef: dissenters(P,Q,W,x,y) means
+    (minority(P,Q,W,x,y) iff not ordered_pair(x,y) in P) &
+    (minority(Q,P,W,x,y) iff not ordered_pair(x,y) in Q) &
+    (minority(W,P,Q,x,y) iff not ordered_pair(x,y) in W);
+  pred VoterDef: voter_law(P,Q,W,x,y) means
+    supported(P,Q,W,x,y) implies dissenters(P,Q,W,x,y);
+  pred SplitDef: split_vote(P,Q,W,x,y) means
+    two_supporters(P,Q,W,x,y) & unique_minority(P,Q,W,x,y);
+  pred DivisionDef: division_law(P,Q,W,x,y) means
+    supported(P,Q,W,x,y) & not unanimous(P,Q,W,x,y) implies
+      lost(P,set_intersection(set_intersection(P,Q),W),x,y) & split_vote(P,Q,W,x,y);
+end;
+
+definition
+  let A, P, Q, W be set;
+  let x, y be object;
+  pred DirectionDef: majority(A,P,Q,W,x,y) means
+    distinct_on(A,x,y) & supported(P,Q,W,x,y);
+end;
+
+definition
+  let A, P, Q, W be set;
+  let x, y, z be object;
+  pred CycleDef: directed_triangle(A,P,Q,W,x,y,z) means
+    majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z) & majority(A,P,Q,W,z,x);
+end;
+
+definition
+  let A, P, Q, W be set;
+  pred DirectionsDef: strict_directions(A,P,Q,W) means
+    (for x being object st x in A holds
+      ordered_pair(x,x) in P & ordered_pair(x,x) in Q & ordered_pair(x,x) in W &
+      not majority(A,P,Q,W,x,x)) &
+    (for x, y being object st distinct_on(A,x,y) holds
+      (majority(A,P,Q,W,x,y) iff not majority(A,P,Q,W,y,x)));
+  pred StrictDef: majority_transitive(A,P,Q,W) means
+    for x, y, z being object st majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z)
+      holds majority(A,P,Q,W,x,z);
+  pred FreeDef: triangle_free(A,P,Q,W) means
+    for x, y, z being object holds not directed_triangle(A,P,Q,W,x,y,z);
+end;
+
+definition
+  let P be set;
+  let x, y, z be object;
+  pred BothDef: other_edges(P,x,y,z) means
+    ordered_pair(y,z) in P & ordered_pair(z,x) in P;
+end;
+
+definition
+  let P, Q, W be set;
+  let x, y, z be object;
+  pred BallotDef: ballot(P,Q,W,x,y,z) means
+    (minority(P,Q,W,x,y) iff not ordered_pair(x,y) in P) &
+    (not ordered_pair(x,y) in P iff other_edges(P,x,y,z));
+  pred OnceDef: minority_once(P,Q,W,x,y,z) means
+    (minority(P,Q,W,x,y) & not minority(P,Q,W,y,z) & not minority(P,Q,W,z,x)) or
+    (minority(P,Q,W,y,z) & not minority(P,Q,W,z,x) & not minority(P,Q,W,x,y)) or
+    (minority(P,Q,W,z,x) & not minority(P,Q,W,x,y) & not minority(P,Q,W,y,z));
+  pred EdgeDef: edge_result(P,Q,W,x,y,z) means
+    lost(P,set_intersection(set_intersection(P,Q),W),x,y) & split_vote(P,Q,W,x,y) &
+    ballot(P,Q,W,x,y,z) & ballot(Q,P,W,x,y,z) & ballot(W,P,Q,x,y,z);
+  pred CountsDef: cycle_counts(P,Q,W,x,y,z) means
+    split_vote(P,Q,W,x,y) & split_vote(P,Q,W,y,z) & split_vote(P,Q,W,z,x) &
+    minority_once(P,Q,W,x,y,z) & minority_once(Q,P,W,x,y,z) & minority_once(W,P,Q,x,y,z);
+end;
+
+theorem MajorityOrderTriangles:
+  for A, P, Q, W being set st total_order_on(A,P) & total_order_on(A,Q) & total_order_on(A,W)
+  holds strict_directions(A,P,Q,W) &
+    (majority_transitive(A,P,Q,W) iff triangle_free(A,P,Q,W)) &
+    (for x, y, z being object st directed_triangle(A,P,Q,W,x,y,z) holds
+      cycle_counts(P,Q,W,x,y,z) &
+      (ex K being set st K = set_intersection(set_intersection(P,Q),W) &
+        lost(P,K,x,y) & lost(P,K,y,z) & lost(P,K,z,x)))
+proof
+  let A, P, Q, W be set;
+  assume Orders: total_order_on(A,P) & total_order_on(A,Q) & total_order_on(A,W);
+
+  OrderP: (total_order_on(A,P))
+  proof
+    thus thesis by Orders;
+  end;
+  PartialP: (partial_order_on(A,P))
+  proof
+    thus thesis by OrderP, TotalDef;
+  end;
+  TotalP: (for x, y being object st distinct_on(A,x,y) holds comparable(P,x,y))
+  proof
+    thus thesis by OrderP, TotalDef;
+  end;
+  LoopsP: (for x being object st x in A holds ordered_pair(x,x) in P)
+  proof
+    thus thesis by PartialP, PartialDef, PreorderDef, ReflexiveDef;
+  end;
+  ChainP: (for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(y,z) in P
+    holds ordered_pair(x,z) in P)
+  proof
+    thus thesis by PartialP, PartialDef, PreorderDef, ChainDef;
+  end;
+  AntiP: (for x, y being object st ordered_pair(x,y) in P & ordered_pair(y,x) in P
+    holds x = y)
+  proof
+    thus thesis by PartialP, PartialDef, AntiDef;
+  end;
+
+  OrderQ: (total_order_on(A,Q))
+  proof
+    thus thesis by Orders;
+  end;
+  PartialQ: (partial_order_on(A,Q))
+  proof
+    thus thesis by OrderQ, TotalDef;
+  end;
+  TotalQ: (for x, y being object st distinct_on(A,x,y) holds comparable(Q,x,y))
+  proof
+    thus thesis by OrderQ, TotalDef;
+  end;
+  LoopsQ: (for x being object st x in A holds ordered_pair(x,x) in Q)
+  proof
+    thus thesis by PartialQ, PartialDef, PreorderDef, ReflexiveDef;
+  end;
+  ChainQ: (for x, y, z being object st ordered_pair(x,y) in Q & ordered_pair(y,z) in Q
+    holds ordered_pair(x,z) in Q)
+  proof
+    thus thesis by PartialQ, PartialDef, PreorderDef, ChainDef;
+  end;
+  AntiQ: (for x, y being object st ordered_pair(x,y) in Q & ordered_pair(y,x) in Q
+    holds x = y)
+  proof
+    thus thesis by PartialQ, PartialDef, AntiDef;
+  end;
+
+  OrderW: (total_order_on(A,W))
+  proof
+    thus thesis by Orders;
+  end;
+  PartialW: (partial_order_on(A,W))
+  proof
+    thus thesis by OrderW, TotalDef;
+  end;
+  TotalW: (for x, y being object st distinct_on(A,x,y) holds comparable(W,x,y))
+  proof
+    thus thesis by OrderW, TotalDef;
+  end;
+  LoopsW: (for x being object st x in A holds ordered_pair(x,x) in W)
+  proof
+    thus thesis by PartialW, PartialDef, PreorderDef, ReflexiveDef;
+  end;
+  ChainW: (for x, y, z being object st ordered_pair(x,y) in W & ordered_pair(y,z) in W
+    holds ordered_pair(x,z) in W)
+  proof
+    thus thesis by PartialW, PartialDef, PreorderDef, ChainDef;
+  end;
+  AntiW: (for x, y being object st ordered_pair(x,y) in W & ordered_pair(y,x) in W
+    holds x = y)
+  proof
+    thus thesis by PartialW, PartialDef, AntiDef;
+  end;
+
+  Diagonal: (for x being object st x in A holds
+    ordered_pair(x,x) in P & ordered_pair(x,x) in Q & ordered_pair(x,x) in W &
+    not majority(A,P,Q,W,x,x))
+  proof
+    let x be object;
+    assume Point: x in A;
+    LoopP: (x in A implies ordered_pair(x,x) in P)
+    proof
+      thus thesis by LoopsP;
+    end;
+    LoopQ: (x in A implies ordered_pair(x,x) in Q)
+    proof
+      thus thesis by LoopsQ;
+    end;
+    LoopW: (x in A implies ordered_pair(x,x) in W)
+    proof
+      thus thesis by LoopsW;
+    end;
+    Strict: (not majority(A,P,Q,W,x,x))
+    proof
+      thus thesis by Point, DirectionDef, DistinctDef;
+    end;
+    thus thesis by Point, LoopP, LoopQ, LoopW, Strict;
+  end;
+
+  :: #254 on already reflexive orders. Totality supplies all three supports.
+  PairLaw: (for x, y being object st distinct_on(A,x,y) holds
+    (majority(A,P,Q,W,x,y) iff not majority(A,P,Q,W,y,x)) &
+    division_law(P,Q,W,x,y) & voter_law(P,Q,W,x,y))
+  proof
+    let x, y be object;
+    assume Points: distinct_on(A,x,y);
+    Apart: (x <> y)
+    proof
+      thus thesis by Points, DistinctDef;
+    end;
+    OneP: (not (ordered_pair(x,y) in P & ordered_pair(y,x) in P))
+    proof
+      Rule: (ordered_pair(x,y) in P & ordered_pair(y,x) in P implies x = y)
+      proof
+        thus thesis by AntiP;
+      end;
+      thus thesis by Rule, Apart;
+    end;
+    HasP: (comparable(P,x,y))
+    proof
+      Rule: (distinct_on(A,x,y) implies comparable(P,x,y))
+      proof
+        thus thesis by TotalP;
+      end;
+      thus thesis by Rule, Points;
+    end;
+    OneQ: (not (ordered_pair(x,y) in Q & ordered_pair(y,x) in Q))
+    proof
+      Rule: (ordered_pair(x,y) in Q & ordered_pair(y,x) in Q implies x = y)
+      proof
+        thus thesis by AntiQ;
+      end;
+      thus thesis by Rule, Apart;
+    end;
+    HasQ: (comparable(Q,x,y))
+    proof
+      Rule: (distinct_on(A,x,y) implies comparable(Q,x,y))
+      proof
+        thus thesis by TotalQ;
+      end;
+      thus thesis by Rule, Points;
+    end;
+    OneW: (not (ordered_pair(x,y) in W & ordered_pair(y,x) in W))
+    proof
+      Rule: (ordered_pair(x,y) in W & ordered_pair(y,x) in W implies x = y)
+      proof
+        thus thesis by AntiW;
+      end;
+      thus thesis by Rule, Apart;
+    end;
+    HasW: (comparable(W,x,y))
+    proof
+      Rule: (distinct_on(A,x,y) implies comparable(W,x,y))
+      proof
+        thus thesis by TotalW;
+      end;
+      thus thesis by Rule, Points;
+    end;
+    Direction: (majority(A,P,Q,W,x,y) iff not majority(A,P,Q,W,y,x))
+    proof
+      Reverse: (distinct_on(A,y,x))
+      proof
+        thus thesis by Points, DistinctDef;
+      end;
+      Votes: (supported(P,Q,W,x,y) iff not supported(P,Q,W,y,x))
+      proof
+        thus thesis by HasP, HasQ, HasW, OneP, OneQ, OneW, ComparableDef, SupportDef;
+      end;
+      thus thesis by Points, Reverse, Votes, DirectionDef;
+    end;
+
+    :: #254, lines 737-781. On full support a lost pair has a unique minority.
+    Unique: (lost(P,set_intersection(set_intersection(P,Q),W),x,y)
+      implies unique_minority(P,Q,W,x,y))
+    proof
+      thus thesis by HasP, HasQ, HasW, OneP, OneQ, OneW, LostDef, ComparableDef, SetIntersectionDef, UniqueDef, MinorityDef;
+    end;
+    Split: (supported(P,Q,W,x,y) &
+      not (ordered_pair(x,y) in P & ordered_pair(x,y) in Q & ordered_pair(x,y) in W)
+      implies lost(P,set_intersection(set_intersection(P,Q),W),x,y) & split_vote(P,Q,W,x,y))
+    proof
+      assume Divided: supported(P,Q,W,x,y) &
+        not (ordered_pair(x,y) in P & ordered_pair(x,y) in Q & ordered_pair(x,y) in W);
+      Loss: (lost(P,set_intersection(set_intersection(P,Q),W),x,y))
+      proof
+        thus thesis by Divided, HasP, OneP, OneQ, OneW, SupportDef, LostDef, ComparableDef, SetIntersectionDef;
+      end;
+      Minority: (unique_minority(P,Q,W,x,y))
+      proof
+        thus thesis by Loss, Unique;
+      end;
+      Forward: (supported(P,Q,W,x,y))
+      proof
+        thus thesis by Divided;
+      end;
+      Two: (two_supporters(P,Q,W,x,y))
+      proof
+        thus thesis by Forward, Minority, OneP, OneQ, OneW, SupportDef, UniqueDef, MinorityDef, TwoDef;
+      end;
+      thus thesis by Loss, Minority, Two, SplitDef;
+    end;
+    Division: (division_law(P,Q,W,x,y))
+    proof
+      thus thesis by Split, DivisionDef, UnanimousDef;
+    end;
+    Dissent: (supported(P,Q,W,x,y) implies dissenters(P,Q,W,x,y))
+    proof
+      thus thesis by HasP, HasQ, HasW, OneP, OneQ, OneW, ComparableDef, SupportDef, DissentDef, MinorityDef;
+    end;
+    thus thesis by Direction, Division, Dissent, VoterDef;
+  end;
+
+  Tournament: (for x, y being object st distinct_on(A,x,y) holds
+    (majority(A,P,Q,W,x,y) iff not majority(A,P,Q,W,y,x)))
+  proof
+    let x, y be object;
+    assume Points: distinct_on(A,x,y);
+    Rule: (distinct_on(A,x,y) implies
+      (majority(A,P,Q,W,x,y) iff not majority(A,P,Q,W,y,x)) &
+      division_law(P,Q,W,x,y) & voter_law(P,Q,W,x,y))
+    proof
+      thus thesis by PairLaw;
+    end;
+    thus thesis by Rule, Points;
+  end;
+
+  Directions: (strict_directions(A,P,Q,W))
+  proof
+    thus thesis by Diagonal, Tournament, DirectionsDef;
+  end;
+
+  :: Two consecutive strict edges cannot return to their starting point.
+  Path: (for x, y, z being object st majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z)
+    holds (majority(A,P,Q,W,x,z) iff not majority(A,P,Q,W,z,x)))
+  proof
+    let x, y, z be object;
+    assume Steps: majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z);
+    Points: (distinct_on(A,x,y) & distinct_on(A,y,z))
+    proof
+      thus thesis by Steps, DirectionDef;
+    end;
+    NoReturn: (not majority(A,P,Q,W,y,x))
+    proof
+      Rule: (distinct_on(A,x,y) implies
+        (majority(A,P,Q,W,x,y) iff not majority(A,P,Q,W,y,x)))
+      proof
+        thus thesis by Tournament;
+      end;
+      thus thesis by Steps, Points, Rule;
+    end;
+    Apart: (x <> z)
+    proof
+      Return: (x = z implies majority(A,P,Q,W,y,x))
+      proof
+        assume Same: x = z;
+        thus thesis by Same, Steps;
+      end;
+      thus thesis by NoReturn, Return;
+    end;
+    Ends: (distinct_on(A,x,z))
+    proof
+      thus thesis by Points, Apart, DistinctDef;
+    end;
+    Rule: (distinct_on(A,x,z) implies
+      (majority(A,P,Q,W,x,z) iff not majority(A,P,Q,W,z,x)))
+    proof
+      thus thesis by Tournament;
+    end;
+    thus thesis by Ends, Rule;
+  end;
+  Necessity: (majority_transitive(A,P,Q,W) implies triangle_free(A,P,Q,W))
+  proof
+    assume Trans: majority_transitive(A,P,Q,W);
+    Chain: (for x, y, z being object st majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z)
+      holds majority(A,P,Q,W,x,z))
+    proof
+      thus thesis by Trans, StrictDef;
+    end;
+    Free: (for x, y, z being object holds not directed_triangle(A,P,Q,W,x,y,z))
+    proof
+      let x, y, z be object;
+      Close: (majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z) implies majority(A,P,Q,W,x,z))
+      proof
+        thus thesis by Chain;
+      end;
+      Choice: (majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z) implies
+        (majority(A,P,Q,W,x,z) iff not majority(A,P,Q,W,z,x)))
+      proof
+        thus thesis by Path;
+      end;
+      thus thesis by Close, Choice, CycleDef;
+    end;
+    thus thesis by Free, FreeDef;
+  end;
+  Sufficiency: (triangle_free(A,P,Q,W) implies majority_transitive(A,P,Q,W))
+  proof
+    assume Absent: triangle_free(A,P,Q,W);
+    Free: (for x, y, z being object holds not directed_triangle(A,P,Q,W,x,y,z))
+    proof
+      thus thesis by Absent, FreeDef;
+    end;
+    Chain: (for x, y, z being object st majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z)
+      holds majority(A,P,Q,W,x,z))
+    proof
+      let x, y, z be object;
+      assume Steps: majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z);
+      Excluded: (not directed_triangle(A,P,Q,W,x,y,z))
+      proof
+        thus thesis by Free;
+      end;
+      Choice: (majority(A,P,Q,W,x,y) & majority(A,P,Q,W,y,z) implies
+        (majority(A,P,Q,W,x,z) iff not majority(A,P,Q,W,z,x)))
+      proof
+        thus thesis by Path;
+      end;
+      thus thesis by Steps, Excluded, Choice, CycleDef;
+    end;
+    thus thesis by Chain, StrictDef;
+  end;
+  Criterion: (majority_transitive(A,P,Q,W) iff triangle_free(A,P,Q,W))
+  proof
+    thus thesis by Necessity, Sufficiency;
+  end;
+
+  :: Two majorities intersect. Every order in their intersection rejects x -> y.
+  Edge: (for x, y, z being object st directed_triangle(A,P,Q,W,x,y,z)
+    holds edge_result(P,Q,W,x,y,z))
+  proof
+    let x, y, z be object;
+    assume Cycle: directed_triangle(A,P,Q,W,x,y,z);
+    First: (majority(A,P,Q,W,x,y))
+    proof
+      thus thesis by Cycle, CycleDef;
+    end;
+    Points: (distinct_on(A,x,y))
+    proof
+      thus thesis by First, DirectionDef;
+    end;
+    Apart: (x <> y)
+    proof
+      thus thesis by Points, DistinctDef;
+    end;
+    Votes: (supported(P,Q,W,x,y))
+    proof
+      thus thesis by First, DirectionDef;
+    end;
+    Rest: (majority(A,P,Q,W,y,z) & majority(A,P,Q,W,z,x))
+    proof
+      thus thesis by Cycle, CycleDef;
+    end;
+    Others: (supported(P,Q,W,y,z) & supported(P,Q,W,z,x))
+    proof
+      thus thesis by Rest, DirectionDef;
+    end;
+    Common: (other_edges(P,x,y,z) or other_edges(Q,x,y,z) or other_edges(W,x,y,z))
+    proof
+      thus thesis by Others, SupportDef, BothDef;
+    end;
+    RejectP: (other_edges(P,x,y,z) implies not ordered_pair(x,y) in P)
+    proof
+      Follow: (ordered_pair(y,z) in P & ordered_pair(z,x) in P implies ordered_pair(y,x) in P)
+      proof
+        thus thesis by ChainP;
+      end;
+      Opposite: (ordered_pair(x,y) in P & ordered_pair(y,x) in P implies x = y)
+      proof
+        thus thesis by AntiP;
+      end;
+      thus thesis by Follow, Opposite, Apart, BothDef;
+    end;
+    RejectQ: (other_edges(Q,x,y,z) implies not ordered_pair(x,y) in Q)
+    proof
+      Follow: (ordered_pair(y,z) in Q & ordered_pair(z,x) in Q implies ordered_pair(y,x) in Q)
+      proof
+        thus thesis by ChainQ;
+      end;
+      Opposite: (ordered_pair(x,y) in Q & ordered_pair(y,x) in Q implies x = y)
+      proof
+        thus thesis by AntiQ;
+      end;
+      thus thesis by Follow, Opposite, Apart, BothDef;
+    end;
+    RejectW: (other_edges(W,x,y,z) implies not ordered_pair(x,y) in W)
+    proof
+      Follow: (ordered_pair(y,z) in W & ordered_pair(z,x) in W implies ordered_pair(y,x) in W)
+      proof
+        thus thesis by ChainW;
+      end;
+      Opposite: (ordered_pair(x,y) in W & ordered_pair(y,x) in W implies x = y)
+      proof
+        thus thesis by AntiW;
+      end;
+      thus thesis by Follow, Opposite, Apart, BothDef;
+    end;
+    Divided: (not unanimous(P,Q,W,x,y))
+    proof
+      thus thesis by Common, RejectP, RejectQ, RejectW, UnanimousDef;
+    end;
+    Rule: (distinct_on(A,x,y) implies
+      (majority(A,P,Q,W,x,y) iff not majority(A,P,Q,W,y,x)) &
+      division_law(P,Q,W,x,y) & voter_law(P,Q,W,x,y))
+    proof
+      thus thesis by PairLaw;
+    end;
+    Division: (division_law(P,Q,W,x,y))
+    proof
+      thus thesis by Points, Rule;
+    end;
+    Count: (lost(P,set_intersection(set_intersection(P,Q),W),x,y) & split_vote(P,Q,W,x,y))
+    proof
+      thus thesis by Division, Votes, Divided, DivisionDef;
+    end;
+    Voters: (voter_law(P,Q,W,x,y))
+    proof
+      thus thesis by Points, Rule;
+    end;
+    Dissent: (dissenters(P,Q,W,x,y))
+    proof
+      thus thesis by Voters, Votes, VoterDef;
+    end;
+
+    :: A missing vote must be the common supporter of the other two edges.
+    BallotP: (ballot(P,Q,W,x,y,z))
+    proof
+      Missing: (not ordered_pair(x,y) in P iff other_edges(P,x,y,z))
+      proof
+        thus thesis by Common, RejectP, RejectQ, RejectW, Votes, SupportDef;
+      end;
+      Against: (minority(P,Q,W,x,y) iff not ordered_pair(x,y) in P)
+      proof
+        thus thesis by Dissent, DissentDef;
+      end;
+      thus thesis by Against, Missing, BallotDef;
+    end;
+    BallotQ: (ballot(Q,P,W,x,y,z))
+    proof
+      Missing: (not ordered_pair(x,y) in Q iff other_edges(Q,x,y,z))
+      proof
+        thus thesis by Common, RejectP, RejectQ, RejectW, Votes, SupportDef;
+      end;
+      Against: (minority(Q,P,W,x,y) iff not ordered_pair(x,y) in Q)
+      proof
+        thus thesis by Dissent, DissentDef;
+      end;
+      thus thesis by Against, Missing, BallotDef;
+    end;
+    BallotW: (ballot(W,P,Q,x,y,z))
+    proof
+      Missing: (not ordered_pair(x,y) in W iff other_edges(W,x,y,z))
+      proof
+        thus thesis by Common, RejectP, RejectQ, RejectW, Votes, SupportDef;
+      end;
+      Against: (minority(W,P,Q,x,y) iff not ordered_pair(x,y) in W)
+      proof
+        thus thesis by Dissent, DissentDef;
+      end;
+      thus thesis by Against, Missing, BallotDef;
+    end;
+    thus thesis by Count, BallotP, BallotQ, BallotW, EdgeDef;
+  end;
+  :: Read the three cyclic rotations in a single row of the vote table.
+  Row: (for R, S, T being set holds for a, b, c being object st
+    ballot(R,S,T,a,b,c) & ballot(R,S,T,b,c,a) & ballot(R,S,T,c,a,b)
+    holds minority_once(R,S,T,a,b,c))
+  proof
+    let R, S, T be set;
+    let a, b, c be object;
+    assume Entries: ballot(R,S,T,a,b,c) & ballot(R,S,T,b,c,a) & ballot(R,S,T,c,a,b);
+    thus thesis by Entries, BallotDef, BothDef, OnceDef;
+  end;
+
+  Triangles: (for x, y, z being object st directed_triangle(A,P,Q,W,x,y,z) holds
+    cycle_counts(P,Q,W,x,y,z) &
+    (ex K being set st K = set_intersection(set_intersection(P,Q),W) &
+      lost(P,K,x,y) & lost(P,K,y,z) & lost(P,K,z,x)))
+  proof
+    let x, y, z be object;
+    assume Cycle: directed_triangle(A,P,Q,W,x,y,z);
+    EdgeXY: (edge_result(P,Q,W,x,y,z))
+    proof
+      Rule: (directed_triangle(A,P,Q,W,x,y,z) implies edge_result(P,Q,W,x,y,z))
+      proof
+        thus thesis by Edge;
+      end;
+      thus thesis by Rule, Cycle, CycleDef;
+    end;
+    SplitXY: (split_vote(P,Q,W,x,y))
+    proof
+      thus thesis by EdgeXY, EdgeDef;
+    end;
+    EdgeYZ: (edge_result(P,Q,W,y,z,x))
+    proof
+      Rule: (directed_triangle(A,P,Q,W,y,z,x) implies edge_result(P,Q,W,y,z,x))
+      proof
+        thus thesis by Edge;
+      end;
+      thus thesis by Rule, Cycle, CycleDef;
+    end;
+    SplitYZ: (split_vote(P,Q,W,y,z))
+    proof
+      thus thesis by EdgeYZ, EdgeDef;
+    end;
+    EdgeZX: (edge_result(P,Q,W,z,x,y))
+    proof
+      Rule: (directed_triangle(A,P,Q,W,z,x,y) implies edge_result(P,Q,W,z,x,y))
+      proof
+        thus thesis by Edge;
+      end;
+      thus thesis by Rule, Cycle, CycleDef;
+    end;
+    SplitZX: (split_vote(P,Q,W,z,x))
+    proof
+      thus thesis by EdgeZX, EdgeDef;
+    end;
+
+    :: The same triple intersection loses all three comparisons.
+    Losses: (ex K being set st K = set_intersection(set_intersection(P,Q),W) &
+      lost(P,K,x,y) & lost(P,K,y,z) & lost(P,K,z,x))
+    proof
+      take set_intersection(set_intersection(P,Q),W);
+      LostXY: (lost(P,set_intersection(set_intersection(P,Q),W),x,y))
+      proof
+        thus thesis by EdgeXY, EdgeDef;
+      end;
+      LostYZ: (lost(P,set_intersection(set_intersection(P,Q),W),y,z))
+      proof
+        thus thesis by EdgeYZ, EdgeDef;
+      end;
+      LostZX: (lost(P,set_intersection(set_intersection(P,Q),W),z,x))
+      proof
+        thus thesis by EdgeZX, EdgeDef;
+      end;
+      thus thesis by LostXY, LostYZ, LostZX;
+    end;
+
+    OnceP: (minority_once(P,Q,W,x,y,z))
+    proof
+      VoteXY: (ballot(P,Q,W,x,y,z))
+      proof
+        thus thesis by EdgeXY, EdgeDef;
+      end;
+      VoteYZ: (ballot(P,Q,W,y,z,x))
+      proof
+        thus thesis by EdgeYZ, EdgeDef;
+      end;
+      VoteZX: (ballot(P,Q,W,z,x,y))
+      proof
+        thus thesis by EdgeZX, EdgeDef;
+      end;
+      Rule: (ballot(P,Q,W,x,y,z) & ballot(P,Q,W,y,z,x) & ballot(P,Q,W,z,x,y)
+        implies minority_once(P,Q,W,x,y,z))
+      proof
+        thus thesis by Row;
+      end;
+      thus thesis by VoteXY, VoteYZ, VoteZX, Rule;
+    end;
+
+    OnceQ: (minority_once(Q,P,W,x,y,z))
+    proof
+      VoteXY: (ballot(Q,P,W,x,y,z))
+      proof
+        thus thesis by EdgeXY, EdgeDef;
+      end;
+      VoteYZ: (ballot(Q,P,W,y,z,x))
+      proof
+        thus thesis by EdgeYZ, EdgeDef;
+      end;
+      VoteZX: (ballot(Q,P,W,z,x,y))
+      proof
+        thus thesis by EdgeZX, EdgeDef;
+      end;
+      Rule: (ballot(Q,P,W,x,y,z) & ballot(Q,P,W,y,z,x) & ballot(Q,P,W,z,x,y)
+        implies minority_once(Q,P,W,x,y,z))
+      proof
+        thus thesis by Row;
+      end;
+      thus thesis by VoteXY, VoteYZ, VoteZX, Rule;
+    end;
+
+    OnceW: (minority_once(W,P,Q,x,y,z))
+    proof
+      VoteXY: (ballot(W,P,Q,x,y,z))
+      proof
+        thus thesis by EdgeXY, EdgeDef;
+      end;
+      VoteYZ: (ballot(W,P,Q,y,z,x))
+      proof
+        thus thesis by EdgeYZ, EdgeDef;
+      end;
+      VoteZX: (ballot(W,P,Q,z,x,y))
+      proof
+        thus thesis by EdgeZX, EdgeDef;
+      end;
+      Rule: (ballot(W,P,Q,x,y,z) & ballot(W,P,Q,y,z,x) & ballot(W,P,Q,z,x,y)
+        implies minority_once(W,P,Q,x,y,z))
+      proof
+        thus thesis by Row;
+      end;
+      thus thesis by VoteXY, VoteYZ, VoteZX, Rule;
+    end;
+    Counts: (cycle_counts(P,Q,W,x,y,z))
+    proof
+      thus thesis by SplitXY, SplitYZ, SplitZX, OnceP, OnceQ, OnceW, CountsDef;
+    end;
+    thus thesis by Counts, Losses;
+  end;
+  thus thesis by Directions, Criterion, Triangles;
+end;
