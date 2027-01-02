@@ -1,0 +1,413 @@
+:: N8M13. Original Base result. Definitions 5-16 from Base #231.
+import .relations;
+import .subset;
+
+definition
+  let x, z be object;
+  let B, R, S be set;
+  pred PathDef: path_through(x,z,B,R,S) means
+    ex y being object st y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+end;
+
+definition
+  let S, T be set;
+  func DifferenceDef: difference(S,T) -> set means
+    for p being object holds p in it iff p in S & not p in T;
+end;
+
+:: Index actual first edges by their second coordinate.
+definition
+  let x be object;
+  let B, R be set;
+  func RowDef: row_at(x,B,R) -> set means
+    for y being object holds y in it iff y in B & ordered_pair(x,y) in R;
+end;
+
+definition
+  let x, v be object;
+  let B, R, U be set;
+  func MiddlesDef: middles(x,v,B,R,U) -> set means
+    for y being object holds y in it iff
+      y in B & ordered_pair(x,y) in R & ordered_pair(y,v) in U;
+end;
+
+definition
+  let x be object;
+  let R, D be set;
+  func TrimDef: trim_row(x,R,D) -> set means
+    for p being object holds p in it iff p in R &
+      not (ex y being object st y in D & p = ordered_pair(x,y));
+end;
+
+:: Require a positive witness in addition to equality at the supplied pair.
+definition
+  let x, z be object;
+  let B, R, S, T, D be set;
+  pred RepairDef: repairs(x,z,B,R,S,T,D) means
+    D c= row_at(x,B,R) &
+    path_through(x,z,B,trim_row(x,R,D),difference(S,T)) &
+    (path_through(x,z,B,trim_row(x,R,D),difference(S,T)) iff
+      path_through(x,z,B,trim_row(x,R,D),S) & not path_through(x,z,B,trim_row(x,R,D),T));
+end;
+
+definition
+  let x, z be object;
+  let B, R, S, T, D be set;
+  pred LeastDef: least_repair(x,z,B,R,S,T,D) means
+    repairs(x,z,B,R,S,T,D) &
+    (for H being set st repairs(x,z,B,R,S,T,H) holds D c= H);
+end;
+
+theorem MinimalCompositionDeletion:
+  for A, B, C, R, S, T being set st R c= cartesian_product(A,B) &
+    S c= cartesian_product(B,C) & T c= cartesian_product(B,C) holds
+  for x, z being object st path_through(x,z,B,R,difference(S,T)) &
+    not (path_through(x,z,B,R,S) & not path_through(x,z,B,R,T)) holds
+    (for w being object holds
+      (not path_through(x,w,B,trim_row(x,R,middles(x,z,B,R,T)),difference(S,T)) iff
+        middles(x,w,B,R,difference(S,T)) c= middles(x,z,B,R,T)) &
+      (for D being set st repairs(x,z,B,R,S,T,D) holds
+        (not path_through(x,w,B,trim_row(x,R,D),difference(S,T)) iff
+          middles(x,w,B,R,difference(S,T)) c= D) &
+        (middles(x,w,B,R,difference(S,T)) c= middles(x,z,B,R,T) implies
+          not path_through(x,w,B,trim_row(x,R,D),difference(S,T))))) &
+    (for D being set holds
+      (repairs(x,z,B,R,S,T,D) iff D c= row_at(x,B,R) &
+        middles(x,z,B,R,T) c= D & not (middles(x,z,B,R,difference(S,T)) c= D)) &
+      (least_repair(x,z,B,R,S,T,D) implies D = middles(x,z,B,R,T))) &
+    least_repair(x,z,B,R,S,T,middles(x,z,B,R,T)) & path_through(x,z,B,R,T)
+proof
+  let A, B, C, R, S, T be set;
+  assume Bounds: R c= cartesian_product(A,B) & S c= cartesian_product(B,C) & T c= cartesian_product(B,C);
+  let x, z be object;
+  assume Loss: path_through(x,z,B,R,difference(S,T)) & not (path_through(x,z,B,R,S) & not path_through(x,z,B,R,T));
+
+  :: #231 Join with the first relation and terminal left variable.
+  Join: (for P, U being set holds for y, v being object st
+    y in B & ordered_pair(x,y) in P & ordered_pair(y,v) in U holds path_through(x,v,B,P,U))
+  proof
+    let P, U be set;
+    let y, v be object;
+    assume Steps: y in B & ordered_pair(x,y) in P & ordered_pair(y,v) in U;
+    Witness: (ex u being object st u in B & ordered_pair(x,u) in P & ordered_pair(u,v) in U)
+    proof
+      take y;
+      thus thesis by Steps;
+    end;
+    thus thesis by Witness, PathDef;
+  end;
+
+  :: Project the very same exclusive witness, before or after a deletion.
+  Project: (for P being set holds
+    (path_through(x,z,B,P,difference(S,T)) implies path_through(x,z,B,P,S)))
+  proof
+    let P be set;
+    assume Hit: path_through(x,z,B,P,difference(S,T));
+    Found: (ex y being object st y in B & ordered_pair(x,y) in P &
+      ordered_pair(y,z) in difference(S,T))
+    proof
+      thus thesis by Hit, PathDef;
+    end;
+    Each: (for y being object st y in B holds
+      (ordered_pair(x,y) in P & ordered_pair(y,z) in difference(S,T) implies path_through(x,z,B,P,S)))
+    proof
+      let y be object;
+      assume Middle: y in B;
+      assume Edges: ordered_pair(x,y) in P & ordered_pair(y,z) in difference(S,T);
+      Use: (y in B & ordered_pair(x,y) in P & ordered_pair(y,z) in S implies path_through(x,z,B,P,S))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Middle, Edges, Use, DifferenceDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Rival: (path_through(x,z,B,R,T))
+  proof
+    Positive: (path_through(x,z,B,R,difference(S,T)) implies path_through(x,z,B,R,S))
+    proof
+      thus thesis by Project;
+    end;
+    thus thesis by Loss, Positive;
+  end;
+
+  :: The deleted indices affect only the x-row.
+  Edge: (for D being set holds for y being object holds
+    (ordered_pair(x,y) in trim_row(x,R,D) iff ordered_pair(x,y) in R & not y in D))
+  proof
+    let D be set;
+    let y be object;
+    thus thesis by TrimDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: A cut kills all paths exactly when it contains their original middles.
+  Extinction: (for D, U being set holds for v being object holds
+    (not path_through(x,v,B,trim_row(x,R,D),U) iff middles(x,v,B,R,U) c= D))
+  proof
+    let D, U be set;
+    let v be object;
+    Miss: (not path_through(x,v,B,trim_row(x,R,D),U) implies middles(x,v,B,R,U) c= D)
+    proof
+      assume Absent: not path_through(x,v,B,trim_row(x,R,D),U);
+      Covered: (for y being object st y in middles(x,v,B,R,U) holds y in D)
+      proof
+        let y be object;
+        assume Old: y in middles(x,v,B,R,U);
+        First: (ordered_pair(x,y) in trim_row(x,R,D) iff ordered_pair(x,y) in R & not y in D)
+        proof
+          thus thesis by Edge;
+        end;
+        Use: (y in B & ordered_pair(x,y) in trim_row(x,R,D) & ordered_pair(y,v) in U implies
+          path_through(x,v,B,trim_row(x,R,D),U))
+        proof
+          thus thesis by Join;
+        end;
+        thus thesis by Old, MiddlesDef, First, Use, Absent;
+      end;
+      thus thesis by Covered, SubsetDef;
+    end;
+    Survives: (path_through(x,v,B,trim_row(x,R,D),U) implies not (middles(x,v,B,R,U) c= D))
+    proof
+      assume Hit: path_through(x,v,B,trim_row(x,R,D),U);
+      Found: (ex y being object st y in B & ordered_pair(x,y) in trim_row(x,R,D) & ordered_pair(y,v) in U)
+      proof
+        thus thesis by Hit, PathDef;
+      end;
+      Each: (for y being object st y in B holds
+        (ordered_pair(x,y) in trim_row(x,R,D) & ordered_pair(y,v) in U implies
+          not (middles(x,v,B,R,U) c= D)))
+      proof
+        let y be object;
+        assume Middle: y in B;
+        assume Steps: ordered_pair(x,y) in trim_row(x,R,D) & ordered_pair(y,v) in U;
+        First: (ordered_pair(x,y) in trim_row(x,R,D) iff ordered_pair(x,y) in R & not y in D)
+        proof
+          thus thesis by Edge;
+        end;
+        Outside: (y in middles(x,v,B,R,U) & not y in D)
+        proof
+          thus thesis by Middle, Steps, First, MiddlesDef;
+        end;
+        Include: (middles(x,v,B,R,U) c= D implies (y in middles(x,v,B,R,U) implies y in D))
+        proof
+          thus thesis by SubsetDef;
+        end;
+        thus thesis by Outside, Include;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Miss, Survives;
+  end;
+
+  Criterion: (for D being set holds
+    (repairs(x,z,B,R,S,T,D) iff D c= row_at(x,B,R) &
+      middles(x,z,B,R,T) c= D & not (middles(x,z,B,R,difference(S,T)) c= D)))
+  proof
+    let D be set;
+    Positive: (path_through(x,z,B,trim_row(x,R,D),difference(S,T)) implies
+      path_through(x,z,B,trim_row(x,R,D),S))
+    proof
+      thus thesis by Project;
+    end;
+    Restore: (repairs(x,z,B,R,S,T,D) iff D c= row_at(x,B,R) &
+      path_through(x,z,B,trim_row(x,R,D),difference(S,T)) &
+      not path_through(x,z,B,trim_row(x,R,D),T))
+    proof
+      thus thesis by Positive, RepairDef;
+    end;
+    Block: (not path_through(x,z,B,trim_row(x,R,D),T) iff middles(x,z,B,R,T) c= D)
+    proof
+      thus thesis by Extinction;
+    end;
+    Keep: (not path_through(x,z,B,trim_row(x,R,D),difference(S,T)) iff
+      middles(x,z,B,R,difference(S,T)) c= D)
+    proof
+      thus thesis by Extinction;
+    end;
+    thus thesis by Restore, Block, Keep;
+  end;
+
+  :: No exclusive witness at z can be among the forced deletions.
+  Gap: (not (middles(x,z,B,R,difference(S,T)) c= middles(x,z,B,R,T)))
+  proof
+    Found: (ex y being object st y in B & ordered_pair(x,y) in R &
+      ordered_pair(y,z) in difference(S,T))
+    proof
+      thus thesis by Loss, PathDef;
+    end;
+    Each: (for y being object st y in B holds
+      (ordered_pair(x,y) in R & ordered_pair(y,z) in difference(S,T) implies
+        not (middles(x,z,B,R,difference(S,T)) c= middles(x,z,B,R,T))))
+    proof
+      let y be object;
+      assume Middle: y in B;
+      assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in difference(S,T);
+      Exclusive: (y in middles(x,z,B,R,difference(S,T)))
+      proof
+        thus thesis by Middle, Steps, MiddlesDef;
+      end;
+      Safe: (not y in middles(x,z,B,R,T))
+      proof
+        thus thesis by Steps, DifferenceDef, MiddlesDef;
+      end;
+      Include: (middles(x,z,B,R,difference(S,T)) c= middles(x,z,B,R,T) implies
+        (y in middles(x,z,B,R,difference(S,T)) implies y in middles(x,z,B,R,T)))
+      proof
+        thus thesis by SubsetDef;
+      end;
+      thus thesis by Exclusive, Safe, Include;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Works: (repairs(x,z,B,R,S,T,middles(x,z,B,R,T)))
+  proof
+    Actual: (middles(x,z,B,R,T) c= row_at(x,B,R))
+    proof
+      AllEdges: (for y being object st y in middles(x,z,B,R,T) holds y in row_at(x,B,R))
+      proof
+        let y be object;
+        assume Old: y in middles(x,z,B,R,T);
+        thus thesis by Old, MiddlesDef, RowDef;
+      end;
+      thus thesis by AllEdges, SubsetDef;
+    end;
+    Self: (middles(x,z,B,R,T) c= middles(x,z,B,R,T))
+    proof
+      thus thesis by SubsetDef;
+    end;
+    Test: (repairs(x,z,B,R,S,T,middles(x,z,B,R,T)) iff middles(x,z,B,R,T) c= row_at(x,B,R) &
+      middles(x,z,B,R,T) c= middles(x,z,B,R,T) &
+      not (middles(x,z,B,R,difference(S,T)) c= middles(x,z,B,R,T)))
+    proof
+      thus thesis by Criterion;
+    end;
+    thus thesis by Test, Actual, Self, Gap;
+  end;
+  Forced: (for D being set st repairs(x,z,B,R,S,T,D) holds middles(x,z,B,R,T) c= D)
+  proof
+    let D be set;
+    assume Good: repairs(x,z,B,R,S,T,D);
+    Test: (repairs(x,z,B,R,S,T,D) iff D c= row_at(x,B,R) &
+      middles(x,z,B,R,T) c= D & not (middles(x,z,B,R,difference(S,T)) c= D))
+    proof
+      thus thesis by Criterion;
+    end;
+    thus thesis by Good, Test;
+  end;
+  Least: (least_repair(x,z,B,R,S,T,middles(x,z,B,R,T)))
+  proof
+    thus thesis by Works, Forced, LeastDef;
+  end;
+
+  Solutions: (for D being set holds
+    (repairs(x,z,B,R,S,T,D) iff D c= row_at(x,B,R) &
+      middles(x,z,B,R,T) c= D & not (middles(x,z,B,R,difference(S,T)) c= D)) &
+    (least_repair(x,z,B,R,S,T,D) implies D = middles(x,z,B,R,T)))
+  proof
+    let D be set;
+    Test: (repairs(x,z,B,R,S,T,D) iff D c= row_at(x,B,R) &
+      middles(x,z,B,R,T) c= D & not (middles(x,z,B,R,difference(S,T)) c= D))
+    proof
+      thus thesis by Criterion;
+    end;
+    Unique: (least_repair(x,z,B,R,S,T,D) implies D = middles(x,z,B,R,T))
+    proof
+      assume Best: least_repair(x,z,B,R,S,T,D);
+      Good: (repairs(x,z,B,R,S,T,D))
+      proof
+        thus thesis by Best, LeastDef;
+      end;
+      Lower: (middles(x,z,B,R,T) c= D)
+      proof
+        thus thesis by Good, Test;
+      end;
+      AllRepairs: (for H being set st repairs(x,z,B,R,S,T,H) holds D c= H)
+      proof
+        thus thesis by Best, LeastDef;
+      end;
+      Compare: (repairs(x,z,B,R,S,T,middles(x,z,B,R,T)) implies D c= middles(x,z,B,R,T))
+      proof
+        thus thesis by AllRepairs;
+      end;
+      Upper: (D c= middles(x,z,B,R,T))
+      proof
+        thus thesis by Works, Compare;
+      end;
+      Members: (for y being object holds (y in D iff y in middles(x,z,B,R,T)))
+      proof
+        let y be object;
+        Into: (y in D implies y in middles(x,z,B,R,T))
+        proof
+          thus thesis by Upper, SubsetDef;
+        end;
+        Back: (y in middles(x,z,B,R,T) implies y in D)
+        proof
+          thus thesis by Lower, SubsetDef;
+        end;
+        thus thesis by Into, Back;
+      end;
+      thus thesis by Members;
+    end;
+    thus thesis by Test, Unique;
+  end;
+
+  :: Use the same cut at w. If the least cut kills every witness, so must every repair.
+  Impact: (for w being object holds
+    (not path_through(x,w,B,trim_row(x,R,middles(x,z,B,R,T)),difference(S,T)) iff
+      middles(x,w,B,R,difference(S,T)) c= middles(x,z,B,R,T)) &
+    (for D being set st repairs(x,z,B,R,S,T,D) holds
+      (not path_through(x,w,B,trim_row(x,R,D),difference(S,T)) iff
+        middles(x,w,B,R,difference(S,T)) c= D) &
+      (middles(x,w,B,R,difference(S,T)) c= middles(x,z,B,R,T) implies
+        not path_through(x,w,B,trim_row(x,R,D),difference(S,T)))))
+  proof
+    let w be object;
+    Exact: (not path_through(x,w,B,trim_row(x,R,middles(x,z,B,R,T)),difference(S,T)) iff
+      middles(x,w,B,R,difference(S,T)) c= middles(x,z,B,R,T))
+    proof
+      thus thesis by Extinction;
+    end;
+    Every: (for D being set st repairs(x,z,B,R,S,T,D) holds
+      (not path_through(x,w,B,trim_row(x,R,D),difference(S,T)) iff
+        middles(x,w,B,R,difference(S,T)) c= D) &
+      (middles(x,w,B,R,difference(S,T)) c= middles(x,z,B,R,T) implies
+        not path_through(x,w,B,trim_row(x,R,D),difference(S,T))))
+    proof
+      let D be set;
+      assume Good: repairs(x,z,B,R,S,T,D);
+      Test: (not path_through(x,w,B,trim_row(x,R,D),difference(S,T)) iff
+        middles(x,w,B,R,difference(S,T)) c= D)
+      proof
+        thus thesis by Extinction;
+      end;
+      Need: (repairs(x,z,B,R,S,T,D) implies middles(x,z,B,R,T) c= D)
+      proof
+        thus thesis by Forced;
+      end;
+      Lower: (middles(x,z,B,R,T) c= D)
+      proof
+        thus thesis by Good, Need;
+      end;
+      Transfer: (middles(x,w,B,R,difference(S,T)) c= middles(x,z,B,R,T) implies
+        middles(x,w,B,R,difference(S,T)) c= D)
+      proof
+        assume Inside: middles(x,w,B,R,difference(S,T)) c= middles(x,z,B,R,T);
+        Covered: (for y being object st y in middles(x,w,B,R,difference(S,T)) holds y in D)
+        proof
+          let y be object;
+          assume Original: y in middles(x,w,B,R,difference(S,T));
+          Required: (y in middles(x,z,B,R,T))
+          proof
+            thus thesis by Original, Inside, SubsetDef;
+          end;
+          thus thesis by Required, Lower, SubsetDef;
+        end;
+        thus thesis by Covered, SubsetDef;
+      end;
+      thus thesis by Test, Transfer;
+    end;
+    thus thesis by Exact, Every;
+  end;
+  thus thesis by Impact, Solutions, Least, Rival;
+end;
