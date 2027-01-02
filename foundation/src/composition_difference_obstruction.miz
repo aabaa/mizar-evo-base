@@ -1,0 +1,344 @@
+:: N5M08. Original Base result. Path and difference as in #137, B138.
+import .relations;
+import .subset;
+
+definition
+  let x, z be object;
+  let B, R, S be set;
+  pred PathDef: path_through(x,z,B,R,S) means
+    ex y being object st y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in S;
+end;
+
+definition
+  let S, T be set;
+  func DifferenceDef: difference(S,T) -> set means
+    for p being object holds p in it iff p in S & not p in T;
+end;
+
+:: The competing edge may also belong to the first factor under test.
+definition
+  let x, z, b be object;
+  let B, R, T be set;
+  pred OtherPathDef: other_path(x,z,b,B,R,T) means
+    ex c being object st c in B & ordered_pair(x,c) in R &
+      ordered_pair(c,z) in T & not b = c;
+end;
+
+definition
+  let x, z be object;
+  let B, R, S, T be set;
+  pred ObstructionDef: obstruction(x,z,B,R,S,T) means
+    ex b being object st b in B & ordered_pair(x,b) in R &
+      ordered_pair(b,z) in difference(S,T) & other_path(x,z,b,B,R,T);
+end;
+
+definition
+  let B, R, S, T be set;
+  pred FixedDef: fixed_difference(B,R,S,T) means
+    for x, z being object holds
+      (path_through(x,z,B,R,difference(S,T)) iff
+        path_through(x,z,B,R,S) & not path_through(x,z,B,R,T));
+end;
+
+definition
+  let B, R, S, T be set;
+  pred ClearDef: unobstructed(B,R,S,T) means
+    for x, z being object holds not obstruction(x,z,B,R,S,T);
+end;
+
+theorem CompositionDifferenceObstruction:
+  for A, B, C, R, S, T being set st R c= cartesian_product(A,B) &
+    S c= cartesian_product(B,C) & T c= cartesian_product(B,C) holds
+    (for x, z being object holds
+      (path_through(x,z,B,R,difference(S,T)) &
+        not (path_through(x,z,B,R,S) & not path_through(x,z,B,R,T)) iff
+          obstruction(x,z,B,R,S,T))) &
+    (fixed_difference(B,R,S,T) iff unobstructed(B,R,S,T)) &
+    (fixed_difference(B,R,T,S) iff unobstructed(B,R,T,S)) &
+    (fixed_difference(B,R,S,T) & fixed_difference(B,R,T,S) iff
+      unobstructed(B,R,S,T) & unobstructed(B,R,T,S))
+proof
+  let A, B, C, R, S, T be set;
+  assume Bounds: R c= cartesian_product(A,B) & S c= cartesian_product(B,C) & T c= cartesian_product(B,C);
+
+  :: Re-establish the unconditional inclusion of #137 for either order.
+  Join: (for U being set holds for x, y, z being object st
+    y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in U holds path_through(x,z,B,R,U))
+  proof
+    let U be set;
+    let x, y, z be object;
+    assume Steps: y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in U;
+    Witness: (ex u being object st u in B & ordered_pair(x,u) in R & ordered_pair(u,z) in U)
+    proof
+      take y;
+      thus thesis by Steps;
+    end;
+    thus thesis by Witness, PathDef;
+  end;
+
+  :: No V-path exists, so the particular U-witness survives subtraction.
+  Inclusion: (for U, V being set holds for x, z being object holds
+    (path_through(x,z,B,R,U) & not path_through(x,z,B,R,V) implies
+      path_through(x,z,B,R,difference(U,V))))
+  proof
+    let U, V be set;
+    let x, z be object;
+    assume Given: path_through(x,z,B,R,U) & not path_through(x,z,B,R,V);
+    Found: (ex y being object st y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in U)
+    proof
+      thus thesis by Given, PathDef;
+    end;
+    Each: (for y being object st y in B holds
+      (ordered_pair(x,y) in R & ordered_pair(y,z) in U implies
+        path_through(x,z,B,R,difference(U,V))))
+    proof
+      let y be object;
+      assume Middle: y in B;
+      assume Steps: ordered_pair(x,y) in R & ordered_pair(y,z) in U;
+      Test: (y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in V implies
+        path_through(x,z,B,R,V))
+      proof
+        thus thesis by Join;
+      end;
+      Excluded: (not ordered_pair(y,z) in V)
+      proof
+        thus thesis by Middle, Steps, Test, Given;
+      end;
+      Kept: (ordered_pair(y,z) in difference(U,V))
+      proof
+        thus thesis by Steps, Excluded, DifferenceDef;
+      end;
+      Use: (y in B & ordered_pair(x,y) in R & ordered_pair(y,z) in difference(U,V) implies
+        path_through(x,z,B,R,difference(U,V)))
+      proof
+        thus thesis by Join;
+      end;
+      thus thesis by Middle, Steps, Kept, Use;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Loss: (for U, V being set holds for x, z being object holds
+    (path_through(x,z,B,R,difference(U,V)) &
+      not (path_through(x,z,B,R,U) & not path_through(x,z,B,R,V)) iff
+        obstruction(x,z,B,R,U,V)))
+  proof
+    let U, V be set;
+    let x, z be object;
+    :: Retain the first witness while opening the competing path.
+    FromPath: (path_through(x,z,B,R,difference(U,V)) implies
+      (path_through(x,z,B,R,U) & (path_through(x,z,B,R,V) implies obstruction(x,z,B,R,U,V))))
+    proof
+      assume Hit: path_through(x,z,B,R,difference(U,V));
+      Found: (ex b being object st b in B & ordered_pair(x,b) in R &
+        ordered_pair(b,z) in difference(U,V))
+      proof
+        thus thesis by Hit, PathDef;
+      end;
+      Each: (for b being object st b in B holds
+        (ordered_pair(x,b) in R & ordered_pair(b,z) in difference(U,V) implies
+          (path_through(x,z,B,R,U) & (path_through(x,z,B,R,V) implies obstruction(x,z,B,R,U,V)))))
+      proof
+        let b be object;
+        assume Middle: b in B;
+        assume Steps: ordered_pair(x,b) in R & ordered_pair(b,z) in difference(U,V);
+        Present: (path_through(x,z,B,R,U))
+        proof
+          Use: (b in B & ordered_pair(x,b) in R & ordered_pair(b,z) in U implies
+            path_through(x,z,B,R,U))
+          proof
+            thus thesis by Join;
+          end;
+          thus thesis by Middle, Steps, Use, DifferenceDef;
+        end;
+        Blocked: (path_through(x,z,B,R,V) implies obstruction(x,z,B,R,U,V))
+        proof
+          assume Competing: path_through(x,z,B,R,V);
+          Absent: (not ordered_pair(b,z) in V)
+          proof
+            thus thesis by Steps, DifferenceDef;
+          end;
+          Second: (ex c being object st c in B & ordered_pair(x,c) in R & ordered_pair(c,z) in V)
+          proof
+            thus thesis by Competing, PathDef;
+          end;
+          Separate: (for c being object st c in B holds
+            (ordered_pair(x,c) in R & ordered_pair(c,z) in V implies other_path(x,z,b,B,R,V)))
+          proof
+            let c be object;
+            assume Point: c in B;
+            assume Edges: ordered_pair(x,c) in R & ordered_pair(c,z) in V;
+            Transfer: (b = c implies ordered_pair(b,z) in V)
+            proof
+              assume Same: b = c;
+              thus thesis by Same, Edges;
+            end;
+            Distinct: (not b = c)
+            proof
+              thus thesis by Transfer, Absent;
+            end;
+            Witness: (ex v being object st v in B & ordered_pair(x,v) in R &
+              ordered_pair(v,z) in V & not b = v)
+            proof
+              take c;
+              thus thesis by Point, Edges, Distinct;
+            end;
+            thus thesis by Witness, OtherPathDef;
+          end;
+          Rival: (other_path(x,z,b,B,R,V))
+          proof
+            thus thesis by Second, Separate;
+          end;
+          Pair: (ex u being object st u in B & ordered_pair(x,u) in R &
+            ordered_pair(u,z) in difference(U,V) & other_path(x,z,u,B,R,V))
+          proof
+            take b;
+            thus thesis by Middle, Steps, Rival;
+          end;
+          thus thesis by Pair, ObstructionDef;
+        end;
+        thus thesis by Present, Blocked;
+      end;
+      thus thesis by Found, Each;
+    end;
+
+    :: Project both paths. The competing witness need only have a V-edge.
+    FromPair: (obstruction(x,z,B,R,U,V) implies
+      path_through(x,z,B,R,difference(U,V)) & path_through(x,z,B,R,V))
+    proof
+      assume Bad: obstruction(x,z,B,R,U,V);
+      Found: (ex b being object st b in B & ordered_pair(x,b) in R &
+        ordered_pair(b,z) in difference(U,V) & other_path(x,z,b,B,R,V))
+      proof
+        thus thesis by Bad, ObstructionDef;
+      end;
+      Each: (for b being object st b in B holds
+        (ordered_pair(x,b) in R & ordered_pair(b,z) in difference(U,V) &
+          other_path(x,z,b,B,R,V) implies
+            (path_through(x,z,B,R,difference(U,V)) & path_through(x,z,B,R,V))))
+      proof
+        let b be object;
+        assume Middle: b in B;
+        assume Steps: ordered_pair(x,b) in R & ordered_pair(b,z) in difference(U,V) & other_path(x,z,b,B,R,V);
+        First: (path_through(x,z,B,R,difference(U,V)))
+        proof
+          Use: (b in B & ordered_pair(x,b) in R & ordered_pair(b,z) in difference(U,V) implies
+            path_through(x,z,B,R,difference(U,V)))
+          proof
+            thus thesis by Join;
+          end;
+          thus thesis by Middle, Steps, Use;
+        end;
+        Second: (path_through(x,z,B,R,V))
+        proof
+          Rival: (other_path(x,z,b,B,R,V))
+          proof
+            thus thesis by Steps;
+          end;
+          thus thesis by Rival, OtherPathDef, PathDef;
+        end;
+        thus thesis by First, Second;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by FromPath, FromPair;
+  end;
+
+  :: The unconditional inclusion leaves just the loss direction to test.
+  Criterion: (for U, V being set holds
+    (fixed_difference(B,R,U,V) iff unobstructed(B,R,U,V)))
+  proof
+    let U, V be set;
+    AtPoint: (for x, z being object holds
+      ((path_through(x,z,B,R,difference(U,V)) iff
+        path_through(x,z,B,R,U) & not path_through(x,z,B,R,V)) iff
+          not obstruction(x,z,B,R,U,V)))
+    proof
+      let x, z be object;
+      Inward: (path_through(x,z,B,R,U) & not path_through(x,z,B,R,V) implies
+        path_through(x,z,B,R,difference(U,V)))
+      proof
+        thus thesis by Inclusion;
+      end;
+      Missing: (path_through(x,z,B,R,difference(U,V)) &
+        not (path_through(x,z,B,R,U) & not path_through(x,z,B,R,V)) iff
+          obstruction(x,z,B,R,U,V))
+      proof
+        thus thesis by Loss;
+      end;
+      thus thesis by Inward, Missing;
+    end;
+    Necessary: (fixed_difference(B,R,U,V) implies unobstructed(B,R,U,V))
+    proof
+      assume Preserved: fixed_difference(B,R,U,V);
+      Law: (for x, z being object holds
+        (path_through(x,z,B,R,difference(U,V)) iff
+          path_through(x,z,B,R,U) & not path_through(x,z,B,R,V)))
+      proof
+        thus thesis by Preserved, FixedDef;
+      end;
+      Clear: (for x, z being object holds not obstruction(x,z,B,R,U,V))
+      proof
+        let x, z be object;
+        Test: ((path_through(x,z,B,R,difference(U,V)) iff
+          path_through(x,z,B,R,U) & not path_through(x,z,B,R,V)) iff
+            not obstruction(x,z,B,R,U,V))
+        proof
+          thus thesis by AtPoint;
+        end;
+        Equal: (path_through(x,z,B,R,difference(U,V)) iff
+          path_through(x,z,B,R,U) & not path_through(x,z,B,R,V))
+        proof
+          thus thesis by Law;
+        end;
+        thus thesis by Equal, Test;
+      end;
+      thus thesis by Clear, ClearDef;
+    end;
+    Sufficient: (unobstructed(B,R,U,V) implies fixed_difference(B,R,U,V))
+    proof
+      assume Safe: unobstructed(B,R,U,V);
+      Clear: (for x, z being object holds not obstruction(x,z,B,R,U,V))
+      proof
+        thus thesis by Safe, ClearDef;
+      end;
+      Law: (for x, z being object holds
+        (path_through(x,z,B,R,difference(U,V)) iff
+          path_through(x,z,B,R,U) & not path_through(x,z,B,R,V)))
+      proof
+        let x, z be object;
+        Test: ((path_through(x,z,B,R,difference(U,V)) iff
+          path_through(x,z,B,R,U) & not path_through(x,z,B,R,V)) iff
+            not obstruction(x,z,B,R,U,V))
+        proof
+          thus thesis by AtPoint;
+        end;
+        None: (not obstruction(x,z,B,R,U,V))
+        proof
+          thus thesis by Clear;
+        end;
+        thus thesis by None, Test;
+      end;
+      thus thesis by Law, FixedDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  Local: (for x, z being object holds
+    (path_through(x,z,B,R,difference(S,T)) &
+      not (path_through(x,z,B,R,S) & not path_through(x,z,B,R,T)) iff
+        obstruction(x,z,B,R,S,T)))
+  proof
+    let x, z be object;
+    thus thesis by Loss;
+  end;
+  Forward: (fixed_difference(B,R,S,T) iff unobstructed(B,R,S,T))
+  proof
+    thus thesis by Criterion;
+  end;
+  Reverse: (fixed_difference(B,R,T,S) iff unobstructed(B,R,T,S))
+  proof
+    thus thesis by Criterion;
+  end;
+  thus thesis by Local, Forward, Reverse;
+end;
