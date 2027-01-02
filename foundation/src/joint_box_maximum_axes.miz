@@ -1,0 +1,1177 @@
+:: N12M09. Original Base result. Local derivations from #280 and #263.
+import .relations;
+import .subset;
+
+:: #196. Supplied boxes, pointwise missing regions and coverage.
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+:: All equalities of boxes are tested at ordered pairs.
+definition
+  let R, I, J be set;
+  pred BoxDef: box_on(R,I,J) means
+    for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J));
+end;
+
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AxesDef: on_axes(I,J,K,L,x,y) means
+    (x in I or x in K) & (y in J or y in L);
+end;
+
+:: The four coordinate tests inside BX1 MissingCrossDef, at a fixed pair.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred GapDef: cross_gap(I,J,K,L,x,y) means
+    x in I & not x in K & y in L & not y in J;
+end;
+
+:: No restriction on D outside the axes.
+definition
+  let D, R, S, I, J, K, L be set;
+  pred CoversDef: covers_axes(D,R,S,I,J,K,L) means
+    for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D);
+end;
+
+definition
+  let B, R, S be set;
+  pred ProtectedDef: protected_by(B,R,S) means
+    for x, y being object st ordered_pair(x,y) in B holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S);
+end;
+
+definition
+  let D, B be set;
+  pred AvoidsDef: avoids(D,B) means
+    for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D;
+end;
+
+:: A row is available precisely when no protected point on it is in Y.
+definition
+  let B, Y be set;
+  let x be object;
+  pred AvailableDef: available(B,Y,x) means
+    for y being object st ordered_pair(x,y) in B holds not y in Y;
+end;
+
+definition
+  let X, B, Y be set;
+  pred SafeRowsDef: safe_rows(X,B,Y) means
+    for x being object st x in X holds available(B,Y,x);
+end;
+
+definition
+  let X, I, K be set;
+  pred BoundedDef: bounded_rows(X,I,K) means
+    for x being object st x in X holds (x in I or x in K);
+end;
+
+definition
+  let G, B, Y, I, K be set;
+  pred AllowedDef: allowed_rows(G,B,Y,I,K) means
+    for x being object holds (x in G iff ((x in I or x in K) & available(B,Y,x)));
+end;
+
+:: Dual tests retain the original order of each protected pair.
+definition
+  let B, X be set;
+  let y be object;
+  pred FreeColumnDef: free_column(B,X,y) means
+    for x being object st ordered_pair(x,y) in B holds not x in X;
+end;
+
+definition
+  let Y, B, X be set;
+  pred SafeColumnsDef: safe_columns(Y,B,X) means
+    for y being object st y in Y holds free_column(B,X,y);
+end;
+
+definition
+  let Y, J, L be set;
+  pred BoundedColumnsDef: bounded_columns(Y,J,L) means
+    for y being object st y in Y holds (y in J or y in L);
+end;
+
+definition
+  let H, B, X, J, L be set;
+  pred AllowedColumnsDef: allowed_columns(H,B,X,J,L) means
+    for y being object holds (y in H iff ((y in J or y in L) & free_column(B,X,y)));
+end;
+
+:: The axes and their product are supplied by membership laws.
+definition
+  let U, X, P be set;
+  pred UnionAxisDef: union_axis(U,X,P) means
+    for x being object holds (x in U iff (x in X or x in P));
+end;
+
+definition
+  let N, D, E be set;
+  pred EnclosesDef: encloses(N,D,E) means
+    for x, y being object st (ordered_pair(x,y) in D or ordered_pair(x,y) in E)
+    holds ordered_pair(x,y) in N;
+end;
+
+definition
+  let M, N be set;
+  pred InsideDef: inside_box(M,N) means
+    for x, y being object st ordered_pair(x,y) in M holds ordered_pair(x,y) in N;
+end;
+
+definition
+  let G, H, N, D, E, B, R, S, I, J, K, L be set;
+  pred JointDef: joint(G,H,N,D,E,B,R,S,I,J,K,L) means
+    box_on(N,G,H) & encloses(N,D,E) & covers_axes(N,R,S,I,J,K,L) & avoids(N,B);
+end;
+
+:: Test the full off-diagonal products, even where they overlap an input.
+definition
+  let X, Y, P, Q, B be set;
+  pred ClearDef: clear_crosses(X,Y,P,Q,B) means
+    for x, y being object st ordered_pair(x,y) in B holds
+      (not (x in X & y in Q) & not (x in P & y in Y));
+end;
+
+:: Test the protected points using only the two minimum axes.
+definition
+  let B, U, V be set;
+  pred CompatibleDef: compatible_axes(B,U,V) means
+    for x, y being object st ordered_pair(x,y) in B holds
+      (not available(B,V,x) or not free_column(B,U,y));
+end;
+
+definition
+  let B, U, V be set;
+  let x, y be object;
+  pred FreshDef: fresh_hit(B,U,V,x,y) means
+    ordered_pair(x,y) in B & not x in U & not y in V;
+end;
+
+definition
+  let B, U, V, G, H be set;
+  pred CollisionDef: collision(B,U,V,G,H) means
+    ex x, y being object st x in G & y in H & fresh_hit(B,U,V,x,y);
+end;
+
+:: Each one-axis result needs only its own limit. Bound only the variable axis.
+definition
+  let U, V, D, E, B, R, S, I, J, K, L be set;
+  pred MaximaDef: maximum_axes(U,V,D,E,B,R,S,I,J,K,L) means
+    (for G being set st allowed_rows(G,B,V,I,K) holds
+      (for A, N being set st box_on(N,A,V) holds
+        ((bounded_rows(A,I,K) & joint(A,V,N,D,E,B,R,S,I,J,K,L)) iff (U c= A & A c= G))) &
+      (bounded_rows(U,I,K) implies U c= G) &
+      (for N being set st box_on(N,G,V) & bounded_rows(U,I,K) holds
+        joint(G,V,N,D,E,B,R,S,I,J,K,L))) &
+    (for H being set st allowed_columns(H,B,U,J,L) holds
+      (for C, N being set st box_on(N,U,C) holds
+        ((bounded_columns(C,J,L) & joint(U,C,N,D,E,B,R,S,I,J,K,L)) iff (V c= C & C c= H))) &
+      (bounded_columns(V,J,L) implies V c= H) &
+      (for N being set st box_on(N,U,H) & bounded_columns(V,J,L) holds
+        joint(U,H,N,D,E,B,R,S,I,J,K,L))) &
+    (for G, H being set st allowed_rows(G,B,V,I,K) & allowed_columns(H,B,U,J,L) &
+        bounded_rows(U,I,K) & bounded_columns(V,J,L) holds
+      (compatible_axes(B,U,V) iff not collision(B,U,V,G,H)) &
+      (for N being set st box_on(N,G,H) holds
+        (joint(G,H,N,D,E,B,R,S,I,J,K,L) iff compatible_axes(B,U,V))));
+end;
+
+theorem JointBoxMaximumAxes:
+  for I, J, K, L being set st has_point(I) & has_point(J) & has_point(K) & has_point(L) holds
+  for R, S being set st box_on(R,I,J) & box_on(S,K,L) holds
+  for a, b, c, d being object st cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d) holds
+  for B being set st protected_by(B,R,S) holds
+  for X, Y, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & avoids(D,B) holds
+  for P, Q, E being set st box_on(E,P,Q) & covers_axes(E,R,S,I,J,K,L) & avoids(E,B) holds
+  for U, V, M being set st union_axis(U,X,P) & union_axis(V,Y,Q) & box_on(M,U,V) holds
+    (joint(U,V,M,D,E,B,R,S,I,J,K,L) iff clear_crosses(X,Y,P,Q,B)) &
+    (for G, H, N being set st box_on(N,G,H) & encloses(N,D,E) holds
+      U c= G & V c= H & inside_box(M,N) & (avoids(N,B) implies clear_crosses(X,Y,P,Q,B))) &
+    (clear_crosses(X,Y,P,Q,B) implies maximum_axes(U,V,D,E,B,R,S,I,J,K,L))
+proof
+  let I, J, K, L be set;
+  assume Points: has_point(I) & has_point(J) & has_point(K) & has_point(L);
+  let R, S be set;
+  assume Boxes: box_on(R,I,J) & box_on(S,K,L);
+  let a, b, c, d be object;
+  assume Witnesses: cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d);
+  let B be set;
+  assume Bound: protected_by(B,R,S);
+
+  LawR: (for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J)))
+  proof thus thesis by Boxes, BoxDef; end;
+  LawS: (for x, y being object holds (ordered_pair(x,y) in S iff (x in K & y in L)))
+  proof thus thesis by Boxes, BoxDef; end;
+
+  :: Recover the pointwise equivalence in #196 Split from the two laws.
+  Missing: (for x, y being object holds
+    ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+      (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)))
+  proof
+    let x, y be object;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    thus thesis by InR, InS, AxesDef, GapDef;
+  end;
+
+  :: Both actual gaps give partners for projecting pair containment.
+  Anchors: (for D being set st covers_axes(D,R,S,I,J,K,L) holds
+    (ordered_pair(a,b) in D & ordered_pair(c,d) in D))
+  proof
+    let D be set;
+    assume Full: covers_axes(D,R,S,I,J,K,L);
+    Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+    proof thus thesis by Full, CoversDef; end;
+    AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+      holds ordered_pair(x,y) in D)
+    proof
+      let x, y be object;
+      Here: (on_axes(I,J,K,L,x,y) implies
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+      proof thus thesis by Cover; end;
+      Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+        (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+      proof thus thesis by Missing; end;
+      thus thesis by Here, Exact;
+    end;
+    One: ((cross_gap(I,J,K,L,a,b) or cross_gap(K,L,I,J,a,b)) implies ordered_pair(a,b) in D)
+    proof thus thesis by AllGaps; end;
+    Other: ((cross_gap(I,J,K,L,c,d) or cross_gap(K,L,I,J,c,d)) implies ordered_pair(c,d) in D)
+    proof thus thesis by AllGaps; end;
+    thus thesis by Witnesses, One, Other;
+  end;
+
+  :: #263 Safety and its column counterpart.
+  Safety: (for X, Y, D being set st box_on(D,X,Y) holds
+    (avoids(D,B) iff safe_rows(X,B,Y)))
+  proof
+    let X, Y, D be set;
+    assume Box: box_on(D,X,Y);
+    LawD: (for x, y being object holds (ordered_pair(x,y) in D iff (x in X & y in Y)))
+    proof thus thesis by Box, BoxDef; end;
+    Forward: (avoids(D,B) implies safe_rows(X,B,Y))
+    proof
+      assume Safe: avoids(D,B);
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof thus thesis by Safe, AvoidsDef; end;
+      AllRows: (for x being object st x in X holds available(B,Y,x))
+      proof
+        let x be object;
+        assume Row: x in X;
+        Clear: (for y being object st ordered_pair(x,y) in B holds not y in Y)
+        proof
+          let y be object;
+          Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in D)
+          proof thus thesis by Apart; end;
+          Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+          proof thus thesis by LawD; end;
+          thus thesis by Row, Out, Here;
+        end;
+        thus thesis by Clear, AvailableDef;
+      end;
+      thus thesis by AllRows, SafeRowsDef;
+    end;
+    Reverse: (safe_rows(X,B,Y) implies avoids(D,B))
+    proof
+      assume Free: safe_rows(X,B,Y);
+      AllRows: (for x being object st x in X holds available(B,Y,x))
+      proof thus thesis by Free, SafeRowsDef; end;
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Row: (x in X implies available(B,Y,x))
+        proof thus thesis by AllRows; end;
+        Exclude: (x in X implies (ordered_pair(x,y) in B implies not y in Y))
+        proof
+          assume Chosen: x in X;
+          FreeRow: available(B,Y,x)
+          proof thus thesis by Chosen, Row; end;
+          Clear: (for z being object st ordered_pair(x,z) in B holds not z in Y)
+          proof thus thesis by FreeRow, AvailableDef; end;
+          thus thesis by Clear;
+        end;
+        Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+        proof thus thesis by LawD; end;
+        thus thesis by Exclude, Here;
+      end;
+      thus thesis by Apart, AvoidsDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+
+  ColumnSafety: (for X, Y, D being set st box_on(D,X,Y) holds
+    (avoids(D,B) iff safe_columns(Y,B,X)))
+  proof
+    let X, Y, D be set;
+    assume Box: box_on(D,X,Y);
+    LawD: (for x, y being object holds (ordered_pair(x,y) in D iff (x in X & y in Y)))
+    proof thus thesis by Box, BoxDef; end;
+    Forward: (avoids(D,B) implies safe_columns(Y,B,X))
+    proof
+      assume Safe: avoids(D,B);
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof thus thesis by Safe, AvoidsDef; end;
+      AllColumns: (for y being object st y in Y holds free_column(B,X,y))
+      proof
+        let y be object;
+        assume Column: y in Y;
+        Clear: (for x being object st ordered_pair(x,y) in B holds not x in X)
+        proof
+          let x be object;
+          Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in D)
+          proof thus thesis by Apart; end;
+          Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+          proof thus thesis by LawD; end;
+          thus thesis by Column, Out, Here;
+        end;
+        thus thesis by Clear, FreeColumnDef;
+      end;
+      thus thesis by AllColumns, SafeColumnsDef;
+    end;
+    Reverse: (safe_columns(Y,B,X) implies avoids(D,B))
+    proof
+      assume Free: safe_columns(Y,B,X);
+      AllColumns: (for y being object st y in Y holds free_column(B,X,y))
+      proof thus thesis by Free, SafeColumnsDef; end;
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Column: (y in Y implies free_column(B,X,y))
+        proof thus thesis by AllColumns; end;
+        Exclude: (y in Y implies (ordered_pair(x,y) in B implies not x in X))
+        proof
+          assume Chosen: y in Y;
+          FreeColumn: free_column(B,X,y)
+          proof thus thesis by Chosen, Column; end;
+          Clear: (for z being object st ordered_pair(z,y) in B holds not z in X)
+          proof thus thesis by FreeColumn, FreeColumnDef; end;
+          thus thesis by Clear;
+        end;
+        Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+        proof thus thesis by LawD; end;
+        thus thesis by Exclude, Here;
+      end;
+      thus thesis by Apart, AvoidsDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+
+  :: #263 Upper, before introducing either input or requiring joint containment.
+  RowUpper: (for G, X, Y, D being set st allowed_rows(G,B,Y,I,K) & box_on(D,X,Y) holds
+    ((bounded_rows(X,I,K) & avoids(D,B)) iff X c= G))
+  proof
+    let G, X, Y, D be set;
+    assume Given: allowed_rows(G,B,Y,I,K) & box_on(D,X,Y);
+    Box: box_on(D,X,Y)
+    proof thus thesis by Given; end;
+    Greatest: (for x being object holds (x in G iff ((x in I or x in K) & available(B,Y,x))))
+    proof thus thesis by Given, AllowedDef; end;
+    Rule: (box_on(D,X,Y) implies
+      (avoids(D,B) iff safe_rows(X,B,Y)))
+    proof thus thesis by Safety; end;
+    Forward: (bounded_rows(X,I,K) & avoids(D,B) implies X c= G)
+    proof
+      assume Good: bounded_rows(X,I,K) & avoids(D,B);
+      BoundRows: (for x being object st x in X holds (x in I or x in K))
+      proof thus thesis by Good, BoundedDef; end;
+      ClearRows: safe_rows(X,B,Y)
+      proof thus thesis by Box, Good, Rule; end;
+      SafeRows: (for x being object st x in X holds available(B,Y,x))
+      proof thus thesis by ClearRows, SafeRowsDef; end;
+      AllRows: (for x being object st x in X holds x in G)
+      proof
+        let x be object;
+        Limit: (x in X implies (x in I or x in K))
+        proof thus thesis by BoundRows; end;
+        Safe: (x in X implies available(B,Y,x))
+        proof thus thesis by SafeRows; end;
+        Allowed: (x in G iff ((x in I or x in K) & available(B,Y,x)))
+        proof thus thesis by Greatest; end;
+        thus thesis by Limit, Safe, Allowed;
+      end;
+      thus thesis by AllRows, SubsetDef;
+    end;
+    Reverse: (X c= G implies (bounded_rows(X,I,K) & avoids(D,B)))
+    proof
+      assume Limit: X c= G;
+      AllRows: (for x being object st x in X holds x in G)
+      proof thus thesis by Limit, SubsetDef; end;
+      Good: (for x being object st x in X holds ((x in I or x in K) & available(B,Y,x)))
+      proof
+        let x be object;
+        Pick: (x in X implies x in G)
+        proof thus thesis by AllRows; end;
+        Allowed: (x in G iff ((x in I or x in K) & available(B,Y,x)))
+        proof thus thesis by Greatest; end;
+        thus thesis by Pick, Allowed;
+      end;
+      BoundRows: (for x being object st x in X holds (x in I or x in K))
+      proof
+        let x be object;
+        Row: (x in X implies ((x in I or x in K) & available(B,Y,x)))
+        proof thus thesis by Good; end;
+        thus thesis by Row;
+      end;
+      SafeRows: (for x being object st x in X holds available(B,Y,x))
+      proof
+        let x be object;
+        Row: (x in X implies ((x in I or x in K) & available(B,Y,x)))
+        proof thus thesis by Good; end;
+        thus thesis by Row;
+      end;
+      ClearRows: safe_rows(X,B,Y)
+      proof thus thesis by SafeRows, SafeRowsDef; end;
+      Safe: avoids(D,B)
+      proof thus thesis by Box, ClearRows, Rule; end;
+      thus thesis by Safe, BoundRows, BoundedDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+
+  ColumnUpper: (for H, X, Y, D being set st allowed_columns(H,B,X,J,L) & box_on(D,X,Y) holds
+    ((bounded_columns(Y,J,L) & avoids(D,B)) iff Y c= H))
+  proof
+    let H, X, Y, D be set;
+    assume Given: allowed_columns(H,B,X,J,L) & box_on(D,X,Y);
+    Box: box_on(D,X,Y)
+    proof thus thesis by Given; end;
+    Greatest: (for y being object holds (y in H iff ((y in J or y in L) & free_column(B,X,y))))
+    proof thus thesis by Given, AllowedColumnsDef; end;
+    Rule: (box_on(D,X,Y) implies
+      (avoids(D,B) iff safe_columns(Y,B,X)))
+    proof thus thesis by ColumnSafety; end;
+    Forward: (bounded_columns(Y,J,L) & avoids(D,B) implies Y c= H)
+    proof
+      assume Good: bounded_columns(Y,J,L) & avoids(D,B);
+      BoundColumns: (for y being object st y in Y holds (y in J or y in L))
+      proof thus thesis by Good, BoundedColumnsDef; end;
+      ClearColumns: safe_columns(Y,B,X)
+      proof thus thesis by Box, Good, Rule; end;
+      SafeColumns: (for y being object st y in Y holds free_column(B,X,y))
+      proof thus thesis by ClearColumns, SafeColumnsDef; end;
+      AllColumns: (for y being object st y in Y holds y in H)
+      proof
+        let y be object;
+        Limit: (y in Y implies (y in J or y in L))
+        proof thus thesis by BoundColumns; end;
+        Safe: (y in Y implies free_column(B,X,y))
+        proof thus thesis by SafeColumns; end;
+        Allowed: (y in H iff ((y in J or y in L) & free_column(B,X,y)))
+        proof thus thesis by Greatest; end;
+        thus thesis by Limit, Safe, Allowed;
+      end;
+      thus thesis by AllColumns, SubsetDef;
+    end;
+    Reverse: (Y c= H implies (bounded_columns(Y,J,L) & avoids(D,B)))
+    proof
+      assume Limit: Y c= H;
+      AllColumns: (for y being object st y in Y holds y in H)
+      proof thus thesis by Limit, SubsetDef; end;
+      Good: (for y being object st y in Y holds ((y in J or y in L) & free_column(B,X,y)))
+      proof
+        let y be object;
+        Pick: (y in Y implies y in H)
+        proof thus thesis by AllColumns; end;
+        Allowed: (y in H iff ((y in J or y in L) & free_column(B,X,y)))
+        proof thus thesis by Greatest; end;
+        thus thesis by Pick, Allowed;
+      end;
+      BoundColumns: (for y being object st y in Y holds (y in J or y in L))
+      proof
+        let y be object;
+        Column: (y in Y implies ((y in J or y in L) & free_column(B,X,y)))
+        proof thus thesis by Good; end;
+        thus thesis by Column;
+      end;
+      SafeColumns: (for y being object st y in Y holds free_column(B,X,y))
+      proof
+        let y be object;
+        Column: (y in Y implies ((y in J or y in L) & free_column(B,X,y)))
+        proof thus thesis by Good; end;
+        thus thesis by Column;
+      end;
+      ClearColumns: safe_columns(Y,B,X)
+      proof thus thesis by SafeColumns, SafeColumnsDef; end;
+      Safe: avoids(D,B)
+      proof thus thesis by Box, ClearColumns, Rule; end;
+      thus thesis by Safe, BoundColumns, BoundedColumnsDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+
+  let X, Y, D be set;
+  assume Left: box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & avoids(D,B);
+  let P, Q, E be set;
+  assume Right: box_on(E,P,Q) & covers_axes(E,R,S,I,J,K,L) & avoids(E,B);
+  LawD: (for x, y being object holds (ordered_pair(x,y) in D iff (x in X & y in Y)))
+  proof thus thesis by Left, BoxDef; end;
+  LawE: (for x, y being object holds (ordered_pair(x,y) in E iff (x in P & y in Q)))
+  proof thus thesis by Right, BoxDef; end;
+
+  let U, V, M be set;
+  assume Data: union_axis(U,X,P) & union_axis(V,Y,Q) & box_on(M,U,V);
+  Rows: (for x being object holds (x in U iff (x in X or x in P)))
+  proof thus thesis by Data, UnionAxisDef; end;
+  Columns: (for y being object holds (y in V iff (y in Y or y in Q)))
+  proof thus thesis by Data, UnionAxisDef; end;
+  LawM: (for x, y being object holds (ordered_pair(x,y) in M iff (x in U & y in V)))
+  proof thus thesis by Data, BoxDef; end;
+  Both: (for x, y being object st (ordered_pair(x,y) in D or ordered_pair(x,y) in E)
+    holds ordered_pair(x,y) in M)
+  proof
+    let x, y be object;
+    Row: (x in U iff (x in X or x in P))
+    proof thus thesis by Rows; end;
+    Column: (y in V iff (y in Y or y in Q))
+    proof thus thesis by Columns; end;
+    First: (ordered_pair(x,y) in D iff (x in X & y in Y))
+    proof thus thesis by LawD; end;
+    Second: (ordered_pair(x,y) in E iff (x in P & y in Q))
+    proof thus thesis by LawE; end;
+    One: (ordered_pair(x,y) in D implies (x in U & y in V))
+    proof
+      Across: (x in X implies x in U)
+      proof thus thesis by Row; end;
+      Down: (y in Y implies y in V)
+      proof thus thesis by Column; end;
+      thus thesis by First, Across, Down;
+    end;
+    Other: (ordered_pair(x,y) in E implies (x in U & y in V))
+    proof
+      Across: (x in P implies x in U)
+      proof thus thesis by Row; end;
+      Down: (y in Q implies y in V)
+      proof thus thesis by Column; end;
+      thus thesis by Second, Across, Down;
+    end;
+    Here: (ordered_pair(x,y) in M iff (x in U & y in V))
+    proof thus thesis by LawM; end;
+    thus thesis by One, Other, Here;
+  end;
+  :: Recover #280 on the supplied product of the two unions.
+  CrossTest: (avoids(M,B) implies clear_crosses(X,Y,P,Q,B))
+  proof
+    assume Safe: avoids(M,B);
+    Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in M)
+    proof thus thesis by Safe, AvoidsDef; end;
+    Clear: (for x, y being object st ordered_pair(x,y) in B holds
+      (not (x in X & y in Q) & not (x in P & y in Y)))
+    proof
+      let x, y be object;
+      assume Point: ordered_pair(x,y) in B;
+      Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in M)
+      proof thus thesis by Apart; end;
+      Source: (ordered_pair(x,y) in M iff (x in U & y in V))
+      proof thus thesis by LawM; end;
+      Exclude: (not (x in U & y in V))
+      proof thus thesis by Point, Out, Source; end;
+      Row: (x in U iff (x in X or x in P))
+      proof thus thesis by Rows; end;
+      Column: (y in V iff (y in Y or y in Q))
+      proof thus thesis by Columns; end;
+      thus thesis by Exclude, Row, Column;
+    end;
+    thus thesis by Clear, ClearDef;
+  end;
+  Projection: (for G, H, N being set st box_on(N,G,H) & encloses(N,D,E) holds
+    U c= G & V c= H)
+  proof
+    let G, H, N be set;
+    assume Larger: box_on(N,G,H) & encloses(N,D,E);
+    LawN: (for x, y being object holds (ordered_pair(x,y) in N iff (x in G & y in H)))
+    proof thus thesis by Larger, BoxDef; end;
+    Keep: (for x, y being object st (ordered_pair(x,y) in D or ordered_pair(x,y) in E)
+      holds ordered_pair(x,y) in N)
+    proof thus thesis by Larger, EnclosesDef; end;
+    First: (covers_axes(D,R,S,I,J,K,L) implies
+      (ordered_pair(a,b) in D & ordered_pair(c,d) in D))
+    proof thus thesis by Anchors; end;
+    Second: (covers_axes(E,R,S,I,J,K,L) implies
+      (ordered_pair(a,b) in E & ordered_pair(c,d) in E))
+    proof thus thesis by Anchors; end;
+    AtD: (ordered_pair(a,b) in D iff (a in X & b in Y))
+    proof thus thesis by LawD; end;
+    AtE: (ordered_pair(c,d) in E iff (c in P & d in Q))
+    proof thus thesis by LawE; end;
+    PairD: ordered_pair(a,b) in D
+    proof thus thesis by Left, First; end;
+    PairE: ordered_pair(c,d) in E
+    proof thus thesis by Right, Second; end;
+    AnchorD: (a in X & b in Y)
+    proof thus thesis by PairD, AtD; end;
+    AnchorE: (c in P & d in Q)
+    proof thus thesis by PairE, AtE; end;
+
+    :: Pair each selected coordinate with a partner from the same input.
+    Across: (for x being object st x in U holds x in G)
+    proof
+      let x be object;
+      Row: (x in U iff (x in X or x in P))
+      proof thus thesis by Rows; end;
+      One: (x in X implies x in G)
+      proof
+        Source: (ordered_pair(x,b) in D iff (x in X & b in Y))
+        proof thus thesis by LawD; end;
+        Into: ((ordered_pair(x,b) in D or ordered_pair(x,b) in E) implies ordered_pair(x,b) in N)
+        proof thus thesis by Keep; end;
+        Target: (ordered_pair(x,b) in N iff (x in G & b in H))
+        proof thus thesis by LawN; end;
+        Pair: (x in X implies ordered_pair(x,b) in N)
+        proof thus thesis by AnchorD, Source, Into; end;
+        thus thesis by Pair, Target;
+      end;
+      Other: (x in P implies x in G)
+      proof
+        Source: (ordered_pair(x,d) in E iff (x in P & d in Q))
+        proof thus thesis by LawE; end;
+        Into: ((ordered_pair(x,d) in D or ordered_pair(x,d) in E) implies ordered_pair(x,d) in N)
+        proof thus thesis by Keep; end;
+        Target: (ordered_pair(x,d) in N iff (x in G & d in H))
+        proof thus thesis by LawN; end;
+        Pair: (x in P implies ordered_pair(x,d) in N)
+        proof thus thesis by AnchorE, Source, Into; end;
+        thus thesis by Pair, Target;
+      end;
+      thus thesis by Row, One, Other;
+    end;
+    Down: (for y being object st y in V holds y in H)
+    proof
+      let y be object;
+      Column: (y in V iff (y in Y or y in Q))
+      proof thus thesis by Columns; end;
+      One: (y in Y implies y in H)
+      proof
+        Source: (ordered_pair(a,y) in D iff (a in X & y in Y))
+        proof thus thesis by LawD; end;
+        Into: ((ordered_pair(a,y) in D or ordered_pair(a,y) in E) implies ordered_pair(a,y) in N)
+        proof thus thesis by Keep; end;
+        Target: (ordered_pair(a,y) in N iff (a in G & y in H))
+        proof thus thesis by LawN; end;
+        Pair: (y in Y implies ordered_pair(a,y) in N)
+        proof thus thesis by AnchorD, Source, Into; end;
+        thus thesis by Pair, Target;
+      end;
+      Other: (y in Q implies y in H)
+      proof
+        Source: (ordered_pair(c,y) in E iff (c in P & y in Q))
+        proof thus thesis by LawE; end;
+        Into: ((ordered_pair(c,y) in D or ordered_pair(c,y) in E) implies ordered_pair(c,y) in N)
+        proof thus thesis by Keep; end;
+        Target: (ordered_pair(c,y) in N iff (c in G & y in H))
+        proof thus thesis by LawN; end;
+        Pair: (y in Q implies ordered_pair(c,y) in N)
+        proof thus thesis by AnchorE, Source, Into; end;
+        thus thesis by Pair, Target;
+      end;
+      thus thesis by Column, One, Other;
+    end;
+    thus thesis by Across, Down, SubsetDef;
+  end;
+
+  Least: (for G, H, N being set st box_on(N,G,H) & encloses(N,D,E) holds
+    U c= G & V c= H & inside_box(M,N) & (avoids(N,B) implies clear_crosses(X,Y,P,Q,B)))
+  proof
+    let G, H, N be set;
+    assume Larger: box_on(N,G,H) & encloses(N,D,E);
+    LawN: (for x, y being object holds (ordered_pair(x,y) in N iff (x in G & y in H)))
+    proof thus thesis by Larger, BoxDef; end;
+    Apply: (box_on(N,G,H) & encloses(N,D,E) implies (U c= G & V c= H))
+    proof thus thesis by Projection; end;
+    Axes: (U c= G & V c= H)
+    proof thus thesis by Larger, Apply; end;
+    Across: (for x being object st x in U holds x in G)
+    proof thus thesis by Axes, SubsetDef; end;
+    Down: (for y being object st y in V holds y in H)
+    proof thus thesis by Axes, SubsetDef; end;
+    Transfer: (for x, y being object st ordered_pair(x,y) in M holds ordered_pair(x,y) in N)
+    proof
+      let x, y be object;
+      Row: (x in U implies x in G)
+      proof thus thesis by Across; end;
+      Column: (y in V implies y in H)
+      proof thus thesis by Down; end;
+      Source: (ordered_pair(x,y) in M iff (x in U & y in V))
+      proof thus thesis by LawM; end;
+      Target: (ordered_pair(x,y) in N iff (x in G & y in H))
+      proof thus thesis by LawN; end;
+      thus thesis by Row, Column, Source, Target;
+    end;
+    Included: inside_box(M,N)
+    proof thus thesis by Transfer, InsideDef; end;
+    Necessary: (avoids(N,B) implies clear_crosses(X,Y,P,Q,B))
+    proof
+      assume Safe: avoids(N,B);
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in N)
+      proof thus thesis by Safe, AvoidsDef; end;
+      Smaller: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in M)
+      proof
+        let x, y be object;
+        Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in N)
+        proof thus thesis by Apart; end;
+        Inherited: (ordered_pair(x,y) in M implies ordered_pair(x,y) in N)
+        proof thus thesis by Transfer; end;
+        thus thesis by Out, Inherited;
+      end;
+      Avoid: avoids(M,B)
+      proof thus thesis by Smaller, AvoidsDef; end;
+      thus thesis by Avoid, CrossTest;
+    end;
+    thus thesis by Axes, Included, Necessary;
+  end;
+
+  :: Factor joint success into its two lower bounds and avoidance.
+  Shape: (for A, C, N being set st box_on(N,A,C) holds
+    (joint(A,C,N,D,E,B,R,S,I,J,K,L) iff (U c= A & V c= C & avoids(N,B))))
+  proof
+    let A, C, N be set;
+    assume Box: box_on(N,A,C);
+    Forward: (joint(A,C,N,D,E,B,R,S,I,J,K,L) implies (U c= A & V c= C & avoids(N,B)))
+    proof
+      assume Works: joint(A,C,N,D,E,B,R,S,I,J,K,L);
+      Keep: encloses(N,D,E)
+      proof thus thesis by Works, JointDef; end;
+      Project: (box_on(N,A,C) & encloses(N,D,E) implies (U c= A & V c= C))
+      proof thus thesis by Projection; end;
+      Axes: (U c= A & V c= C)
+      proof thus thesis by Box, Keep, Project; end;
+      thus thesis by Axes, Works, JointDef;
+    end;
+    Reverse: (U c= A & V c= C & avoids(N,B) implies joint(A,C,N,D,E,B,R,S,I,J,K,L))
+    proof
+      assume Given: U c= A & V c= C & avoids(N,B);
+      Across: (for x being object st x in U holds x in A)
+      proof thus thesis by Given, SubsetDef; end;
+      Down: (for y being object st y in V holds y in C)
+      proof thus thesis by Given, SubsetDef; end;
+      LawN: (for x, y being object holds (ordered_pair(x,y) in N iff (x in A & y in C)))
+      proof thus thesis by Box, BoxDef; end;
+      Transfer: (for x, y being object st ordered_pair(x,y) in M holds ordered_pair(x,y) in N)
+      proof
+        let x, y be object;
+        Row: (x in U implies x in A)
+        proof thus thesis by Across; end;
+        Column: (y in V implies y in C)
+        proof thus thesis by Down; end;
+        Source: (ordered_pair(x,y) in M iff (x in U & y in V))
+        proof thus thesis by LawM; end;
+        Target: (ordered_pair(x,y) in N iff (x in A & y in C))
+        proof thus thesis by LawN; end;
+        thus thesis by Row, Column, Source, Target;
+      end;
+      Keep: (for x, y being object st (ordered_pair(x,y) in D or ordered_pair(x,y) in E)
+        holds ordered_pair(x,y) in N)
+      proof
+        let x, y be object;
+        Into: ((ordered_pair(x,y) in D or ordered_pair(x,y) in E) implies ordered_pair(x,y) in M)
+        proof thus thesis by Both; end;
+        Grow: (ordered_pair(x,y) in M implies ordered_pair(x,y) in N)
+        proof thus thesis by Transfer; end;
+        thus thesis by Into, Grow;
+      end;
+      Enclosure: encloses(N,D,E)
+      proof thus thesis by Keep, EnclosesDef; end;
+      Old: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+      proof thus thesis by Left, CoversDef; end;
+      Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in N))
+      proof
+        let x, y be object;
+        Before: (on_axes(I,J,K,L,x,y) implies
+          (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+        proof thus thesis by Old; end;
+        Grow: ((ordered_pair(x,y) in D or ordered_pair(x,y) in E) implies ordered_pair(x,y) in N)
+        proof thus thesis by Keep; end;
+        thus thesis by Before, Grow;
+      end;
+      Full: covers_axes(N,R,S,I,J,K,L)
+      proof thus thesis by Cover, CoversDef; end;
+      Safe: avoids(N,B)
+      proof thus thesis by Given; end;
+      thus thesis by Box, Enclosure, Full, Safe, JointDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+
+  Self: (for A being set holds A c= A)
+  proof
+    let A be set;
+    Each: (for x being object st x in A holds x in A)
+    proof
+      let x be object;
+      assume Here: x in A;
+      thus thesis by Here;
+    end;
+    thus thesis by Each, SubsetDef;
+  end;
+
+  SameU: U c= U
+  proof thus thesis by Self; end;
+  SameV: V c= V
+  proof thus thesis by Self; end;
+  Minimum: (joint(U,V,M,D,E,B,R,S,I,J,K,L) iff clear_crosses(X,Y,P,Q,B))
+  proof
+    Build: (clear_crosses(X,Y,P,Q,B) implies avoids(M,B))
+    proof
+      assume Clear: clear_crosses(X,Y,P,Q,B);
+      First: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof thus thesis by Left, AvoidsDef; end;
+      Second: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in E)
+      proof thus thesis by Right, AvoidsDef; end;
+      Off: (for x, y being object st ordered_pair(x,y) in B holds
+        (not (x in X & y in Q) & not (x in P & y in Y)))
+      proof thus thesis by Clear, ClearDef; end;
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in M)
+      proof
+        let x, y be object;
+        assume Point: ordered_pair(x,y) in B;
+        OutD: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in D)
+        proof thus thesis by First; end;
+        OutE: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in E)
+        proof thus thesis by Second; end;
+        InD: (ordered_pair(x,y) in D iff (x in X & y in Y))
+        proof thus thesis by LawD; end;
+        InE: (ordered_pair(x,y) in E iff (x in P & y in Q))
+        proof thus thesis by LawE; end;
+        One: (not (x in X & y in Y))
+        proof thus thesis by Point, OutD, InD; end;
+        Other: (not (x in P & y in Q))
+        proof thus thesis by Point, OutE, InE; end;
+        Mixed: (ordered_pair(x,y) in B implies
+          (not (x in X & y in Q) & not (x in P & y in Y)))
+        proof thus thesis by Off; end;
+        Exclude: (not ((x in X or x in P) & (y in Y or y in Q)))
+        proof thus thesis by Point, One, Other, Mixed; end;
+        Row: (x in U iff (x in X or x in P))
+        proof thus thesis by Rows; end;
+        Column: (y in V iff (y in Y or y in Q))
+        proof thus thesis by Columns; end;
+        Out: (not (x in U & y in V))
+        proof thus thesis by Exclude, Row, Column; end;
+        Here: (ordered_pair(x,y) in M iff (x in U & y in V))
+        proof thus thesis by LawM; end;
+        thus thesis by Out, Here;
+      end;
+      thus thesis by Apart, AvoidsDef;
+    end;
+    Test: (box_on(M,U,V) implies
+      (joint(U,V,M,D,E,B,R,S,I,J,K,L) iff (U c= U & V c= V & avoids(M,B))))
+    proof thus thesis by Shape; end;
+    Box: box_on(M,U,V)
+    proof thus thesis by Data; end;
+    Works: (joint(U,V,M,D,E,B,R,S,I,J,K,L) iff avoids(M,B))
+    proof thus thesis by Box, Test, SameU, SameV; end;
+    thus thesis by Works, Build, CrossTest;
+  end;
+
+  Maxima: (clear_crosses(X,Y,P,Q,B) implies maximum_axes(U,V,D,E,B,R,S,I,J,K,L))
+  proof
+    assume Clear: clear_crosses(X,Y,P,Q,B);
+    Works: joint(U,V,M,D,E,B,R,S,I,J,K,L)
+    proof thus thesis by Clear, Minimum; end;
+    Box: box_on(M,U,V)
+    proof thus thesis by Data; end;
+    Safe: avoids(M,B)
+    proof thus thesis by Works, JointDef; end;
+
+    FixedColumns: (for G being set st allowed_rows(G,B,V,I,K) holds
+        (for A, N being set st box_on(N,A,V) holds
+          ((bounded_rows(A,I,K) & joint(A,V,N,D,E,B,R,S,I,J,K,L)) iff (U c= A & A c= G))) &
+        (bounded_rows(U,I,K) implies U c= G) &
+        (for N being set st box_on(N,G,V) & bounded_rows(U,I,K) holds
+          joint(G,V,N,D,E,B,R,S,I,J,K,L)))
+    proof
+      let G be set;
+      assume Limit: allowed_rows(G,B,V,I,K);
+      RowInterval: (for A, N being set st box_on(N,A,V) holds
+        ((bounded_rows(A,I,K) & joint(A,V,N,D,E,B,R,S,I,J,K,L)) iff (U c= A & A c= G)))
+      proof
+        let A, N be set;
+        assume Product: box_on(N,A,V);
+        Test: (box_on(N,A,V) implies
+          (joint(A,V,N,D,E,B,R,S,I,J,K,L) iff (U c= A & V c= V & avoids(N,B))))
+        proof thus thesis by Shape; end;
+        Lower: (joint(A,V,N,D,E,B,R,S,I,J,K,L) iff (U c= A & avoids(N,B)))
+        proof thus thesis by Product, Test, SameV; end;
+        Rule: (allowed_rows(G,B,V,I,K) & box_on(N,A,V) implies
+          ((bounded_rows(A,I,K) & avoids(N,B)) iff A c= G))
+        proof thus thesis by RowUpper; end;
+        Upper: ((bounded_rows(A,I,K) & avoids(N,B)) iff A c= G)
+        proof thus thesis by Limit, Product, Rule; end;
+        thus thesis by Lower, Upper;
+      end;
+      Ordered: (bounded_rows(U,I,K) implies U c= G)
+      proof
+        Rule: (allowed_rows(G,B,V,I,K) & box_on(M,U,V) implies
+          ((bounded_rows(U,I,K) & avoids(M,B)) iff U c= G))
+        proof thus thesis by RowUpper; end;
+        thus thesis by Limit, Box, Safe, Rule;
+      end;
+      RowMaximum: (for N being set st box_on(N,G,V) & bounded_rows(U,I,K) holds
+        joint(G,V,N,D,E,B,R,S,I,J,K,L))
+      proof
+        let N be set;
+        assume Given: box_on(N,G,V) & bounded_rows(U,I,K);
+        Large: (box_on(N,G,V) implies
+          ((bounded_rows(G,I,K) & joint(G,V,N,D,E,B,R,S,I,J,K,L)) iff (U c= G & G c= G)))
+        proof thus thesis by RowInterval; end;
+        Fits: U c= G
+        proof thus thesis by Given, Ordered; end;
+        Same: G c= G
+        proof thus thesis by Self; end;
+        thus thesis by Given, Large, Fits, Same;
+      end;
+      thus thesis by RowInterval, Ordered, RowMaximum;
+    end;
+
+    FixedRows: (for H being set st allowed_columns(H,B,U,J,L) holds
+        (for C, N being set st box_on(N,U,C) holds
+          ((bounded_columns(C,J,L) & joint(U,C,N,D,E,B,R,S,I,J,K,L)) iff (V c= C & C c= H))) &
+        (bounded_columns(V,J,L) implies V c= H) &
+        (for N being set st box_on(N,U,H) & bounded_columns(V,J,L) holds
+          joint(U,H,N,D,E,B,R,S,I,J,K,L)))
+    proof
+      let H be set;
+      assume Limit: allowed_columns(H,B,U,J,L);
+      ColumnInterval: (for C, N being set st box_on(N,U,C) holds
+        ((bounded_columns(C,J,L) & joint(U,C,N,D,E,B,R,S,I,J,K,L)) iff (V c= C & C c= H)))
+      proof
+        let C, N be set;
+        assume Product: box_on(N,U,C);
+        Test: (box_on(N,U,C) implies
+          (joint(U,C,N,D,E,B,R,S,I,J,K,L) iff (U c= U & V c= C & avoids(N,B))))
+        proof thus thesis by Shape; end;
+        Lower: (joint(U,C,N,D,E,B,R,S,I,J,K,L) iff (V c= C & avoids(N,B)))
+        proof thus thesis by Product, Test, SameU; end;
+        Rule: (allowed_columns(H,B,U,J,L) & box_on(N,U,C) implies
+          ((bounded_columns(C,J,L) & avoids(N,B)) iff C c= H))
+        proof thus thesis by ColumnUpper; end;
+        Upper: ((bounded_columns(C,J,L) & avoids(N,B)) iff C c= H)
+        proof thus thesis by Limit, Product, Rule; end;
+        thus thesis by Lower, Upper;
+      end;
+      Ordered: (bounded_columns(V,J,L) implies V c= H)
+      proof
+        Rule: (allowed_columns(H,B,U,J,L) & box_on(M,U,V) implies
+          ((bounded_columns(V,J,L) & avoids(M,B)) iff V c= H))
+        proof thus thesis by ColumnUpper; end;
+        thus thesis by Limit, Box, Safe, Rule;
+      end;
+      ColumnMaximum: (for N being set st box_on(N,U,H) & bounded_columns(V,J,L) holds
+        joint(U,H,N,D,E,B,R,S,I,J,K,L))
+      proof
+        let N be set;
+        assume Given: box_on(N,U,H) & bounded_columns(V,J,L);
+        Large: (box_on(N,U,H) implies
+          ((bounded_columns(H,J,L) & joint(U,H,N,D,E,B,R,S,I,J,K,L)) iff (V c= H & H c= H)))
+        proof thus thesis by ColumnInterval; end;
+        Fits: V c= H
+        proof thus thesis by Given, Ordered; end;
+        Same: H c= H
+        proof thus thesis by Self; end;
+        thus thesis by Given, Large, Fits, Same;
+      end;
+      thus thesis by ColumnInterval, Ordered, ColumnMaximum;
+    end;
+
+    Together: (for G, H being set st allowed_rows(G,B,V,I,K) & allowed_columns(H,B,U,J,L) &
+          bounded_rows(U,I,K) & bounded_columns(V,J,L) holds
+        (compatible_axes(B,U,V) iff not collision(B,U,V,G,H)) &
+        (for N being set st box_on(N,G,H) holds
+          (joint(G,H,N,D,E,B,R,S,I,J,K,L) iff compatible_axes(B,U,V))))
+    proof
+      let G, H be set;
+      assume Given: allowed_rows(G,B,V,I,K) & allowed_columns(H,B,U,J,L) &
+        bounded_rows(U,I,K) & bounded_columns(V,J,L);
+      RowRule: (allowed_rows(G,B,V,I,K) & box_on(M,U,V) implies
+        ((bounded_rows(U,I,K) & avoids(M,B)) iff U c= G))
+      proof thus thesis by RowUpper; end;
+      ColumnRule: (allowed_columns(H,B,U,J,L) & box_on(M,U,V) implies
+        ((bounded_columns(V,J,L) & avoids(M,B)) iff V c= H))
+      proof thus thesis by ColumnUpper; end;
+      RowData: (allowed_rows(G,B,V,I,K) & bounded_rows(U,I,K))
+      proof thus thesis by Given; end;
+      ColumnData: (allowed_columns(H,B,U,J,L) & bounded_columns(V,J,L))
+      proof thus thesis by Given; end;
+      FitsG: U c= G
+      proof thus thesis by RowData, Box, Safe, RowRule; end;
+      FitsH: V c= H
+      proof thus thesis by ColumnData, Box, Safe, ColumnRule; end;
+      LawG: (for x being object holds (x in G iff ((x in I or x in K) & available(B,V,x))))
+      proof thus thesis by RowData, AllowedDef; end;
+      LawH: (for y being object holds (y in H iff ((y in J or y in L) & free_column(B,U,y))))
+      proof thus thesis by ColumnData, AllowedColumnsDef; end;
+      Old: (for x, y being object st ordered_pair(x,y) in B holds
+        (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+      proof thus thesis by Bound, ProtectedDef; end;
+
+      :: On B the ambient bounds are automatic. A hit must use two new coordinates.
+      Locate: (for x, y being object st ordered_pair(x,y) in B holds
+        ((x in G & y in H) iff (available(B,V,x) & free_column(B,U,y))))
+      proof
+        let x, y be object;
+        assume Point: ordered_pair(x,y) in B;
+        Where: (ordered_pair(x,y) in B implies (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+        proof thus thesis by Old; end;
+        Region: (ordered_pair(x,y) in R or ordered_pair(x,y) in S)
+        proof thus thesis by Point, Where; end;
+        InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+        proof thus thesis by LawR; end;
+        InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+        proof thus thesis by LawS; end;
+        Inside: on_axes(I,J,K,L,x,y)
+        proof thus thesis by Region, InR, InS, AxesDef; end;
+        Row: (x in G iff ((x in I or x in K) & available(B,V,x)))
+        proof thus thesis by LawG; end;
+        Column: (y in H iff ((y in J or y in L) & free_column(B,U,y)))
+        proof thus thesis by LawH; end;
+        Across: (x in G iff available(B,V,x))
+        proof thus thesis by Inside, Row, AxesDef; end;
+        Down: (y in H iff free_column(B,U,y))
+        proof thus thesis by Inside, Column, AxesDef; end;
+        thus thesis by Across, Down;
+      end;
+
+      NoCollision: (not collision(B,U,V,G,H) implies compatible_axes(B,U,V))
+      proof
+        assume None: not collision(B,U,V,G,H);
+        Every: (for x, y being object st ordered_pair(x,y) in B holds
+          (not available(B,V,x) or not free_column(B,U,y)))
+        proof
+          let x, y be object;
+          assume Point: ordered_pair(x,y) in B;
+          Make: (available(B,V,x) & free_column(B,U,y) implies collision(B,U,V,G,H))
+          proof
+            assume Open: available(B,V,x) & free_column(B,U,y);
+            Here: (ordered_pair(x,y) in B implies
+              ((x in G & y in H) iff (available(B,V,x) & free_column(B,U,y))))
+            proof thus thesis by Locate; end;
+            Chosen: (x in G & y in H)
+            proof thus thesis by Point, Open, Here; end;
+            Across: (for z being object st ordered_pair(z,y) in B holds not z in U)
+            proof thus thesis by Open, FreeColumnDef; end;
+            Down: (for z being object st ordered_pair(x,z) in B holds not z in V)
+            proof thus thesis by Open, AvailableDef; end;
+            OutU: (ordered_pair(x,y) in B implies not x in U)
+            proof thus thesis by Across; end;
+            OutV: (ordered_pair(x,y) in B implies not y in V)
+            proof thus thesis by Down; end;
+            Fresh: fresh_hit(B,U,V,x,y)
+            proof thus thesis by Point, OutU, OutV, FreshDef; end;
+            Witness: (ex u, v being object st u in G & v in H & fresh_hit(B,U,V,u,v))
+            proof
+              take x, y;
+              thus thesis by Chosen, Fresh;
+            end;
+            thus thesis by Witness, CollisionDef;
+          end;
+          thus thesis by None, Make;
+        end;
+        thus thesis by Every, CompatibleDef;
+      end;
+      Blocks: (collision(B,U,V,G,H) implies not compatible_axes(B,U,V))
+      proof
+        assume Bad: collision(B,U,V,G,H);
+        Found: (ex x, y being object st x in G & y in H & fresh_hit(B,U,V,x,y))
+        proof thus thesis by Bad, CollisionDef; end;
+        Each: (for x being object st x in G holds for y being object st y in H holds
+          (fresh_hit(B,U,V,x,y) implies not compatible_axes(B,U,V)))
+        proof
+          let x be object;
+          assume Row: x in G;
+          let y be object;
+          assume Column: y in H;
+          assume Hit: fresh_hit(B,U,V,x,y);
+          Point: ordered_pair(x,y) in B
+          proof thus thesis by Hit, FreshDef; end;
+          Here: (ordered_pair(x,y) in B implies
+            ((x in G & y in H) iff (available(B,V,x) & free_column(B,U,y))))
+          proof thus thesis by Locate; end;
+          Open: (available(B,V,x) & free_column(B,U,y))
+          proof thus thesis by Row, Column, Point, Here; end;
+          Exclude: (compatible_axes(B,U,V) implies
+            (not available(B,V,x) or not free_column(B,U,y)))
+          proof
+            assume Good: compatible_axes(B,U,V);
+            Every: (for u, v being object st ordered_pair(u,v) in B holds
+              (not available(B,V,u) or not free_column(B,U,v)))
+            proof thus thesis by Good, CompatibleDef; end;
+            Out: (ordered_pair(x,y) in B implies
+              (not available(B,V,x) or not free_column(B,U,y)))
+            proof thus thesis by Every; end;
+            thus thesis by Point, Out;
+          end;
+          thus thesis by Open, Exclude;
+        end;
+        thus thesis by Found, Each;
+      end;
+
+      Product: (for N being set st box_on(N,G,H) holds
+        (joint(G,H,N,D,E,B,R,S,I,J,K,L) iff compatible_axes(B,U,V)))
+      proof
+        let N be set;
+        assume Rectangle: box_on(N,G,H);
+        LawN: (for x, y being object holds (ordered_pair(x,y) in N iff (x in G & y in H)))
+        proof thus thesis by Rectangle, BoxDef; end;
+        Test: (box_on(N,G,H) implies
+          (joint(G,H,N,D,E,B,R,S,I,J,K,L) iff (U c= G & V c= H & avoids(N,B))))
+        proof thus thesis by Shape; end;
+        Reduce: (joint(G,H,N,D,E,B,R,S,I,J,K,L) iff avoids(N,B))
+        proof thus thesis by Rectangle, FitsG, FitsH, Test; end;
+        Forward: (avoids(N,B) implies compatible_axes(B,U,V))
+        proof
+          assume Apart: avoids(N,B);
+          All: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in N)
+          proof thus thesis by Apart, AvoidsDef; end;
+          Every: (for x, y being object st ordered_pair(x,y) in B holds
+            (not available(B,V,x) or not free_column(B,U,y)))
+          proof
+            let x, y be object;
+            Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in N)
+            proof thus thesis by All; end;
+            Here: (ordered_pair(x,y) in B implies
+              ((x in G & y in H) iff (available(B,V,x) & free_column(B,U,y))))
+            proof thus thesis by Locate; end;
+            Pair: (ordered_pair(x,y) in N iff (x in G & y in H))
+            proof thus thesis by LawN; end;
+            thus thesis by Out, Here, Pair;
+          end;
+          thus thesis by Every, CompatibleDef;
+        end;
+        Reverse: (compatible_axes(B,U,V) implies avoids(N,B))
+        proof
+          assume Good: compatible_axes(B,U,V);
+          Every: (for x, y being object st ordered_pair(x,y) in B holds
+            (not available(B,V,x) or not free_column(B,U,y)))
+          proof thus thesis by Good, CompatibleDef; end;
+          All: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in N)
+          proof
+            let x, y be object;
+            Out: (ordered_pair(x,y) in B implies
+              (not available(B,V,x) or not free_column(B,U,y)))
+            proof thus thesis by Every; end;
+            Here: (ordered_pair(x,y) in B implies
+              ((x in G & y in H) iff (available(B,V,x) & free_column(B,U,y))))
+            proof thus thesis by Locate; end;
+            Pair: (ordered_pair(x,y) in N iff (x in G & y in H))
+            proof thus thesis by LawN; end;
+            thus thesis by Out, Here, Pair;
+          end;
+          thus thesis by All, AvoidsDef;
+        end;
+        thus thesis by Reduce, Forward, Reverse;
+      end;
+      thus thesis by NoCollision, Blocks, Product;
+    end;
+    thus thesis by FixedColumns, FixedRows, Together, MaximaDef;
+  end;
+  thus thesis by Minimum, Least, Maxima;
+end;
