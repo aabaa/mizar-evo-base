@@ -1,0 +1,714 @@
+:: Original Base result N5M10. The supplied pair graph is specified by its rows.
+import .relations;
+import .subset;
+
+:: PairMapKernelIntersection (#138).
+definition
+  let B, F be set;
+  let x be object;
+  pred ValueDef: has_value(B,F,x) means
+    ex b being object st b in B & ordered_pair(x,b) in F;
+end;
+
+definition
+  let F be set;
+  pred SingleDef: single_valued(F) means
+    for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d;
+end;
+
+definition
+  let A, B, F be set;
+  pred MapDef: map_graph(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds has_value(B,F,x)) & single_valued(F);
+end;
+
+definition
+  let F, G, H be set;
+  pred RowsDef: pair_rows(F,G,H) means
+    for x, b, c being object holds
+      (ordered_pair(x,ordered_pair(b,c)) in H iff
+        ordered_pair(x,b) in F & ordered_pair(x,c) in G);
+end;
+
+definition
+  let B, F be set;
+  let x, y be object;
+  pred CommonDef: common_value(B,F,x,y) means
+    ex b being object st b in B & ordered_pair(x,b) in F & ordered_pair(y,b) in F;
+end;
+
+:: KernelSaturatedPreimage (#133).
+definition
+  let A, B, F be set;
+  pred TotalFunctionDef: total_function(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds
+      ex y being object st y in B & ordered_pair(x,y) in F) &
+    (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z);
+end;
+
+:: For U contained in A, close U under sharing an output.
+definition
+  let A, F, U be set;
+  pred SaturatedDef: kernel_saturated(A,F,U) means
+    for u, x, y being object st u in U & x in A &
+      ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U;
+end;
+
+:: Bounded membership tests for direct and inverse image.
+definition
+  let B, F, U be set;
+  func ImageDef: image_in(B,F,U) -> set means
+    for y being object holds y in it iff y in B &
+      (ex u being object st u in U & ordered_pair(u,y) in F);
+end;
+
+definition
+  let A, F, V be set;
+  func InverseImageDef: inverse_image(A,F,V) -> set means
+    for x being object holds x in it iff x in A &
+      (ex y being object st y in V & ordered_pair(x,y) in F);
+end;
+
+:: The singleton guard holds for every V and lets the proof use V locally.
+definition
+  let A, B, F, U be set;
+  pred RepresentableDef: representable(A,B,F,U) means
+    ex V being set st V in {V} & V c= B & U = inverse_image(A,F,V);
+end;
+
+:: On a crossing from U to its exterior the retained map F agrees
+:: and the discarded map G distinguishes the two inputs.
+definition
+  let B, C, F, G, U be set;
+  let u, x be object;
+  pred ContrastDef: contrast(B,C,F,G,U,u,x) means
+    not x in U & common_value(B,F,u,x) & not common_value(C,G,u,x);
+end;
+
+definition
+  let A, B, C, F, G, U be set;
+  pred ObstructedDef: obstructed(A,B,C,F,G,U) means
+    ex u, x being object st u in U & x in A & contrast(B,C,F,G,U,u,x);
+end;
+
+definition
+  let A, B, C, F, G, U be set;
+  pred JointDef: jointly_closed(A,B,C,F,G,U) means
+    for u, x being object st u in U & x in A &
+      common_value(B,F,u,x) & common_value(C,G,u,x) holds x in U;
+end;
+
+theorem ObservationRemovalObstructions:
+  for A, U being set st U c= A holds
+  for B, C, F, G, H being set st map_graph(A,B,F) & map_graph(A,C,G) &
+    map_graph(A,cartesian_product(B,C),H) & pair_rows(F,G,H) &
+    representable(A,cartesian_product(B,C),H,U) holds
+    (not representable(A,B,F,U) iff obstructed(A,B,C,F,G,U)) &
+    (not representable(A,C,G,U) iff obstructed(A,C,B,G,F,U)) &
+    (for u, x, v, y being object st
+      u in U & x in A & contrast(B,C,F,G,U,u,x) &
+      v in U & y in A & contrast(C,B,G,F,U,v,y)
+      holds unordered_pair(u,x) <> unordered_pair(v,y))
+proof
+  let A, U be set;
+  assume Inside: U c= A;
+
+  :: Recover the representability clause of #133 for any bounded total graph.
+  Criterion: (for B, F being set st map_graph(A,B,F) holds
+    (representable(A,B,F,U) iff kernel_saturated(A,F,U)))
+  proof
+    let B, F be set;
+    assume Graph: map_graph(A,B,F);
+    Data: (total_function(A,B,F) & U c= A)
+    proof
+      thus thesis by Graph, Inside, MapDef, ValueDef, SingleDef, TotalFunctionDef;
+    end;
+    Total: (for x being object st x in A holds
+      ex y being object st y in B & ordered_pair(x,y) in F)
+    proof
+      thus thesis by Data, TotalFunctionDef;
+    end;
+    Single: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z)
+    proof
+      thus thesis by Data, TotalFunctionDef;
+    end;
+    Bound: (image_in(B,F,U) c= B)
+    proof
+      thus thesis by ImageDef, SubsetDef;
+    end;
+
+    Necessary: (representable(A,B,F,U) implies kernel_saturated(A,F,U))
+    proof
+      assume ExistsTarget: representable(A,B,F,U);
+      EveryTarget: (for V being set st V in {V} holds
+        (V c= B & U = inverse_image(A,F,V) implies kernel_saturated(A,F,U)))
+      proof
+        let V be set;
+        assume Guard: V in {V};
+        assume Given: V c= B & U = inverse_image(A,F,V);
+        :: The witness for u in the inverse image must be its given output y.
+        Selected: (for u, y being object st u in U & ordered_pair(u,y) in F holds y in V)
+        proof
+          let u, y be object;
+          assume Row: u in U & ordered_pair(u,y) in F;
+          Hit: (ex z being object st z in V & ordered_pair(u,z) in F)
+          proof
+            Preimage: (u in inverse_image(A,F,V))
+            proof
+              thus thesis by Row, Given;
+            end;
+            thus thesis by Preimage, InverseImageDef;
+          end;
+          Each: (for z being object st z in V holds (ordered_pair(u,z) in F implies y in V))
+          proof
+            let z be object;
+            assume Label: z in V;
+            assume Other: ordered_pair(u,z) in F;
+            Same: (y = z)
+            proof
+              Rule: (ordered_pair(u,y) in F & ordered_pair(u,z) in F implies y = z)
+              proof
+                thus thesis by Single;
+              end;
+              thus thesis by Row, Other, Rule;
+            end;
+            thus thesis by Label, Same;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        :: Every input over a selected value belongs to U.
+        Include: (for x, y being object st x in A & y in V & ordered_pair(x,y) in F
+          holds x in U)
+        proof
+          let x, y be object;
+          assume Row: x in A & y in V & ordered_pair(x,y) in F;
+          Hit: (ex z being object st z in V & ordered_pair(x,z) in F)
+          proof
+            take y;
+            thus thesis by Row;
+          end;
+          Preimage: (x in inverse_image(A,F,V))
+          proof
+            thus thesis by Row, Hit, InverseImageDef;
+          end;
+          thus thesis by Preimage, Given;
+        end;
+        Closed: (for u, x, y being object st u in U & x in A &
+          ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U)
+        proof
+          let u, x, y be object;
+          assume Shared: u in U & x in A & ordered_pair(u,y) in F & ordered_pair(x,y) in F;
+          First: (u in U & ordered_pair(u,y) in F implies y in V)
+          proof
+            thus thesis by Selected;
+          end;
+          Second: (x in A & y in V & ordered_pair(x,y) in F implies x in U)
+          proof
+            thus thesis by Include;
+          end;
+          thus thesis by Shared, First, Second;
+        end;
+        thus thesis by Closed, SaturatedDef;
+      end;
+      thus thesis by ExistsTarget, RepresentableDef, EveryTarget;
+    end;
+
+    :: Use the bounded image of U itself as the target.
+    Sufficient: (kernel_saturated(A,F,U) implies representable(A,B,F,U))
+    proof
+      assume Closed: kernel_saturated(A,F,U);
+      Members: (for x being object holds
+        (x in U iff x in inverse_image(A,F,image_in(B,F,U))))
+      proof
+        let x be object;
+        Into: (x in U implies x in inverse_image(A,F,image_in(B,F,U)))
+        proof
+          assume Member: x in U;
+          Point: (x in A)
+          proof
+            thus thesis by Member, Inside, SubsetDef;
+          end;
+          Output: (ex y being object st y in B & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Point, Total;
+          end;
+          Each: (for y being object st y in B holds
+            (ordered_pair(x,y) in F implies x in inverse_image(A,F,image_in(B,F,U))))
+          proof
+            let y be object;
+            assume Value: y in B;
+            assume Edge: ordered_pair(x,y) in F;
+            Selected: (y in image_in(B,F,U))
+            proof
+              Hit: (ex u being object st u in U & ordered_pair(u,y) in F)
+              proof
+                take x;
+                thus thesis by Member, Edge;
+              end;
+              thus thesis by Value, Hit, ImageDef;
+            end;
+            Found: (ex z being object st z in image_in(B,F,U) & ordered_pair(x,z) in F)
+            proof
+              take y;
+              thus thesis by Selected, Edge;
+            end;
+            thus thesis by Point, Found, InverseImageDef;
+          end;
+          thus thesis by Output, Each;
+        end;
+        Back: (x in inverse_image(A,F,image_in(B,F,U)) implies x in U)
+        proof
+          assume Inverse: x in inverse_image(A,F,image_in(B,F,U));
+          Point: (x in A)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Hit: (ex y being object st y in image_in(B,F,U) & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Each: (for y being object st y in image_in(B,F,U) holds
+            (ordered_pair(x,y) in F implies x in U))
+          proof
+            let y be object;
+            assume Selected: y in image_in(B,F,U);
+            assume Edge: ordered_pair(x,y) in F;
+            Origin: (ex u being object st u in U & ordered_pair(u,y) in F)
+            proof
+              thus thesis by Selected, ImageDef;
+            end;
+            Spread: (for u being object st u in U holds (ordered_pair(u,y) in F implies x in U))
+            proof
+              let u be object;
+              assume Member: u in U;
+              assume Other: ordered_pair(u,y) in F;
+              Rule: (u in U & x in A & ordered_pair(u,y) in F & ordered_pair(x,y) in F
+                implies x in U)
+              proof
+                SpreadLaw: (for a, b, c being object st a in U & b in A &
+                  ordered_pair(a,c) in F & ordered_pair(b,c) in F holds b in U)
+                proof
+                  thus thesis by Closed, SaturatedDef;
+                end;
+                thus thesis by SpreadLaw;
+              end;
+              thus thesis by Member, Point, Other, Edge, Rule;
+            end;
+            thus thesis by Origin, Spread;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Into, Back;
+      end;
+      Canonical: (U = inverse_image(A,F,image_in(B,F,U)))
+      proof
+        thus thesis by Members;
+      end;
+      Witness: (ex V being set st V in {V} & V c= B & U = inverse_image(A,F,V))
+      proof
+        take image_in(B,F,U);
+        thus thesis by Bound, Canonical;
+      end;
+      thus thesis by Witness, RepresentableDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  Product: (for S, T being set holds for x, y being object holds (ordered_pair(x,y) in
+    cartesian_product(S,T) iff x in S & y in T))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Orient the argument at the retained component. No choice of values
+  :: outside its actual image is needed.
+  Removal: (for B, C, F, G being set st map_graph(A,B,F) & jointly_closed(A,B,C,F,G,U)
+    holds (not representable(A,B,F,U) iff obstructed(A,B,C,F,G,U)))
+  proof
+    let B, C, F, G be set;
+    assume Laws: map_graph(A,B,F) & jointly_closed(A,B,C,F,G,U);
+    Represent: (map_graph(A,B,F) implies
+      (representable(A,B,F,U) iff kernel_saturated(A,F,U)))
+    proof
+      thus thesis by Criterion;
+    end;
+    MapF: (map_graph(A,B,F))
+    proof
+      thus thesis by Laws;
+    end;
+    BoundF: (F c= cartesian_product(A,B))
+    proof
+      thus thesis by MapF, MapDef;
+    end;
+    EndsF: (for x, b being object st ordered_pair(x,b) in F holds x in A & b in B)
+    proof
+      let x, b be object;
+      assume Edge: ordered_pair(x,b) in F;
+      Grid: (for p being object st p in F holds p in cartesian_product(A,B))
+      proof
+        thus thesis by BoundF, SubsetDef;
+      end;
+      Test: (ordered_pair(x,b) in F implies ordered_pair(x,b) in cartesian_product(A,B))
+      proof
+        thus thesis by Grid;
+      end;
+      Factors: (ordered_pair(x,b) in cartesian_product(A,B) iff x in A & b in B)
+      proof
+        thus thesis by Product;
+      end;
+      thus thesis by Edge, Test, Factors;
+    end;
+    Joint: (for u, x being object st u in U & x in A &
+      common_value(B,F,u,x) & common_value(C,G,u,x) holds x in U)
+    proof
+      thus thesis by Laws, JointDef;
+    end;
+
+    :: If there is no witness, every shared F edge propagates membership.
+    Clear: (not obstructed(A,B,C,F,G,U) implies kernel_saturated(A,F,U))
+    proof
+      assume None: not obstructed(A,B,C,F,G,U);
+      Spread: (for u, x, b being object st u in U & x in A &
+        ordered_pair(u,b) in F & ordered_pair(x,b) in F holds x in U)
+      proof
+        let u, x, b be object;
+        assume Shared: u in U & x in A & ordered_pair(u,b) in F & ordered_pair(x,b) in F;
+        Points: (u in U & x in A)
+        proof
+          thus thesis by Shared;
+        end;
+        Same: (common_value(B,F,u,x))
+        proof
+          Value: (b in B)
+          proof
+            Ends: (ordered_pair(u,b) in F implies u in A & b in B)
+            proof
+              thus thesis by EndsF;
+            end;
+            Edge: (ordered_pair(u,b) in F)
+            proof
+              thus thesis by Shared;
+            end;
+            thus thesis by Ends, Edge;
+          end;
+          Found: (ex d being object st d in B & ordered_pair(u,d) in F & ordered_pair(x,d) in F)
+          proof
+            take b;
+            thus thesis by Value, Shared;
+          end;
+          thus thesis by Found, CommonDef;
+        end;
+        Leak: (not x in U implies obstructed(A,B,C,F,G,U))
+        proof
+          assume Outside: not x in U;
+          Rule: (u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x)
+            implies x in U)
+          proof
+            thus thesis by Joint;
+          end;
+          Different: (not common_value(C,G,u,x))
+          proof
+            thus thesis by Rule, Points, Same, Outside;
+          end;
+          Cross: (contrast(B,C,F,G,U,u,x))
+          proof
+            thus thesis by Outside, Same, Different, ContrastDef;
+          end;
+          Witness: (ex a, z being object st a in U & z in A & contrast(B,C,F,G,U,a,z))
+          proof
+            take u, x;
+            thus thesis by Points, Cross;
+          end;
+          thus thesis by Witness, ObstructedDef;
+        end;
+        thus thesis by Leak, None;
+      end;
+      thus thesis by Spread, SaturatedDef;
+    end;
+
+    :: Conversely one such pair refutes saturation for the retained map.
+    Blocked: (obstructed(A,B,C,F,G,U) implies not kernel_saturated(A,F,U))
+    proof
+      assume ExistsPair: obstructed(A,B,C,F,G,U);
+      Found: (ex u, x being object st u in U & x in A & contrast(B,C,F,G,U,u,x))
+      proof
+        thus thesis by ExistsPair, ObstructedDef;
+      end;
+      EachPair: (for u being object st u in U holds
+        for x being object st x in A holds
+          (contrast(B,C,F,G,U,u,x) implies not kernel_saturated(A,F,U)))
+      proof
+        let u be object;
+        assume Member: u in U;
+        let x be object;
+        assume Point: x in A;
+        assume Cross: contrast(B,C,F,G,U,u,x);
+        Force: (kernel_saturated(A,F,U) implies x in U)
+        proof
+          assume Closed: kernel_saturated(A,F,U);
+          Same: (common_value(B,F,u,x))
+          proof
+            thus thesis by Cross, ContrastDef;
+          end;
+          Shared: (ex b being object st b in B & ordered_pair(u,b) in F & ordered_pair(x,b) in F)
+          proof
+            thus thesis by Same, CommonDef;
+          end;
+          Each: (for b being object st b in B holds
+            (ordered_pair(u,b) in F & ordered_pair(x,b) in F implies x in U))
+          proof
+            let b be object;
+            assume Value: b in B;
+            assume Edges: ordered_pair(u,b) in F & ordered_pair(x,b) in F;
+            Spread: (for a, z, d being object st a in U & z in A &
+              ordered_pair(a,d) in F & ordered_pair(z,d) in F holds z in U)
+            proof
+              thus thesis by Closed, SaturatedDef;
+            end;
+            Rule: (u in U & x in A & ordered_pair(u,b) in F & ordered_pair(x,b) in F
+              implies x in U)
+            proof
+              thus thesis by Spread;
+            end;
+            thus thesis by Member, Point, Edges, Rule;
+          end;
+          thus thesis by Shared, Each;
+        end;
+        thus thesis by Force, Cross, ContrastDef;
+      end;
+      thus thesis by Found, EachPair;
+    end;
+    thus thesis by MapF, Represent, Clear, Blocked;
+  end;
+
+  let B, C, F, G, H be set;
+  assume Maps: map_graph(A,B,F) & map_graph(A,C,G) &
+    map_graph(A,cartesian_product(B,C),H) & pair_rows(F,G,H) &
+    representable(A,cartesian_product(B,C),H,U);
+  Rows: (for x, b, c being object holds
+    (ordered_pair(x,ordered_pair(b,c)) in H iff
+      ordered_pair(x,b) in F & ordered_pair(x,c) in G))
+  proof
+    thus thesis by Maps, RowsDef;
+  end;
+  ClosedH: (kernel_saturated(A,H,U))
+  proof
+    PairTest: (map_graph(A,cartesian_product(B,C),H) implies
+      (representable(A,cartesian_product(B,C),H,U) iff kernel_saturated(A,H,U)))
+    proof
+      thus thesis by Criterion;
+    end;
+    thus thesis by Maps, PairTest;
+  end;
+  SpreadH: (for u, x, t being object st u in U & x in A &
+    ordered_pair(u,t) in H & ordered_pair(x,t) in H holds x in U)
+  proof
+    thus thesis by ClosedH, SaturatedDef;
+  end;
+
+  :: Combine the common values exactly as in #138. Here the shared
+  :: output propagates membership in U, without cancelling the inputs.
+  JointRows: (for u, x being object st u in U & x in A &
+    common_value(B,F,u,x) & common_value(C,G,u,x) holds x in U)
+  proof
+    let u, x be object;
+    assume Both: u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x);
+    Points: (u in U & x in A)
+    proof
+      thus thesis by Both;
+    end;
+    First: (common_value(B,F,u,x))
+    proof
+      thus thesis by Both;
+    end;
+    Second: (common_value(C,G,u,x))
+    proof
+      thus thesis by Both;
+    end;
+    FoundF: (ex b being object st b in B & ordered_pair(u,b) in F & ordered_pair(x,b) in F)
+    proof
+      thus thesis by First, CommonDef;
+    end;
+    EachFirst: (for b being object st b in B holds
+      (ordered_pair(u,b) in F & ordered_pair(x,b) in F implies x in U))
+    proof
+      let b be object;
+      assume Left: b in B;
+      assume FirstEdges: ordered_pair(u,b) in F & ordered_pair(x,b) in F;
+      FoundG: (ex c being object st c in C & ordered_pair(u,c) in G & ordered_pair(x,c) in G)
+      proof
+        thus thesis by Second, CommonDef;
+      end;
+      EachSecond: (for c being object st c in C holds
+        (ordered_pair(u,c) in G & ordered_pair(x,c) in G implies x in U))
+      proof
+        let c be object;
+        assume Right: c in C;
+        assume SecondEdges: ordered_pair(u,c) in G & ordered_pair(x,c) in G;
+        Start: (ordered_pair(u,ordered_pair(b,c)) in H)
+        proof
+          Test: (ordered_pair(u,ordered_pair(b,c)) in H iff
+            ordered_pair(u,b) in F & ordered_pair(u,c) in G)
+          proof
+            thus thesis by Rows;
+          end;
+          thus thesis by Test, FirstEdges, SecondEdges;
+        end;
+        Finish: (ordered_pair(x,ordered_pair(b,c)) in H)
+        proof
+          Test: (ordered_pair(x,ordered_pair(b,c)) in H iff
+            ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+          proof
+            thus thesis by Rows;
+          end;
+          thus thesis by Test, FirstEdges, SecondEdges;
+        end;
+        Rule: (u in U & x in A & ordered_pair(u,ordered_pair(b,c)) in H &
+          ordered_pair(x,ordered_pair(b,c)) in H implies x in U)
+        proof
+          thus thesis by SpreadH;
+        end;
+        thus thesis by Points, Start, Finish, Rule;
+      end;
+      thus thesis by FoundG, EachSecond;
+    end;
+    thus thesis by FoundF, EachFirst;
+  end;
+  KeepF: (not representable(A,B,F,U) iff obstructed(A,B,C,F,G,U))
+  proof
+    Graph: (map_graph(A,B,F))
+    proof
+      thus thesis by Maps;
+    end;
+    Joint: (jointly_closed(A,B,C,F,G,U))
+    proof
+      thus thesis by JointRows, JointDef;
+    end;
+    Rule: (map_graph(A,B,F) & jointly_closed(A,B,C,F,G,U) implies
+      (not representable(A,B,F,U) iff obstructed(A,B,C,F,G,U)))
+    proof
+      thus thesis by Removal;
+    end;
+    thus thesis by Graph, Joint, Rule;
+  end;
+  KeepG: (not representable(A,C,G,U) iff obstructed(A,C,B,G,F,U))
+  proof
+    Graph: (map_graph(A,C,G))
+    proof
+      thus thesis by Maps;
+    end;
+    Reverse: (for u, x being object st u in U & x in A &
+      common_value(C,G,u,x) & common_value(B,F,u,x) holds x in U)
+    proof
+      let u, x be object;
+      assume Both: u in U & x in A & common_value(C,G,u,x) & common_value(B,F,u,x);
+      Test: (u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x)
+        implies x in U)
+      proof
+        thus thesis by JointRows;
+      end;
+      thus thesis by Both, Test;
+    end;
+    Joint: (jointly_closed(A,C,B,G,F,U))
+    proof
+      thus thesis by Reverse, JointDef;
+    end;
+    Rule: (map_graph(A,C,G) & jointly_closed(A,C,B,G,F,U) implies
+      (not representable(A,C,G,U) iff obstructed(A,C,B,G,F,U)))
+    proof
+      thus thesis by Removal;
+    end;
+    thus thesis by Graph, Joint, Rule;
+  end;
+
+  :: Inside and outside determine the orientation of an unordered pair.
+  Distinct: (for u, x, v, y being object st
+    u in U & x in A & contrast(B,C,F,G,U,u,x) &
+    v in U & y in A & contrast(C,B,G,F,U,v,y)
+    holds unordered_pair(u,x) <> unordered_pair(v,y))
+  proof
+    let u, x, v, y be object;
+    assume Witnesses: u in U & x in A & contrast(B,C,F,G,U,u,x) &
+      v in U & y in A & contrast(C,B,G,F,U,v,y);
+    Members: (u in U & v in U)
+    proof
+      thus thesis by Witnesses;
+    end;
+    First: (contrast(B,C,F,G,U,u,x))
+    proof
+      thus thesis by Witnesses;
+    end;
+    Second: (contrast(C,B,G,F,U,v,y))
+    proof
+      thus thesis by Witnesses;
+    end;
+    Same: (common_value(B,F,u,x))
+    proof
+      thus thesis by First, ContrastDef;
+    end;
+    Different: (not common_value(B,F,v,y))
+    proof
+      thus thesis by Second, ContrastDef;
+    end;
+    Transfer: (unordered_pair(u,x) = unordered_pair(v,y) implies common_value(B,F,v,y))
+    proof
+      assume Equal: unordered_pair(u,x) = unordered_pair(v,y);
+      Inner: (u = v)
+      proof
+        Here: (u in unordered_pair(u,x))
+        proof
+          thus thesis by UnorderedPairDef;
+        end;
+        There: (u in unordered_pair(v,y))
+        proof
+          thus thesis by Here, Equal;
+        end;
+        Options: (u = v or u = y)
+        proof
+          thus thesis by There, UnorderedPairDef;
+        end;
+        Outside: (not y in U)
+        proof
+          thus thesis by Second, ContrastDef;
+        end;
+        Wrong: (u = y implies y in U)
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Options, Outside, Wrong;
+      end;
+      Outer: (x = y)
+      proof
+        Here: (x in unordered_pair(u,x))
+        proof
+          thus thesis by UnorderedPairDef;
+        end;
+        There: (x in unordered_pair(v,y))
+        proof
+          thus thesis by Here, Equal;
+        end;
+        Options: (x = v or x = y)
+        proof
+          thus thesis by There, UnorderedPairDef;
+        end;
+        Outside: (not x in U)
+        proof
+          thus thesis by First, ContrastDef;
+        end;
+        Wrong: (x = v implies x in U)
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Options, Outside, Wrong;
+      end;
+      thus thesis by Inner, Outer, Same;
+    end;
+    thus thesis by Transfer, Different;
+  end;
+  thus thesis by KeepF, KeepG, Distinct;
+end;
