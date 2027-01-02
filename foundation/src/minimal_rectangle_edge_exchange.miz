@@ -1,0 +1,1089 @@
+:: N11M01. Original Base exchange result, using #271 and #232.
+import .relations;
+import .subset;
+
+:: Existing first projection from M07 and Y07.
+definition
+  let R be set;
+  func DomainDef: graph_domain(R) -> set means
+    for b being object holds b in it iff ex c being object st ordered_pair(b,c) in R;
+end;
+
+definition
+  let S be set;
+  private pred PairRelationDef: pair_relation(S) means
+    for p being object st p in S holds ex a, b being object st p = ordered_pair(a,b);
+end;
+
+definition
+  let R, U be set;
+  func GeneratedCutDef: generated_cut(R,U) -> set means
+    for p being object holds p in it iff
+      p in R & p in cartesian_product(graph_domain(U),graph_range(U));
+end;
+
+definition
+  let S be set;
+  let e be object;
+  func DeleteDef: without_edge(S,e) -> set means
+    for p being object holds p in it iff p in S & not p = e;
+end;
+
+definition
+  let R, S, T be set;
+  private pred RetentionDef: retains_all(R,S,T) means
+    T c= S & generated_cut(R,T) = generated_cut(R,S) implies T = S;
+end;
+
+definition
+  let R, S be set;
+  private pred MinimalDef: minimal_generators(R,S) means
+    for T being set holds retains_all(R,S,T);
+end;
+
+definition
+  let S be set;
+  private pred ExclusiveDef: exclusive_ends(S) means
+    for x, y being object st ordered_pair(x,y) in S holds
+      (not x in graph_domain(without_edge(S,ordered_pair(x,y))) or
+       not y in graph_range(without_edge(S,ordered_pair(x,y))));
+end;
+
+definition
+  let R, D be set;
+  let f be object;
+  func InsertDef: insert_in(R,D,f) -> set means
+    for p being object holds p in it iff p in R & (p in D or p = f);
+end;
+
+definition
+  let p be object;
+  private pred ShapeDef: is_pair(p) means
+    ex i, j being object st p = ordered_pair(i,j);
+end;
+
+definition
+  let x, i be object;
+  private pred MatchDef: matches(x,i) means x = i;
+end;
+
+definition
+  let D, T be set;
+  let f be object;
+  private pred AddsDef: adjoins(D,T,f) means
+    for p being object holds (p in T iff (p in D or matches(p,f)));
+end;
+
+definition
+  let D be set;
+  let a, b be object;
+  private pred BothDef: both_private(D,a,b) means
+    not a in graph_domain(D) & not b in graph_range(D);
+end;
+
+definition
+  let A, D be set;
+  let i be object;
+  private pred RestoresDef: restores(A,D,i) means
+    for x being object st x in A & not x in D holds matches(x,i);
+end;
+
+theorem MinimalRectangleEdgeExchange:
+  for R being set holds for S being set st S c= R &
+    (for p being object st p in S holds ex i, j being object st p = ordered_pair(i,j)) &
+    (for U being set st U c= S & generated_cut(R,U) = generated_cut(R,S) holds U = S)
+  holds for a, b, c, d being object st ordered_pair(a,b) in S &
+    ordered_pair(c,d) in generated_cut(R,S) & not ordered_pair(c,d) in S
+  holds
+    (not a in graph_domain(without_edge(S,ordered_pair(a,b))) or
+     not b in graph_range(without_edge(S,ordered_pair(a,b)))) &
+    (ex T being set st (for p being object holds
+      (p in T iff (p in without_edge(S,ordered_pair(a,b)) or p = ordered_pair(c,d))))) &
+    (for T being set st (for p being object holds
+      (p in T iff (p in without_edge(S,ordered_pair(a,b)) or p = ordered_pair(c,d))))
+    holds
+      (generated_cut(R,T) = generated_cut(R,S) iff
+        ((for x being object st x in graph_domain(S) &
+          not x in graph_domain(without_edge(S,ordered_pair(a,b))) holds x = c) &
+         (for y being object st y in graph_range(S) &
+          not y in graph_range(without_edge(S,ordered_pair(a,b))) holds y = d))) &
+      ((for U being set st U c= T & generated_cut(R,U) = generated_cut(R,T) holds U = T) iff
+        (for x, y being object st ordered_pair(x,y) in T holds
+          (not x in graph_domain(without_edge(T,ordered_pair(x,y))) or
+           not y in graph_range(without_edge(T,ordered_pair(x,y)))))) &
+      (not a in graph_domain(without_edge(S,ordered_pair(a,b))) &
+       not b in graph_range(without_edge(S,ordered_pair(a,b))) implies
+        not generated_cut(R,T) = generated_cut(R,S)))
+proof
+  let R be set;
+
+  :: #232 with both inputs U. These facts also apply across incomparable families.
+  Ends: (for U being set holds for x, y being object st ordered_pair(x,y) in U
+    holds x in graph_domain(U) & y in graph_range(U))
+  proof
+    let U be set;
+    let x, y be object;
+    assume Edge: ordered_pair(x,y) in U;
+    Outgoing: (ex v being object st ordered_pair(x,v) in U)
+    proof
+      take y;
+      thus thesis by Edge;
+    end;
+    Incoming: (ex u being object st ordered_pair(u,y) in U)
+    proof
+      take x;
+      thus thesis by Edge;
+    end;
+    thus thesis by Outgoing, Incoming, DomainDef, GraphRangeDef;
+  end;
+
+  :: #232 Least. Every competing cut must contain both observed projections.
+  Factors: (for U, X, Y being set st U c= set_intersection(R,cartesian_product(X,Y))
+    holds graph_domain(U) c= X & graph_range(U) c= Y)
+  proof
+    let U, X, Y be set;
+    assume Part: U c= set_intersection(R,cartesian_product(X,Y));
+    AllEdges: (for p being object st p in U holds p in set_intersection(R,cartesian_product(X,Y)))
+    proof thus thesis by Part, SubsetDef; end;
+    Entry: (for a, b being object st ordered_pair(a,b) in U holds a in X & b in Y)
+    proof
+      let a, b be object;
+      Move: (ordered_pair(a,b) in U implies ordered_pair(a,b) in set_intersection(R,cartesian_product(X,Y)))
+      proof thus thesis by AllEdges; end;
+      thus thesis by Move, SetIntersectionDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+    end;
+    First: (for x being object st x in graph_domain(U) holds x in X)
+    proof
+      let x be object;
+      assume Row: x in graph_domain(U);
+      Partner: (ex v being object st v in graph_range(U) & ordered_pair(x,v) in U)
+      proof thus thesis by Row, DomainDef, GraphRangeDef; end;
+      Each: (for v being object st v in graph_range(U) holds
+        (ordered_pair(x,v) in U implies x in X))
+      proof
+        let v be object;
+        Move: (ordered_pair(x,v) in U implies x in X & v in Y)
+        proof thus thesis by Entry; end;
+        thus thesis by Move;
+      end;
+      thus thesis by Partner, Each;
+    end;
+    Second: (for y being object st y in graph_range(U) holds y in Y)
+    proof
+      let y be object;
+      assume Column: y in graph_range(U);
+      Partner: (ex u being object st u in graph_domain(U) & ordered_pair(u,y) in U)
+      proof thus thesis by Column, GraphRangeDef, DomainDef; end;
+      Each: (for u being object st u in graph_domain(U) holds
+        (ordered_pair(u,y) in U implies y in Y))
+      proof
+        let u be object;
+        Move: (ordered_pair(u,y) in U implies u in X & y in Y)
+        proof thus thesis by Entry; end;
+        thus thesis by Move;
+      end;
+      thus thesis by Partner, Each;
+    end;
+    thus thesis by First, Second, SubsetDef;
+  end;
+
+  BoxBound: (for U, X, Y being set st graph_domain(U) c= X & graph_range(U) c= Y
+    holds generated_cut(R,U) c= set_intersection(R,cartesian_product(X,Y)))
+  proof
+    let U, X, Y be set;
+    assume Axes: graph_domain(U) c= X & graph_range(U) c= Y;
+    First: (for x being object st x in graph_domain(U) holds x in X)
+    proof thus thesis by Axes, SubsetDef; end;
+    Second: (for y being object st y in graph_range(U) holds y in Y)
+    proof thus thesis by Axes, SubsetDef; end;
+    Members: (for p being object st p in generated_cut(R,U)
+      holds p in set_intersection(R,cartesian_product(X,Y)))
+    proof
+      let p be object;
+      assume Hit: p in generated_cut(R,U);
+      Ambient: (p in R)
+      proof thus thesis by Hit, GeneratedCutDef; end;
+      Form: (ex a, b being object st a in graph_domain(U) & b in graph_range(U) &
+        p = ordered_pair(a,b))
+      proof thus thesis by Hit, GeneratedCutDef, CartesianProductDef; end;
+      Box: (p in cartesian_product(X,Y))
+      proof thus thesis by Form, First, Second, CartesianProductDef, OrderedPairDef, UnorderedPairDef; end;
+      thus thesis by Ambient, Box, SetIntersectionDef;
+    end;
+    thus thesis by Members, SubsetDef;
+  end;
+
+  Least: (for U, X, Y being set st U c= set_intersection(R,cartesian_product(X,Y))
+    holds generated_cut(R,U) c= set_intersection(R,cartesian_product(X,Y)))
+  proof
+    let U, X, Y be set;
+    Project: (U c= set_intersection(R,cartesian_product(X,Y)) implies
+      graph_domain(U) c= X & graph_range(U) c= Y)
+    proof thus thesis by Factors; end;
+    Include: (graph_domain(U) c= X & graph_range(U) c= Y implies
+      generated_cut(R,U) c= set_intersection(R,cartesian_product(X,Y)))
+    proof thus thesis by BoxBound; end;
+    thus thesis by Project, Include;
+  end;
+
+  Forced: (for U, V being set st U c= generated_cut(R,V)
+    holds generated_cut(R,U) c= generated_cut(R,V))
+  proof
+    let U, V be set;
+    assume Cover: U c= generated_cut(R,V);
+    Inside: (U c= set_intersection(R,cartesian_product(graph_domain(V),graph_range(V))))
+    proof thus thesis by Cover, SubsetDef, GeneratedCutDef, SetIntersectionDef; end;
+    Compare: (U c= set_intersection(R,cartesian_product(graph_domain(V),graph_range(V)))
+      implies generated_cut(R,U) c= set_intersection(R,cartesian_product(graph_domain(V),graph_range(V))))
+    proof thus thesis by Least; end;
+    Bound: (generated_cut(R,U) c= set_intersection(R,cartesian_product(graph_domain(V),graph_range(V))))
+    proof thus thesis by Inside, Compare; end;
+    thus thesis by Bound, SubsetDef, GeneratedCutDef, SetIntersectionDef;
+  end;
+
+  Equality: (for A, B being set holds (A = B iff (A c= B & B c= A)))
+  proof
+    let A, B be set;
+    Out: (A = B implies A c= B & B c= A)
+    proof thus thesis by SubsetDef; end;
+    Back: (A c= B & B c= A implies A = B)
+    proof
+      assume Both: A c= B & B c= A;
+      Law: (for p being object holds (p in A iff p in B))
+      proof
+        let p be object;
+        Left: (p in A implies p in B)
+        proof thus thesis by Both, SubsetDef; end;
+        Right: (p in B implies p in A)
+        proof thus thesis by Both, SubsetDef; end;
+        thus thesis by Left, Right;
+      end;
+      thus thesis by Law;
+    end;
+    thus thesis by Out, Back;
+  end;
+
+  :: #271, restricted to containment and the arbitrary-subset criterion.
+  Generators: (for S being set st S c= R & pair_relation(S) holds
+    S c= generated_cut(R,S) & (minimal_generators(R,S) iff exclusive_ends(S)))
+  proof
+    let S be set;
+    assume Data: S c= R & pair_relation(S);
+
+    Upper: (for U being set st U c= S holds U c= generated_cut(R,U))
+    proof
+      let U be set;
+      assume Part: U c= S;
+      Inside: (for p being object st p in U holds p in R)
+      proof thus thesis by Part, Data, SubsetDef; end;
+      Shape: (for p being object st p in U holds ex a, b being object st p = ordered_pair(a,b))
+      proof thus thesis by Part, Data, PairRelationDef, SubsetDef; end;
+      Pairs: (for x, y being object holds (ordered_pair(x,y) in U iff
+        (ordered_pair(x,y) in U &
+          ordered_pair(x,y) in cartesian_product(graph_domain(U),graph_range(U)))))
+      proof
+        let x, y be object;
+        Project: (ordered_pair(x,y) in U implies x in graph_domain(U) & y in graph_range(U))
+        proof thus thesis by Ends; end;
+        InBox: (ordered_pair(x,y) in cartesian_product(graph_domain(U),graph_range(U)) iff
+          (x in graph_domain(U) & y in graph_range(U)))
+        proof thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef; end;
+        thus thesis by Project, InBox;
+      end;
+      Members: (for p being object st p in U holds p in generated_cut(R,U))
+      proof
+        let p be object;
+        assume Hit: p in U;
+        Form: (ex a, b being object st p = ordered_pair(a,b))
+        proof thus thesis by Hit, Shape; end;
+        Move: (p in U iff (p in U & p in cartesian_product(graph_domain(U),graph_range(U))))
+        proof thus thesis by Form, Pairs; end;
+        Ambient: (p in R)
+        proof thus thesis by Hit, Inside; end;
+        thus thesis by Ambient, Move, Hit, GeneratedCutDef;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+
+    Reflexive: (S c= S)
+    proof thus thesis by SubsetDef; end;
+    AtS: (S c= S implies S c= generated_cut(R,S))
+    proof thus thesis by Upper; end;
+    Contains: (S c= generated_cut(R,S))
+    proof thus thesis by Reflexive, AtS; end;
+
+    Monotone: (for U, V being set st U c= V & V c= S
+      holds generated_cut(R,U) c= generated_cut(R,V))
+    proof
+      let U, V be set;
+      assume Chain: U c= V & V c= S;
+      AtV: (V c= S implies V c= generated_cut(R,V))
+      proof thus thesis by Upper; end;
+      Included: (V c= generated_cut(R,V))
+      proof thus thesis by Chain, AtV; end;
+      Cover: (U c= generated_cut(R,V))
+      proof thus thesis by Chain, Included, SubsetDef; end;
+      Apply: (U c= generated_cut(R,V) implies generated_cut(R,U) c= generated_cut(R,V))
+      proof thus thesis by Forced; end;
+      thus thesis by Cover, Apply;
+    end;
+
+    :: For a subfamily, equality reduces to recovering just the generators.
+    Recover: (for T being set st T c= S holds
+      (generated_cut(R,T) = generated_cut(R,S) iff S c= generated_cut(R,T)))
+    proof
+      let T be set;
+      assume Part: T c= S;
+      Shrink: (T c= S & S c= S implies generated_cut(R,T) c= generated_cut(R,S))
+      proof thus thesis by Monotone; end;
+      Down: (generated_cut(R,T) c= generated_cut(R,S))
+      proof thus thesis by Part, Reflexive, Shrink; end;
+      Up: (S c= generated_cut(R,T) implies generated_cut(R,S) c= generated_cut(R,T))
+      proof thus thesis by Forced; end;
+      Necessary: (generated_cut(R,S) c= generated_cut(R,T) implies S c= generated_cut(R,T))
+      proof thus thesis by Contains, SubsetDef; end;
+      Test: (generated_cut(R,T) = generated_cut(R,S) iff
+        (generated_cut(R,T) c= generated_cut(R,S) & generated_cut(R,S) c= generated_cut(R,T)))
+      proof thus thesis by Equality; end;
+      thus thesis by Down, Up, Necessary, Test;
+    end;
+
+    Removed: (for e being object holds without_edge(S,e) c= S)
+    proof
+      let e be object;
+      thus thesis by SubsetDef, DeleteDef;
+    end;
+    Single: (for e being object st e in S holds
+      (generated_cut(R,without_edge(S,e)) = generated_cut(R,S) iff
+        e in generated_cut(R,without_edge(S,e))))
+    proof
+      let e be object;
+      assume Edge: e in S;
+      Part: (without_edge(S,e) c= S)
+      proof thus thesis by Removed; end;
+      Apply: (without_edge(S,e) c= S implies
+        (generated_cut(R,without_edge(S,e)) = generated_cut(R,S) iff
+          S c= generated_cut(R,without_edge(S,e))))
+      proof thus thesis by Recover; end;
+      Test: (generated_cut(R,without_edge(S,e)) = generated_cut(R,S) iff
+        S c= generated_cut(R,without_edge(S,e)))
+      proof thus thesis by Part, Apply; end;
+      Need: (S c= generated_cut(R,without_edge(S,e)) implies e in generated_cut(R,without_edge(S,e)))
+      proof thus thesis by Edge, SubsetDef; end;
+      Enough: (e in generated_cut(R,without_edge(S,e)) implies S c= generated_cut(R,without_edge(S,e)))
+      proof
+        assume Restored: e in generated_cut(R,without_edge(S,e));
+        Other: (without_edge(S,e) c= S implies without_edge(S,e) c= generated_cut(R,without_edge(S,e)))
+        proof thus thesis by Upper; end;
+        Kept: (without_edge(S,e) c= generated_cut(R,without_edge(S,e)))
+        proof thus thesis by Part, Other; end;
+        AllEdges: (for p being object st p in S holds p in generated_cut(R,without_edge(S,e)))
+        proof
+          let p be object;
+          assume Hit: p in S;
+          Split: (p = e or p in without_edge(S,e))
+          proof thus thesis by Hit, DeleteDef; end;
+          Same: (p = e implies p in generated_cut(R,without_edge(S,e)))
+          proof thus thesis by Restored; end;
+          Remains: (p in without_edge(S,e) implies p in generated_cut(R,without_edge(S,e)))
+          proof thus thesis by Kept, SubsetDef; end;
+          thus thesis by Split, Same, Remains;
+        end;
+        thus thesis by AllEdges, SubsetDef;
+      end;
+      thus thesis by Test, Need, Enough;
+    end;
+
+    Deletion: (for x, y being object st ordered_pair(x,y) in S holds
+      (generated_cut(R,without_edge(S,ordered_pair(x,y))) = generated_cut(R,S) iff
+        (x in graph_domain(without_edge(S,ordered_pair(x,y))) &
+         y in graph_range(without_edge(S,ordered_pair(x,y))))))
+    proof
+      let x, y be object;
+      assume Edge: ordered_pair(x,y) in S;
+      Inside: (for p being object st p in S holds p in R)
+      proof thus thesis by Data, SubsetDef; end;
+      Ambient: (ordered_pair(x,y) in S implies ordered_pair(x,y) in R)
+      proof thus thesis by Inside; end;
+      Test: (ordered_pair(x,y) in S implies
+        (generated_cut(R,without_edge(S,ordered_pair(x,y))) = generated_cut(R,S) iff
+          ordered_pair(x,y) in generated_cut(R,without_edge(S,ordered_pair(x,y)))))
+      proof thus thesis by Single; end;
+      Entry: (ordered_pair(x,y) in generated_cut(R,without_edge(S,ordered_pair(x,y))) iff
+        (ordered_pair(x,y) in R & x in graph_domain(without_edge(S,ordered_pair(x,y))) &
+          y in graph_range(without_edge(S,ordered_pair(x,y)))))
+      proof thus thesis by GeneratedCutDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef; end;
+      thus thesis by Edge, Ambient, Test, Entry;
+    end;
+
+    :: Minimality forbids each proper one-edge deletion.
+    Necessary: (minimal_generators(R,S) implies exclusive_ends(S))
+    proof
+      assume Minimal: minimal_generators(R,S);
+      Retention: (for T being set holds retains_all(R,S,T))
+      proof thus thesis by Minimal, MinimalDef; end;
+      AllSubsets: (for T being set st T c= S & generated_cut(R,T) = generated_cut(R,S) holds T = S)
+      proof thus thesis by Retention, RetentionDef; end;
+      Proper: (for e being object st e in S holds
+        not generated_cut(R,without_edge(S,e)) = generated_cut(R,S))
+      proof
+        let e be object;
+        assume Edge: e in S;
+        Part: (without_edge(S,e) c= S)
+        proof thus thesis by Removed; end;
+        Rule: (without_edge(S,e) c= S &
+          generated_cut(R,without_edge(S,e)) = generated_cut(R,S) implies without_edge(S,e) = S)
+        proof thus thesis by AllSubsets; end;
+        Omitted: (not e in without_edge(S,e))
+        proof thus thesis by DeleteDef; end;
+        Transport: (for A being set st A = S holds e in A)
+        proof
+          let A be set;
+          thus thesis by Edge;
+        end;
+        RestoreMember: (without_edge(S,e) = S implies e in without_edge(S,e))
+        proof thus thesis by Transport; end;
+        thus thesis by Part, Rule, Omitted, RestoreMember;
+      end;
+      Each: (for x, y being object st ordered_pair(x,y) in S holds
+        (not x in graph_domain(without_edge(S,ordered_pair(x,y))) or
+         not y in graph_range(without_edge(S,ordered_pair(x,y)))))
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in S;
+        Loss: (ordered_pair(x,y) in S implies
+          not generated_cut(R,without_edge(S,ordered_pair(x,y))) = generated_cut(R,S))
+        proof thus thesis by Proper; end;
+        Test: (ordered_pair(x,y) in S implies
+          (generated_cut(R,without_edge(S,ordered_pair(x,y))) = generated_cut(R,S) iff
+            (x in graph_domain(without_edge(S,ordered_pair(x,y))) &
+             y in graph_range(without_edge(S,ordered_pair(x,y))))))
+        proof thus thesis by Deletion; end;
+        thus thesis by Edge, Loss, Test;
+      end;
+      thus thesis by Each, ExclusiveDef;
+    end;
+
+    :: Every subset omitting e lies inside the deletion of e.
+    Sufficient: (exclusive_ends(S) implies minimal_generators(R,S))
+    proof
+      assume Exclusive: exclusive_ends(S);
+      Each: (for x, y being object st ordered_pair(x,y) in S holds
+        (not x in graph_domain(without_edge(S,ordered_pair(x,y))) or
+         not y in graph_range(without_edge(S,ordered_pair(x,y)))))
+      proof thus thesis by Exclusive, ExclusiveDef; end;
+      AllSubsets: (for T being set st T c= S & generated_cut(R,T) = generated_cut(R,S) holds T = S)
+      proof
+        let T be set;
+        assume Generates: T c= S & generated_cut(R,T) = generated_cut(R,S);
+        Apply: (T c= S implies (generated_cut(R,T) = generated_cut(R,S) iff S c= generated_cut(R,T)))
+        proof thus thesis by Recover; end;
+        Cover: (S c= generated_cut(R,T))
+        proof thus thesis by Generates, Apply; end;
+        Missing: (for e being object st not e in T holds
+          generated_cut(R,without_edge(S,e)) = generated_cut(R,S))
+        proof
+          let e be object;
+          assume Miss: not e in T;
+          Below: (T c= without_edge(S,e))
+          proof
+            Members: (for p being object st p in T holds p in without_edge(S,e))
+            proof
+              let p be object;
+              assume Hit: p in T;
+              Old: (p in S)
+              proof thus thesis by Hit, Generates, SubsetDef; end;
+              Same: (p = e implies e in T)
+              proof thus thesis by Hit; end;
+              thus thesis by Old, Same, Miss, DeleteDef;
+            end;
+            thus thesis by Members, SubsetDef;
+          end;
+          Part: (without_edge(S,e) c= S)
+          proof thus thesis by Removed; end;
+          Grow: (T c= without_edge(S,e) & without_edge(S,e) c= S implies
+            generated_cut(R,T) c= generated_cut(R,without_edge(S,e)))
+          proof thus thesis by Monotone; end;
+          Larger: (generated_cut(R,T) c= generated_cut(R,without_edge(S,e)))
+          proof thus thesis by Below, Part, Grow; end;
+          Again: (S c= generated_cut(R,without_edge(S,e)))
+          proof thus thesis by Cover, Larger, SubsetDef; end;
+          Test: (without_edge(S,e) c= S implies
+            (generated_cut(R,without_edge(S,e)) = generated_cut(R,S) iff
+              S c= generated_cut(R,without_edge(S,e))))
+          proof thus thesis by Recover; end;
+          thus thesis by Part, Again, Test;
+        end;
+        Pairs: (for x, y being object holds (ordered_pair(x,y) in S iff
+          (ordered_pair(x,y) in S & ordered_pair(x,y) in T)))
+        proof
+          let x, y be object;
+          Absent: (not ordered_pair(x,y) in T implies
+            generated_cut(R,without_edge(S,ordered_pair(x,y))) = generated_cut(R,S))
+          proof thus thesis by Missing; end;
+          PrivateEnd: (ordered_pair(x,y) in S implies
+            (not x in graph_domain(without_edge(S,ordered_pair(x,y))) or
+             not y in graph_range(without_edge(S,ordered_pair(x,y)))))
+          proof thus thesis by Each; end;
+          Test: (ordered_pair(x,y) in S implies
+            (generated_cut(R,without_edge(S,ordered_pair(x,y))) = generated_cut(R,S) iff
+              (x in graph_domain(without_edge(S,ordered_pair(x,y))) &
+               y in graph_range(without_edge(S,ordered_pair(x,y))))))
+          proof thus thesis by Deletion; end;
+          thus thesis by Absent, PrivateEnd, Test;
+        end;
+        Shape: (for p being object st p in S holds ex a, b being object st p = ordered_pair(a,b))
+        proof thus thesis by Data, PairRelationDef; end;
+        Back: (S c= T)
+        proof
+          Members: (for p being object st p in S holds p in T)
+          proof
+            let p be object;
+            assume Hit: p in S;
+            Form: (ex a, b being object st p = ordered_pair(a,b))
+            proof thus thesis by Hit, Shape; end;
+            Move: (p in S iff (p in S & p in T))
+            proof thus thesis by Form, Pairs; end;
+            thus thesis by Hit, Move;
+          end;
+          thus thesis by Members, SubsetDef;
+        end;
+        Test: (T = S iff (T c= S & S c= T))
+        proof thus thesis by Equality; end;
+        thus thesis by Generates, Back, Test;
+      end;
+      Retention: (for T being set holds retains_all(R,S,T))
+      proof thus thesis by AllSubsets, RetentionDef; end;
+      thus thesis by Retention, MinimalDef;
+    end;
+    Criterion: (minimal_generators(R,S) iff exclusive_ends(S))
+    proof thus thesis by Necessary, Sufficient; end;
+    thus thesis by Contains, Criterion;
+  end;
+
+  :: A witness after insertion is either old or the inserted pair.
+  Starts: (for D, T being set holds for i, j, x being object st adjoins(D,T,ordered_pair(i,j))
+    holds (x in graph_domain(T) iff (x in graph_domain(D) or x = i)))
+  proof
+    let D, T be set;
+    let i, j, x be object;
+    assume Add: adjoins(D,T,ordered_pair(i,j));
+    Law: (for p being object holds (p in T iff (p in D or p = ordered_pair(i,j))))
+    proof thus thesis by Add, AddsDef, MatchDef; end;
+    Split: (for v being object holds (ordered_pair(x,v) in T iff
+      (ordered_pair(x,v) in D or (x = i & v = j))))
+    proof
+      let v be object;
+      Entry: (ordered_pair(x,v) in T iff (ordered_pair(x,v) in D or ordered_pair(x,v) = ordered_pair(i,j)))
+      proof thus thesis by Law; end;
+      Match: (ordered_pair(x,v) = ordered_pair(i,j) iff (x = i & v = j))
+      proof thus thesis by OrderedPairDef, UnorderedPairDef; end;
+      thus thesis by Entry, Match;
+    end;
+    Read: (x in graph_domain(T) implies x in graph_domain(D) or x = i)
+    proof
+      assume Hit: x in graph_domain(T);
+      Partner: (ex v being object st v in graph_range(T) & ordered_pair(x,v) in T)
+      proof thus thesis by Hit, DomainDef, GraphRangeDef; end;
+      Each: (for v being object st v in graph_range(T) holds
+        (ordered_pair(x,v) in T implies x in graph_domain(D) or x = i))
+      proof
+        let v be object;
+        assume PartnerEnd: v in graph_range(T);
+        Test: (ordered_pair(x,v) in T iff (ordered_pair(x,v) in D or (x = i & v = j)))
+        proof thus thesis by Split; end;
+        Project: (ordered_pair(x,v) in D implies x in graph_domain(D) & v in graph_range(D))
+        proof thus thesis by Ends; end;
+        thus thesis by Test, Project;
+      end;
+      thus thesis by Partner, Each;
+    end;
+    Keep: (x in graph_domain(D) implies x in graph_domain(T))
+    proof
+      assume Hit: x in graph_domain(D);
+      Partner: (ex v being object st v in graph_range(D) & ordered_pair(x,v) in D)
+      proof thus thesis by Hit, DomainDef, GraphRangeDef; end;
+      Each: (for v being object st v in graph_range(D) holds
+        (ordered_pair(x,v) in D implies x in graph_domain(T)))
+      proof
+        let v be object;
+        assume PartnerEnd: v in graph_range(D);
+        Test: (ordered_pair(x,v) in T iff (ordered_pair(x,v) in D or (x = i & v = j)))
+        proof thus thesis by Split; end;
+        Project: (ordered_pair(x,v) in T implies x in graph_domain(T) & v in graph_range(T))
+        proof thus thesis by Ends; end;
+        thus thesis by Test, Project;
+      end;
+      thus thesis by Partner, Each;
+    end;
+    New: (x = i implies x in graph_domain(T))
+    proof
+      Test: (ordered_pair(i,j) in T iff (ordered_pair(i,j) in D or ordered_pair(i,j) = ordered_pair(i,j)))
+      proof thus thesis by Law; end;
+      Edge: (ordered_pair(i,j) in T)
+      proof thus thesis by Test; end;
+      Project: (ordered_pair(i,j) in T implies i in graph_domain(T) & j in graph_range(T))
+      proof thus thesis by Ends; end;
+      Point: (i in graph_domain(T))
+      proof thus thesis by Edge, Project; end;
+      thus thesis by Point;
+    end;
+    thus thesis by Read, Keep, New;
+  end;
+
+  EndsAt: (for D, T being set holds for i, j, y being object st adjoins(D,T,ordered_pair(i,j))
+    holds (y in graph_range(T) iff (y in graph_range(D) or y = j)))
+  proof
+    let D, T be set;
+    let i, j, y be object;
+    assume Add: adjoins(D,T,ordered_pair(i,j));
+    Law: (for p being object holds (p in T iff (p in D or p = ordered_pair(i,j))))
+    proof thus thesis by Add, AddsDef, MatchDef; end;
+    Split: (for u being object holds (ordered_pair(u,y) in T iff
+      (ordered_pair(u,y) in D or (u = i & y = j))))
+    proof
+      let u be object;
+      Entry: (ordered_pair(u,y) in T iff (ordered_pair(u,y) in D or ordered_pair(u,y) = ordered_pair(i,j)))
+      proof thus thesis by Law; end;
+      Match: (ordered_pair(u,y) = ordered_pair(i,j) iff (u = i & y = j))
+      proof thus thesis by OrderedPairDef, UnorderedPairDef; end;
+      thus thesis by Entry, Match;
+    end;
+    Read: (y in graph_range(T) implies y in graph_range(D) or y = j)
+    proof
+      assume Hit: y in graph_range(T);
+      Partner: (ex u being object st u in graph_domain(T) & ordered_pair(u,y) in T)
+      proof thus thesis by Hit, GraphRangeDef, DomainDef; end;
+      Each: (for u being object st u in graph_domain(T) holds
+        (ordered_pair(u,y) in T implies y in graph_range(D) or y = j))
+      proof
+        let u be object;
+        assume PartnerEnd: u in graph_domain(T);
+        Test: (ordered_pair(u,y) in T iff (ordered_pair(u,y) in D or (u = i & y = j)))
+        proof thus thesis by Split; end;
+        Project: (ordered_pair(u,y) in D implies u in graph_domain(D) & y in graph_range(D))
+        proof thus thesis by Ends; end;
+        thus thesis by Test, Project;
+      end;
+      thus thesis by Partner, Each;
+    end;
+    Keep: (y in graph_range(D) implies y in graph_range(T))
+    proof
+      assume Hit: y in graph_range(D);
+      Partner: (ex u being object st u in graph_domain(D) & ordered_pair(u,y) in D)
+      proof thus thesis by Hit, GraphRangeDef, DomainDef; end;
+      Each: (for u being object st u in graph_domain(D) holds
+        (ordered_pair(u,y) in D implies y in graph_range(T)))
+      proof
+        let u be object;
+        assume PartnerEnd: u in graph_domain(D);
+        Test: (ordered_pair(u,y) in T iff (ordered_pair(u,y) in D or (u = i & y = j)))
+        proof thus thesis by Split; end;
+        Project: (ordered_pair(u,y) in T implies u in graph_domain(T) & y in graph_range(T))
+        proof thus thesis by Ends; end;
+        thus thesis by Test, Project;
+      end;
+      thus thesis by Partner, Each;
+    end;
+    New: (y = j implies y in graph_range(T))
+    proof
+      Test: (ordered_pair(i,j) in T iff (ordered_pair(i,j) in D or ordered_pair(i,j) = ordered_pair(i,j)))
+      proof thus thesis by Law; end;
+      Edge: (ordered_pair(i,j) in T)
+      proof thus thesis by Test; end;
+      Project: (ordered_pair(i,j) in T implies i in graph_domain(T) & j in graph_range(T))
+      proof thus thesis by Ends; end;
+      Point: (j in graph_range(T))
+      proof thus thesis by Edge, Project; end;
+      thus thesis by Point;
+    end;
+    thus thesis by Read, Keep, New;
+  end;
+
+  :: For either axis B is obtained from D by adjoining the coordinate i.
+  Restore: (for A, B, D being set holds for i being object st adjoins(D,B,i)
+    holds (A c= B iff restores(A,D,i)))
+  proof
+    let A, B, D be set;
+    let i be object;
+    assume Add: adjoins(D,B,i);
+    Law: (for x being object holds (x in B iff (x in D or matches(x,i))))
+    proof thus thesis by Add, AddsDef; end;
+    Need: (A c= B implies restores(A,D,i))
+    proof
+      assume Part: A c= B;
+      Missing: (for x being object st x in A & not x in D holds matches(x,i))
+      proof
+        let x be object;
+        Move: (x in A implies x in B)
+        proof thus thesis by Part, SubsetDef; end;
+        Split: (x in B iff (x in D or matches(x,i)))
+        proof thus thesis by Law; end;
+        thus thesis by Move, Split;
+      end;
+      thus thesis by Missing, RestoresDef;
+    end;
+    Enough: (restores(A,D,i) implies A c= B)
+    proof
+      assume All: restores(A,D,i);
+      Lost: (for x being object st x in A & not x in D holds matches(x,i))
+      proof thus thesis by All, RestoresDef; end;
+      Members: (for x being object st x in A holds x in B)
+      proof
+        let x be object;
+        Fix: (x in A & not x in D implies matches(x,i))
+        proof thus thesis by Lost; end;
+        Split: (x in B iff (x in D or matches(x,i)))
+        proof thus thesis by Law; end;
+        thus thesis by Fix, Split;
+      end;
+      thus thesis by Members, SubsetDef;
+    end;
+    thus thesis by Need, Enough;
+  end;
+
+  :: T need not be a subset of S. Its edges lie in the old cut.
+  CompareCuts: (for S, T being set st S c= generated_cut(R,S) & T c= generated_cut(R,S)
+    holds (generated_cut(R,T) = generated_cut(R,S) iff
+      (graph_domain(S) c= graph_domain(T) & graph_range(S) c= graph_range(T))))
+  proof
+    let S, T be set;
+    assume Inside: S c= generated_cut(R,S) & T c= generated_cut(R,S);
+    Lower: (T c= generated_cut(R,S) implies generated_cut(R,T) c= generated_cut(R,S))
+    proof thus thesis by Forced; end;
+    Down: (generated_cut(R,T) c= generated_cut(R,S))
+    proof thus thesis by Inside, Lower; end;
+    Test: (generated_cut(R,T) = generated_cut(R,S) iff
+      (generated_cut(R,T) c= generated_cut(R,S) & generated_cut(R,S) c= generated_cut(R,T)))
+    proof thus thesis by Equality; end;
+    Need: (generated_cut(R,S) c= generated_cut(R,T) implies
+      graph_domain(S) c= graph_domain(T) & graph_range(S) c= graph_range(T))
+    proof
+      assume Up: generated_cut(R,S) c= generated_cut(R,T);
+      Cover: (S c= generated_cut(R,T))
+      proof thus thesis by Inside, Up, SubsetDef; end;
+      Part: (S c= set_intersection(R,cartesian_product(graph_domain(T),graph_range(T))))
+      proof thus thesis by Cover, SubsetDef, GeneratedCutDef, SetIntersectionDef; end;
+      Apply: (S c= set_intersection(R,cartesian_product(graph_domain(T),graph_range(T))) implies
+        graph_domain(S) c= graph_domain(T) & graph_range(S) c= graph_range(T))
+      proof thus thesis by Factors; end;
+      thus thesis by Part, Apply;
+    end;
+    Enough: (graph_domain(S) c= graph_domain(T) & graph_range(S) c= graph_range(T)
+      implies generated_cut(R,S) c= generated_cut(R,T))
+    proof
+      assume Axes: graph_domain(S) c= graph_domain(T) & graph_range(S) c= graph_range(T);
+      Apply: (graph_domain(S) c= graph_domain(T) & graph_range(S) c= graph_range(T) implies
+        generated_cut(R,S) c= set_intersection(R,cartesian_product(graph_domain(T),graph_range(T))))
+      proof thus thesis by BoxBound; end;
+      Bound: (generated_cut(R,S) c= set_intersection(R,cartesian_product(graph_domain(T),graph_range(T))))
+      proof thus thesis by Axes, Apply; end;
+      thus thesis by Bound, SubsetDef, GeneratedCutDef, SetIntersectionDef;
+    end;
+    thus thesis by Down, Test, Need, Enough;
+  end;
+
+  Result: (for S being set st S c= R & pair_relation(S) & minimal_generators(R,S)
+    holds for a, b, c, d being object st ordered_pair(a,b) in S &
+      ordered_pair(c,d) in generated_cut(R,S) & not ordered_pair(c,d) in S
+    holds
+      (not a in graph_domain(without_edge(S,ordered_pair(a,b))) or
+       not b in graph_range(without_edge(S,ordered_pair(a,b)))) &
+      (ex T being set st adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d))) &
+      (for T being set st adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d))
+      holds
+        (generated_cut(R,T) = generated_cut(R,S) iff
+          (restores(graph_domain(S),graph_domain(without_edge(S,ordered_pair(a,b))),c) &
+           restores(graph_range(S),graph_range(without_edge(S,ordered_pair(a,b))),d))) &
+        (minimal_generators(R,T) iff exclusive_ends(T)) &
+        (both_private(without_edge(S,ordered_pair(a,b)),a,b) implies
+          not generated_cut(R,T) = generated_cut(R,S))))
+  proof
+    let S be set;
+    assume Data: S c= R & pair_relation(S) & minimal_generators(R,S);
+    let a, b, c, d be object;
+    assume Edges: ordered_pair(a,b) in S &
+      ordered_pair(c,d) in generated_cut(R,S) & not ordered_pair(c,d) in S;
+
+    :: The first use of #271 supplies containment and an actual loss.
+    Old: (S c= R & pair_relation(S) implies
+      S c= generated_cut(R,S) & (minimal_generators(R,S) iff exclusive_ends(S)))
+    proof thus thesis by Generators; end;
+    Contains: (S c= generated_cut(R,S))
+    proof thus thesis by Data, Old; end;
+    Private: (exclusive_ends(S))
+    proof thus thesis by Data, Old; end;
+    Each: (for x, y being object st ordered_pair(x,y) in S holds
+      (not x in graph_domain(without_edge(S,ordered_pair(x,y))) or
+       not y in graph_range(without_edge(S,ordered_pair(x,y)))))
+    proof thus thesis by Private, ExclusiveDef; end;
+    Loss: (not a in graph_domain(without_edge(S,ordered_pair(a,b))) or
+           not b in graph_range(without_edge(S,ordered_pair(a,b))))
+    proof
+      Test: (ordered_pair(a,b) in S implies
+        (not a in graph_domain(without_edge(S,ordered_pair(a,b))) or
+         not b in graph_range(without_edge(S,ordered_pair(a,b)))))
+      proof thus thesis by Each; end;
+      thus thesis by Edges, Test;
+    end;
+    Fresh: (ordered_pair(c,d) in generated_cut(R,S))
+    proof thus thesis by Edges; end;
+    Ambient: (ordered_pair(c,d) in R)
+    proof thus thesis by Fresh, GeneratedCutDef; end;
+    Part: (without_edge(S,ordered_pair(a,b)) c= S)
+    proof thus thesis by SubsetDef, DeleteDef; end;
+    Inside: (without_edge(S,ordered_pair(a,b)) c= R)
+    proof thus thesis by Part, Data, SubsetDef; end;
+
+    :: The ambient bound in InsertDef removes no edge.
+    Exists: (ex T being set st adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d)))
+    proof
+      take insert_in(R,without_edge(S,ordered_pair(a,b)),ordered_pair(c,d));
+      Law: (for p being object holds
+        (p in insert_in(R,without_edge(S,ordered_pair(a,b)),ordered_pair(c,d)) iff
+          (p in without_edge(S,ordered_pair(a,b)) or p = ordered_pair(c,d))))
+      proof
+        let p be object;
+        First: (p in without_edge(S,ordered_pair(a,b)) implies p in R)
+        proof thus thesis by Inside, SubsetDef; end;
+        Second: (p = ordered_pair(c,d) implies p in R)
+        proof thus thesis by Ambient; end;
+        thus thesis by First, Second, InsertDef;
+      end;
+      thus thesis by Law, AddsDef, MatchDef;
+    end;
+
+    Exchange: (for T being set st adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d))
+      holds
+        (generated_cut(R,T) = generated_cut(R,S) iff
+          (restores(graph_domain(S),graph_domain(without_edge(S,ordered_pair(a,b))),c) &
+           restores(graph_range(S),graph_range(without_edge(S,ordered_pair(a,b))),d))) &
+        (minimal_generators(R,T) iff exclusive_ends(T)) &
+        (both_private(without_edge(S,ordered_pair(a,b)),a,b) implies
+          not generated_cut(R,T) = generated_cut(R,S)))
+    proof
+      let T be set;
+      assume Add: adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d));
+      Law: (for p being object holds
+        (p in T iff (p in without_edge(S,ordered_pair(a,b)) or p = ordered_pair(c,d))))
+      proof thus thesis by Add, AddsDef, MatchDef; end;
+      Bounded: (T c= generated_cut(R,S))
+      proof
+        Kept: (without_edge(S,ordered_pair(a,b)) c= generated_cut(R,S))
+        proof thus thesis by Part, Contains, SubsetDef; end;
+        Members: (for p being object st p in T holds p in generated_cut(R,S))
+        proof
+          let p be object;
+          Split: (p in T iff (p in without_edge(S,ordered_pair(a,b)) or p = ordered_pair(c,d)))
+          proof thus thesis by Law; end;
+          First: (p in without_edge(S,ordered_pair(a,b)) implies p in generated_cut(R,S))
+          proof thus thesis by Kept, SubsetDef; end;
+          Second: (p = ordered_pair(c,d) implies p in generated_cut(R,S))
+          proof thus thesis by Fresh; end;
+          thus thesis by Split, First, Second;
+        end;
+        thus thesis by Members, SubsetDef;
+      end;
+      Compare: (generated_cut(R,T) = generated_cut(R,S) iff
+        (graph_domain(S) c= graph_domain(T) & graph_range(S) c= graph_range(T)))
+      proof
+        Apply: (S c= generated_cut(R,S) & T c= generated_cut(R,S) implies
+          (generated_cut(R,T) = generated_cut(R,S) iff
+            (graph_domain(S) c= graph_domain(T) & graph_range(S) c= graph_range(T))))
+        proof thus thesis by CompareCuts; end;
+        thus thesis by Contains, Bounded, Apply;
+      end;
+
+      Rows: (graph_domain(S) c= graph_domain(T) iff
+        restores(graph_domain(S),graph_domain(without_edge(S,ordered_pair(a,b))),c))
+      proof
+        Axis: (for x being object holds (x in graph_domain(T) iff
+          (x in graph_domain(without_edge(S,ordered_pair(a,b))) or matches(x,c))))
+        proof
+          let x be object;
+          Project: (adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d)) implies
+            (x in graph_domain(T) iff (x in graph_domain(without_edge(S,ordered_pair(a,b))) or x = c)))
+          proof thus thesis by Starts; end;
+          thus thesis by Add, Project, MatchDef;
+        end;
+        Extend: (adjoins(graph_domain(without_edge(S,ordered_pair(a,b))),graph_domain(T),c))
+        proof thus thesis by Axis, AddsDef; end;
+        Apply: (adjoins(graph_domain(without_edge(S,ordered_pair(a,b))),graph_domain(T),c) implies
+          (graph_domain(S) c= graph_domain(T) iff
+            restores(graph_domain(S),graph_domain(without_edge(S,ordered_pair(a,b))),c)))
+        proof thus thesis by Restore; end;
+        thus thesis by Extend, Apply;
+      end;
+
+      Columns: (graph_range(S) c= graph_range(T) iff
+        restores(graph_range(S),graph_range(without_edge(S,ordered_pair(a,b))),d))
+      proof
+        Axis: (for y being object holds (y in graph_range(T) iff
+          (y in graph_range(without_edge(S,ordered_pair(a,b))) or matches(y,d))))
+        proof
+          let y be object;
+          Project: (adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d)) implies
+            (y in graph_range(T) iff (y in graph_range(without_edge(S,ordered_pair(a,b))) or y = d)))
+          proof thus thesis by EndsAt; end;
+          thus thesis by Add, Project, MatchDef;
+        end;
+        Extend: (adjoins(graph_range(without_edge(S,ordered_pair(a,b))),graph_range(T),d))
+        proof thus thesis by Axis, AddsDef; end;
+        Apply: (adjoins(graph_range(without_edge(S,ordered_pair(a,b))),graph_range(T),d) implies
+          (graph_range(S) c= graph_range(T) iff
+            restores(graph_range(S),graph_range(without_edge(S,ordered_pair(a,b))),d)))
+        proof thus thesis by Restore; end;
+        thus thesis by Extend, Apply;
+      end;
+      Same: (generated_cut(R,T) = generated_cut(R,S) iff
+        (restores(graph_domain(S),graph_domain(without_edge(S,ordered_pair(a,b))),c) &
+         restores(graph_range(S),graph_range(without_edge(S,ordered_pair(a,b))),d)))
+      proof thus thesis by Compare, Rows, Columns; end;
+
+      :: Discharge both hypotheses of #271 anew for the whole exchanged set.
+      Sub: (T c= R)
+      proof
+        Members: (for p being object st p in T holds p in R)
+        proof
+          let p be object;
+          Move: (p in T implies p in generated_cut(R,S))
+          proof thus thesis by Bounded, SubsetDef; end;
+          thus thesis by Move, GeneratedCutDef;
+        end;
+        thus thesis by Members, SubsetDef;
+      end;
+      Shape: (pair_relation(T))
+      proof
+        Original: (for p being object st p in S holds is_pair(p))
+        proof thus thesis by Data, PairRelationDef, ShapeDef; end;
+        AllPairs: (for p being object st p in T holds is_pair(p))
+        proof
+          let p be object;
+          assume Hit: p in T;
+          Split: (p in T iff (p in without_edge(S,ordered_pair(a,b)) or p = ordered_pair(c,d)))
+          proof thus thesis by Law; end;
+          Kept: (p in without_edge(S,ordered_pair(a,b)) implies p in S)
+          proof thus thesis by Part, SubsetDef; end;
+          Cases: (p in S or p = ordered_pair(c,d))
+          proof thus thesis by Hit, Split, Kept; end;
+          First: (p in S implies is_pair(p))
+          proof thus thesis by Original; end;
+          Second: (p = ordered_pair(c,d) implies is_pair(p))
+          proof
+            assume New: p = ordered_pair(c,d);
+            Form: (ex i, j being object st p = ordered_pair(i,j))
+            proof
+              take c, d;
+              thus thesis by New;
+            end;
+            thus thesis by Form, ShapeDef;
+          end;
+          thus thesis by Cases, First, Second;
+        end;
+        thus thesis by AllPairs, PairRelationDef, ShapeDef;
+      end;
+      Criterion: (minimal_generators(R,T) iff exclusive_ends(T))
+      proof
+        Apply: (T c= R & pair_relation(T) implies
+          T c= generated_cut(R,T) & (minimal_generators(R,T) iff exclusive_ends(T)))
+        proof thus thesis by Generators; end;
+        thus thesis by Sub, Shape, Apply;
+      end;
+
+      :: Restoration would force both coordinates of the deleted edge.
+      Blocked: (both_private(without_edge(S,ordered_pair(a,b)),a,b) implies
+        not generated_cut(R,T) = generated_cut(R,S))
+      proof
+        assume Both: both_private(without_edge(S,ordered_pair(a,b)),a,b);
+        Project: (ordered_pair(a,b) in S implies a in graph_domain(S) & b in graph_range(S))
+        proof thus thesis by Ends; end;
+        Points: (a in graph_domain(S) & b in graph_range(S))
+        proof thus thesis by Edges, Project; end;
+        Start: (restores(graph_domain(S),graph_domain(without_edge(S,ordered_pair(a,b))),c)
+          implies a = c)
+        proof
+          assume Fixed: restores(graph_domain(S),graph_domain(without_edge(S,ordered_pair(a,b))),c);
+          AllRows: (for x being object st x in graph_domain(S) &
+            not x in graph_domain(without_edge(S,ordered_pair(a,b))) holds matches(x,c))
+          proof thus thesis by Fixed, RestoresDef; end;
+          AtA: (a in graph_domain(S) & not a in graph_domain(without_edge(S,ordered_pair(a,b)))
+            implies matches(a,c))
+          proof thus thesis by AllRows; end;
+          thus thesis by Points, Both, BothDef, MatchDef, AtA;
+        end;
+        Finish: (restores(graph_range(S),graph_range(without_edge(S,ordered_pair(a,b))),d)
+          implies b = d)
+        proof
+          assume Fixed: restores(graph_range(S),graph_range(without_edge(S,ordered_pair(a,b))),d);
+          AllColumns: (for y being object st y in graph_range(S) &
+            not y in graph_range(without_edge(S,ordered_pair(a,b))) holds matches(y,d))
+          proof thus thesis by Fixed, RestoresDef; end;
+          AtB: (b in graph_range(S) & not b in graph_range(without_edge(S,ordered_pair(a,b)))
+            implies matches(b,d))
+          proof thus thesis by AllColumns; end;
+          thus thesis by Points, Both, BothDef, MatchDef, AtB;
+        end;
+        Equal: (generated_cut(R,T) = generated_cut(R,S) implies a = c & b = d)
+        proof thus thesis by Same, Start, Finish; end;
+        Pair: (ordered_pair(a,b) = ordered_pair(c,d) iff (a = c & b = d))
+        proof thus thesis by OrderedPairDef, UnorderedPairDef; end;
+        Different: (not ordered_pair(a,b) = ordered_pair(c,d))
+        proof
+          Member: (ordered_pair(a,b) in S)
+          proof thus thesis by Edges; end;
+          Move: (ordered_pair(a,b) = ordered_pair(c,d) implies ordered_pair(c,d) in S)
+          proof thus thesis by Member; end;
+          thus thesis by Move, Edges;
+        end;
+        thus thesis by Equal, Pair, Different;
+      end;
+      thus thesis by Same, Criterion, Blocked;
+    end;
+    thus thesis by Loss, Exists, Exchange;
+  end;
+
+  Expanded: (for S being set st S c= R & pair_relation(S) & (for U being set holds retains_all(R,S,U))
+    holds for a, b, c, d being object st ordered_pair(a,b) in S &
+      ordered_pair(c,d) in generated_cut(R,S) & not ordered_pair(c,d) in S
+    holds
+      (not a in graph_domain(without_edge(S,ordered_pair(a,b))) or
+       not b in graph_range(without_edge(S,ordered_pair(a,b)))) &
+      (ex T being set st adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d))) &
+      (for T being set st adjoins(without_edge(S,ordered_pair(a,b)),T,ordered_pair(c,d))
+      holds
+        (generated_cut(R,T) = generated_cut(R,S) iff
+          (restores(graph_domain(S),graph_domain(without_edge(S,ordered_pair(a,b))),c) &
+           restores(graph_range(S),graph_range(without_edge(S,ordered_pair(a,b))),d))) &
+        ((for U being set holds retains_all(R,T,U)) iff exclusive_ends(T)) &
+        (both_private(without_edge(S,ordered_pair(a,b)),a,b) implies
+          not generated_cut(R,T) = generated_cut(R,S))))
+  proof thus thesis by Result, MinimalDef; end;
+
+  Laws: (for S being set st S c= R &
+    (for p being object st p in S holds ex i, j being object st p = ordered_pair(i,j)) &
+    (for U being set st U c= S & generated_cut(R,U) = generated_cut(R,S) holds U = S)
+  holds for a, b, c, d being object st ordered_pair(a,b) in S &
+    ordered_pair(c,d) in generated_cut(R,S) & not ordered_pair(c,d) in S
+  holds
+    (not a in graph_domain(without_edge(S,ordered_pair(a,b))) or
+     not b in graph_range(without_edge(S,ordered_pair(a,b)))) &
+    (ex T being set st (for p being object holds
+      (p in T iff (p in without_edge(S,ordered_pair(a,b)) or matches(p,ordered_pair(c,d)))))) &
+    (for T being set st (for p being object holds
+      (p in T iff (p in without_edge(S,ordered_pair(a,b)) or matches(p,ordered_pair(c,d)))))
+    holds
+      (generated_cut(R,T) = generated_cut(R,S) iff
+        ((for x being object st x in graph_domain(S) &
+          not x in graph_domain(without_edge(S,ordered_pair(a,b))) holds matches(x,c)) &
+         (for y being object st y in graph_range(S) &
+          not y in graph_range(without_edge(S,ordered_pair(a,b))) holds matches(y,d)))) &
+      ((for U being set st U c= T & generated_cut(R,U) = generated_cut(R,T) holds U = T) iff
+        (for x, y being object st ordered_pair(x,y) in T holds
+          (not x in graph_domain(without_edge(T,ordered_pair(x,y))) or
+           not y in graph_range(without_edge(T,ordered_pair(x,y)))))) &
+      (not a in graph_domain(without_edge(S,ordered_pair(a,b))) &
+       not b in graph_range(without_edge(S,ordered_pair(a,b))) implies
+        not generated_cut(R,T) = generated_cut(R,S))))
+  proof thus thesis by Expanded, PairRelationDef, RetentionDef, ExclusiveDef, AddsDef, RestoresDef, BothDef; end;
+  thus thesis by Laws, MatchDef;
+end;
