@@ -1,0 +1,1028 @@
+:: N8M11. Original Base result with local derivations from #219 and #245.
+import .relations;
+import .subset;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+:: IO1 uses the common direction only at a pair of points.
+definition
+  let R, S be set;
+  let x, y be object;
+  pred CommonDef: common_direction(R,S,x,y) means
+    ordered_pair(x,y) in R & ordered_pair(x,y) in S;
+  pred SharedDef: shared_link(R,S,x,y) means
+    x <> y & (common_direction(R,S,x,y) or common_direction(R,S,y,x));
+  pred AgreeDef: directions_agree(R,S,x,y) means
+    (ordered_pair(x,y) in R iff ordered_pair(x,y) in S) &
+    (ordered_pair(y,x) in R iff ordered_pair(y,x) in S);
+  pred FlipDef: flipped(R,S,x,y) means
+    (ordered_pair(x,y) in R & ordered_pair(y,x) in S) or
+    (ordered_pair(y,x) in R & ordered_pair(x,y) in S);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LinkDef: linked(R,x,y) means x <> y & comparable(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred AllDef: comparable_to_all(R,C,x) means
+    for y being object st y in C holds x = y or linked(R,x,y);
+end;
+
+definition
+  let R, C be set;
+  pred ChainDef: chain(R,C) means
+    for x being object st x in C holds comparable_to_all(R,C,x);
+end;
+
+definition
+  let C be set;
+  let x, y be object;
+  pred DistinctDef: distinct_members(C,x,y) means x in C & y in C & x <> y;
+end;
+
+definition
+  let R, S, C be set;
+  let x, y be object;
+  pred ReversalDef: reversed_pair(R,S,C,x,y) means
+    distinct_members(C,x,y) & flipped(R,S,x,y);
+end;
+
+definition
+  let x, y, p be object;
+  pred EndpointDef: endpoint(x,y,p) means x = p or y = p;
+end;
+
+:: Only distinct pairs surviving deletion have to share a direction.
+definition
+  let R, S, C be set;
+  let p be object;
+  pred AfterDef: common_after_deletion(R,S,C,p) means
+    for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+      shared_link(R,S,x,y);
+end;
+
+:: The partner q lies on the indicated R-side of p.
+definition
+  let R, S, C be set;
+  let p, q be object;
+  pred LeftDef: left_partner(R,S,C,p,q) means
+    reversed_pair(R,S,C,p,q) & ordered_pair(q,p) in R;
+  pred RightDef: right_partner(R,S,C,p,q) means
+    reversed_pair(R,S,C,p,q) & ordered_pair(p,q) in R;
+end;
+
+definition
+  let R, S, C be set;
+  let p be object;
+  pred NoLeftDef: no_left_partner(R,S,C,p) means
+    for x being object st x in C holds not left_partner(R,S,C,p,x);
+  pred NoRightDef: no_right_partner(R,S,C,p) means
+    for y being object st y in C holds not right_partner(R,S,C,p,y);
+  pred HasLeftDef: has_left_partner(R,S,C,p) means
+    ex x being object st x in C & left_partner(R,S,C,p,x);
+end;
+
+:: The initial segment consists of the x in C with xRp, including p.
+definition
+  let R, S, C be set;
+  let p be object;
+  pred IncludedDef: segment_included(R,S,C,p) means
+    for x being object st x in C holds
+      (ordered_pair(x,p) in R implies ordered_pair(x,p) in S);
+end;
+
+definition
+  let R, S, C be set;
+  let p, x be object;
+  pred ChangedDef: segment_changed(R,S,C,p,x) means
+    x in C & not (ordered_pair(x,p) in R iff ordered_pair(x,p) in S);
+end;
+
+definition
+  let R, S, C be set;
+  let q be object;
+  pred ProperDef: proper_segment(R,S,C,q) means
+    segment_included(R,S,C,q) & not segment_included(S,R,C,q);
+end;
+
+definition
+  let R, S, V be set;
+  let p, q be object;
+  pred OppositeDef: opposite_segments(R,S,V,p,q) means
+    (proper_segment(R,S,V,p) & proper_segment(S,R,V,q)) or
+    (proper_segment(S,R,V,p) & proper_segment(R,S,V,q));
+end;
+
+:: Restrict both endpoints to V. Inequality is failure of mutual inclusion.
+definition
+  let R, S, V be set;
+  let q be object;
+  pred DiffersDef: segment_differs(R,S,V,q) means
+    not (segment_included(R,S,V,q) & segment_included(S,R,V,q));
+end;
+
+definition
+  let R, S, V be set;
+  pred PreservesDef: preserves_difference(R,S,V) means
+    ex q being object st q in V & segment_differs(R,S,V,q);
+  pred MinimalDef: minimal_difference(R,S,V) means
+    preserves_difference(R,S,V) &
+    (for W being set st W c= V holds (preserves_difference(R,S,W) implies V c= W));
+end;
+
+definition
+  let C, V be set;
+  let p, q be object;
+  pred RetainedDef: retained_survivor(C,V,p,q) means
+    V c= C & q in V & p <> q;
+end;
+
+:: At a survivor q the only possible missing or added row is p.
+definition
+  let R, S, C, V be set;
+  let p, q be object;
+  pred TestsDef: survivor_inclusions(R,S,C,V,p,q) means
+    (segment_included(R,S,V,q) iff not (p in V & right_partner(R,S,C,p,q))) &
+    (segment_included(S,R,V,q) iff not (p in V & left_partner(R,S,C,p,q)));
+end;
+
+:: Test membership in the original change region, even when V omits p.
+definition
+  let R, S, C, V be set;
+  let p be object;
+  pred TouchesDef: touches_change(R,S,C,V,p) means
+    ex q being object st q in V & segment_changed(R,S,C,p,q);
+  pred PairDef: partner_pair(R,S,C,V,p) means
+    ex q being object st q in V & reversed_pair(R,S,C,p,q) & V = unordered_pair(p,q);
+end;
+
+theorem MinimalOrderDifferenceSubchain:
+  for A, R, S, C being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & C c= A & chain(R,C) holds
+    for p being object st p in C & common_after_deletion(R,S,C,p) holds
+      for V being set st V c= C holds
+        (preserves_difference(R,S,V) iff p in V & touches_change(R,S,C,V,p)) &
+        (minimal_difference(R,S,V) iff partner_pair(R,S,C,V,p)) &
+        (for q being object st q in V holds
+          (p <> q implies (segment_differs(R,S,V,q) iff p in V & segment_changed(R,S,C,p,q))) &
+          (p in V & segment_changed(R,S,C,p,q) implies opposite_segments(R,S,V,p,q)))
+proof
+  let A, R, S, C be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & C c= A & chain(R,C);
+  let p be object;
+  assume Repair: p in C & common_after_deletion(R,S,C,p);
+  Pairs: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Data, AgreementDef; end;
+  Domain: (for x being object st x in C holds x in A)
+  proof thus thesis by Data, SubsetDef; end;
+  Chain: (chain(R,C))
+  proof thus thesis by Data; end;
+  First: (partial_order_on(A,R))
+  proof thus thesis by Data; end;
+  Second: (partial_order_on(A,S))
+  proof thus thesis by Data; end;
+  UniqueR: (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+    holds x = y)
+  proof thus thesis by First, PartialOrderDef; end;
+  UniqueS: (for x, y being object st ordered_pair(x,y) in S & ordered_pair(y,x) in S
+    holds x = y)
+  proof thus thesis by Second, PartialOrderDef; end;
+  TransR: (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+    holds ordered_pair(x,z) in R)
+  proof thus thesis by First, PartialOrderDef; end;
+  TransS: (for x, y, z being object st ordered_pair(x,y) in S & ordered_pair(y,z) in S
+    holds ordered_pair(x,z) in S)
+  proof thus thesis by Second, PartialOrderDef; end;
+
+  :: #198 Survivors and Same. Keep both implications for each surviving pair.
+  Good: (common_after_deletion(R,S,C,p))
+  proof thus thesis by Repair; end;
+  Survivors: (for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+    shared_link(R,S,x,y))
+  proof thus thesis by Good, AfterDef; end;
+  Agreement: (for x, y being object st distinct_members(C,x,y) & not endpoint(x,y,p) holds
+    directions_agree(R,S,x,y))
+  proof
+    let x, y be object;
+    assume Remain: distinct_members(C,x,y) & not endpoint(x,y,p);
+    Kept: (distinct_members(C,x,y) & not endpoint(x,y,p) implies shared_link(R,S,x,y))
+    proof thus thesis by Survivors; end;
+    Shared: (shared_link(R,S,x,y))
+    proof thus thesis by Remain, Kept; end;
+    AntiR: (ordered_pair(x,y) in R & ordered_pair(y,x) in R implies x = y)
+    proof thus thesis by UniqueR; end;
+    AntiS: (ordered_pair(x,y) in S & ordered_pair(y,x) in S implies x = y)
+    proof thus thesis by UniqueS; end;
+    Same: (shared_link(R,S,x,y) iff linked(R,x,y) & directions_agree(R,S,x,y))
+    proof thus thesis by AntiR, AntiS, SharedDef, CommonDef, LinkDef, ComparableDef, AgreeDef; end;
+    thus thesis by Shared, Same;
+  end;
+
+  :: A reversal fixes the S-direction once its R-side is known.
+  Orient: (for q being object st reversed_pair(R,S,C,p,q) holds
+    (ordered_pair(q,p) in R implies ordered_pair(p,q) in S) &
+    (ordered_pair(p,q) in R implies ordered_pair(q,p) in S))
+  proof
+    let q be object;
+    assume Bad: reversed_pair(R,S,C,p,q);
+    Apart: (p <> q & flipped(R,S,p,q))
+    proof thus thesis by Bad, ReversalDef, DistinctDef; end;
+    Anti: (ordered_pair(p,q) in R & ordered_pair(q,p) in R implies p = q)
+    proof thus thesis by UniqueR; end;
+    thus thesis by Apart, Anti, FlipDef;
+  end;
+
+  :: A left witness excludes every right partner.
+  Exclude: (has_left_partner(R,S,C,p) implies no_right_partner(R,S,C,p))
+  proof
+    assume Occupied: has_left_partner(R,S,C,p);
+    All: (for y being object st y in C holds not right_partner(R,S,C,p,y))
+    proof
+      let y be object;
+      assume Member: y in C;
+      Each: (for x being object st x in C holds
+        (left_partner(R,S,C,p,x) implies not right_partner(R,S,C,p,y)))
+      proof
+        let x be object;
+        assume Other: x in C;
+        assume Left: left_partner(R,S,C,p,x);
+        Clash: (right_partner(R,S,C,p,y) implies x = y)
+        proof
+          assume Right: right_partner(R,S,C,p,y);
+          Edges: (ordered_pair(x,p) in R & ordered_pair(p,y) in R)
+          proof thus thesis by Left, Right, LeftDef, RightDef; end;
+          XRule: (reversed_pair(R,S,C,p,x) implies
+            (ordered_pair(x,p) in R implies ordered_pair(p,x) in S) &
+            (ordered_pair(p,x) in R implies ordered_pair(x,p) in S))
+          proof thus thesis by Orient; end;
+          YRule: (reversed_pair(R,S,C,p,y) implies
+            (ordered_pair(y,p) in R implies ordered_pair(p,y) in S) &
+            (ordered_pair(p,y) in R implies ordered_pair(y,p) in S))
+          proof thus thesis by Orient; end;
+          BackX: (ordered_pair(p,x) in S)
+          proof thus thesis by Left, XRule, LeftDef; end;
+          BackY: (ordered_pair(y,p) in S)
+          proof thus thesis by Right, YRule, RightDef; end;
+          Across: (ordered_pair(x,p) in R & ordered_pair(p,y) in R implies ordered_pair(x,y) in R)
+          proof thus thesis by TransR; end;
+          Back: (ordered_pair(y,p) in S & ordered_pair(p,x) in S implies ordered_pair(y,x) in S)
+          proof thus thesis by TransS; end;
+          Forward: (ordered_pair(x,y) in R)
+          proof thus thesis by Across, Edges; end;
+          Reverse: (ordered_pair(y,x) in S)
+          proof thus thesis by Back, BackX, BackY; end;
+          XP: (x <> p)
+          proof thus thesis by Left, LeftDef, ReversalDef, DistinctDef; end;
+          YP: (y <> p)
+          proof thus thesis by Right, RightDef, ReversalDef, DistinctDef; end;
+          Away: (not endpoint(x,y,p))
+          proof thus thesis by XP, YP, EndpointDef; end;
+          Pair: (x <> y implies distinct_members(C,x,y))
+          proof thus thesis by Member, Other, DistinctDef; end;
+          Kept: (distinct_members(C,x,y) & not endpoint(x,y,p) implies directions_agree(R,S,x,y))
+          proof thus thesis by Agreement; end;
+          Same: (x <> y implies directions_agree(R,S,x,y))
+          proof thus thesis by Pair, Away, Kept; end;
+          Match: (x <> y implies ordered_pair(x,y) in S)
+          proof thus thesis by Same, Forward, AgreeDef; end;
+          Anti: (ordered_pair(y,x) in S & ordered_pair(x,y) in S implies y = x)
+          proof thus thesis by UniqueS; end;
+          thus thesis by Match, Reverse, Anti;
+        end;
+        Distinct: (right_partner(R,S,C,p,y) implies x <> y)
+        proof
+          assume Right: right_partner(R,S,C,p,y);
+          Equal: (x = y implies ordered_pair(p,x) in R)
+          proof
+            assume Identity: x = y;
+            thus thesis by Identity, Right, RightDef;
+          end;
+          Apart: (p <> x & ordered_pair(x,p) in R)
+          proof thus thesis by Left, LeftDef, ReversalDef, DistinctDef; end;
+          Anti: (ordered_pair(p,x) in R & ordered_pair(x,p) in R implies p = x)
+          proof thus thesis by UniqueR; end;
+          thus thesis by Equal, Apart, Anti;
+        end;
+        thus thesis by Clash, Distinct;
+      end;
+      thus thesis by Occupied, Each, HasLeftDef;
+    end;
+    thus thesis by All, NoRightDef;
+  end;
+  Vacant: (not has_left_partner(R,S,C,p) implies no_left_partner(R,S,C,p))
+  proof
+    assume None: not has_left_partner(R,S,C,p);
+    All: (for x being object st x in C holds not left_partner(R,S,C,p,x))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Supply: (left_partner(R,S,C,p,x) implies has_left_partner(R,S,C,p))
+      proof
+        assume Left: left_partner(R,S,C,p,x);
+        Witness: (ex z being object st z in C & left_partner(R,S,C,p,z))
+        proof
+          take x;
+          thus thesis by Member, Left;
+        end;
+        thus thesis by Witness, HasLeftDef;
+      end;
+      thus thesis by None, Supply;
+    end;
+    thus thesis by All, NoLeftDef;
+  end;
+  Side: (no_left_partner(R,S,C,p) or no_right_partner(R,S,C,p))
+  proof thus thesis by Vacant, Exclude; end;
+
+  :: #198 transfers the chain comparison to S off the diagonal.
+  :: On the diagonal both closed segments contain p.
+  AtP: (ordered_pair(p,p) in R & ordered_pair(p,p) in S)
+  proof
+    InA: (p in A)
+    proof thus thesis by Repair, Domain; end;
+    ReflR: (for x being object st x in A holds ordered_pair(x,x) in R)
+    proof thus thesis by First, PartialOrderDef; end;
+    ReflS: (for x being object st x in A holds ordered_pair(x,x) in S)
+    proof thus thesis by Second, PartialOrderDef; end;
+    thus thesis by InA, ReflR, ReflS;
+  end;
+
+  :: #219 transfers comparability once for both readings of the pair.
+  LinksAtP: (for x being object st x in C & p <> x holds linked(R,p,x) & linked(S,p,x))
+  proof
+    let x be object;
+    assume Other: x in C & p <> x;
+    Members: (p in C & x in C & p <> x)
+    proof thus thesis by Repair, Other; end;
+    Row: (comparable_to_all(R,C,p))
+    proof thus thesis by Members, Chain, ChainDef; end;
+    Old: (linked(R,p,x))
+    proof thus thesis by Members, Row, AllDef; end;
+    Both: (p in A & x in A)
+    proof thus thesis by Members, Domain; end;
+    Rule: (p in A & x in A & p <> x implies
+      (comparable(R,p,x) iff comparable(S,p,x)))
+    proof thus thesis by Pairs; end;
+    Links: (linked(R,p,x) iff linked(S,p,x))
+    proof thus thesis by Rule, Both, LinkDef; end;
+    New: (linked(S,p,x))
+    proof thus thesis by Old, Links; end;
+    thus thesis by Old, New;
+  end;
+  Classify: (for x being object st x in C holds
+    (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+    (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+  proof
+    let x be object;
+    assume Member: x in C;
+    Guard: (distinct_members(C,p,x) iff p <> x)
+    proof thus thesis by Member, Repair, DistinctDef; end;
+    Diagonal: (p = x implies ordered_pair(x,p) in R & ordered_pair(x,p) in S)
+    proof
+      assume Equal: p = x;
+      thus thesis by Equal, AtP;
+    end;
+    Off: (p <> x implies
+      (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+      (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+    proof
+      assume Apart: p <> x;
+      Rule: (x in C & p <> x implies linked(R,p,x) & linked(S,p,x))
+      proof thus thesis by LinksAtP; end;
+      Both: (linked(R,p,x) & linked(S,p,x))
+      proof thus thesis by Member, Apart, Rule; end;
+      AntiR: (ordered_pair(p,x) in R & ordered_pair(x,p) in R implies p = x)
+      proof thus thesis by UniqueR; end;
+      AntiS: (ordered_pair(p,x) in S & ordered_pair(x,p) in S implies p = x)
+      proof thus thesis by UniqueS; end;
+      Pair: (distinct_members(C,p,x))
+      proof thus thesis by Guard, Apart; end;
+      thus thesis by Pair, Both, AntiR, AntiS, LinkDef, ComparableDef, LeftDef, RightDef, ReversalDef, FlipDef;
+    end;
+    On: (p = x implies not left_partner(R,S,C,p,x) & not right_partner(R,S,C,p,x))
+    proof thus thesis by Guard, LeftDef, RightDef, ReversalDef; end;
+    thus thesis by Off, On, Diagonal;
+  end;
+  Exact: (for x being object holds
+    (segment_changed(R,S,C,p,x) iff reversed_pair(R,S,C,p,x)))
+  proof
+    let x be object;
+    Cases: (x in C implies
+      (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+      (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+    proof thus thesis by Classify; end;
+    Split: (reversed_pair(R,S,C,p,x) iff left_partner(R,S,C,p,x) or right_partner(R,S,C,p,x))
+    proof thus thesis by LeftDef, RightDef, ReversalDef, FlipDef; end;
+    Inside: (reversed_pair(R,S,C,p,x) implies x in C)
+    proof thus thesis by ReversalDef, DistinctDef; end;
+    thus thesis by Cases, Split, Inside, ChangedDef;
+  end;
+
+  :: Absence of a loss gives one inclusion. Absence of a gain gives the other.
+  Forward: (no_left_partner(R,S,C,p) implies segment_included(R,S,C,p))
+  proof
+    assume None: no_left_partner(R,S,C,p);
+    All: (for x being object st x in C holds
+      (ordered_pair(x,p) in R implies ordered_pair(x,p) in S))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Clear: (not left_partner(R,S,C,p,x))
+      proof thus thesis by Member, None, NoLeftDef; end;
+      Cases: (x in C implies
+        (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+        (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+      proof thus thesis by Classify; end;
+      thus thesis by Member, Clear, Cases;
+    end;
+    thus thesis by All, IncludedDef;
+  end;
+  Backward: (no_right_partner(R,S,C,p) implies segment_included(S,R,C,p))
+  proof
+    assume None: no_right_partner(R,S,C,p);
+    All: (for x being object st x in C holds
+      (ordered_pair(x,p) in S implies ordered_pair(x,p) in R))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Clear: (not right_partner(R,S,C,p,x))
+      proof thus thesis by Member, None, NoRightDef; end;
+      Cases: (x in C implies
+        (left_partner(R,S,C,p,x) iff ordered_pair(x,p) in R & not ordered_pair(x,p) in S) &
+        (right_partner(R,S,C,p,x) iff ordered_pair(x,p) in S & not ordered_pair(x,p) in R))
+      proof thus thesis by Classify; end;
+      thus thesis by Member, Clear, Cases;
+    end;
+    thus thesis by All, IncludedDef;
+  end;
+  Nested: (segment_included(R,S,C,p) or segment_included(S,R,C,p))
+  proof thus thesis by Side, Forward, Backward; end;
+
+  :: At a surviving endpoint q only the row of p can change. Agreement
+  :: applies to distinct survivors, so handle the diagonal separately.
+  Local: (for q, x being object st q in C & p <> q holds
+    (segment_changed(R,S,C,q,x) implies x = p))
+  proof
+    let q, x be object;
+    assume Survivor: q in C & p <> q;
+    assume Change: segment_changed(R,S,C,q,x);
+    Member: (x in C)
+    proof thus thesis by Change, ChangedDef; end;
+    Off: (x <> q)
+    proof
+      Diagonal: (x = q implies ordered_pair(x,q) in R & ordered_pair(x,q) in S)
+      proof
+        assume Equal: x = q;
+        InA: (q in A)
+        proof thus thesis by Survivor, Domain; end;
+        ReflR: (for y being object st y in A holds ordered_pair(y,y) in R)
+        proof thus thesis by First, PartialOrderDef; end;
+        ReflS: (for y being object st y in A holds ordered_pair(y,y) in S)
+        proof thus thesis by Second, PartialOrderDef; end;
+        AtQ: (ordered_pair(q,q) in R & ordered_pair(q,q) in S)
+        proof thus thesis by InA, ReflR, ReflS; end;
+        thus thesis by Equal, AtQ;
+      end;
+      thus thesis by Change, Diagonal, ChangedDef;
+    end;
+    Pair: (distinct_members(C,x,q))
+    proof thus thesis by Survivor, Member, Off, DistinctDef; end;
+    Rule: (distinct_members(C,x,q) & not endpoint(x,q,p) implies directions_agree(R,S,x,q))
+    proof thus thesis by Agreement; end;
+    Different: (not directions_agree(R,S,x,q))
+    proof thus thesis by Change, ChangedDef, AgreeDef; end;
+    thus thesis by Pair, Rule, Different, Survivor, EndpointDef;
+  end;
+
+  :: #245 Test on V. A missing p makes both implications vacuous at p.
+  :: Keep the partners on C and use Local there for all other rows.
+  Test: (for V being set holds for q being object st retained_survivor(C,V,p,q) holds
+    survivor_inclusions(R,S,C,V,p,q))
+  proof
+    let V be set;
+    let q be object;
+    assume Kept: retained_survivor(C,V,p,q);
+    Bounds: (V c= C & q in V & p <> q)
+    proof thus thesis by Kept, RetainedDef; end;
+    Within: (for x being object st x in V holds x in C)
+    proof thus thesis by Bounds, SubsetDef; end;
+    Survivor: (q in C & p <> q)
+    proof thus thesis by Bounds, Within; end;
+    Pair: (distinct_members(C,p,q))
+    proof thus thesis by Repair, Survivor, DistinctDef; end;
+    Mirror: ((left_partner(R,S,C,p,q) iff ordered_pair(p,q) in S & not ordered_pair(p,q) in R) &
+      (right_partner(R,S,C,p,q) iff ordered_pair(p,q) in R & not ordered_pair(p,q) in S))
+    proof
+      Rule: (q in C & p <> q implies linked(R,p,q) & linked(S,p,q))
+      proof thus thesis by LinksAtP; end;
+      Both: (linked(R,p,q) & linked(S,p,q))
+      proof thus thesis by Survivor, Rule; end;
+      AntiR: (ordered_pair(p,q) in R & ordered_pair(q,p) in R implies p = q)
+      proof thus thesis by UniqueR; end;
+      AntiS: (ordered_pair(p,q) in S & ordered_pair(q,p) in S implies p = q)
+      proof thus thesis by UniqueS; end;
+      thus thesis by Pair, Both, AntiR, AntiS, LinkDef, ComparableDef, LeftDef, RightDef, ReversalDef, FlipDef;
+    end;
+    KeepR: (segment_included(R,S,V,q) implies
+      (p in V implies (ordered_pair(p,q) in R implies ordered_pair(p,q) in S)))
+    proof
+      assume Inc: segment_included(R,S,V,q);
+      thus thesis by Inc, IncludedDef;
+    end;
+    KeepS: (segment_included(S,R,V,q) implies
+      (p in V implies (ordered_pair(p,q) in S implies ordered_pair(p,q) in R)))
+    proof
+      assume Inc: segment_included(S,R,V,q);
+      thus thesis by Inc, IncludedDef;
+    end;
+    Away: (for x being object st x in C holds
+      (x <> p implies (ordered_pair(x,q) in R iff ordered_pair(x,q) in S)))
+    proof
+      let x be object;
+      assume Member: x in C;
+      Rule: (q in C & p <> q implies (segment_changed(R,S,C,q,x) implies x = p))
+      proof thus thesis by Local; end;
+      Only: (segment_changed(R,S,C,q,x) implies x = p)
+      proof thus thesis by Survivor, Rule; end;
+      thus thesis by Member, Only, ChangedDef;
+    end;
+    RestoreR: ((p in V implies (ordered_pair(p,q) in R implies ordered_pair(p,q) in S)) implies
+      segment_included(R,S,V,q))
+    proof
+      assume Center: p in V implies (ordered_pair(p,q) in R implies ordered_pair(p,q) in S);
+      All: (for x being object st x in V holds
+        (ordered_pair(x,q) in R implies ordered_pair(x,q) in S))
+      proof
+        let x be object;
+        assume InV: x in V;
+        Member: (x in C)
+        proof thus thesis by InV, Within; end;
+        Rule: (x in C implies (x <> p implies (ordered_pair(x,q) in R iff ordered_pair(x,q) in S)))
+        proof thus thesis by Away; end;
+        Here: (x = p implies (ordered_pair(x,q) in R implies ordered_pair(x,q) in S))
+        proof
+          assume Equal: x = p;
+          HasP: (p in V)
+          proof thus thesis by Equal, InV; end;
+          thus thesis by Equal, HasP, Center;
+        end;
+        thus thesis by Member, Rule, Here;
+      end;
+      thus thesis by All, IncludedDef;
+    end;
+    RestoreS: ((p in V implies (ordered_pair(p,q) in S implies ordered_pair(p,q) in R)) implies
+      segment_included(S,R,V,q))
+    proof
+      assume Center: p in V implies (ordered_pair(p,q) in S implies ordered_pair(p,q) in R);
+      All: (for x being object st x in V holds
+        (ordered_pair(x,q) in S implies ordered_pair(x,q) in R))
+      proof
+        let x be object;
+        assume InV: x in V;
+        Member: (x in C)
+        proof thus thesis by InV, Within; end;
+        Rule: (x in C implies (x <> p implies (ordered_pair(x,q) in R iff ordered_pair(x,q) in S)))
+        proof thus thesis by Away; end;
+        Here: (x = p implies (ordered_pair(x,q) in S implies ordered_pair(x,q) in R))
+        proof
+          assume Equal: x = p;
+          HasP: (p in V)
+          proof thus thesis by Equal, InV; end;
+          thus thesis by Equal, HasP, Center;
+        end;
+        thus thesis by Member, Rule, Here;
+      end;
+      thus thesis by All, IncludedDef;
+    end;
+    FirstTest: (segment_included(R,S,V,q) iff not (p in V & right_partner(R,S,C,p,q)))
+    proof thus thesis by KeepR, RestoreR, Mirror; end;
+    SecondTest: (segment_included(S,R,V,q) iff not (p in V & left_partner(R,S,C,p,q)))
+    proof thus thesis by KeepS, RestoreS, Mirror; end;
+    thus thesis by FirstTest, SecondTest, TestsDef;
+  end;
+
+  Other: (for V being set holds for q being object st retained_survivor(C,V,p,q) holds
+    (segment_differs(R,S,V,q) iff p in V & segment_changed(R,S,C,p,q)))
+  proof
+    let V be set;
+    let q be object;
+    assume Kept: retained_survivor(C,V,p,q);
+    Rule: (retained_survivor(C,V,p,q) implies
+      survivor_inclusions(R,S,C,V,p,q))
+    proof thus thesis by Test; end;
+    Checks: ((segment_included(R,S,V,q) iff not (p in V & right_partner(R,S,C,p,q))) &
+      (segment_included(S,R,V,q) iff not (p in V & left_partner(R,S,C,p,q))))
+    proof thus thesis by Kept, Rule, TestsDef; end;
+    Split: (reversed_pair(R,S,C,p,q) iff left_partner(R,S,C,p,q) or right_partner(R,S,C,p,q))
+    proof thus thesis by LeftDef, RightDef, ReversalDef, FlipDef; end;
+    Delta: (segment_changed(R,S,C,p,q) iff reversed_pair(R,S,C,p,q))
+    proof thus thesis by Exact; end;
+    Sides: (segment_changed(R,S,C,p,q) iff left_partner(R,S,C,p,q) or right_partner(R,S,C,p,q))
+    proof thus thesis by Split, Delta; end;
+    thus thesis by Checks, Sides, DiffersDef;
+  end;
+
+  Hit: (for V being set holds for x being object st x in V & segment_changed(R,S,C,p,x)
+    holds touches_change(R,S,C,V,p))
+  proof
+    let V be set;
+    let x be object;
+    assume Point: x in V & segment_changed(R,S,C,p,x);
+    Witness: (ex q being object st q in V & segment_changed(R,S,C,p,q))
+    proof
+      take x;
+      thus thesis by Point;
+    end;
+    thus thesis by Witness, TouchesDef;
+  end;
+
+  :: At p a retained change witnesses unequal segments directly.
+  :: Without such a witness every row in V agrees.
+  Center: (for V being set st V c= C holds
+    (segment_differs(R,S,V,p) iff touches_change(R,S,C,V,p)))
+  proof
+    let V be set;
+    assume Part: V c= C;
+    Miss: (not touches_change(R,S,C,V,p) implies not segment_differs(R,S,V,p))
+    proof
+      assume None: not touches_change(R,S,C,V,p);
+      Rows: (for x being object st x in V holds
+        (ordered_pair(x,p) in R iff ordered_pair(x,p) in S))
+      proof
+        let x be object;
+        assume Member: x in V;
+        Inside: (x in C)
+        proof thus thesis by Member, Part, SubsetDef; end;
+        Rule: (x in V & segment_changed(R,S,C,p,x) implies touches_change(R,S,C,V,p))
+        proof thus thesis by Hit; end;
+        thus thesis by None, Rule, Member, Inside, ChangedDef;
+      end;
+      Both: (segment_included(R,S,V,p) & segment_included(S,R,V,p))
+      proof thus thesis by Rows, IncludedDef; end;
+      thus thesis by Both, DiffersDef;
+    end;
+    Found: (touches_change(R,S,C,V,p) implies segment_differs(R,S,V,p))
+    proof
+      assume Some: touches_change(R,S,C,V,p);
+      Each: (for x being object st x in V holds
+        (segment_changed(R,S,C,p,x) implies segment_differs(R,S,V,p)))
+      proof
+        let x be object;
+        assume Member: x in V;
+        assume Change: segment_changed(R,S,C,p,x);
+        KeepR: (segment_included(R,S,V,p) implies
+          (ordered_pair(x,p) in R implies ordered_pair(x,p) in S))
+        proof
+          assume Inc: segment_included(R,S,V,p);
+          thus thesis by Inc, Member, IncludedDef;
+        end;
+        KeepS: (segment_included(S,R,V,p) implies
+          (ordered_pair(x,p) in S implies ordered_pair(x,p) in R))
+        proof
+          assume Inc: segment_included(S,R,V,p);
+          thus thesis by Inc, Member, IncludedDef;
+        end;
+        thus thesis by Change, KeepR, KeepS, ChangedDef, DiffersDef;
+      end;
+      thus thesis by Some, Each, TouchesDef;
+    end;
+    thus thesis by Found, Miss;
+  end;
+
+  :: Every possible changed endpoint forces the same two conditions.
+  Criterion: (for V being set st V c= C holds
+    (preserves_difference(R,S,V) iff p in V & touches_change(R,S,C,V,p)))
+  proof
+    let V be set;
+    assume Part: V c= C;
+    Rule: (V c= C implies (segment_differs(R,S,V,p) iff touches_change(R,S,C,V,p)))
+    proof thus thesis by Center; end;
+    AtCenter: (segment_differs(R,S,V,p) iff touches_change(R,S,C,V,p))
+    proof thus thesis by Part, Rule; end;
+    Need: (preserves_difference(R,S,V) implies p in V & touches_change(R,S,C,V,p))
+    proof
+      assume Diff: preserves_difference(R,S,V);
+      Each: (for q being object st q in V holds
+        (segment_differs(R,S,V,q) implies p in V & touches_change(R,S,C,V,p)))
+      proof
+        let q be object;
+        assume Member: q in V;
+        assume Change: segment_differs(R,S,V,q);
+        Here: (p = q implies p in V & touches_change(R,S,C,V,p))
+        proof
+          assume Equal: p = q;
+          thus thesis by Equal, Member, Change, AtCenter;
+        end;
+        Away: (p <> q implies p in V & touches_change(R,S,C,V,p))
+        proof
+          assume Apart: p <> q;
+          Retained: (retained_survivor(C,V,p,q))
+          proof thus thesis by Part, Member, Apart, RetainedDef; end;
+          Check: (retained_survivor(C,V,p,q) implies
+            (segment_differs(R,S,V,q) iff p in V & segment_changed(R,S,C,p,q)))
+          proof thus thesis by Other; end;
+          Points: (p in V & segment_changed(R,S,C,p,q))
+          proof thus thesis by Check, Retained, Change; end;
+          Meet: (q in V & segment_changed(R,S,C,p,q) implies touches_change(R,S,C,V,p))
+          proof thus thesis by Hit; end;
+          thus thesis by Member, Points, Meet;
+        end;
+        thus thesis by Here, Away;
+      end;
+      thus thesis by Diff, Each, PreservesDef;
+    end;
+    Enough: (p in V & touches_change(R,S,C,V,p) implies preserves_difference(R,S,V))
+    proof
+      assume Kept: p in V & touches_change(R,S,C,V,p);
+      Witness: (ex q being object st q in V & segment_differs(R,S,V,q))
+      proof
+        take p;
+        thus thesis by Kept, AtCenter;
+      end;
+      thus thesis by Witness, PreservesDef;
+    end;
+    thus thesis by Need, Enough;
+  end;
+
+  PairInside: (for W being set holds for q being object st p in W & q in W holds
+    unordered_pair(p,q) c= W)
+  proof
+    let W be set;
+    let q be object;
+    assume Both: p in W & q in W;
+    Points: (for x being object st x in unordered_pair(p,q) holds x in W)
+    proof
+      let x be object;
+      assume Member: x in unordered_pair(p,q);
+      thus thesis by Member, Both, UnorderedPairDef;
+    end;
+    thus thesis by Points, SubsetDef;
+  end;
+
+  let V be set;
+  assume Part: V c= C;
+  Within: (for x being object st x in V holds x in C)
+  proof thus thesis by Part, SubsetDef; end;
+  Apply: (V c= C implies (preserves_difference(R,S,V) iff p in V & touches_change(R,S,C,V,p)))
+  proof thus thesis by Criterion; end;
+  Characterization: (preserves_difference(R,S,V) iff p in V & touches_change(R,S,C,V,p))
+  proof thus thesis by Part, Apply; end;
+
+  :: Cut down to the two endpoints of any retained reversal.
+  Reduce: (minimal_difference(R,S,V) implies partner_pair(R,S,C,V,p))
+  proof
+    assume Minimal: minimal_difference(R,S,V);
+    Small: (for W being set st W c= V holds (preserves_difference(R,S,W) implies V c= W))
+    proof thus thesis by Minimal, MinimalDef; end;
+    Kept: (p in V & touches_change(R,S,C,V,p))
+    proof thus thesis by Minimal, MinimalDef, Characterization; end;
+    Each: (for q being object st q in V holds
+      (segment_changed(R,S,C,p,q) implies partner_pair(R,S,C,V,p)))
+    proof
+      let q be object;
+      assume Member: q in V;
+      assume Change: segment_changed(R,S,C,p,q);
+      Delta: (segment_changed(R,S,C,p,q) iff reversed_pair(R,S,C,p,q))
+      proof thus thesis by Exact; end;
+      InV: (p in V & q in V implies unordered_pair(p,q) c= V)
+      proof thus thesis by PairInside; end;
+      Sub: (unordered_pair(p,q) c= V)
+      proof thus thesis by InV, Kept, Member; end;
+      InC: (p in C & q in C implies unordered_pair(p,q) c= C)
+      proof thus thesis by PairInside; end;
+      Original: (q in C)
+      proof thus thesis by Member, Within; end;
+      Bound: (unordered_pair(p,q) c= C)
+      proof thus thesis by InC, Original, Repair; end;
+      Points: (p in unordered_pair(p,q) & q in unordered_pair(p,q))
+      proof thus thesis by UnorderedPairDef; end;
+      Meet: (q in unordered_pair(p,q) & segment_changed(R,S,C,p,q) implies
+        touches_change(R,S,C,unordered_pair(p,q),p))
+      proof thus thesis by Hit; end;
+      Cut: (unordered_pair(p,q) c= C implies
+        (preserves_difference(R,S,unordered_pair(p,q)) iff
+          p in unordered_pair(p,q) & touches_change(R,S,C,unordered_pair(p,q),p)))
+      proof thus thesis by Criterion; end;
+      Diff: (preserves_difference(R,S,unordered_pair(p,q)))
+      proof thus thesis by Bound, Cut, Points, Meet, Change; end;
+      Force: (unordered_pair(p,q) c= V implies
+        (preserves_difference(R,S,unordered_pair(p,q)) implies V c= unordered_pair(p,q)))
+      proof thus thesis by Small; end;
+      Back: (V c= unordered_pair(p,q))
+      proof thus thesis by Sub, Force, Diff; end;
+      Same: (for x being object holds (x in V iff x in unordered_pair(p,q)))
+      proof
+        let x be object;
+        Left: (x in V implies x in unordered_pair(p,q))
+        proof thus thesis by Back, SubsetDef; end;
+        Right: (x in unordered_pair(p,q) implies x in V)
+        proof thus thesis by Sub, SubsetDef; end;
+        thus thesis by Left, Right;
+      end;
+      Equal: (V = unordered_pair(p,q))
+      proof thus thesis by Same; end;
+      Witness: (ex y being object st y in V & reversed_pair(R,S,C,p,y) & V = unordered_pair(p,y))
+      proof
+        take q;
+        thus thesis by Member, Delta, Change, Equal;
+      end;
+      thus thesis by Witness, PairDef;
+    end;
+    thus thesis by Kept, Each, TouchesDef;
+  end;
+
+  :: A preserving subset W of the pair must contain p. Its witness
+  :: in the original change region cannot be p, so it must be q.
+  MinimalPair: (partner_pair(R,S,C,V,p) implies minimal_difference(R,S,V))
+  proof
+    assume Two: partner_pair(R,S,C,V,p);
+    Each: (for q being object st q in V holds
+      (reversed_pair(R,S,C,p,q) & V = unordered_pair(p,q) implies minimal_difference(R,S,V)))
+    proof
+      let q be object;
+      assume Member: q in V;
+      assume DataPair: reversed_pair(R,S,C,p,q) & V = unordered_pair(p,q);
+      Shape: (V = unordered_pair(p,q))
+      proof thus thesis by DataPair; end;
+      HasP: (p in V)
+      proof thus thesis by Shape, UnorderedPairDef; end;
+      Delta: (segment_changed(R,S,C,p,q) iff reversed_pair(R,S,C,p,q))
+      proof thus thesis by Exact; end;
+      Meet: (q in V & segment_changed(R,S,C,p,q) implies touches_change(R,S,C,V,p))
+      proof thus thesis by Hit; end;
+      Touch: (touches_change(R,S,C,V,p))
+      proof thus thesis by Member, DataPair, Delta, Meet; end;
+      Diff: (preserves_difference(R,S,V))
+      proof thus thesis by HasP, Touch, Characterization; end;
+      Small: (for W being set st W c= V holds (preserves_difference(R,S,W) implies V c= W))
+      proof
+        let W be set;
+        assume Sub: W c= V;
+        assume Still: preserves_difference(R,S,W);
+        Bound: (W c= C)
+        proof thus thesis by Sub, Part, SubsetDef; end;
+        Rule: (W c= C implies (preserves_difference(R,S,W) iff p in W & touches_change(R,S,C,W,p)))
+        proof thus thesis by Criterion; end;
+        Kept: (p in W & touches_change(R,S,C,W,p))
+        proof thus thesis by Bound, Rule, Still; end;
+        Only: (for x being object st x in W holds (segment_changed(R,S,C,p,x) implies q in W))
+        proof
+          let x be object;
+          assume Point: x in W;
+          assume Change: segment_changed(R,S,C,p,x);
+          InV: (x in V)
+          proof thus thesis by Point, Sub, SubsetDef; end;
+          Choice: (x = p or x = q)
+          proof thus thesis by InV, Shape, UnorderedPairDef; end;
+          TestX: (segment_changed(R,S,C,p,x) iff reversed_pair(R,S,C,p,x))
+          proof thus thesis by Exact; end;
+          Apart: (p <> x)
+          proof thus thesis by Change, TestX, ReversalDef, DistinctDef; end;
+          Equal: (x = q)
+          proof thus thesis by Choice, Apart; end;
+          thus thesis by Equal, Point;
+        end;
+        HasQ: (q in W)
+        proof thus thesis by Kept, Only, TouchesDef; end;
+        Inside: (p in W & q in W implies unordered_pair(p,q) c= W)
+        proof thus thesis by PairInside; end;
+        thus thesis by Kept, HasQ, Shape, Inside;
+      end;
+      thus thesis by Diff, Small, MinimalDef;
+    end;
+    thus thesis by Two, Each, PairDef;
+  end;
+  Minimality: (minimal_difference(R,S,V) iff partner_pair(R,S,C,V,p))
+  proof thus thesis by Reduce, MinimalPair; end;
+
+  :: Restriction preserves the inclusion from #219. A retained partner
+  :: still refutes the reverse inclusion, now with a witness in V.
+  KeepFirst: (segment_included(R,S,C,p) implies segment_included(R,S,V,p))
+  proof
+    assume Inc: segment_included(R,S,C,p);
+    Rows: (for x being object st x in V holds
+      (ordered_pair(x,p) in R implies ordered_pair(x,p) in S))
+    proof
+      let x be object;
+      assume Point: x in V;
+      Member: (x in C)
+      proof thus thesis by Point, Within; end;
+      thus thesis by Member, Inc, IncludedDef;
+    end;
+    thus thesis by Rows, IncludedDef;
+  end;
+  KeepSecond: (segment_included(S,R,C,p) implies segment_included(S,R,V,p))
+  proof
+    assume Inc: segment_included(S,R,C,p);
+    Rows: (for x being object st x in V holds
+      (ordered_pair(x,p) in S implies ordered_pair(x,p) in R))
+    proof
+      let x be object;
+      assume Point: x in V;
+      Member: (x in C)
+      proof thus thesis by Point, Within; end;
+      thus thesis by Member, Inc, IncludedDef;
+    end;
+    thus thesis by Rows, IncludedDef;
+  end;
+  NestedInV: (segment_included(R,S,V,p) or segment_included(S,R,V,p))
+  proof thus thesis by Nested, KeepFirst, KeepSecond; end;
+
+  Endpoints: (for q being object st q in V holds
+    (p <> q implies (segment_differs(R,S,V,q) iff p in V & segment_changed(R,S,C,p,q))) &
+    (p in V & segment_changed(R,S,C,p,q) implies opposite_segments(R,S,V,p,q)))
+  proof
+    let q be object;
+    assume InV: q in V;
+    Change: (p <> q implies (segment_differs(R,S,V,q) iff p in V & segment_changed(R,S,C,p,q)))
+    proof
+      assume Apart: p <> q;
+      Rule: (retained_survivor(C,V,p,q) implies
+        (segment_differs(R,S,V,q) iff p in V & segment_changed(R,S,C,p,q)))
+      proof thus thesis by Other; end;
+      thus thesis by InV, Apart, Part, Rule, RetainedDef;
+    end;
+    Direction: (p in V & segment_changed(R,S,C,p,q) implies opposite_segments(R,S,V,p,q))
+    proof
+      assume Kept: p in V & segment_changed(R,S,C,p,q);
+      Member: (q in C)
+      proof thus thesis by InV, Within; end;
+      Delta: (segment_changed(R,S,C,p,q) iff reversed_pair(R,S,C,p,q))
+      proof thus thesis by Exact; end;
+      Reversal: (reversed_pair(R,S,C,p,q))
+      proof thus thesis by Kept, Delta; end;
+      Apart: (p <> q)
+      proof thus thesis by Reversal, ReversalDef, DistinctDef; end;
+      Split: (reversed_pair(R,S,C,p,q) iff left_partner(R,S,C,p,q) or right_partner(R,S,C,p,q))
+      proof thus thesis by LeftDef, RightDef, ReversalDef, FlipDef; end;
+      Some: (left_partner(R,S,C,p,q) or right_partner(R,S,C,p,q))
+      proof thus thesis by Reversal, Split; end;
+      Cases: (q in C implies
+        (left_partner(R,S,C,p,q) iff ordered_pair(q,p) in R & not ordered_pair(q,p) in S) &
+        (right_partner(R,S,C,p,q) iff ordered_pair(q,p) in S & not ordered_pair(q,p) in R))
+      proof thus thesis by Classify; end;
+      KeepR: (segment_included(R,S,V,p) implies
+        (ordered_pair(q,p) in R implies ordered_pair(q,p) in S))
+      proof
+        assume Inc: segment_included(R,S,V,p);
+        thus thesis by Inc, InV, IncludedDef;
+      end;
+      KeepS: (segment_included(S,R,V,p) implies
+        (ordered_pair(q,p) in S implies ordered_pair(q,p) in R))
+      proof
+        assume Inc: segment_included(S,R,V,p);
+        thus thesis by Inc, InV, IncludedDef;
+      end;
+      Loss: (left_partner(R,S,C,p,q) implies not segment_included(R,S,V,p))
+      proof thus thesis by Cases, Member, KeepR; end;
+      Gain: (right_partner(R,S,C,p,q) implies not segment_included(S,R,V,p))
+      proof thus thesis by Cases, Member, KeepS; end;
+      AtCenter: ((left_partner(R,S,C,p,q) implies proper_segment(S,R,V,p)) &
+        (right_partner(R,S,C,p,q) implies proper_segment(R,S,V,p)))
+      proof thus thesis by NestedInV, Loss, Gain, ProperDef; end;
+
+      Retained: (retained_survivor(C,V,p,q))
+      proof thus thesis by Part, InV, Apart, RetainedDef; end;
+      Check: (retained_survivor(C,V,p,q) implies
+        survivor_inclusions(R,S,C,V,p,q))
+      proof thus thesis by Test; end;
+      HasP: (p in V)
+      proof thus thesis by Kept; end;
+      AtOther: ((segment_included(R,S,V,q) iff not right_partner(R,S,C,p,q)) &
+        (segment_included(S,R,V,q) iff not left_partner(R,S,C,p,q)))
+      proof thus thesis by Retained, HasP, Check, TestsDef; end;
+      thus thesis by AtCenter, AtOther, Some, ProperDef, OppositeDef;
+    end;
+    thus thesis by Change, Direction;
+  end;
+  thus thesis by Characterization, Minimality, Endpoints;
+end;
