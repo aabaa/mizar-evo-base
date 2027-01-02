@@ -1,0 +1,1293 @@
+:: N13M07. Switching between two normalizations to realize a third.
+:: Graph conventions and local arguments from Base #285 and #226.
+import .relations;
+import .subset;
+
+definition
+  let P be set;
+  private pred UniqueDef: functional_graph(P) means
+    for x, y, z being object st ordered_pair(x,y) in P & ordered_pair(x,z) in P
+      holds y = z;
+end;
+
+definition
+  let x be object;
+  let F be set;
+  private pred ValueDef: has_value(x,F) means
+    ex y being object st ordered_pair(x,y) in F;
+end;
+
+definition
+  let A, B, F be set;
+  private pred TypedDef: total_graph(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds has_value(x,F)) &
+    functional_graph(F);
+end;
+
+definition
+  let x, y be object;
+  let F be set;
+  private pred CommonDef: common_value(x,y,F) means
+    ex u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F;
+end;
+
+definition
+  let F, E be set;
+  private pred PreservesDef: preserves_values(F,E) means
+    for x, y being object st ordered_pair(x,y) in E holds common_value(x,y,F);
+end;
+
+:: A common output expresses agreement on the domain of the two total maps.
+definition
+  let x be object;
+  let E, D be set;
+  private pred AgreeDef: agree_at(x,E,D) means
+    ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in D;
+end;
+
+definition
+  let F, E be set;
+  private pred ConstantDef: constant_on_fibers(F,E) means
+    for x, y, z being object st common_value(x,y,F) holds
+      (ordered_pair(x,z) in E iff ordered_pair(y,z) in E);
+end;
+
+definition
+  let F, E, D be set;
+  private pred SaturatedDef: whole_fibers(F,E,D) means
+    for x, y, u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F
+      holds (agree_at(x,E,D) iff agree_at(y,E,D));
+end;
+
+definition
+  let F, E, D be set;
+  private pred PairDef: both_constant(F,E,D) means
+    constant_on_fibers(F,E) & constant_on_fibers(F,D);
+end;
+
+definition
+  let P, Q be set;
+  private pred FunctionsDef: functional_pair(P,Q) means
+    functional_graph(P) & functional_graph(Q);
+end;
+
+definition
+  let A, F, P be set;
+  private pred NormalDef: normalizes(A,F,P) means
+    total_graph(A,A,P) & preserves_values(F,P) & constant_on_fibers(F,P);
+end;
+
+definition
+  let x be object;
+  let E, D, H be set;
+  private pred TripleDef: triple_at(x,E,D,H) means
+    ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in D &
+      ordered_pair(x,z) in H;
+end;
+
+definition
+  let E, D, H be set;
+  private pred PatternDef: agreement_pattern(E,D,H) means
+    for x being object holds
+      (agree_at(x,E,D) & agree_at(x,E,H) iff triple_at(x,E,D,H)) &
+      (agree_at(x,E,D) & agree_at(x,D,H) iff triple_at(x,E,D,H)) &
+      (agree_at(x,E,H) & agree_at(x,D,H) iff triple_at(x,E,D,H)) &
+      not (agree_at(x,E,D) & agree_at(x,E,H) & not agree_at(x,D,H)) &
+      not (agree_at(x,E,D) & agree_at(x,D,H) & not agree_at(x,E,H)) &
+      not (agree_at(x,E,H) & agree_at(x,D,H) & not agree_at(x,E,D));
+end;
+
+definition
+  let A, D, H be set;
+  private func LowerDef: forced_region(A,D,H) -> set means
+    for x being object holds x in it iff x in A & not agree_at(x,D,H);
+end;
+
+definition
+  let A, E, H be set;
+  private func UpperDef: allowed_region(A,E,H) -> set means
+    for x being object holds x in it iff x in A & agree_at(x,E,H);
+end;
+
+definition
+  let A, E, D, H, L, R be set;
+  private pred BoundsDef: boundaries(A,E,D,H,L,R) means
+    for x being object holds
+      (x in L iff x in A & not agree_at(x,D,H)) &
+      (x in R iff x in A & agree_at(x,E,H));
+end;
+
+definition
+  let A, F, W be set;
+  private pred FiberDef: saturated_on(A,F,W) means
+    for x, y, u being object st x in A & y in A &
+      ordered_pair(x,u) in F & ordered_pair(y,u) in F
+      holds (x in W iff y in W);
+end;
+
+:: The selected graph and H have a shared output at every input.
+definition
+  let A, E, D, H, U be set;
+  private pred SwitchDef: realizes(A,E,D,H,U) means
+    U c= A & (for x being object st x in A holds
+      ((x in U & agree_at(x,E,H)) or (not x in U & agree_at(x,D,H))));
+end;
+
+definition
+  let A, E, D, H, L, R be set;
+  private pred IntervalDef: all_choices(A,E,D,H,L,R) means
+    for U being set holds (realizes(A,E,D,H,U) iff L c= U & U c= R);
+end;
+
+definition
+  let A, E, D, L, R be set;
+  private pred FreeDef: free_choices(A,E,D,L,R) means
+    for x being object st x in A holds (x in R & not x in L iff agree_at(x,E,D));
+end;
+
+:: The singleton guard is true for every set U.
+definition
+  let A, E, D, H be set;
+  private pred ExistsDef: feasible(A,E,D,H) means
+    ex U being set st U in {U} & realizes(A,E,D,H,U);
+  private pred CoverDef: covered(A,E,D,H) means
+    for x being object st x in A holds (agree_at(x,E,H) or agree_at(x,D,H));
+end;
+
+definition
+  let A, E, D, H be set;
+  private pred ExistenceDef: exact_test(A,E,D,H) means
+    feasible(A,E,D,H) iff covered(A,E,D,H);
+  private pred OnlyDef: at_most_one(A,E,D,H) means
+    for U, V being set st realizes(A,E,D,H,U) & realizes(A,E,D,H,V) holds U = V;
+end;
+
+definition
+  let A, E, D be set;
+  private pred ApartDef: disjoint_values(A,E,D) means
+    for x being object st x in A holds not agree_at(x,E,D);
+end;
+
+definition
+  let A, E, D, H, L, R be set;
+  private pred SuccessDef: when_feasible(A,E,D,H,L,R) means
+    feasible(A,E,D,H) implies
+      realizes(A,E,D,H,L) & realizes(A,E,D,H,R) &
+      free_choices(A,E,D,L,R) &
+      (at_most_one(A,E,D,H) iff disjoint_values(A,E,D));
+end;
+
+definition
+  let A, F, E, D, H, L, R be set;
+  private pred AnswerDef: classification(A,F,E,D,H,L,R) means
+    saturated_on(A,F,L) & saturated_on(A,F,R) & all_choices(A,E,D,H,L,R) &
+    exact_test(A,E,D,H) & when_feasible(A,E,D,H,L,R);
+end;
+
+theorem TwoChoiceRegion:
+  for A, B, F, E, D, H being set st
+    (F c= cartesian_product(A,B) &
+     (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in F)) &
+     (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+       holds y = z)) &
+    ((E c= cartesian_product(A,A) &
+     (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in E)) &
+     (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(x,z) in E
+       holds y = z)) &
+     (for x, y being object st ordered_pair(x,y) in E holds
+       (ex u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F)) &
+     (for x, y, z being object st
+       (ex u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F)
+       holds (ordered_pair(x,z) in E iff ordered_pair(y,z) in E))) &
+    ((D c= cartesian_product(A,A) &
+     (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in D)) &
+     (for x, y, z being object st ordered_pair(x,y) in D & ordered_pair(x,z) in D
+       holds y = z)) &
+     (for x, y being object st ordered_pair(x,y) in D holds
+       (ex u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F)) &
+     (for x, y, z being object st
+       (ex u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F)
+       holds (ordered_pair(x,z) in D iff ordered_pair(y,z) in D))) &
+    ((H c= cartesian_product(A,A) &
+     (for x being object st x in A holds (ex y being object st ordered_pair(x,y) in H)) &
+     (for x, y, z being object st ordered_pair(x,y) in H & ordered_pair(x,z) in H
+       holds y = z)) &
+     (for x, y being object st ordered_pair(x,y) in H holds
+       (ex u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F)) &
+     (for x, y, z being object st
+       (ex u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F)
+       holds (ordered_pair(x,z) in H iff ordered_pair(y,z) in H)))
+  holds
+    ex L, R being set st
+      (for x being object holds
+        (x in L iff x in A & not (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H)) &
+        (x in R iff x in A & (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H))) &
+      ((for x, y, u being object st x in A & y in A &
+        ordered_pair(x,u) in F & ordered_pair(y,u) in F holds (x in L iff y in L)) &
+      (for x, y, u being object st x in A & y in A &
+        ordered_pair(x,u) in F & ordered_pair(y,u) in F holds (x in R iff y in R)) &
+      (for U being set holds
+        ((U c= A & (for x being object st x in A holds
+          ((x in U & (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H)) or
+           (not x in U & (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H)))))
+         iff L c= U & U c= R)) &
+      ((ex U being set st U in {U} &
+         (U c= A & (for x being object st x in A holds
+           ((x in U & (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H)) or
+            (not x in U & (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H))))))
+       iff (for x being object st x in A holds
+         ((ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H) or
+          (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H)))) &
+      ((ex U being set st U in {U} &
+         (U c= A & (for x being object st x in A holds
+           ((x in U & (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H)) or
+            (not x in U & (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H))))))
+       implies
+         (L c= A & (for x being object st x in A holds
+           ((x in L & (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H)) or
+            (not x in L & (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H))))) &
+         (R c= A & (for x being object st x in A holds
+           ((x in R & (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H)) or
+            (not x in R & (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H))))) &
+         (for x being object st x in A holds
+           (x in R & not x in L iff (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in D))) &
+         ((for U, V being set st
+            (U c= A & (for x being object st x in A holds
+              ((x in U & (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H)) or
+               (not x in U & (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H))))) &
+            (V c= A & (for x being object st x in A holds
+              ((x in V & (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in H)) or
+               (not x in V & (ex z being object st ordered_pair(x,z) in D & ordered_pair(x,z) in H)))))
+           holds U = V)
+          iff (for x being object st x in A holds not (ex z being object st ordered_pair(x,z) in E & ordered_pair(x,z) in D)))))
+proof
+  :: Base #285. Derive the pair intersections from functionality.
+  :: The common graph in two pairs has just one value at x.
+  Match: (for P, Q being set holds for x, z being object st
+    functional_graph(P) & ordered_pair(x,z) in P & agree_at(x,P,Q)
+    holds ordered_pair(x,z) in Q)
+  proof
+    let P, Q be set;
+    let x, z be object;
+    assume Given: functional_graph(P) & ordered_pair(x,z) in P & agree_at(x,P,Q);
+    Unique: (for p, a, b being object st ordered_pair(p,a) in P & ordered_pair(p,b) in P
+      holds a = b)
+    proof
+      thus thesis by Given, UniqueDef;
+    end;
+    Start: (agree_at(x,P,Q))
+    proof
+      thus thesis by Given;
+    end;
+    Hit: (ex w being object st w in {w} & ordered_pair(x,w) in P & ordered_pair(x,w) in Q)
+    proof
+      thus thesis by Start, AgreeDef;
+    end;
+    Each: (for w being object st w in {w} holds
+      (ordered_pair(x,w) in P & ordered_pair(x,w) in Q implies ordered_pair(x,z) in Q))
+    proof
+      let w be object;
+      assume Point: w in {w};
+      assume Edges: ordered_pair(x,w) in P & ordered_pair(x,w) in Q;
+      Compare: (ordered_pair(x,z) in P & ordered_pair(x,w) in P implies z = w)
+      proof
+        thus thesis by Unique;
+      end;
+      Equal: (z = w)
+      proof
+        thus thesis by Given, Edges, Compare;
+      end;
+      thus thesis by Edges, Equal;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  :: At the common output of E and D, agreement with either one supplies H.
+  Extend: (for E, D, H being set holds for x being object st
+    functional_pair(E,D) & agree_at(x,E,D) &
+    (agree_at(x,E,H) or agree_at(x,D,H)) holds triple_at(x,E,D,H))
+  proof
+    let E, D, H be set;
+    let x be object;
+    assume Given: functional_pair(E,D) & agree_at(x,E,D) &
+      (agree_at(x,E,H) or agree_at(x,D,H));
+    Start: (agree_at(x,E,D))
+    proof
+      thus thesis by Given;
+    end;
+    Hit: (ex z being object st z in {z} & ordered_pair(x,z) in E & ordered_pair(x,z) in D)
+    proof
+      thus thesis by Start, AgreeDef;
+    end;
+    Each: (for z being object st z in {z} holds
+      (ordered_pair(x,z) in E & ordered_pair(x,z) in D implies triple_at(x,E,D,H)))
+    proof
+      let z be object;
+      assume Point: z in {z};
+      assume Edges: ordered_pair(x,z) in E & ordered_pair(x,z) in D;
+      ViaE: (functional_graph(E) & ordered_pair(x,z) in E & agree_at(x,E,H)
+        implies ordered_pair(x,z) in H)
+      proof
+        thus thesis by Match;
+      end;
+      ViaD: (functional_graph(D) & ordered_pair(x,z) in D & agree_at(x,D,H)
+        implies ordered_pair(x,z) in H)
+      proof
+        thus thesis by Match;
+      end;
+      Unique: (functional_graph(E) & functional_graph(D))
+      proof
+        thus thesis by Given, FunctionsDef;
+      end;
+      Choice: (agree_at(x,E,H) or agree_at(x,D,H))
+      proof
+        thus thesis by Given;
+      end;
+      Left: (agree_at(x,E,H) implies ordered_pair(x,z) in H)
+      proof
+        thus thesis by Unique, Edges, ViaE;
+      end;
+      Right: (agree_at(x,D,H) implies ordered_pair(x,z) in H)
+      proof
+        thus thesis by Unique, Edges, ViaD;
+      end;
+      Output: (ex t being object st ordered_pair(x,t) in E & ordered_pair(x,t) in D &
+        ordered_pair(x,t) in H)
+      proof
+        take z;
+        thus thesis by Edges, Choice, Left, Right;
+      end;
+      thus thesis by Output, TripleDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  Intersections: (for E, D, H being set st
+    functional_graph(E) & functional_graph(D) & functional_graph(H)
+    holds agreement_pattern(E,D,H))
+  proof
+    let E, D, H be set;
+    assume Unique: functional_graph(E) & functional_graph(D) & functional_graph(H);
+    Cases: (for x being object holds
+      (agree_at(x,E,D) & agree_at(x,E,H) iff triple_at(x,E,D,H)) &
+      (agree_at(x,E,D) & agree_at(x,D,H) iff triple_at(x,E,D,H)) &
+      (agree_at(x,E,H) & agree_at(x,D,H) iff triple_at(x,E,D,H)) &
+      not (agree_at(x,E,D) & agree_at(x,E,H) & not agree_at(x,D,H)) &
+      not (agree_at(x,E,D) & agree_at(x,D,H) & not agree_at(x,E,H)) &
+      not (agree_at(x,E,H) & agree_at(x,D,H) & not agree_at(x,E,D)))
+    proof
+      let x be object;
+      WithED: (functional_pair(E,D) & agree_at(x,E,D) &
+        (agree_at(x,E,H) or agree_at(x,D,H)) implies triple_at(x,E,D,H))
+      proof
+        thus thesis by Extend;
+      end;
+      TwoCases: (agree_at(x,E,D) & (agree_at(x,E,H) or agree_at(x,D,H))
+        implies triple_at(x,E,D,H))
+      proof
+        Pair: (functional_pair(E,D))
+        proof
+          thus thesis by Unique, FunctionsDef;
+        end;
+        thus thesis by Pair, WithED;
+      end;
+      :: For EH and DH the shared map is H. Reorder the witnesses.
+      WithEH: (functional_pair(E,H) & agree_at(x,E,H) &
+        (agree_at(x,E,D) or agree_at(x,H,D)) implies triple_at(x,E,H,D))
+      proof
+        thus thesis by Extend;
+      end;
+      LastCase: (agree_at(x,E,H) & agree_at(x,D,H) implies triple_at(x,E,D,H))
+      proof
+        assume Both: agree_at(x,E,H) & agree_at(x,D,H);
+        Reverse: (agree_at(x,H,D))
+        proof
+          thus thesis by Both, AgreeDef;
+        end;
+        Pair: (functional_pair(E,H))
+        proof
+          thus thesis by Unique, FunctionsDef;
+        end;
+        Premise: (agree_at(x,E,H) & (agree_at(x,E,D) or agree_at(x,H,D)))
+        proof
+          thus thesis by Both, Reverse;
+        end;
+        Reordered: (triple_at(x,E,H,D))
+        proof
+          thus thesis by Pair, Premise, WithEH;
+        end;
+        thus thesis by Reordered, TripleDef;
+      end;
+      Project: (triple_at(x,E,D,H) implies
+        agree_at(x,E,D) & agree_at(x,E,H) & agree_at(x,D,H))
+      proof
+        assume Shared: triple_at(x,E,D,H);
+        thus thesis by Shared, TripleDef, AgreeDef;
+      end;
+      thus thesis by TwoCases, LastCase, Project;
+    end;
+    thus thesis by Cases, PatternDef;
+  end;
+
+  :: Base #226. Reconstruct whole fibres from constancy for each pair.
+  :: Carry the very same common output to another point of the fibre.
+  Carry: (for F, E, D being set holds for x, y, u being object st
+    both_constant(F,E,D) &
+    ordered_pair(x,u) in F & ordered_pair(y,u) in F
+    holds (agree_at(x,E,D) implies agree_at(y,E,D)))
+  proof
+    let F, E, D be set;
+    let x, y, u be object;
+    assume Given: both_constant(F,E,D) &
+      ordered_pair(x,u) in F & ordered_pair(y,u) in F;
+    assume Start: agree_at(x,E,D);
+    AlongE: (for p, q, z being object st common_value(p,q,F) holds
+      (ordered_pair(p,z) in E iff ordered_pair(q,z) in E))
+    proof
+      thus thesis by Given, PairDef, ConstantDef;
+    end;
+    AlongD: (for p, q, z being object st common_value(p,q,F) holds
+      (ordered_pair(p,z) in D iff ordered_pair(q,z) in D))
+    proof
+      thus thesis by Given, PairDef, ConstantDef;
+    end;
+    Shared: (ex v being object st ordered_pair(x,v) in F & ordered_pair(y,v) in F)
+    proof
+      take u;
+      thus thesis by Given;
+    end;
+    Common: (common_value(x,y,F))
+    proof
+      thus thesis by Shared, CommonDef;
+    end;
+    Hit: (ex z being object st z in {z} & ordered_pair(x,z) in E & ordered_pair(x,z) in D)
+    proof
+      thus thesis by Start, AgreeDef;
+    end;
+    Each: (for z being object st z in {z} holds
+      (ordered_pair(x,z) in E & ordered_pair(x,z) in D implies agree_at(y,E,D)))
+    proof
+      let z be object;
+      assume Point: z in {z};
+      assume Edges: ordered_pair(x,z) in E & ordered_pair(x,z) in D;
+      Left: (common_value(x,y,F) implies
+        (ordered_pair(x,z) in E iff ordered_pair(y,z) in E))
+      proof
+        thus thesis by AlongE;
+      end;
+      Right: (common_value(x,y,F) implies
+        (ordered_pair(x,z) in D iff ordered_pair(y,z) in D))
+      proof
+        thus thesis by AlongD;
+      end;
+      Output: (ex t being object st ordered_pair(y,t) in E & ordered_pair(y,t) in D)
+      proof
+        take z;
+        thus thesis by Common, Edges, Left, Right;
+      end;
+      thus thesis by Output, AgreeDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  Saturation: (for F, E, D being set st both_constant(F,E,D)
+    holds whole_fibers(F,E,D))
+  proof
+    let F, E, D be set;
+    assume Given: both_constant(F,E,D);
+    Uniform: (for x, y, u being object st ordered_pair(x,u) in F & ordered_pair(y,u) in F
+      holds (agree_at(x,E,D) iff agree_at(y,E,D)))
+    proof
+      let x, y, u be object;
+      assume Edges: ordered_pair(x,u) in F & ordered_pair(y,u) in F;
+      Forward: (both_constant(F,E,D) &
+        ordered_pair(x,u) in F & ordered_pair(y,u) in F
+        implies (agree_at(x,E,D) implies agree_at(y,E,D)))
+      proof
+        thus thesis by Carry;
+      end;
+      Reverse: (both_constant(F,E,D) &
+        ordered_pair(y,u) in F & ordered_pair(x,u) in F
+        implies (agree_at(y,E,D) implies agree_at(x,E,D)))
+      proof
+        thus thesis by Carry;
+      end;
+      thus thesis by Given, Edges, Forward, Reverse;
+    end;
+    thus thesis by Uniform, SaturatedDef;
+  end;
+
+  :: The interval test works even when the bounds are incompatible.
+  Classify: (for A, E, D, H, L, R being set st boundaries(A,E,D,H,L,R)
+    holds all_choices(A,E,D,H,L,R))
+  proof
+    let A, E, D, H, L, R be set;
+    assume Defined: boundaries(A,E,D,H,L,R);
+    Test: (for x being object holds
+      (x in L iff x in A & not agree_at(x,D,H)) &
+      (x in R iff x in A & agree_at(x,E,H)))
+    proof
+      thus thesis by Defined, BoundsDef;
+    end;
+    Every: (for U being set holds (realizes(A,E,D,H,U) iff L c= U & U c= R))
+    proof
+      let U be set;
+      Needed: (realizes(A,E,D,H,U) implies L c= U & U c= R)
+      proof
+        assume Works: realizes(A,E,D,H,U);
+        Domain: (for x being object st x in U holds x in A)
+        proof
+          thus thesis by Works, SwitchDef, SubsetDef;
+        end;
+        Switch: (for x being object st x in A holds
+          ((x in U & agree_at(x,E,H)) or (not x in U & agree_at(x,D,H))))
+        proof
+          thus thesis by Works, SwitchDef;
+        end;
+        Low: (for x being object st x in L holds x in U)
+        proof
+          let x be object;
+          assume Here: x in L;
+          Limits: ((x in L iff x in A & not agree_at(x,D,H)) &
+            (x in R iff x in A & agree_at(x,E,H)))
+          proof
+            thus thesis by Test;
+          end;
+          Rule: (x in A implies
+            ((x in U & agree_at(x,E,H)) or (not x in U & agree_at(x,D,H))))
+          proof
+            thus thesis by Switch;
+          end;
+          thus thesis by Here, Limits, Rule;
+        end;
+        High: (for x being object st x in U holds x in R)
+        proof
+          let x be object;
+          assume Here: x in U;
+          Inside: (x in U implies x in A)
+          proof
+            thus thesis by Domain;
+          end;
+          Limits: ((x in L iff x in A & not agree_at(x,D,H)) &
+            (x in R iff x in A & agree_at(x,E,H)))
+          proof
+            thus thesis by Test;
+          end;
+          Rule: (x in A implies
+            ((x in U & agree_at(x,E,H)) or (not x in U & agree_at(x,D,H))))
+          proof
+            thus thesis by Switch;
+          end;
+          thus thesis by Here, Inside, Limits, Rule;
+        end;
+        thus thesis by Low, High, SubsetDef;
+      end;
+      Enough: (L c= U & U c= R implies realizes(A,E,D,H,U))
+      proof
+        assume Between: L c= U & U c= R;
+        Low: (for x being object st x in L holds x in U)
+        proof
+          thus thesis by Between, SubsetDef;
+        end;
+        High: (for x being object st x in U holds x in R)
+        proof
+          thus thesis by Between, SubsetDef;
+        end;
+        Domain: (for x being object st x in U holds x in A)
+        proof
+          let x be object;
+          assume Here: x in U;
+          Allowed: (x in U implies x in R)
+          proof
+            thus thesis by High;
+          end;
+          Limits: ((x in L iff x in A & not agree_at(x,D,H)) &
+            (x in R iff x in A & agree_at(x,E,H)))
+          proof
+            thus thesis by Test;
+          end;
+          thus thesis by Here, Allowed, Limits;
+        end;
+        Switch: (for x being object st x in A holds
+          ((x in U & agree_at(x,E,H)) or (not x in U & agree_at(x,D,H))))
+        proof
+          let x be object;
+          assume Here: x in A;
+          Forced: (x in L implies x in U)
+          proof
+            thus thesis by Low;
+          end;
+          Allowed: (x in U implies x in R)
+          proof
+            thus thesis by High;
+          end;
+          Limits: ((x in L iff x in A & not agree_at(x,D,H)) &
+            (x in R iff x in A & agree_at(x,E,H)))
+          proof
+            thus thesis by Test;
+          end;
+          thus thesis by Here, Forced, Allowed, Limits;
+        end;
+        thus thesis by Domain, Switch, SwitchDef, SubsetDef;
+      end;
+      thus thesis by Needed, Enough;
+    end;
+    thus thesis by Every, IntervalDef;
+  end;
+
+  :: Any successful switch covers every point. Open its set witness.
+  Necessary: (for A, E, D, H being set st feasible(A,E,D,H) holds covered(A,E,D,H))
+  proof
+    let A, E, D, H be set;
+    assume ExistsChoice: feasible(A,E,D,H);
+    Hit: (ex U being set st U in {U} & realizes(A,E,D,H,U))
+    proof
+      thus thesis by ExistsChoice, ExistsDef;
+    end;
+    Each: (for U being set st U in {U} holds
+      (realizes(A,E,D,H,U) implies covered(A,E,D,H)))
+    proof
+      let U be set;
+      assume Point: U in {U};
+      assume Works: realizes(A,E,D,H,U);
+      Switch: (for x being object st x in A holds
+        ((x in U & agree_at(x,E,H)) or (not x in U & agree_at(x,D,H))))
+      proof
+        thus thesis by Works, SwitchDef;
+      end;
+      Cover: (for x being object st x in A holds
+        (agree_at(x,E,H) or agree_at(x,D,H)))
+      proof
+        let x be object;
+        assume Here: x in A;
+        Rule: (x in A implies
+          ((x in U & agree_at(x,E,H)) or (not x in U & agree_at(x,D,H))))
+        proof
+          thus thesis by Switch;
+        end;
+        thus thesis by Here, Rule;
+      end;
+      thus thesis by Cover, CoverDef;
+    end;
+    thus thesis by Hit, Each;
+  end;
+
+  :: Under coverage L is contained in R, so both are solutions.
+  Endpoints: (for A, E, D, H, L, R being set st boundaries(A,E,D,H,L,R) &
+    all_choices(A,E,D,H,L,R) & covered(A,E,D,H)
+    holds realizes(A,E,D,H,L) & realizes(A,E,D,H,R))
+  proof
+    let A, E, D, H, L, R be set;
+    assume Defined: boundaries(A,E,D,H,L,R) &
+      all_choices(A,E,D,H,L,R) & covered(A,E,D,H);
+    Test: (for x being object holds
+      (x in L iff x in A & not agree_at(x,D,H)) &
+      (x in R iff x in A & agree_at(x,E,H)))
+    proof
+      thus thesis by Defined, BoundsDef;
+    end;
+    Cover: (for x being object st x in A holds
+      (agree_at(x,E,H) or agree_at(x,D,H)))
+    proof
+      thus thesis by Defined, CoverDef;
+    end;
+    Order: (for x being object st x in L holds x in R)
+    proof
+      let x be object;
+      assume Here: x in L;
+      Limits: ((x in L iff x in A & not agree_at(x,D,H)) &
+        (x in R iff x in A & agree_at(x,E,H)))
+      proof
+        thus thesis by Test;
+      end;
+      Either: (x in A implies (agree_at(x,E,H) or agree_at(x,D,H)))
+      proof
+        thus thesis by Cover;
+      end;
+      thus thesis by Here, Limits, Either;
+    end;
+    Nested: (L c= L & L c= R & R c= R)
+    proof
+      thus thesis by Order, SubsetDef;
+    end;
+    Rule: (for U being set holds (realizes(A,E,D,H,U) iff L c= U & U c= R))
+    proof
+      thus thesis by Defined, IntervalDef;
+    end;
+    First: (realizes(A,E,D,H,L) iff L c= L & L c= R)
+    proof
+      thus thesis by Rule;
+    end;
+    Last: (realizes(A,E,D,H,R) iff L c= R & R c= R)
+    proof
+      thus thesis by Rule;
+    end;
+    thus thesis by Nested, First, Last;
+  end;
+
+  :: #226 for D,H and E,H. Complement the first equalizer within A.
+  Stable: (for A, F, E, D, H, L, R being set st boundaries(A,E,D,H,L,R) &
+    whole_fibers(F,D,H) & whole_fibers(F,E,H)
+    holds saturated_on(A,F,L) & saturated_on(A,F,R))
+  proof
+    let A, F, E, D, H, L, R be set;
+    assume Defined: boundaries(A,E,D,H,L,R) &
+      whole_fibers(F,D,H) & whole_fibers(F,E,H);
+    Test: (for x being object holds
+      (x in L iff x in A & not agree_at(x,D,H)) &
+      (x in R iff x in A & agree_at(x,E,H)))
+    proof
+      thus thesis by Defined, BoundsDef;
+    end;
+    WholeL: (for x, y, u being object st x in A & y in A &
+      ordered_pair(x,u) in F & ordered_pair(y,u) in F holds (x in L iff y in L))
+    proof
+      let x, y, u be object;
+      assume Given: x in A & y in A &
+        ordered_pair(x,u) in F & ordered_pair(y,u) in F;
+      Uniform: (for p, q, v being object st ordered_pair(p,v) in F & ordered_pair(q,v) in F
+        holds (agree_at(p,D,H) iff agree_at(q,D,H)))
+      proof
+        thus thesis by Defined, SaturatedDef;
+      end;
+      Move: (ordered_pair(x,u) in F & ordered_pair(y,u) in F
+        implies (agree_at(x,D,H) iff agree_at(y,D,H)))
+      proof
+        thus thesis by Uniform;
+      end;
+      Same: (agree_at(x,D,H) iff agree_at(y,D,H))
+      proof
+        thus thesis by Given, Move;
+      end;
+      Inputs: (x in A & y in A)
+      proof
+        thus thesis by Given;
+      end;
+      AtX: ((x in L iff x in A & not agree_at(x,D,H)) &
+        (x in R iff x in A & agree_at(x,E,H)))
+      proof
+        thus thesis by Test;
+      end;
+      AtY: ((y in L iff y in A & not agree_at(y,D,H)) &
+        (y in R iff y in A & agree_at(y,E,H)))
+      proof
+        thus thesis by Test;
+      end;
+      Left: (x in L iff not agree_at(x,D,H))
+      proof
+        thus thesis by Inputs, AtX;
+      end;
+      Right: (y in L iff not agree_at(y,D,H))
+      proof
+        thus thesis by Inputs, AtY;
+      end;
+      thus thesis by Same, Left, Right;
+    end;
+    WholeR: (for x, y, u being object st x in A & y in A &
+      ordered_pair(x,u) in F & ordered_pair(y,u) in F holds (x in R iff y in R))
+    proof
+      let x, y, u be object;
+      assume Given: x in A & y in A &
+        ordered_pair(x,u) in F & ordered_pair(y,u) in F;
+      Uniform: (for p, q, v being object st ordered_pair(p,v) in F & ordered_pair(q,v) in F
+        holds (agree_at(p,E,H) iff agree_at(q,E,H)))
+      proof
+        thus thesis by Defined, SaturatedDef;
+      end;
+      Move: (ordered_pair(x,u) in F & ordered_pair(y,u) in F
+        implies (agree_at(x,E,H) iff agree_at(y,E,H)))
+      proof
+        thus thesis by Uniform;
+      end;
+      Same: (agree_at(x,E,H) iff agree_at(y,E,H))
+      proof
+        thus thesis by Given, Move;
+      end;
+      Inputs: (x in A & y in A)
+      proof
+        thus thesis by Given;
+      end;
+      AtX: ((x in L iff x in A & not agree_at(x,D,H)) &
+        (x in R iff x in A & agree_at(x,E,H)))
+      proof
+        thus thesis by Test;
+      end;
+      AtY: ((y in L iff y in A & not agree_at(y,D,H)) &
+        (y in R iff y in A & agree_at(y,E,H)))
+      proof
+        thus thesis by Test;
+      end;
+      Left: (x in R iff agree_at(x,E,H))
+      proof
+        thus thesis by Inputs, AtX;
+      end;
+      Right: (y in R iff agree_at(y,E,H))
+      proof
+        thus thesis by Inputs, AtY;
+      end;
+      thus thesis by Same, Left, Right;
+    end;
+    thus thesis by WholeL, WholeR, FiberDef;
+  end;
+
+  :: By #285, under coverage ED is exactly the overlap of EH and DH.
+  Freedom: (for A, E, D, H, L, R being set st boundaries(A,E,D,H,L,R) &
+    agreement_pattern(E,D,H) & covered(A,E,D,H) holds free_choices(A,E,D,L,R))
+  proof
+    let A, E, D, H, L, R be set;
+    assume Defined: boundaries(A,E,D,H,L,R) & agreement_pattern(E,D,H) & covered(A,E,D,H);
+    Test: (for x being object holds
+      (x in L iff x in A & not agree_at(x,D,H)) &
+      (x in R iff x in A & agree_at(x,E,H)))
+    proof
+      thus thesis by Defined, BoundsDef;
+    end;
+    Cover: (for x being object st x in A holds
+      (agree_at(x,E,H) or agree_at(x,D,H)))
+    proof
+      thus thesis by Defined, CoverDef;
+    end;
+    Pattern: (for x being object holds
+      (agree_at(x,E,D) & agree_at(x,E,H) iff triple_at(x,E,D,H)) &
+      (agree_at(x,E,D) & agree_at(x,D,H) iff triple_at(x,E,D,H)) &
+      (agree_at(x,E,H) & agree_at(x,D,H) iff triple_at(x,E,D,H)) &
+      not (agree_at(x,E,D) & agree_at(x,E,H) & not agree_at(x,D,H)) &
+      not (agree_at(x,E,D) & agree_at(x,D,H) & not agree_at(x,E,H)) &
+      not (agree_at(x,E,H) & agree_at(x,D,H) & not agree_at(x,E,D)))
+    proof
+      thus thesis by Defined, PatternDef;
+    end;
+    Gap: (for x being object st x in A holds (x in R & not x in L iff agree_at(x,E,D)))
+    proof
+      let x be object;
+      assume Here: x in A;
+      Either: (x in A implies (agree_at(x,E,H) or agree_at(x,D,H)))
+      proof
+        thus thesis by Cover;
+      end;
+      Pairs: ((agree_at(x,E,D) & agree_at(x,E,H) iff triple_at(x,E,D,H)) &
+        (agree_at(x,E,D) & agree_at(x,D,H) iff triple_at(x,E,D,H)) &
+        (agree_at(x,E,H) & agree_at(x,D,H) iff triple_at(x,E,D,H)) &
+        not (agree_at(x,E,D) & agree_at(x,E,H) & not agree_at(x,D,H)) &
+        not (agree_at(x,E,D) & agree_at(x,D,H) & not agree_at(x,E,H)) &
+        not (agree_at(x,E,H) & agree_at(x,D,H) & not agree_at(x,E,D)))
+      proof
+        thus thesis by Pattern;
+      end;
+      Overlap: (agree_at(x,E,H) & agree_at(x,D,H) iff agree_at(x,E,D))
+      proof
+        thus thesis by Here, Either, Pairs;
+      end;
+      Limits: ((x in L iff x in A & not agree_at(x,D,H)) &
+        (x in R iff x in A & agree_at(x,E,H)))
+      proof
+        thus thesis by Test;
+      end;
+      Optional: (x in R & not x in L iff agree_at(x,E,H) & agree_at(x,D,H))
+      proof
+        thus thesis by Here, Limits;
+      end;
+      thus thesis by Optional, Overlap;
+    end;
+    thus thesis by Gap, FreeDef;
+  end;
+
+  :: Uniqueness forces the two solutions L and R to coincide.
+  NoFreedom: (for A, E, D, H, L, R being set st free_choices(A,E,D,L,R) &
+    realizes(A,E,D,H,L) & realizes(A,E,D,H,R) & at_most_one(A,E,D,H)
+    holds disjoint_values(A,E,D))
+  proof
+    let A, E, D, H, L, R be set;
+    assume Given: free_choices(A,E,D,L,R) &
+      realizes(A,E,D,H,L) & realizes(A,E,D,H,R) & at_most_one(A,E,D,H);
+    Only: (for U, V being set st realizes(A,E,D,H,U) & realizes(A,E,D,H,V) holds U = V)
+    proof
+      thus thesis by Given, OnlyDef;
+    end;
+    Compare: (realizes(A,E,D,H,L) & realizes(A,E,D,H,R) implies L = R)
+    proof
+      thus thesis by Only;
+    end;
+    Same: (L = R)
+    proof
+      thus thesis by Given, Compare;
+    end;
+    Gap: (for x being object st x in A holds (x in R & not x in L iff agree_at(x,E,D)))
+    proof
+      thus thesis by Given, FreeDef;
+    end;
+    Apart: (for x being object st x in A holds not agree_at(x,E,D))
+    proof
+      let x be object;
+      assume Here: x in A;
+      Test: (x in A implies (x in R & not x in L iff agree_at(x,E,D)))
+      proof
+        thus thesis by Gap;
+      end;
+      Identical: (x in R iff x in L)
+      proof
+        thus thesis by Same;
+      end;
+      thus thesis by Here, Test, Identical;
+    end;
+    thus thesis by Apart, ApartDef;
+  end;
+
+  :: Without a free point the upper bound is contained in the lower.
+  Collapse: (for A, E, D, H, L, R being set st boundaries(A,E,D,H,L,R) &
+    free_choices(A,E,D,L,R) & disjoint_values(A,E,D) holds R c= L)
+  proof
+    let A, E, D, H, L, R be set;
+    assume Defined: boundaries(A,E,D,H,L,R) & free_choices(A,E,D,L,R) &
+      disjoint_values(A,E,D);
+    Test: (for x being object holds
+      (x in L iff x in A & not agree_at(x,D,H)) &
+      (x in R iff x in A & agree_at(x,E,H)))
+    proof
+      thus thesis by Defined, BoundsDef;
+    end;
+    Gap: (for x being object st x in A holds (x in R & not x in L iff agree_at(x,E,D)))
+    proof
+      thus thesis by Defined, FreeDef;
+    end;
+    Apart: (for x being object st x in A holds not agree_at(x,E,D))
+    proof
+      thus thesis by Defined, ApartDef;
+    end;
+    Contained: (for x being object st x in R holds x in L)
+    proof
+      let x be object;
+      assume Here: x in R;
+      Limits: ((x in L iff x in A & not agree_at(x,D,H)) &
+        (x in R iff x in A & agree_at(x,E,H)))
+      proof
+        thus thesis by Test;
+      end;
+      Inside: (x in A)
+      proof
+        thus thesis by Here, Limits;
+      end;
+      Free: (x in A implies (x in R & not x in L iff agree_at(x,E,D)))
+      proof
+        thus thesis by Gap;
+      end;
+      Different: (x in A implies not agree_at(x,E,D))
+      proof
+        thus thesis by Apart;
+      end;
+      thus thesis by Here, Inside, Free, Different;
+    end;
+    thus thesis by Contained, SubsetDef;
+  end;
+
+  Singleton: (for A, E, D, H, L, R being set st all_choices(A,E,D,H,L,R) &
+    R c= L holds at_most_one(A,E,D,H))
+  proof
+    let A, E, D, H, L, R be set;
+    assume Given: all_choices(A,E,D,H,L,R) & R c= L;
+    Rule: (for U being set holds (realizes(A,E,D,H,U) iff L c= U & U c= R))
+    proof
+      thus thesis by Given, IntervalDef;
+    end;
+    Back: (for x being object st x in R holds x in L)
+    proof
+      thus thesis by Given, SubsetDef;
+    end;
+    Only: (for U, V being set st realizes(A,E,D,H,U) & realizes(A,E,D,H,V) holds U = V)
+    proof
+      let U, V be set;
+      assume Both: realizes(A,E,D,H,U) & realizes(A,E,D,H,V);
+      First: (realizes(A,E,D,H,U) iff L c= U & U c= R)
+      proof
+        thus thesis by Rule;
+      end;
+      Second: (realizes(A,E,D,H,V) iff L c= V & V c= R)
+      proof
+        thus thesis by Rule;
+      end;
+      Bounds: (L c= U & U c= R & L c= V & V c= R)
+      proof
+        thus thesis by Both, First, Second;
+      end;
+      LowU: (for x being object st x in L holds x in U)
+      proof
+        thus thesis by Bounds, SubsetDef;
+      end;
+      HighU: (for x being object st x in U holds x in R)
+      proof
+        thus thesis by Bounds, SubsetDef;
+      end;
+      LowV: (for x being object st x in L holds x in V)
+      proof
+        thus thesis by Bounds, SubsetDef;
+      end;
+      HighV: (for x being object st x in V holds x in R)
+      proof
+        thus thesis by Bounds, SubsetDef;
+      end;
+      Members: (for x being object holds (x in U iff x in V))
+      proof
+        let x be object;
+        ToU: (x in L implies x in U)
+        proof
+          thus thesis by LowU;
+        end;
+        ToV: (x in L implies x in V)
+        proof
+          thus thesis by LowV;
+        end;
+        FromU: (x in U implies x in R)
+        proof
+          thus thesis by HighU;
+        end;
+        FromV: (x in V implies x in R)
+        proof
+          thus thesis by HighV;
+        end;
+        Return: (x in R implies x in L)
+        proof
+          thus thesis by Back;
+        end;
+        thus thesis by ToU, ToV, FromU, FromV, Return;
+      end;
+      thus thesis by Members;
+    end;
+    thus thesis by Only, OnlyDef;
+  end;
+
+  Consequences: (for A, E, D, H, L, R being set st boundaries(A,E,D,H,L,R) &
+    all_choices(A,E,D,H,L,R) & agreement_pattern(E,D,H)
+    holds exact_test(A,E,D,H) & when_feasible(A,E,D,H,L,R))
+  proof
+    let A, E, D, H, L, R be set;
+    assume Given: boundaries(A,E,D,H,L,R) & all_choices(A,E,D,H,L,R) &
+      agreement_pattern(E,D,H);
+    Need: (feasible(A,E,D,H) implies covered(A,E,D,H))
+    proof
+      thus thesis by Necessary;
+    end;
+    Extremes: (boundaries(A,E,D,H,L,R) & all_choices(A,E,D,H,L,R) &
+      covered(A,E,D,H) implies realizes(A,E,D,H,L) & realizes(A,E,D,H,R))
+    proof
+      thus thesis by Endpoints;
+    end;
+    Enough: (covered(A,E,D,H) implies feasible(A,E,D,H))
+    proof
+      assume Cover: covered(A,E,D,H);
+      Works: (realizes(A,E,D,H,L))
+      proof
+        thus thesis by Given, Cover, Extremes;
+      end;
+      Witness: (ex U being set st U in {U} & realizes(A,E,D,H,U))
+      proof
+        take L;
+        thus thesis by Works;
+      end;
+      thus thesis by Witness, ExistsDef;
+    end;
+    Success: (feasible(A,E,D,H) implies
+      realizes(A,E,D,H,L) & realizes(A,E,D,H,R) &
+      free_choices(A,E,D,L,R) &
+      (at_most_one(A,E,D,H) iff disjoint_values(A,E,D)))
+    proof
+      assume Possible: feasible(A,E,D,H);
+      Cover: (covered(A,E,D,H))
+      proof
+        thus thesis by Possible, Need;
+      end;
+      Both: (realizes(A,E,D,H,L) & realizes(A,E,D,H,R))
+      proof
+        thus thesis by Given, Cover, Extremes;
+      end;
+      Identify: (boundaries(A,E,D,H,L,R) & agreement_pattern(E,D,H) &
+        covered(A,E,D,H) implies free_choices(A,E,D,L,R))
+      proof
+        thus thesis by Freedom;
+      end;
+      Gap: (free_choices(A,E,D,L,R))
+      proof
+        thus thesis by Given, Cover, Identify;
+      end;
+      NoGap: (free_choices(A,E,D,L,R) & realizes(A,E,D,H,L) &
+        realizes(A,E,D,H,R) & at_most_one(A,E,D,H) implies disjoint_values(A,E,D))
+      proof
+        thus thesis by NoFreedom;
+      end;
+      Forward: (at_most_one(A,E,D,H) implies disjoint_values(A,E,D))
+      proof
+        thus thesis by Gap, Both, NoGap;
+      end;
+      Reverse: (disjoint_values(A,E,D) implies at_most_one(A,E,D,H))
+      proof
+        assume Apart: disjoint_values(A,E,D);
+        Close: (boundaries(A,E,D,H,L,R) & free_choices(A,E,D,L,R) &
+          disjoint_values(A,E,D) implies R c= L)
+        proof
+          thus thesis by Collapse;
+        end;
+        Back: (R c= L)
+        proof
+          thus thesis by Given, Gap, Apart, Close;
+        end;
+        Compare: (all_choices(A,E,D,H,L,R) & R c= L implies at_most_one(A,E,D,H))
+        proof
+          thus thesis by Singleton;
+        end;
+        thus thesis by Given, Back, Compare;
+      end;
+      thus thesis by Both, Gap, Forward, Reverse;
+    end;
+    Conditional: (when_feasible(A,E,D,H,L,R))
+    proof
+      thus thesis by Success, SuccessDef;
+    end;
+    thus thesis by Need, Enough, Conditional, ExistenceDef;
+  end;
+
+  Combine: (for A, F, E, D, H, L, R being set st boundaries(A,E,D,H,L,R) &
+    whole_fibers(F,D,H) & whole_fibers(F,E,H) & agreement_pattern(E,D,H)
+    holds classification(A,F,E,D,H,L,R))
+  proof
+    let A, F, E, D, H, L, R be set;
+    assume Given: boundaries(A,E,D,H,L,R) & whole_fibers(F,D,H) &
+      whole_fibers(F,E,H) & agreement_pattern(E,D,H);
+    FiberRule: (boundaries(A,E,D,H,L,R) & whole_fibers(F,D,H) & whole_fibers(F,E,H)
+      implies saturated_on(A,F,L) & saturated_on(A,F,R))
+    proof
+      thus thesis by Stable;
+    end;
+    Both: (saturated_on(A,F,L) & saturated_on(A,F,R))
+    proof
+      thus thesis by Given, FiberRule;
+    end;
+    Test: (boundaries(A,E,D,H,L,R) implies all_choices(A,E,D,H,L,R))
+    proof
+      thus thesis by Classify;
+    end;
+    Interval: (all_choices(A,E,D,H,L,R))
+    proof
+      thus thesis by Given, Test;
+    end;
+    Apply: (boundaries(A,E,D,H,L,R) & all_choices(A,E,D,H,L,R) &
+      agreement_pattern(E,D,H) implies
+      exact_test(A,E,D,H) & when_feasible(A,E,D,H,L,R))
+    proof
+      thus thesis by Consequences;
+    end;
+    Defined: (boundaries(A,E,D,H,L,R) & agreement_pattern(E,D,H))
+    proof
+      thus thesis by Given;
+    end;
+    Exact: (exact_test(A,E,D,H) & when_feasible(A,E,D,H,L,R))
+    proof
+      thus thesis by Defined, Interval, Apply;
+    end;
+    thus thesis by Both, Interval, Exact, AnswerDef;
+  end;
+
+  Result: (for A, B, F, E, D, H being set st
+    total_graph(A,B,F) & normalizes(A,F,E) & normalizes(A,F,D) & normalizes(A,F,H)
+    holds ex L, R being set st boundaries(A,E,D,H,L,R) &
+      classification(A,F,E,D,H,L,R))
+  proof
+    let A, B, F, E, D, H be set;
+    assume Given: total_graph(A,B,F) & normalizes(A,F,E) & normalizes(A,F,D) & normalizes(A,F,H);
+    NormalE: (normalizes(A,F,E))
+    proof
+      thus thesis by Given;
+    end;
+    UniqueE: (functional_graph(E))
+    proof
+      thus thesis by NormalE, NormalDef, TypedDef;
+    end;
+    RowsE: (constant_on_fibers(F,E))
+    proof
+      thus thesis by NormalE, NormalDef;
+    end;
+    NormalD: (normalizes(A,F,D))
+    proof
+      thus thesis by Given;
+    end;
+    UniqueD: (functional_graph(D))
+    proof
+      thus thesis by NormalD, NormalDef, TypedDef;
+    end;
+    RowsD: (constant_on_fibers(F,D))
+    proof
+      thus thesis by NormalD, NormalDef;
+    end;
+    NormalH: (normalizes(A,F,H))
+    proof
+      thus thesis by Given;
+    end;
+    UniqueH: (functional_graph(H))
+    proof
+      thus thesis by NormalH, NormalDef, TypedDef;
+    end;
+    RowsH: (constant_on_fibers(F,H))
+    proof
+      thus thesis by NormalH, NormalDef;
+    end;
+    Law: (functional_graph(E) & functional_graph(D) & functional_graph(H)
+      implies agreement_pattern(E,D,H))
+    proof
+      thus thesis by Intersections;
+    end;
+    Pattern: (agreement_pattern(E,D,H))
+    proof
+      thus thesis by UniqueE, UniqueD, UniqueH, Law;
+    end;
+    ConstD: (both_constant(F,D,H))
+    proof
+      thus thesis by RowsD, RowsH, PairDef;
+    end;
+    TransferD: (both_constant(F,D,H) implies whole_fibers(F,D,H))
+    proof
+      thus thesis by Saturation;
+    end;
+    WholeD: (whole_fibers(F,D,H))
+    proof
+      thus thesis by ConstD, TransferD;
+    end;
+    ConstE: (both_constant(F,E,H))
+    proof
+      thus thesis by RowsE, RowsH, PairDef;
+    end;
+    TransferE: (both_constant(F,E,H) implies whole_fibers(F,E,H))
+    proof
+      thus thesis by Saturation;
+    end;
+    WholeE: (whole_fibers(F,E,H))
+    proof
+      thus thesis by ConstE, TransferE;
+    end;
+    :: Construct both sets by separation within A.
+    Defined: (boundaries(A,E,D,H,forced_region(A,D,H),allowed_region(A,E,H)))
+    proof
+      LawOfMembership: (for x being object holds
+        (x in forced_region(A,D,H) iff x in A & not agree_at(x,D,H)) &
+        (x in allowed_region(A,E,H) iff x in A & agree_at(x,E,H)))
+      proof
+        thus thesis by LowerDef, UpperDef;
+      end;
+      thus thesis by LawOfMembership, BoundsDef;
+    end;
+    Ready: (boundaries(A,E,D,H,forced_region(A,D,H),allowed_region(A,E,H)) &
+      whole_fibers(F,D,H) & whole_fibers(F,E,H) & agreement_pattern(E,D,H))
+    proof
+      thus thesis by Defined, WholeD, WholeE, Pattern;
+    end;
+    Apply: (boundaries(A,E,D,H,forced_region(A,D,H),allowed_region(A,E,H)) &
+      whole_fibers(F,D,H) & whole_fibers(F,E,H) & agreement_pattern(E,D,H) implies
+      classification(A,F,E,D,H,forced_region(A,D,H),allowed_region(A,E,H)))
+    proof
+      thus thesis by Combine;
+    end;
+    take forced_region(A,D,H), allowed_region(A,E,H);
+    thus thesis by Ready, Apply;
+  end;
+  thus thesis by Result, NormalDef, TypedDef, ValueDef, UniqueDef, PreservesDef,
+    ConstantDef, CommonDef, AnswerDef, BoundsDef, FiberDef, IntervalDef, SuccessDef,
+    ExistenceDef, ExistsDef, CoverDef, OnlyDef, ApartDef, FreeDef, SwitchDef, AgreeDef;
+end;
