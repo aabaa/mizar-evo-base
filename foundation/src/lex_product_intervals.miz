@@ -1,0 +1,655 @@
+:: N7M12. Closed intervals of the two priorities on the same grid.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z));
+end;
+
+definition
+  let A, R be set;
+  pred TotalDef: total_on(A,R) means
+    for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x));
+end;
+
+definition
+  let A, B be set;
+  let a, u be object;
+  pred PointDef: point_in(A,B,a,u) means a in A & u in B;
+end;
+
+:: L1 uses lex_le(R,S,a,u,b,v). L2 swaps both orders and both points' coordinates.
+definition
+  let R, S be set;
+  let a, u, b, v be object;
+  pred LexDef: lex_le(R,S,a,u,b,v) means
+    (le(R,a,b) & a <> b) or (a = b & le(S,u,v));
+end;
+
+definition
+  let R, S be set;
+  let a, u, b, v be object;
+  pred ProductDef: product_le(R,S,a,u,b,v) means le(R,a,b) & le(S,u,v);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  func IntervalDef: closed_interval(A,R,a,b) -> set means
+    for x being object holds x in it iff x in A & le(R,a,x) & le(R,x,b);
+end;
+
+definition
+  let A, R, B, S be set;
+  let a, u, b, v be object;
+  func FirstDef: first_interval(A,R,B,S,a,u,b,v) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,B) &
+      (ex x, y being object st p = ordered_pair(x,y) &
+        lex_le(R,S,a,u,x,y) & lex_le(R,S,x,y,b,v));
+end;
+
+definition
+  let A, R, B, S be set;
+  let a, u, b, v be object;
+  func SecondDef: second_interval(A,R,B,S,a,u,b,v) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,B) &
+      (ex x, y being object st p = ordered_pair(x,y) &
+        lex_le(S,R,u,a,y,x) & lex_le(S,R,y,x,v,b));
+end;
+
+definition
+  let B, S be set;
+  let u, v be object;
+  pred FullAxisDef: full_axis(B,S,u,v) means
+    for y being object st y in B holds le(S,u,y) & le(S,y,v);
+end;
+
+theorem LexProductIntervals:
+  for A, R, B, S being set st partial_order_on(A,R) & partial_order_on(B,S) &
+    total_on(A,R) & total_on(B,S) holds
+  for a, u, b, v being object st point_in(A,B,a,u) & point_in(A,B,b,v) &
+    product_le(R,S,a,u,b,v) holds
+    set_intersection(first_interval(A,R,B,S,a,u,b,v),second_interval(A,R,B,S,a,u,b,v)) =
+      cartesian_product(closed_interval(A,R,a,b),closed_interval(B,S,u,v)) &
+    (first_interval(A,R,B,S,a,u,b,v) =
+      cartesian_product(closed_interval(A,R,a,b),closed_interval(B,S,u,v)) iff
+      (a = b or (a <> b & full_axis(B,S,u,v))))
+proof
+  let A, R, B, S be set;
+  assume Orders: partial_order_on(A,R) & partial_order_on(B,S) &
+    total_on(A,R) & total_on(B,S);
+  let a, u, b, v be object;
+  assume Ends: point_in(A,B,a,u) & point_in(A,B,b,v) & product_le(R,S,a,u,b,v);
+  Horizontal: (partial_order_on(A,R))
+  proof
+    thus thesis by Orders;
+  end;
+  Vertical: (partial_order_on(B,S))
+  proof
+    thus thesis by Orders;
+  end;
+
+  :: #193 LXO1, including the first-coordinate consequence of first priority.
+  Compare: (for c, r, d, s being object st point_in(A,B,c,r) & point_in(A,B,d,s) holds
+    (lex_le(R,S,c,r,d,s) & lex_le(S,R,r,c,s,d) iff product_le(R,S,c,r,d,s)) &
+    (lex_le(R,S,c,r,d,s) implies le(R,c,d)))
+  proof
+    let c, r, d, s be object;
+    assume Points: point_in(A,B,c,r) & point_in(A,B,d,s);
+    FirstTie: (c = d implies le(R,c,d))
+    proof
+      assume Same: c = d;
+      Law: (for t being object st t in A holds le(R,t,t))
+      proof
+        thus thesis by Horizontal, PartialOrderDef;
+      end;
+      Rule: (c in A implies le(R,c,c))
+      proof
+        thus thesis by Law;
+      end;
+      Shared: (ex t being object st t = c & t = d & le(R,t,t))
+      proof
+        take c;
+        thus thesis by Same, Points, PointDef, Rule;
+      end;
+      thus thesis by Shared;
+    end;
+    SecondTie: (r = s implies le(S,r,s))
+    proof
+      assume Same: r = s;
+      Law: (for t being object st t in B holds le(S,t,t))
+      proof
+        thus thesis by Vertical, PartialOrderDef;
+      end;
+      Rule: (r in B implies le(S,r,r))
+      proof
+        thus thesis by Law;
+      end;
+      Shared: (ex t being object st t = r & t = s & le(S,t,t))
+      proof
+        take r;
+        thus thesis by Same, Points, PointDef, Rule;
+      end;
+      thus thesis by Shared;
+    end;
+    thus thesis by FirstTie, SecondTie, LexDef, ProductDef;
+  end;
+
+  Product: (for X, Y being set holds for x, y being object holds
+    (ordered_pair(x,y) in cartesian_product(X,Y) iff x in X & y in Y))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+  Cuts: (for L, M, I, J being set st L = first_interval(A,R,B,S,a,u,b,v) &
+    M = second_interval(A,R,B,S,a,u,b,v) & I = closed_interval(A,R,a,b) &
+    J = closed_interval(B,S,u,v) holds
+    set_intersection(L,M) = cartesian_product(I,J) &
+    (L = cartesian_product(I,J) iff (a = b or (a <> b & full_axis(B,S,u,v)))))
+  proof
+    let L, M, I, J be set;
+    assume Names: L = first_interval(A,R,B,S,a,u,b,v) &
+      M = second_interval(A,R,B,S,a,u,b,v) & I = closed_interval(A,R,a,b) &
+      J = closed_interval(B,S,u,v);
+    First: (for x, y being object holds (ordered_pair(x,y) in L iff
+      point_in(A,B,x,y) & lex_le(R,S,a,u,x,y) & lex_le(R,S,x,y,b,v)))
+    proof
+      thus thesis by Names, FirstDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef, PointDef;
+    end;
+    Second: (for x, y being object holds (ordered_pair(x,y) in M iff
+      point_in(A,B,x,y) & lex_le(S,R,u,a,y,x) & lex_le(S,R,y,x,v,b)))
+    proof
+      thus thesis by Names, SecondDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef, PointDef;
+    end;
+
+    :: #138 M13. Regroup the two factor intervals by lower and upper comparison.
+    Left: (for x being object holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+    proof
+      thus thesis by Names, IntervalDef;
+    end;
+    Right: (for y being object holds (y in J iff y in B & le(S,u,y) & le(S,y,v)))
+    proof
+      thus thesis by Names, IntervalDef;
+    end;
+    Box: (for x, y being object holds (ordered_pair(x,y) in cartesian_product(I,J) iff
+      point_in(A,B,x,y) & product_le(R,S,a,u,x,y) & product_le(R,S,x,y,b,v)))
+    proof
+      let x, y be object;
+      Factors: (ordered_pair(x,y) in cartesian_product(I,J) iff x in I & y in J)
+      proof
+        thus thesis by Product;
+      end;
+      X: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+      proof
+        thus thesis by Left;
+      end;
+      Y: (y in J iff y in B & le(S,u,y) & le(S,y,v))
+      proof
+        thus thesis by Right;
+      end;
+      Split: (x in I & y in J implies
+        point_in(A,B,x,y) & product_le(R,S,a,u,x,y) & product_le(R,S,x,y,b,v))
+      proof
+        assume Inside: x in I & y in J;
+        Row: (x in A & le(R,a,x) & le(R,x,b))
+        proof
+          thus thesis by Inside, X;
+        end;
+        Column: (y in B & le(S,u,y) & le(S,y,v))
+        proof
+          thus thesis by Inside, Y;
+        end;
+        thus thesis by Row, Column, PointDef, ProductDef;
+      end;
+      Assemble: (point_in(A,B,x,y) & product_le(R,S,a,u,x,y) & product_le(R,S,x,y,b,v)
+        implies x in I & y in J)
+      proof
+        assume Inside: point_in(A,B,x,y) & product_le(R,S,a,u,x,y) & product_le(R,S,x,y,b,v);
+        Row: (x in A & le(R,a,x) & le(R,x,b))
+        proof
+          thus thesis by Inside, PointDef, ProductDef;
+        end;
+        Column: (y in B & le(S,u,y) & le(S,y,v))
+        proof
+          thus thesis by Inside, PointDef, ProductDef;
+        end;
+        InLeft: (x in I)
+        proof
+          thus thesis by Row, X;
+        end;
+        InRight: (y in J)
+        proof
+          thus thesis by Column, Y;
+        end;
+        thus thesis by InLeft, InRight;
+      end;
+      thus thesis by Factors, Split, Assemble;
+    end;
+
+    :: At a grid point, apply the same comparison at opposite ends.
+    Pairs: (for x, y being object holds
+      (ordered_pair(x,y) in L & (ordered_pair(x,y) in M or a = b or full_axis(B,S,u,v))
+        implies ordered_pair(x,y) in cartesian_product(I,J)) &
+      (ordered_pair(x,y) in cartesian_product(I,J) implies
+        ordered_pair(x,y) in L & ordered_pair(x,y) in M))
+    proof
+      let x, y be object;
+      One: (ordered_pair(x,y) in L iff
+        point_in(A,B,x,y) & lex_le(R,S,a,u,x,y) & lex_le(R,S,x,y,b,v))
+      proof
+        thus thesis by First;
+      end;
+      Two: (ordered_pair(x,y) in M iff
+        point_in(A,B,x,y) & lex_le(S,R,u,a,y,x) & lex_le(S,R,y,x,v,b))
+      proof
+        thus thesis by Second;
+      end;
+      Rectangle: (ordered_pair(x,y) in cartesian_product(I,J) iff
+        point_in(A,B,x,y) & product_le(R,S,a,u,x,y) & product_le(R,S,x,y,b,v))
+      proof
+        thus thesis by Box;
+      end;
+      Lower: (point_in(A,B,x,y) implies
+        (lex_le(R,S,a,u,x,y) & lex_le(S,R,u,a,y,x) iff product_le(R,S,a,u,x,y)) &
+        (lex_le(R,S,a,u,x,y) implies le(R,a,x)))
+      proof
+        Start: (point_in(A,B,a,u))
+        proof
+          thus thesis by Ends;
+        end;
+        Rule: (point_in(A,B,a,u) & point_in(A,B,x,y) implies
+          (lex_le(R,S,a,u,x,y) & lex_le(S,R,u,a,y,x) iff product_le(R,S,a,u,x,y)) &
+          (lex_le(R,S,a,u,x,y) implies le(R,a,x)))
+        proof
+          thus thesis by Compare;
+        end;
+        thus thesis by Start, Rule;
+      end;
+      Upper: (point_in(A,B,x,y) implies
+        (lex_le(R,S,x,y,b,v) & lex_le(S,R,y,x,v,b) iff product_le(R,S,x,y,b,v)) &
+        (lex_le(R,S,x,y,b,v) implies le(R,x,b)))
+      proof
+        Finish: (point_in(A,B,b,v))
+        proof
+          thus thesis by Ends;
+        end;
+        Rule: (point_in(A,B,x,y) & point_in(A,B,b,v) implies
+          (lex_le(R,S,x,y,b,v) & lex_le(S,R,y,x,v,b) iff product_le(R,S,x,y,b,v)) &
+          (lex_le(R,S,x,y,b,v) implies le(R,x,b)))
+        proof
+          thus thesis by Compare;
+        end;
+        thus thesis by Finish, Rule;
+      end;
+
+      Common: (ordered_pair(x,y) in L & ordered_pair(x,y) in M implies
+        ordered_pair(x,y) in cartesian_product(I,J))
+      proof
+        assume Hit: ordered_pair(x,y) in L & ordered_pair(x,y) in M;
+        HorizontalTests: (point_in(A,B,x,y) & lex_le(R,S,a,u,x,y) & lex_le(R,S,x,y,b,v))
+        proof
+          thus thesis by Hit, One;
+        end;
+        VerticalTests: (lex_le(S,R,u,a,y,x) & lex_le(S,R,y,x,v,b))
+        proof
+          thus thesis by Hit, Two;
+        end;
+        Above: (product_le(R,S,a,u,x,y))
+        proof
+          Tests: (point_in(A,B,x,y) & lex_le(R,S,a,u,x,y) & lex_le(S,R,u,a,y,x))
+          proof
+            thus thesis by HorizontalTests, VerticalTests;
+          end;
+          thus thesis by Tests, Lower;
+        end;
+        Below: (product_le(R,S,x,y,b,v))
+        proof
+          Tests: (point_in(A,B,x,y) & lex_le(R,S,x,y,b,v) & lex_le(S,R,y,x,v,b))
+          proof
+            thus thesis by HorizontalTests, VerticalTests;
+          end;
+          thus thesis by Tests, Upper;
+        end;
+        thus thesis by HorizontalTests, Above, Below, Rectangle;
+      end;
+      Reverse: (ordered_pair(x,y) in cartesian_product(I,J) implies
+        ordered_pair(x,y) in L & ordered_pair(x,y) in M)
+      proof
+        assume Hit: ordered_pair(x,y) in cartesian_product(I,J);
+        Above: (point_in(A,B,x,y) & product_le(R,S,a,u,x,y))
+        proof
+          thus thesis by Hit, Rectangle;
+        end;
+        Below: (point_in(A,B,x,y) & product_le(R,S,x,y,b,v))
+        proof
+          thus thesis by Hit, Rectangle;
+        end;
+        Start: (point_in(A,B,x,y) & lex_le(R,S,a,u,x,y) & lex_le(S,R,u,a,y,x))
+        proof
+          thus thesis by Above, Lower;
+        end;
+        Finish: (lex_le(R,S,x,y,b,v) & lex_le(S,R,y,x,v,b))
+        proof
+          thus thesis by Below, Upper;
+        end;
+        InFirst: (ordered_pair(x,y) in L)
+        proof
+          thus thesis by Start, Finish, One;
+        end;
+        InSecond: (ordered_pair(x,y) in M)
+        proof
+          thus thesis by Start, Finish, Two;
+        end;
+        thus thesis by InFirst, InSecond;
+      end;
+
+      :: When a = b, antisymmetry forces x to tie with both first coordinates.
+      Enough: (ordered_pair(x,y) in L & (a = b or full_axis(B,S,u,v)) implies
+        ordered_pair(x,y) in cartesian_product(I,J))
+      proof
+        assume Hit: ordered_pair(x,y) in L & (a = b or full_axis(B,S,u,v));
+        Point: (point_in(A,B,x,y))
+        proof
+          thus thesis by Hit, One;
+        end;
+        Start: (lex_le(R,S,a,u,x,y))
+        proof
+          thus thesis by Hit, One;
+        end;
+        Finish: (lex_le(R,S,x,y,b,v))
+        proof
+          thus thesis by Hit, One;
+        end;
+        Above: (le(R,a,x))
+        proof
+          thus thesis by Point, Start, Lower;
+        end;
+        Below: (le(R,x,b))
+        proof
+          thus thesis by Point, Finish, Upper;
+        end;
+        Tied: (a = b implies le(S,u,y) & le(S,y,v))
+        proof
+          assume Same: a = b;
+          Anti: (for c, d being object st le(R,c,d) & le(R,d,c) holds c = d)
+          proof
+            thus thesis by Horizontal, PartialOrderDef;
+          end;
+          Rule: (le(R,a,x) & le(R,x,a) implies a = x)
+          proof
+            thus thesis by Anti;
+          end;
+          Fixed: (a = x)
+          proof
+            thus thesis by Same, Above, Below, Rule;
+          end;
+          thus thesis by Same, Fixed, Start, Finish, LexDef;
+        end;
+        Wide: (full_axis(B,S,u,v) implies le(S,u,y) & le(S,y,v))
+        proof
+          assume Full: full_axis(B,S,u,v);
+          Law: (for t being object st t in B holds le(S,u,t) & le(S,t,v))
+          proof
+            thus thesis by Full, FullAxisDef;
+          end;
+          Rule: (y in B implies le(S,u,y) & le(S,y,v))
+          proof
+            thus thesis by Law;
+          end;
+          thus thesis by Point, PointDef, Rule;
+        end;
+        Bounds: (le(S,u,y) & le(S,y,v))
+        proof
+          thus thesis by Hit, Tied, Wide;
+        end;
+        Edges: (product_le(R,S,a,u,x,y) & product_le(R,S,x,y,b,v))
+        proof
+          thus thesis by Above, Below, Bounds, ProductDef;
+        end;
+        thus thesis by Point, Edges, Rectangle;
+      end;
+      thus thesis by Common, Reverse, Enough;
+    end;
+
+    :: Decode on the side where membership is known, as in M13.
+    Members: (for p being object holds
+      (p in L & (p in M or a = b or full_axis(B,S,u,v)) implies p in cartesian_product(I,J)) &
+      (p in cartesian_product(I,J) implies p in L & p in M))
+    proof
+      let p be object;
+      Forward: (p in L & (p in M or a = b or full_axis(B,S,u,v)) implies
+        p in cartesian_product(I,J))
+      proof
+        assume Hit: p in L & (p in M or a = b or full_axis(B,S,u,v));
+        Inside: (p in L)
+        proof
+          thus thesis by Hit;
+        end;
+        Grid: (p in cartesian_product(A,B))
+        proof
+          thus thesis by Inside, Names, FirstDef;
+        end;
+        Found: (ex x, y being object st x in A & y in B & p = ordered_pair(x,y))
+        proof
+          thus thesis by Grid, CartesianProductDef;
+        end;
+        Each: (for x being object st x in A holds for y being object st y in B holds
+          (p = ordered_pair(x,y) implies p in cartesian_product(I,J)))
+        proof
+          let x be object;
+          assume Row: x in A;
+          let y be object;
+          assume Column: y in B;
+          assume Code: p = ordered_pair(x,y);
+          Rule: ((ordered_pair(x,y) in L & (ordered_pair(x,y) in M or a = b or full_axis(B,S,u,v))
+            implies ordered_pair(x,y) in cartesian_product(I,J)) &
+            (ordered_pair(x,y) in cartesian_product(I,J) implies
+              ordered_pair(x,y) in L & ordered_pair(x,y) in M))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Code, Hit, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Backward: (p in cartesian_product(I,J) implies p in L & p in M)
+      proof
+        assume Hit: p in cartesian_product(I,J);
+        Found: (ex x, y being object st x in I & y in J & p = ordered_pair(x,y))
+        proof
+          thus thesis by Hit, CartesianProductDef;
+        end;
+        Each: (for x being object st x in I holds for y being object st y in J holds
+          (p = ordered_pair(x,y) implies p in L & p in M))
+        proof
+          let x be object;
+          assume Row: x in I;
+          let y be object;
+          assume Column: y in J;
+          assume Code: p = ordered_pair(x,y);
+          Rule: ((ordered_pair(x,y) in L & (ordered_pair(x,y) in M or a = b or full_axis(B,S,u,v))
+            implies ordered_pair(x,y) in cartesian_product(I,J)) &
+            (ordered_pair(x,y) in cartesian_product(I,J) implies
+              ordered_pair(x,y) in L & ordered_pair(x,y) in M))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Code, Hit, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    Intersection: (set_intersection(L,M) = cartesian_product(I,J))
+    proof
+      Agreement: (for p being object holds (p in set_intersection(L,M) iff
+        p in cartesian_product(I,J)))
+      proof
+        let p be object;
+        Rule: ((p in L & (p in M or a = b or full_axis(B,S,u,v)) implies
+          p in cartesian_product(I,J)) & (p in cartesian_product(I,J) implies p in L & p in M))
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Rule, SetIntersectionDef;
+      end;
+      thus thesis by Agreement;
+    end;
+    Sufficient: ((a = b or (a <> b & full_axis(B,S,u,v))) implies L = cartesian_product(I,J))
+    proof
+      assume Condition: a = b or (a <> b & full_axis(B,S,u,v));
+      Agreement: (for p being object holds (p in L iff p in cartesian_product(I,J)))
+      proof
+        let p be object;
+        Rule: ((p in L & (p in M or a = b or full_axis(B,S,u,v)) implies
+          p in cartesian_product(I,J)) & (p in cartesian_product(I,J) implies p in L & p in M))
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Condition, Rule;
+      end;
+      thus thesis by Agreement;
+    end;
+
+    :: Only the two endpoint columns are needed, even for adjacent a and b.
+    Necessary: (L = cartesian_product(I,J) & a <> b implies full_axis(B,S,u,v))
+    proof
+      assume Exact: L = cartesian_product(I,J) & a <> b;
+      Strict: (le(R,a,b) & a <> b)
+      proof
+        thus thesis by Ends, ProductDef, Exact;
+      end;
+      Axis: (for y being object st y in B holds le(S,u,y) & le(S,y,v))
+      proof
+        let y be object;
+        assume Member: y in B;
+        Factor: (y in J iff y in B & le(S,u,y) & le(S,y,v))
+        proof
+          thus thesis by Right;
+        end;
+        RightColumn: (le(S,y,v) implies le(S,u,y))
+        proof
+          assume Below: le(S,y,v);
+          Point: (point_in(A,B,b,y))
+          proof
+            thus thesis by Ends, Member, PointDef;
+          end;
+          Test: (ordered_pair(b,y) in L iff
+            point_in(A,B,b,y) & lex_le(R,S,a,u,b,y) & lex_le(R,S,b,y,b,v))
+          proof
+            thus thesis by First;
+          end;
+          Hit: (ordered_pair(b,y) in L)
+          proof
+            Steps: (lex_le(R,S,a,u,b,y) & lex_le(R,S,b,y,b,v))
+            proof
+              thus thesis by Strict, Below, LexDef;
+            end;
+            thus thesis by Point, Steps, Test;
+          end;
+          Factors: (ordered_pair(b,y) in cartesian_product(I,J) iff b in I & y in J)
+          proof
+            thus thesis by Product;
+          end;
+          Inside: (y in J)
+          proof
+            thus thesis by Exact, Hit, Factors;
+          end;
+          thus thesis by Inside, Factor;
+        end;
+        LeftColumn: (le(S,u,y) implies le(S,y,v))
+        proof
+          assume Above: le(S,u,y);
+          Point: (point_in(A,B,a,y))
+          proof
+            thus thesis by Ends, Member, PointDef;
+          end;
+          Test: (ordered_pair(a,y) in L iff
+            point_in(A,B,a,y) & lex_le(R,S,a,u,a,y) & lex_le(R,S,a,y,b,v))
+          proof
+            thus thesis by First;
+          end;
+          Hit: (ordered_pair(a,y) in L)
+          proof
+            Steps: (lex_le(R,S,a,u,a,y) & lex_le(R,S,a,y,b,v))
+            proof
+              thus thesis by Strict, Above, LexDef;
+            end;
+            thus thesis by Point, Steps, Test;
+          end;
+          Factors: (ordered_pair(a,y) in cartesian_product(I,J) iff a in I & y in J)
+          proof
+            thus thesis by Product;
+          end;
+          Inside: (y in J)
+          proof
+            thus thesis by Exact, Hit, Factors;
+          end;
+          thus thesis by Inside, Factor;
+        end;
+        Choice: (le(S,u,y) or le(S,y,u))
+        proof
+          Total: (total_on(B,S))
+          proof
+            thus thesis by Orders;
+          end;
+          Law: (for c, d being object st c in B & d in B holds (le(S,c,d) or le(S,d,c)))
+          proof
+            thus thesis by Total, TotalDef;
+          end;
+          Rule: (u in B & y in B implies (le(S,u,y) or le(S,y,u)))
+          proof
+            thus thesis by Law;
+          end;
+          Start: (u in B)
+          proof
+            thus thesis by Ends, PointDef;
+          end;
+          thus thesis by Start, Member, Rule;
+        end;
+        Chain: (le(S,y,u) implies le(S,y,v))
+        proof
+          Law: (for c, d, e being object st le(S,c,d) & le(S,d,e) holds le(S,c,e))
+          proof
+            thus thesis by Vertical, PartialOrderDef;
+          end;
+          Rule: (le(S,y,u) & le(S,u,v) implies le(S,y,v))
+          proof
+            thus thesis by Law;
+          end;
+          Ordered: (le(S,u,v))
+          proof
+            thus thesis by Ends, ProductDef;
+          end;
+          thus thesis by Ordered, Rule;
+        end;
+        thus thesis by Choice, Chain, RightColumn, LeftColumn;
+      end;
+      thus thesis by Axis, FullAxisDef;
+    end;
+    thus thesis by Intersection, Sufficient, Necessary;
+  end;
+  Apply: (first_interval(A,R,B,S,a,u,b,v) = first_interval(A,R,B,S,a,u,b,v) &
+    second_interval(A,R,B,S,a,u,b,v) = second_interval(A,R,B,S,a,u,b,v) &
+    closed_interval(A,R,a,b) = closed_interval(A,R,a,b) &
+    closed_interval(B,S,u,v) = closed_interval(B,S,u,v) implies
+    set_intersection(first_interval(A,R,B,S,a,u,b,v),second_interval(A,R,B,S,a,u,b,v)) =
+      cartesian_product(closed_interval(A,R,a,b),closed_interval(B,S,u,v)) &
+    (first_interval(A,R,B,S,a,u,b,v) =
+      cartesian_product(closed_interval(A,R,a,b),closed_interval(B,S,u,v)) iff
+      (a = b or (a <> b & full_axis(B,S,u,v)))))
+  proof
+    thus thesis by Cuts;
+  end;
+  thus thesis by Apply;
+end;
