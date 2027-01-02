@@ -1,0 +1,1249 @@
+:: N12M06. Whole-product coverage and missing endpoint pairs.
+import .relations;
+import .subset;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z));
+end;
+
+definition
+  let A, R be set;
+  pred TotalDef: total_on(A,R) means
+    for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x));
+end;
+
+definition
+  let A, B be set;
+  let a, u be object;
+  pred PointDef: point_in(A,B,a,u) means a in A & u in B;
+end;
+
+:: L1 uses lex_le(R,S,a,u,b,v). L2 swaps both orders and both points' coordinates.
+definition
+  let R, S be set;
+  let a, u, b, v be object;
+  pred LexDef: lex_le(R,S,a,u,b,v) means
+    (le(R,a,b) & a <> b) or (a = b & le(S,u,v));
+end;
+
+definition
+  let R, S be set;
+  let a, u, b, v be object;
+  pred ProductDef: product_le(R,S,a,u,b,v) means le(R,a,b) & le(S,u,v);
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  func IntervalDef: closed_interval(A,R,a,b) -> set means
+    for x being object holds x in it iff x in A & le(R,a,x) & le(R,x,b);
+end;
+
+definition
+  let A, R, B, S be set;
+  let a, u, b, v be object;
+  func FirstDef: first_interval(A,R,B,S,a,u,b,v) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,B) &
+      (ex x, y being object st p = ordered_pair(x,y) &
+        lex_le(R,S,a,u,x,y) & lex_le(R,S,x,y,b,v));
+end;
+
+definition
+  let A, R, B, S be set;
+  let a, u, b, v be object;
+  func SecondDef: second_interval(A,R,B,S,a,u,b,v) -> set means
+    for p being object holds p in it iff p in cartesian_product(A,B) &
+      (ex x, y being object st p = ordered_pair(x,y) &
+        lex_le(S,R,u,a,y,x) & lex_le(S,R,y,x,v,b));
+end;
+
+definition
+  let L, M be set;
+  func UnionDef: set_union(L,M) -> set means
+    for p being object holds p in it iff p in L or p in M;
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred AlignedDef: aligned(A,R,a,b) means
+    partial_order_on(A,R) & total_on(A,R) & a in A & b in A & le(R,a,b);
+end;
+
+definition
+  let R be set;
+  let a, x, b be object;
+  pred WithinDef: within(R,a,x,b) means le(R,a,x) & le(R,x,b);
+end;
+
+definition
+  let R, S be set;
+  let a, u, b, v, x, y be object;
+  pred AlongDef: along(R,S,a,u,b,v,x,y) means
+    lex_le(R,S,a,u,x,y) & lex_le(R,S,x,y,b,v);
+end;
+
+:: A tie on the priority axis or full coverage on the other axis.
+definition
+  let c, d be object;
+  let H, D be set;
+  pred FitsDef: fits(c,d,H,D) means c = d or H = D;
+end;
+
+:: Keep the two implications separate when decoding an arbitrary grid point.
+definition
+  let A, B, I, J be set;
+  let a, u, b, v be object;
+  let L, M, P be set;
+  let p be object;
+  pred SidesDef: sides(A,B,I,J,a,u,b,v,L,M,P,p) means
+    (p in L implies p in P or not fits(a,b,J,B)) &
+    (p in M implies p in P or not fits(u,v,I,A));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred HasExteriorDef: has_exterior(A,R,a,b) means
+    ex x being object st x in A & not within(R,a,x,b);
+end;
+
+definition
+  let U, P be set;
+  pred SurplusDef: surplus(U,P) means ex p being object st p in U & not p in P;
+end;
+
+:: The two grid points use the low and high priority endpoints, respectively.
+:: Exactly one belongs to U. The surviving comparison determines which.
+definition
+  let T be set;
+  let c, d, r be object;
+  let G, U be set;
+  let p, q be object;
+  pred EdgeGapDef: edge_gap(T,c,d,r,G,U,p,q) means
+    p in G & q in G &
+    ((le(T,c,r) & p in U & not q in U) or (le(T,r,d) & q in U & not p in U));
+end;
+
+definition
+  let A, R, B, S be set;
+  let a, u, b, v be object;
+  let I, J, G, U be set;
+  pred EndpointGapsDef: endpoint_gaps(A,R,B,S,a,u,b,v,I,J,G,U) means
+    (for x being object st x in A & not x in I holds
+      edge_gap(R,a,b,x,G,U,ordered_pair(x,u),ordered_pair(x,v))) &
+    (for y being object st y in B & not y in J holds
+      edge_gap(S,u,v,y,G,U,ordered_pair(a,y),ordered_pair(b,y)));
+end;
+
+theorem LexUnionWholeProduct:
+  for A, R, B, S being set st partial_order_on(A,R) & partial_order_on(B,S) &
+    total_on(A,R) & total_on(B,S) holds
+  for a, u, b, v being object st point_in(A,B,a,u) & point_in(A,B,b,v) &
+    product_le(R,S,a,u,b,v) & a <> b & u <> v holds
+  for L, M, I, J being set st L = first_interval(A,R,B,S,a,u,b,v) &
+    M = second_interval(A,R,B,S,a,u,b,v) & I = closed_interval(A,R,a,b) &
+    J = closed_interval(B,S,u,v) holds
+  for P being set st P = cartesian_product(I,J) holds
+  for U being set st U = set_union(L,M) holds
+  for G being set st G = cartesian_product(A,B) holds
+    (U = G iff I = A & J = B) &
+    (I <> A or J <> B implies surplus(G,U)) &
+    endpoint_gaps(A,R,B,S,a,u,b,v,I,J,G,U)
+proof
+  let A, R, B, S be set;
+  assume Orders: partial_order_on(A,R) & partial_order_on(B,S) &
+    total_on(A,R) & total_on(B,S);
+  let a, u, b, v be object;
+  assume Setup: point_in(A,B,a,u) & point_in(A,B,b,v) & product_le(R,S,a,u,b,v) &
+    a <> b & u <> v;
+  Ends: (point_in(A,B,a,u) & point_in(A,B,b,v) & product_le(R,S,a,u,b,v))
+  proof
+    thus thesis by Setup;
+  end;
+  Distinct: (a <> b & u <> v)
+  proof
+    thus thesis by Setup;
+  end;
+  Horizontal: (aligned(A,R,a,b))
+  proof
+    Order: (partial_order_on(A,R) & total_on(A,R))
+    proof
+      thus thesis by Orders;
+    end;
+    Bounds: (a in A & b in A & le(R,a,b))
+    proof
+      thus thesis by Ends, PointDef, ProductDef;
+    end;
+    thus thesis by Order, Bounds, AlignedDef;
+  end;
+  Vertical: (aligned(B,S,u,v))
+  proof
+    Order: (partial_order_on(B,S) & total_on(B,S))
+    proof
+      thus thesis by Orders;
+    end;
+    Bounds: (u in B & v in B & le(S,u,v))
+    proof
+      thus thesis by Ends, PointDef, ProductDef;
+    end;
+    thus thesis by Order, Bounds, AlignedDef;
+  end;
+
+  :: #270 Project through Tied. Keep the tie implication for #279.
+  Project: (for C, T, D, V being set holds for c, e, d, f, r, s being object st
+    aligned(C,T,c,d) & point_in(C,D,r,s) & along(T,V,c,e,d,f,r,s) holds
+    within(T,c,r,d) & (c = d implies within(V,e,s,f)))
+  proof
+    let C, T, D, V be set;
+    let c, e, d, f, r, s be object;
+    assume Hit: aligned(C,T,c,d) & point_in(C,D,r,s) & along(T,V,c,e,d,f,r,s);
+    Axis: (aligned(C,T,c,d))
+    proof
+      thus thesis by Hit;
+    end;
+    Order: (partial_order_on(C,T))
+    proof
+      thus thesis by Axis, AlignedDef;
+    end;
+    Tests: (lex_le(T,V,c,e,r,s) & lex_le(T,V,r,s,d,f))
+    proof
+      thus thesis by Hit, AlongDef;
+    end;
+    SelfEdge: (le(T,r,r))
+    proof
+      Law: (for z being object st z in C holds le(T,z,z))
+      proof
+        thus thesis by Order, PartialOrderDef;
+      end;
+      Rule: (r in C implies le(T,r,r))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Hit, PointDef, Rule;
+    end;
+    Low: (le(T,c,r))
+    proof
+      Tie: (c = r implies le(T,c,r))
+      proof
+        thus thesis by SelfEdge;
+      end;
+      Test: (lex_le(T,V,c,e,r,s))
+      proof
+        thus thesis by Tests;
+      end;
+      thus thesis by Tie, Test, LexDef;
+    end;
+    High: (le(T,r,d))
+    proof
+      Tie: (r = d implies le(T,r,d))
+      proof
+        thus thesis by SelfEdge;
+      end;
+      Test: (lex_le(T,V,r,s,d,f))
+      proof
+        thus thesis by Tests;
+      end;
+      thus thesis by Tie, Test, LexDef;
+    end;
+    Tied: (c = d implies within(V,e,s,f))
+    proof
+      assume Same: c = d;
+      Anti: (for i, j being object st le(T,i,j) & le(T,j,i) holds i = j)
+      proof
+        thus thesis by Order, PartialOrderDef;
+      end;
+      Rule: (le(T,c,r) & le(T,r,c) implies c = r)
+      proof
+        thus thesis by Anti;
+      end;
+      Fixed: (c = r)
+      proof
+        thus thesis by Same, Low, High, Rule;
+      end;
+      thus thesis by Same, Fixed, Tests, LexDef, WithinDef;
+    end;
+    thus thesis by Low, High, WithinDef, Tied;
+  end;
+
+  Product: (for X, Y being set holds for x, y being object holds
+    (ordered_pair(x,y) in cartesian_product(X,Y) iff x in X & y in Y))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: #291 supplies a hit at one of the two priority endpoints.
+  Endpoints: (for C, T, D, V being set holds for c, e, d, f, s being object st
+    aligned(C,T,c,d) & aligned(D,V,e,f) & c <> d & s in D holds
+    (along(T,V,c,e,d,f,c,s) or along(T,V,c,e,d,f,d,s)))
+  proof
+    let C, T, D, V be set;
+    let c, e, d, f, s be object;
+    assume Data: aligned(C,T,c,d) & aligned(D,V,e,f) & c <> d & s in D;
+    Primary: (aligned(C,T,c,d))
+    proof
+      thus thesis by Data;
+    end;
+    Secondary: (aligned(D,V,e,f))
+    proof
+      thus thesis by Data;
+    end;
+    Member: (s in D)
+    proof
+      thus thesis by Data;
+    end;
+    Edge: (le(T,c,d))
+    proof
+      thus thesis by Primary, AlignedDef;
+    end;
+    Strict: (le(T,c,d) & c <> d)
+    proof
+      thus thesis by Data, Edge;
+    end;
+    Choice: (le(V,e,s) or le(V,s,e))
+    proof
+      Total: (total_on(D,V))
+      proof
+        thus thesis by Secondary, AlignedDef;
+      end;
+      Law: (for i, j being object st i in D & j in D holds (le(V,i,j) or le(V,j,i)))
+      proof
+        thus thesis by Total, TotalDef;
+      end;
+      Rule: (e in D & s in D implies (le(V,e,s) or le(V,s,e)))
+      proof
+        thus thesis by Law;
+      end;
+      Start: (e in D)
+      proof
+        thus thesis by Secondary, AlignedDef;
+      end;
+      thus thesis by Start, Member, Rule;
+    end;
+    LeftEnd: (le(V,e,s) implies along(T,V,c,e,d,f,c,s))
+    proof
+      thus thesis by Strict, AlongDef, LexDef;
+    end;
+    RightEnd: (le(V,s,e) implies along(T,V,c,e,d,f,d,s))
+    proof
+      assume Below: le(V,s,e);
+      Chain: (le(V,s,f))
+      proof
+        Order: (partial_order_on(D,V))
+        proof
+          thus thesis by Secondary, AlignedDef;
+        end;
+        Law: (for i, j, k being object st le(V,i,j) & le(V,j,k) holds le(V,i,k))
+        proof
+          thus thesis by Order, PartialOrderDef;
+        end;
+        Rule: (le(V,s,e) & le(V,e,f) implies le(V,s,f))
+        proof
+          thus thesis by Law;
+        end;
+        Ordered: (le(V,e,f))
+        proof
+          thus thesis by Secondary, AlignedDef;
+        end;
+        thus thesis by Below, Ordered, Rule;
+      end;
+      thus thesis by Strict, Chain, AlongDef, LexDef;
+    end;
+    thus thesis by Choice, LeftEnd, RightEnd;
+  end;
+
+  :: At an exterior secondary coordinate the two ties cannot both succeed.
+  Separate: (for T, V being set holds for c, e, d, f, s being object st
+    (along(T,V,c,e,d,f,c,s) or along(T,V,c,e,d,f,d,s)) & not within(V,e,s,f) holds
+    ((le(V,e,s) & along(T,V,c,e,d,f,c,s) & not along(T,V,c,e,d,f,d,s)) or
+     (le(V,s,f) & along(T,V,c,e,d,f,d,s) & not along(T,V,c,e,d,f,c,s))))
+  proof
+    let T, V be set;
+    let c, e, d, f, s be object;
+    assume Given: (along(T,V,c,e,d,f,c,s) or along(T,V,c,e,d,f,d,s)) & not within(V,e,s,f);
+    LowTie: (along(T,V,c,e,d,f,c,s) implies le(V,e,s))
+    proof
+      Test: (along(T,V,c,e,d,f,c,s) implies lex_le(T,V,c,e,c,s))
+      proof
+        thus thesis by AlongDef;
+      end;
+      thus thesis by Test, LexDef;
+    end;
+    HighTie: (along(T,V,c,e,d,f,d,s) implies le(V,s,f))
+    proof
+      Test: (along(T,V,c,e,d,f,d,s) implies lex_le(T,V,d,s,d,f))
+      proof
+        thus thesis by AlongDef;
+      end;
+      thus thesis by Test, LexDef;
+    end;
+    thus thesis by Given, LowTie, HighTie, WithinDef;
+  end;
+
+  :: #279 converts a failed equality to an exterior coordinate.
+  Coverage: (for C, T, H being set holds for c, d being object st
+    H = closed_interval(C,T,c,d) holds (has_exterior(C,T,c,d) iff H <> C))
+  proof
+    let C, T, H be set;
+    let c, d be object;
+    assume Name: H = closed_interval(C,T,c,d);
+    Law: (for r being object holds (r in H iff r in C & within(T,c,r,d)))
+    proof
+      thus thesis by Name, IntervalDef, WithinDef;
+    end;
+    Cover: (not has_exterior(C,T,c,d) implies H = C)
+    proof
+      assume None: not has_exterior(C,T,c,d);
+      Agreement: (for r being object holds (r in H iff r in C))
+      proof
+        let r be object;
+        Test: (r in H iff r in C & within(T,c,r,d))
+        proof
+          thus thesis by Law;
+        end;
+        Outside: (r in C & not within(T,c,r,d) implies has_exterior(C,T,c,d))
+        proof
+          assume Miss: r in C & not within(T,c,r,d);
+          Found: (ex z being object st z in C & not within(T,c,z,d))
+          proof
+            take r;
+            thus thesis by Miss;
+          end;
+          thus thesis by Found, HasExteriorDef;
+        end;
+        thus thesis by Test, Outside, None;
+      end;
+      thus thesis by Agreement;
+    end;
+    Gap: (has_exterior(C,T,c,d) implies H <> C)
+    proof
+      assume Outside: has_exterior(C,T,c,d);
+      Found: (ex r being object st r in C & not within(T,c,r,d))
+      proof
+        thus thesis by Outside, HasExteriorDef;
+      end;
+      Each: (for r being object st r in C holds (not within(T,c,r,d) implies H <> C))
+      proof
+        let r be object;
+        assume Member: r in C;
+        assume Miss: not within(T,c,r,d);
+        Test: (r in H iff r in C & within(T,c,r,d))
+        proof
+          thus thesis by Law;
+        end;
+        Tie: (H = C implies r in H)
+        proof
+          thus thesis by Member;
+        end;
+        thus thesis by Tie, Miss, Test;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Cover, Gap;
+  end;
+
+  :: Take the endpoint opposite the hit.
+  Omission: (for T being set holds for c, d, r being object holds
+    for W, Z being set holds for p, q being object st
+    edge_gap(T,c,d,r,W,Z,p,q) holds surplus(W,Z))
+  proof
+    let T be set;
+    let c, d, r be object;
+    let W, Z be set;
+    let p, q be object;
+    assume Gap: edge_gap(T,c,d,r,W,Z,p,q);
+    Grid: (p in W & q in W)
+    proof
+      thus thesis by Gap, EdgeGapDef;
+    end;
+    Missing: (not p in Z or not q in Z)
+    proof
+      thus thesis by Gap, EdgeGapDef;
+    end;
+    Low: (not p in Z implies surplus(W,Z))
+    proof
+      assume Miss: not p in Z;
+      Found: (ex z being object st z in W & not z in Z)
+      proof
+        take p;
+        thus thesis by Grid, Miss;
+      end;
+      thus thesis by Found, SurplusDef;
+    end;
+    High: (not q in Z implies surplus(W,Z))
+    proof
+      assume Miss: not q in Z;
+      Found: (ex z being object st z in W & not z in Z)
+      proof
+        take q;
+        thus thesis by Grid, Miss;
+      end;
+      thus thesis by Found, SurplusDef;
+    end;
+    thus thesis by Missing, Low, High;
+  end;
+
+  let L, M, I, J be set;
+  assume Names: L = first_interval(A,R,B,S,a,u,b,v) &
+    M = second_interval(A,R,B,S,a,u,b,v) & I = closed_interval(A,R,a,b) &
+    J = closed_interval(B,S,u,v);
+  First: (for x, y being object holds (ordered_pair(x,y) in L iff
+    point_in(A,B,x,y) & along(R,S,a,u,b,v,x,y)))
+  proof
+    thus thesis by Names, FirstDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef,
+      PointDef, AlongDef;
+  end;
+  Second: (for x, y being object holds (ordered_pair(x,y) in M iff
+    point_in(B,A,y,x) & along(S,R,u,a,v,b,y,x)))
+  proof
+    thus thesis by Names, SecondDef, CartesianProductDef, OrderedPairDef, UnorderedPairDef,
+      PointDef, AlongDef;
+  end;
+  Left: (for x being object holds (x in I iff x in A & within(R,a,x,b)))
+  proof
+    thus thesis by Names, IntervalDef, WithinDef;
+  end;
+  Right: (for y being object holds (y in J iff y in B & within(S,u,y,v)))
+  proof
+    thus thesis by Names, IntervalDef, WithinDef;
+  end;
+
+  :: #270 Pairs with #279's fits tests in place of obstructions.
+  Pairs: (for x, y being object holds
+    (ordered_pair(x,y) in L implies x in I & (y in J or not fits(a,b,J,B))) &
+    (ordered_pair(x,y) in M implies y in J & (x in I or not fits(u,v,I,A))) &
+    (x in I & y in J implies ordered_pair(x,y) in L & ordered_pair(x,y) in M))
+  proof
+    let x, y be object;
+    One: (ordered_pair(x,y) in L iff point_in(A,B,x,y) & along(R,S,a,u,b,v,x,y))
+    proof
+      thus thesis by First;
+    end;
+    Two: (ordered_pair(x,y) in M iff point_in(B,A,y,x) & along(S,R,u,a,v,b,y,x))
+    proof
+      thus thesis by Second;
+    end;
+    X: (x in I iff x in A & within(R,a,x,b))
+    proof
+      thus thesis by Left;
+    end;
+    Y: (y in J iff y in B & within(S,u,y,v))
+    proof
+      thus thesis by Right;
+    end;
+    FromFirst: (ordered_pair(x,y) in L implies
+      x in I & (y in J or not fits(a,b,J,B)))
+    proof
+      assume Hit: ordered_pair(x,y) in L;
+      Grid: (x in A & y in B)
+      proof
+        thus thesis by Hit, One, PointDef;
+      end;
+      Rule: (aligned(A,R,a,b) & point_in(A,B,x,y) & along(R,S,a,u,b,v,x,y) implies
+        within(R,a,x,b) & (a = b implies within(S,u,y,v)))
+      proof
+        thus thesis by Project;
+      end;
+      Tests: (point_in(A,B,x,y) & along(R,S,a,u,b,v,x,y))
+      proof
+        thus thesis by Hit, One;
+      end;
+      Bounds: (within(R,a,x,b) & (a = b implies within(S,u,y,v)))
+      proof
+        thus thesis by Horizontal, Tests, Rule;
+      end;
+      InLeft: (x in I)
+      proof
+        thus thesis by Grid, Bounds, X;
+      end;
+      Other: (y in J or not fits(a,b,J,B))
+      proof
+        Tie: (a = b implies y in J)
+        proof
+          thus thesis by Grid, Bounds, Y;
+        end;
+        Full: (J = B implies y in J)
+        proof
+          thus thesis by Grid;
+        end;
+        thus thesis by Tie, Full, FitsDef;
+      end;
+      thus thesis by InLeft, Other;
+    end;
+    FromSecond: (ordered_pair(x,y) in M implies
+      y in J & (x in I or not fits(u,v,I,A)))
+    proof
+      assume Hit: ordered_pair(x,y) in M;
+      Grid: (x in A & y in B)
+      proof
+        thus thesis by Hit, Two, PointDef;
+      end;
+      Rule: (aligned(B,S,u,v) & point_in(B,A,y,x) & along(S,R,u,a,v,b,y,x) implies
+        within(S,u,y,v) & (u = v implies within(R,a,x,b)))
+      proof
+        thus thesis by Project;
+      end;
+      Tests: (point_in(B,A,y,x) & along(S,R,u,a,v,b,y,x))
+      proof
+        thus thesis by Hit, Two;
+      end;
+      Bounds: (within(S,u,y,v) & (u = v implies within(R,a,x,b)))
+      proof
+        thus thesis by Vertical, Tests, Rule;
+      end;
+      InRight: (y in J)
+      proof
+        thus thesis by Grid, Bounds, Y;
+      end;
+      Other: (x in I or not fits(u,v,I,A))
+      proof
+        Tie: (u = v implies x in I)
+        proof
+          thus thesis by Grid, Bounds, X;
+        end;
+        Full: (I = A implies x in I)
+        proof
+          thus thesis by Grid;
+        end;
+        thus thesis by Tie, Full, FitsDef;
+      end;
+      thus thesis by InRight, Other;
+    end;
+    Reverse: (x in I & y in J implies ordered_pair(x,y) in L & ordered_pair(x,y) in M)
+    proof
+      assume Inside: x in I & y in J;
+      Bounds: (within(R,a,x,b) & within(S,u,y,v))
+      proof
+        thus thesis by Inside, X, Y;
+      end;
+      Grid: (x in A & y in B)
+      proof
+        thus thesis by Inside, X, Y;
+      end;
+      Forward: (along(R,S,a,u,b,v,x,y))
+      proof
+        thus thesis by Bounds, WithinDef, AlongDef, LexDef;
+      end;
+      Swapped: (along(S,R,u,a,v,b,y,x))
+      proof
+        thus thesis by Bounds, WithinDef, AlongDef, LexDef;
+      end;
+      thus thesis by Grid, Forward, Swapped, One, Two, PointDef;
+    end;
+    thus thesis by FromFirst, FromSecond, Reverse;
+  end;
+
+  let P be set;
+  assume Sets: P = cartesian_product(I,J);
+  Box: (for x, y being object holds (ordered_pair(x,y) in P iff x in I & y in J))
+  proof
+    let x, y be object;
+    Rule: (ordered_pair(x,y) in cartesian_product(I,J) iff x in I & y in J)
+    proof
+      thus thesis by Product;
+    end;
+    thus thesis by Rule, Sets;
+  end;
+
+  :: Decode arbitrary objects only after proving that they are grid points.
+  Members: (for p being object holds
+    (p in P iff p in L & p in M) &
+    sides(A,B,I,J,a,u,b,v,L,M,P,p))
+  proof
+    let p be object;
+    OnGrid: (p in L or p in M or p in P implies p in cartesian_product(A,B))
+    proof
+      FirstGrid: (p in L implies p in cartesian_product(A,B))
+      proof
+        thus thesis by Names, FirstDef;
+      end;
+      SecondGrid: (p in M implies p in cartesian_product(A,B))
+      proof
+        thus thesis by Names, SecondDef;
+      end;
+      BoxGrid: (p in P implies p in cartesian_product(A,B))
+      proof
+        assume Hit: p in P;
+        Found: (ex x, y being object st x in I & y in J & p = ordered_pair(x,y))
+        proof
+          thus thesis by Hit, Sets, CartesianProductDef;
+        end;
+        Each: (for x being object st x in I holds for y being object st y in J holds
+          (p = ordered_pair(x,y) implies p in cartesian_product(A,B)))
+        proof
+          let x be object;
+          assume Row: x in I;
+          let y be object;
+          assume Column: y in J;
+          assume Code: p = ordered_pair(x,y);
+          X: (x in I iff x in A & within(R,a,x,b))
+          proof
+            thus thesis by Left;
+          end;
+          Y: (y in J iff y in B & within(S,u,y,v))
+          proof
+            thus thesis by Right;
+          end;
+          Grid: (x in A & y in B)
+          proof
+            thus thesis by Row, Column, X, Y;
+          end;
+          Rule: (ordered_pair(x,y) in cartesian_product(A,B) iff x in A & y in B)
+          proof
+            thus thesis by Product;
+          end;
+          thus thesis by Code, Grid, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by FirstGrid, SecondGrid, BoxGrid;
+    end;
+    Decode: (p in cartesian_product(A,B) implies
+      (p in P iff p in L & p in M) &
+      sides(A,B,I,J,a,u,b,v,L,M,P,p))
+    proof
+      assume Grid: p in cartesian_product(A,B);
+      Found: (ex x, y being object st x in A & y in B & p = ordered_pair(x,y))
+      proof
+        thus thesis by Grid, CartesianProductDef;
+      end;
+      Each: (for x being object st x in A holds for y being object st y in B holds
+        (p = ordered_pair(x,y) implies
+          (p in P iff p in L & p in M) &
+          sides(A,B,I,J,a,u,b,v,L,M,P,p)))
+      proof
+        let x be object;
+        assume Row: x in A;
+        let y be object;
+        assume Column: y in B;
+        assume Code: p = ordered_pair(x,y);
+        Rule: ((ordered_pair(x,y) in L implies x in I & (y in J or not fits(a,b,J,B))) &
+          (ordered_pair(x,y) in M implies y in J & (x in I or not fits(u,v,I,A))) &
+          (x in I & y in J implies ordered_pair(x,y) in L & ordered_pair(x,y) in M))
+        proof
+          thus thesis by Pairs;
+        end;
+        Factors: (ordered_pair(x,y) in P iff x in I & y in J)
+        proof
+          thus thesis by Box;
+        end;
+        Common: (ordered_pair(x,y) in L & ordered_pair(x,y) in M iff x in I & y in J)
+        proof
+          thus thesis by Rule;
+        end;
+        Exact: (p in P iff p in L & p in M)
+        proof
+          thus thesis by Code, Common, Factors;
+        end;
+        Missing: ((p in L implies p in M or not fits(a,b,J,B)) &
+          (p in M implies p in L or not fits(u,v,I,A)))
+        proof
+          thus thesis by Code, Rule;
+        end;
+        thus thesis by Exact, Missing, SidesDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by OnGrid, Decode, SidesDef;
+  end;
+
+  :: Re-derive the intersection part of #252 and use it as the common set.
+  Intersection: (P = set_intersection(L,M))
+  proof
+    Agreement: (for p being object holds (p in P iff p in set_intersection(L,M)))
+    proof
+      let p be object;
+      Rule: ((p in P iff p in L & p in M) &
+        sides(A,B,I,J,a,u,b,v,L,M,P,p))
+      proof
+        thus thesis by Members;
+      end;
+      thus thesis by Rule, SetIntersectionDef;
+    end;
+    thus thesis by Agreement;
+  end;
+
+  :: The two sufficient directions of #279.
+  FirstClear: (fits(a,b,J,B) implies L c= M)
+  proof
+    assume Clear: fits(a,b,J,B);
+    Inclusion: (for p being object st p in L holds p in M)
+    proof
+      let p be object;
+      assume Hit: p in L;
+      Rule: ((p in P iff p in L & p in M) &
+        sides(A,B,I,J,a,u,b,v,L,M,P,p))
+      proof
+        thus thesis by Members;
+      end;
+      Inside: (p in P)
+      proof
+        thus thesis by Rule, Hit, Clear, SidesDef;
+      end;
+      thus thesis by Inside, Intersection, SetIntersectionDef;
+    end;
+    thus thesis by Inclusion, SubsetDef;
+  end;
+  SecondClear: (fits(u,v,I,A) implies M c= L)
+  proof
+    assume Clear: fits(u,v,I,A);
+    Inclusion: (for p being object st p in M holds p in L)
+    proof
+      let p be object;
+      assume Hit: p in M;
+      Rule: ((p in P iff p in L & p in M) &
+        sides(A,B,I,J,a,u,b,v,L,M,P,p))
+      proof
+        thus thesis by Members;
+      end;
+      Inside: (p in P)
+      proof
+        thus thesis by Rule, Hit, Clear, SidesDef;
+      end;
+      thus thesis by Inside, Intersection, SetIntersectionDef;
+    end;
+    thus thesis by Inclusion, SubsetDef;
+  end;
+
+  let U be set;
+  assume Joined: U = set_union(L,M);
+  Union: (for p being object holds (p in U iff p in L or p in M))
+  proof
+    thus thesis by Joined, UnionDef;
+  end;
+
+  :: The sufficient direction of #291's ExactUnion uses both #279 inclusions.
+  Sufficient: (fits(a,b,J,B) & fits(u,v,I,A) implies U = P)
+  proof
+    assume Tests: fits(a,b,J,B) & fits(u,v,I,A);
+    Mutual: (L c= M & M c= L)
+    proof
+      thus thesis by Tests, FirstClear, SecondClear;
+    end;
+    Forward: (for z being object st z in L holds z in M)
+    proof
+      thus thesis by Mutual, SubsetDef;
+    end;
+    Backward: (for z being object st z in M holds z in L)
+    proof
+      thus thesis by Mutual, SubsetDef;
+    end;
+    Agreement: (for p being object holds (p in U iff p in P))
+    proof
+      let p be object;
+      Either: (p in U iff p in L or p in M)
+      proof
+        thus thesis by Union;
+      end;
+      One: (p in L implies p in M)
+      proof
+        thus thesis by Forward;
+      end;
+      Two: (p in M implies p in L)
+      proof
+        thus thesis by Backward;
+      end;
+      thus thesis by Either, One, Two, Intersection, SetIntersectionDef;
+    end;
+    thus thesis by Agreement;
+  end;
+
+  let G be set;
+  assume Whole: G = cartesian_product(A,B);
+  Covered: (I = A & J = B implies U = G)
+  proof
+    assume Full: I = A & J = B;
+    Tests: (fits(a,b,J,B) & fits(u,v,I,A))
+    proof
+      thus thesis by Full, FitsDef;
+    end;
+    Exact: (U = P)
+    proof
+      thus thesis by Tests, Sufficient;
+    end;
+    thus thesis by Exact, Sets, Full, Whole;
+  end;
+
+  :: Outside I only M can contribute. Outside J only L can contribute.
+  GridPoint: (for x, y being object holds (ordered_pair(x,y) in G iff x in A & y in B))
+  proof
+    let x, y be object;
+    Rule: (ordered_pair(x,y) in cartesian_product(A,B) iff x in A & y in B)
+    proof
+      thus thesis by Product;
+    end;
+    thus thesis by Rule, Whole;
+  end;
+  Priority: (for x, y being object holds
+    (ordered_pair(x,y) in L implies x in I) & (ordered_pair(x,y) in M implies y in J))
+  proof
+    let x, y be object;
+    Rule: ((ordered_pair(x,y) in L implies x in I & (y in J or not fits(a,b,J,B))) &
+      (ordered_pair(x,y) in M implies y in J & (x in I or not fits(u,v,I,A))) &
+      (x in I & y in J implies ordered_pair(x,y) in L & ordered_pair(x,y) in M))
+    proof
+      thus thesis by Pairs;
+    end;
+    thus thesis by Rule;
+  end;
+  RowTest: (for x, y being object st x in A & y in B & not x in I holds
+    (ordered_pair(x,y) in U iff along(S,R,u,a,v,b,y,x)))
+  proof
+    let x, y be object;
+    assume Outside: x in A & y in B & not x in I;
+    Bounds: ((ordered_pair(x,y) in L implies x in I) & (ordered_pair(x,y) in M implies y in J))
+    proof
+      thus thesis by Priority;
+    end;
+    Absent: (not ordered_pair(x,y) in L)
+    proof
+      thus thesis by Outside, Bounds;
+    end;
+    Join: (ordered_pair(x,y) in U iff ordered_pair(x,y) in L or ordered_pair(x,y) in M)
+    proof
+      thus thesis by Union;
+    end;
+    One: (ordered_pair(x,y) in M iff point_in(B,A,y,x) & along(S,R,u,a,v,b,y,x))
+    proof
+      thus thesis by Second;
+    end;
+    Point: (point_in(B,A,y,x))
+    proof
+      thus thesis by Outside, PointDef;
+    end;
+    thus thesis by Join, Absent, One, Point;
+  end;
+
+  Rows: (for x being object st x in A & not x in I holds
+    edge_gap(R,a,b,x,G,U,ordered_pair(x,u),ordered_pair(x,v)))
+  proof
+    let x be object;
+    assume Outside: x in A & not x in I;
+    Member: (x in A)
+    proof
+      thus thesis by Outside;
+    end;
+    Miss: (not within(R,a,x,b))
+    proof
+      Law: (x in I iff x in A & within(R,a,x,b))
+      proof
+        thus thesis by Left;
+      end;
+      thus thesis by Outside, Law;
+    end;
+    Either: (along(S,R,u,a,v,b,u,x) or along(S,R,u,a,v,b,v,x))
+    proof
+      Rule: (aligned(B,S,u,v) & aligned(A,R,a,b) & u <> v & x in A implies
+        (along(S,R,u,a,v,b,u,x) or along(S,R,u,a,v,b,v,x)))
+      proof
+        thus thesis by Endpoints;
+      end;
+      Step: (u <> v)
+      proof
+        thus thesis by Distinct;
+      end;
+      thus thesis by Vertical, Horizontal, Step, Member, Rule;
+    end;
+    Split: ((le(R,a,x) & along(S,R,u,a,v,b,u,x) & not along(S,R,u,a,v,b,v,x)) or
+      (le(R,x,b) & along(S,R,u,a,v,b,v,x) & not along(S,R,u,a,v,b,u,x)))
+    proof
+      Rule: ((along(S,R,u,a,v,b,u,x) or along(S,R,u,a,v,b,v,x)) & not within(R,a,x,b) implies
+        ((le(R,a,x) & along(S,R,u,a,v,b,u,x) & not along(S,R,u,a,v,b,v,x)) or
+         (le(R,x,b) & along(S,R,u,a,v,b,v,x) & not along(S,R,u,a,v,b,u,x))))
+      proof
+        thus thesis by Separate;
+      end;
+      thus thesis by Either, Miss, Rule;
+    end;
+    Limits: (u in B & v in B)
+    proof
+      thus thesis by Vertical, AlignedDef;
+    end;
+    Low: (ordered_pair(x,u) in U iff along(S,R,u,a,v,b,u,x))
+    proof
+      Rule: (x in A & u in B & not x in I implies
+        (ordered_pair(x,u) in U iff along(S,R,u,a,v,b,u,x)))
+      proof
+        thus thesis by RowTest;
+      end;
+      thus thesis by Outside, Limits, Rule;
+    end;
+    High: (ordered_pair(x,v) in U iff along(S,R,u,a,v,b,v,x))
+    proof
+      Rule: (x in A & v in B & not x in I implies
+        (ordered_pair(x,v) in U iff along(S,R,u,a,v,b,v,x)))
+      proof
+        thus thesis by RowTest;
+      end;
+      thus thesis by Outside, Limits, Rule;
+    end;
+    Direction: ((le(R,a,x) & ordered_pair(x,u) in U & not ordered_pair(x,v) in U) or
+      (le(R,x,b) & ordered_pair(x,v) in U & not ordered_pair(x,u) in U))
+    proof
+      thus thesis by Split, Low, High;
+    end;
+    Both: (ordered_pair(x,u) in G & ordered_pair(x,v) in G)
+    proof
+      One: (ordered_pair(x,u) in G iff x in A & u in B)
+      proof
+        thus thesis by GridPoint;
+      end;
+      Two: (ordered_pair(x,v) in G iff x in A & v in B)
+      proof
+        thus thesis by GridPoint;
+      end;
+      thus thesis by One, Two, Limits, Member;
+    end;
+    thus thesis by Both, Direction, EdgeGapDef;
+  end;
+
+  RowGap: (I <> A implies surplus(G,U))
+  proof
+    assume Short: I <> A;
+    Exterior: (has_exterior(A,R,a,b))
+    proof
+      Law: (I = closed_interval(A,R,a,b) implies
+        (has_exterior(A,R,a,b) iff I <> A))
+      proof
+        thus thesis by Coverage;
+      end;
+      Name: (I = closed_interval(A,R,a,b))
+      proof
+        thus thesis by Names;
+      end;
+      thus thesis by Name, Short, Law;
+    end;
+    Found: (ex x being object st x in A & not within(R,a,x,b))
+    proof
+      thus thesis by Exterior, HasExteriorDef;
+    end;
+    Each: (for x being object st x in A holds (not within(R,a,x,b) implies surplus(G,U)))
+    proof
+      let x be object;
+      assume Member: x in A;
+      assume Miss: not within(R,a,x,b);
+      Law: (x in I iff x in A & within(R,a,x,b))
+      proof
+        thus thesis by Left;
+      end;
+      Rule: (x in A & not x in I implies
+        edge_gap(R,a,b,x,G,U,ordered_pair(x,u),ordered_pair(x,v)))
+      proof
+        thus thesis by Rows;
+      end;
+      Gap: (edge_gap(R,a,b,x,G,U,ordered_pair(x,u),ordered_pair(x,v)))
+      proof
+        thus thesis by Member, Miss, Law, Rule;
+      end;
+      Choose: (edge_gap(R,a,b,x,G,U,ordered_pair(x,u),ordered_pair(x,v)) implies surplus(G,U))
+      proof
+        thus thesis by Omission;
+      end;
+      thus thesis by Gap, Choose;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  ColumnTest: (for x, y being object st x in A & y in B & not y in J holds
+    (ordered_pair(x,y) in U iff along(R,S,a,u,b,v,x,y)))
+  proof
+    let x, y be object;
+    assume Outside: x in A & y in B & not y in J;
+    Bounds: ((ordered_pair(x,y) in L implies x in I) & (ordered_pair(x,y) in M implies y in J))
+    proof
+      thus thesis by Priority;
+    end;
+    Absent: (not ordered_pair(x,y) in M)
+    proof
+      thus thesis by Outside, Bounds;
+    end;
+    Join: (ordered_pair(x,y) in U iff ordered_pair(x,y) in L or ordered_pair(x,y) in M)
+    proof
+      thus thesis by Union;
+    end;
+    One: (ordered_pair(x,y) in L iff point_in(A,B,x,y) & along(R,S,a,u,b,v,x,y))
+    proof
+      thus thesis by First;
+    end;
+    Point: (point_in(A,B,x,y))
+    proof
+      thus thesis by Outside, PointDef;
+    end;
+    thus thesis by Join, Absent, One, Point;
+  end;
+
+  Columns: (for y being object st y in B & not y in J holds
+    edge_gap(S,u,v,y,G,U,ordered_pair(a,y),ordered_pair(b,y)))
+  proof
+    let y be object;
+    assume Outside: y in B & not y in J;
+    Member: (y in B)
+    proof
+      thus thesis by Outside;
+    end;
+    Miss: (not within(S,u,y,v))
+    proof
+      Law: (y in J iff y in B & within(S,u,y,v))
+      proof
+        thus thesis by Right;
+      end;
+      thus thesis by Outside, Law;
+    end;
+    Either: (along(R,S,a,u,b,v,a,y) or along(R,S,a,u,b,v,b,y))
+    proof
+      Rule: (aligned(A,R,a,b) & aligned(B,S,u,v) & a <> b & y in B implies
+        (along(R,S,a,u,b,v,a,y) or along(R,S,a,u,b,v,b,y)))
+      proof
+        thus thesis by Endpoints;
+      end;
+      Step: (a <> b)
+      proof
+        thus thesis by Distinct;
+      end;
+      thus thesis by Horizontal, Vertical, Step, Member, Rule;
+    end;
+    Split: ((le(S,u,y) & along(R,S,a,u,b,v,a,y) & not along(R,S,a,u,b,v,b,y)) or
+      (le(S,y,v) & along(R,S,a,u,b,v,b,y) & not along(R,S,a,u,b,v,a,y)))
+    proof
+      Rule: ((along(R,S,a,u,b,v,a,y) or along(R,S,a,u,b,v,b,y)) & not within(S,u,y,v) implies
+        ((le(S,u,y) & along(R,S,a,u,b,v,a,y) & not along(R,S,a,u,b,v,b,y)) or
+         (le(S,y,v) & along(R,S,a,u,b,v,b,y) & not along(R,S,a,u,b,v,a,y))))
+      proof
+        thus thesis by Separate;
+      end;
+      thus thesis by Either, Miss, Rule;
+    end;
+    Limits: (a in A & b in A)
+    proof
+      thus thesis by Horizontal, AlignedDef;
+    end;
+    Low: (ordered_pair(a,y) in U iff along(R,S,a,u,b,v,a,y))
+    proof
+      Rule: (a in A & y in B & not y in J implies
+        (ordered_pair(a,y) in U iff along(R,S,a,u,b,v,a,y)))
+      proof
+        thus thesis by ColumnTest;
+      end;
+      thus thesis by Outside, Limits, Rule;
+    end;
+    High: (ordered_pair(b,y) in U iff along(R,S,a,u,b,v,b,y))
+    proof
+      Rule: (b in A & y in B & not y in J implies
+        (ordered_pair(b,y) in U iff along(R,S,a,u,b,v,b,y)))
+      proof
+        thus thesis by ColumnTest;
+      end;
+      thus thesis by Outside, Limits, Rule;
+    end;
+    Direction: ((le(S,u,y) & ordered_pair(a,y) in U & not ordered_pair(b,y) in U) or
+      (le(S,y,v) & ordered_pair(b,y) in U & not ordered_pair(a,y) in U))
+    proof
+      thus thesis by Split, Low, High;
+    end;
+    Both: (ordered_pair(a,y) in G & ordered_pair(b,y) in G)
+    proof
+      One: (ordered_pair(a,y) in G iff a in A & y in B)
+      proof
+        thus thesis by GridPoint;
+      end;
+      Two: (ordered_pair(b,y) in G iff b in A & y in B)
+      proof
+        thus thesis by GridPoint;
+      end;
+      thus thesis by One, Two, Limits, Member;
+    end;
+    thus thesis by Both, Direction, EdgeGapDef;
+  end;
+
+  ColumnGap: (J <> B implies surplus(G,U))
+  proof
+    assume Short: J <> B;
+    Exterior: (has_exterior(B,S,u,v))
+    proof
+      Law: (J = closed_interval(B,S,u,v) implies
+        (has_exterior(B,S,u,v) iff J <> B))
+      proof
+        thus thesis by Coverage;
+      end;
+      Name: (J = closed_interval(B,S,u,v))
+      proof
+        thus thesis by Names;
+      end;
+      thus thesis by Name, Short, Law;
+    end;
+    Found: (ex y being object st y in B & not within(S,u,y,v))
+    proof
+      thus thesis by Exterior, HasExteriorDef;
+    end;
+    Each: (for y being object st y in B holds (not within(S,u,y,v) implies surplus(G,U)))
+    proof
+      let y be object;
+      assume Member: y in B;
+      assume Miss: not within(S,u,y,v);
+      Law: (y in J iff y in B & within(S,u,y,v))
+      proof
+        thus thesis by Right;
+      end;
+      Rule: (y in B & not y in J implies
+        edge_gap(S,u,v,y,G,U,ordered_pair(a,y),ordered_pair(b,y)))
+      proof
+        thus thesis by Columns;
+      end;
+      Gap: (edge_gap(S,u,v,y,G,U,ordered_pair(a,y),ordered_pair(b,y)))
+      proof
+        thus thesis by Member, Miss, Law, Rule;
+      end;
+      Choose: (edge_gap(S,u,v,y,G,U,ordered_pair(a,y),ordered_pair(b,y)) implies surplus(G,U))
+      proof
+        thus thesis by Omission;
+      end;
+      thus thesis by Gap, Choose;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  Missing: (I <> A or J <> B implies surplus(G,U))
+  proof
+    thus thesis by RowGap, ColumnGap;
+  end;
+  Proper: (surplus(G,U) implies U <> G)
+  proof
+    assume Extra: surplus(G,U);
+    Found: (ex p being object st p in G & not p in U)
+    proof
+      thus thesis by Extra, SurplusDef;
+    end;
+    Each: (for p being object st p in G holds (not p in U implies U <> G))
+    proof
+      let p be object;
+      assume Hit: p in G;
+      assume Miss: not p in U;
+      Same: (U = G implies p in U)
+      proof
+        thus thesis by Hit;
+      end;
+      thus thesis by Same, Miss;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Exact: (U = G iff I = A & J = B)
+  proof
+    thus thesis by Covered, Missing, Proper;
+  end;
+  Gaps: (endpoint_gaps(A,R,B,S,a,u,b,v,I,J,G,U))
+  proof
+    thus thesis by Rows, Columns, EndpointGapsDef;
+  end;
+  thus thesis by Exact, Missing, Gaps;
+end;
