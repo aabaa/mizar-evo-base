@@ -1,0 +1,889 @@
+:: N12M10. Dominance of one-point repairs on subrequirements of the lost set.
+:: Original Base result using #229 Test and #281 Exact.
+import .relations;
+import .subset;
+
+:: The carrier and distinct-point test of OC1.
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in R) &
+    (for x, y being object st ordered_pair(x,y) in R & ordered_pair(y,x) in R
+      holds x = y) &
+    (for x, y, z being object st ordered_pair(x,y) in R & ordered_pair(y,z) in R
+      holds ordered_pair(x,z) in R);
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred ComparableDef: comparable(R,x,y) means
+    ordered_pair(x,y) in R or ordered_pair(y,x) in R;
+end;
+
+definition
+  let A, R, S be set;
+  pred AgreementDef: same_comparability(A,R,S) means
+    for x, y being object st x in A & y in A & x <> y holds
+      (comparable(R,x,y) iff comparable(S,x,y));
+end;
+
+definition
+  let R, C be set;
+  pred AntichainDef: antichain(R,C) means
+    for x, y being object st x in C & y in C & comparable(R,x,y) holds x = y;
+end;
+
+definition
+  let R, C be set;
+  let x be object;
+  pred UpperDef: has_upper(R,C,x) means
+    ex y being object st y in C & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, U, C be set;
+  pred CofinalDef: cofinal_in(R,U,C) means
+    for x being object st x in U holds has_upper(R,C,x);
+end;
+
+:: The witness may be x itself.
+definition
+  let R, B be set;
+  let x be object;
+  pred PeerDef: has_peer(R,B,x) means
+    ex y being object st y in B & comparable(R,x,y);
+end;
+
+definition
+  let R, V, B be set;
+  pred CoveredDef: covered(R,V,B) means
+    for x being object st x in V holds has_peer(R,B,x);
+end;
+
+definition
+  let X, Y be set;
+  func BinaryUnionDef: binary_union(X,Y) -> set means
+    for p being object holds p in it iff p in X or p in Y;
+end;
+
+definition
+  let S, T be set;
+  func DifferenceDef: difference_cut(S,T) -> set means
+    for x being object holds x in it iff x in S & not x in T;
+end;
+
+:: Each supplement has its own domain and its own restricted antichain.
+definition
+  let R, S, C, V, D be set;
+  pred SuccessDef: succeeds(R,S,C,V,D) means
+    cofinal_in(R,binary_union(V,D),set_intersection(C,binary_union(V,D))) &
+    cofinal_in(S,binary_union(V,D),set_intersection(C,binary_union(V,D)));
+end;
+
+:: Gaps are always measured before any supplement is added.
+definition
+  let R, C, V, D be set;
+  pred FillsDef: fills_gaps(R,C,V,D) means
+    for x being object st x in V holds
+      (not has_peer(R,set_intersection(C,V),x) implies has_peer(R,D,x));
+end;
+
+:: W records precisely the original gaps still uncovered by I.
+definition
+  let R, C, V, I, W be set;
+  pred FailureSetDef: failure_set(R,C,V,I,W) means
+    for x being object holds
+      (x in W iff x in V & not has_peer(R,set_intersection(C,V),x) & not has_peer(R,I,x));
+end;
+
+definition
+  let R, W be set;
+  let y be object;
+  pred AllDef: meets_all(R,W,y) means
+    for x being object st x in W holds comparable(R,x,y);
+end;
+
+:: Keep every point of V except the losses waived by the requirement T.
+:: Use both cofinalities on the resulting domain, including the supplement.
+definition
+  let R, S, C, V, I, W, T be set;
+  let y be object;
+  pred RepairsDef: repairs(R,S,C,V,I,W,T,y) means
+    succeeds(R,S,C,difference_cut(V,difference_cut(W,T)),binary_union(I,unordered_pair(y,y)));
+end;
+
+definition
+  let R, W be set;
+  let a, b be object;
+  pred InclusionDef: neighborhood_included(R,W,a,b) means
+    for x being object st x in W holds (comparable(R,x,a) implies comparable(R,x,b));
+end;
+
+definition
+  let R, S, C, V, I, W be set;
+  let b, a be object;
+  pred DominanceDef: repair_dominates(R,S,C,V,I,W,b,a) means
+    for T being set st T c= W holds
+      (repairs(R,S,C,V,I,W,T,a) implies repairs(R,S,C,V,I,W,T,b));
+end;
+
+theorem CommonCofinalRepairDominance:
+  for A, R, S, U, C, V, D being set st partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A & C c= U & antichain(R,C) holds
+    (cofinal_in(R,U,C) & cofinal_in(S,U,C) & V c= U & D c= difference_cut(C,V) implies
+      for E being set st E c= difference_cut(C,V) & succeeds(R,S,C,V,D) & succeeds(R,S,C,V,E) holds
+        for W being set st failure_set(R,C,V,set_intersection(D,E),W) holds
+          for a, b being object st a in difference_cut(C,V) & b in difference_cut(C,V) holds
+            (neighborhood_included(R,W,a,b) iff
+              repair_dominates(R,S,C,V,set_intersection(D,E),W,b,a)))
+proof
+  let A, R, S, U, C, V, D be set;
+  assume Data: partial_order_on(A,R) & partial_order_on(A,S) &
+    same_comparability(A,R,S) & U c= A & C c= U & antichain(R,C);
+  assume Given: cofinal_in(R,U,C) & cofinal_in(S,U,C) & V c= U & D c= difference_cut(C,V);
+  OrderR: (partial_order_on(A,R))
+  proof thus thesis by Data; end;
+  OrderS: (partial_order_on(A,S))
+  proof thus thesis by Data; end;
+  Smaller: (V c= U)
+  proof thus thesis by Given; end;
+  :: Transfer the antichain using only distinct pairs, as in #186.
+  Inside: (C c= U)
+  proof thus thesis by Data; end;
+  Domain: (U c= A)
+  proof thus thesis by Data; end;
+  Agreement: (same_comparability(A,R,S))
+  proof thus thesis by Data; end;
+  Pairs: (for x, y being object st x in A & y in A & x <> y holds
+    (comparable(R,x,y) iff comparable(S,x,y)))
+  proof thus thesis by Agreement, AgreementDef; end;
+  Thin: (antichain(R,C))
+  proof thus thesis by Data; end;
+  ThinR: (for x, y being object st x in C & y in C & comparable(R,x,y) holds x = y)
+  proof thus thesis by Thin, AntichainDef; end;
+  ThinS: (for x, y being object st x in C & y in C & comparable(S,x,y) holds x = y)
+  proof
+    let x, y be object;
+    assume Linked: x in C & y in C & comparable(S,x,y);
+    Members: (x in C & y in C)
+    proof thus thesis by Linked; end;
+    Carrier: (x in A & y in A)
+    proof thus thesis by Members, Inside, Domain, SubsetDef; end;
+    Rule: (x in A & y in A & x <> y implies
+      (comparable(R,x,y) iff comparable(S,x,y)))
+    proof thus thesis by Pairs; end;
+    InS: (comparable(S,x,y))
+    proof thus thesis by Linked; end;
+    Link: (comparable(R,x,y) or x = y)
+    proof thus thesis by Carrier, Rule, InS; end;
+    Unique: (x in C & y in C & comparable(R,x,y) implies x = y)
+    proof thus thesis by ThinR; end;
+    thus thesis by Linked, Link, Unique;
+  end;
+  Other: (antichain(S,C))
+  proof thus thesis by ThinS, AntichainDef; end;
+
+  :: #213 Coverage, for an arbitrary restriction W of the original U.
+  Restriction: (for W being set st W c= U holds
+    (cofinal_in(R,W,set_intersection(C,W)) & cofinal_in(S,W,set_intersection(C,W))
+      iff covered(R,W,set_intersection(C,W))))
+  proof
+    let W be set;
+    assume Within: W c= U;
+    Retained: (set_intersection(C,W) c= C)
+    proof thus thesis by SubsetDef, SetIntersectionDef; end;
+    Each: (for x being object st x in W holds
+      (has_peer(R,set_intersection(C,W),x) iff
+        has_upper(R,set_intersection(C,W),x) & has_upper(S,set_intersection(C,W),x)))
+    proof
+      let x be object;
+      assume Here: x in W;
+      Old: (x in U)
+      proof thus thesis by Here, Within, SubsetDef; end;
+      Carrier: (x in A)
+      proof thus thesis by Old, Domain, SubsetDef; end;
+      Transfer: (for y being object st y in C holds
+        (comparable(R,x,y) implies ordered_pair(x,y) in R & ordered_pair(x,y) in S))
+      proof
+        let y be object;
+        assume Member: y in C;
+        Point: (y in A)
+        proof thus thesis by Member, Inside, Domain, SubsetDef; end;
+        Rule: (x in A & y in A & x <> y implies
+          (comparable(R,x,y) iff comparable(S,x,y)))
+        proof thus thesis by Pairs; end;
+        Distinct: (x <> y implies (comparable(R,x,y) iff comparable(S,x,y)))
+        proof thus thesis by Carrier, Point, Rule; end;
+        EqualR: (x = y implies ordered_pair(x,y) in R)
+        proof
+          assume Same: x = y;
+          Refl: (for a being object st a in A holds ordered_pair(a,a) in R)
+          proof thus thesis by OrderR, PartialOrderDef; end;
+          thus thesis by Same, Carrier, Refl;
+        end;
+        EqualS: (x = y implies ordered_pair(x,y) in S)
+        proof
+          assume Same: x = y;
+          Refl: (for a being object st a in A holds ordered_pair(a,a) in S)
+          proof thus thesis by OrderS, PartialOrderDef; end;
+          thus thesis by Same, Carrier, Refl;
+        end;
+        Related: (comparable(R,x,y) iff comparable(S,x,y))
+        proof thus thesis by Distinct, EqualR, EqualS, ComparableDef; end;
+
+        :: Guarded maximality from #213, just the direction needed here.
+        :: A reverse edge yTx extends to yTxTz with z in C, hence z = y.
+        Orient: (for T being set st partial_order_on(A,T) & antichain(T,C) &
+          cofinal_in(T,U,C) holds (comparable(T,x,y) implies ordered_pair(x,y) in T))
+        proof
+          let T be set;
+          assume Facts: partial_order_on(A,T) & antichain(T,C) & cofinal_in(T,U,C);
+          Order: (partial_order_on(A,T))
+          proof thus thesis by Facts; end;
+          Trans: (for a, b, c being object st ordered_pair(a,b) in T &
+            ordered_pair(b,c) in T holds ordered_pair(a,c) in T)
+          proof thus thesis by Order, PartialOrderDef; end;
+          Separate: (for a, b being object st a in C & b in C &
+            comparable(T,a,b) holds a = b)
+          proof thus thesis by Facts, AntichainDef; end;
+          Upper: (has_upper(T,C,x))
+          proof thus thesis by Old, Facts, CofinalDef; end;
+          Found: (ex z being object st z in C & ordered_pair(x,z) in T)
+          proof thus thesis by Upper, UpperDef; end;
+          Back: (ordered_pair(y,x) in T implies ordered_pair(x,y) in T)
+          proof
+            assume Reverse: ordered_pair(y,x) in T;
+            Extend: (for z being object st z in C holds
+              (ordered_pair(x,z) in T implies ordered_pair(x,y) in T))
+            proof
+              let z be object;
+              assume Last: z in C;
+              assume Edge: ordered_pair(x,z) in T;
+              Compose: (ordered_pair(y,x) in T & ordered_pair(x,z) in T implies
+                ordered_pair(y,z) in T)
+              proof thus thesis by Trans; end;
+              Reach: (ordered_pair(y,z) in T)
+              proof thus thesis by Reverse, Edge, Compose; end;
+              Unique: (y in C & z in C & comparable(T,y,z) implies y = z)
+              proof thus thesis by Separate; end;
+              Same: (y = z)
+              proof thus thesis by Member, Last, Reach, Unique, ComparableDef; end;
+              thus thesis by Same, Edge;
+            end;
+            thus thesis by Found, Extend;
+          end;
+          thus thesis by Back, ComparableDef;
+        end;
+        ForwardR: (comparable(R,x,y) implies ordered_pair(x,y) in R)
+        proof
+          Apply: (partial_order_on(A,R) & antichain(R,C) & cofinal_in(R,U,C)
+            implies (comparable(R,x,y) implies ordered_pair(x,y) in R))
+          proof thus thesis by Orient; end;
+          Cofinal: (cofinal_in(R,U,C))
+          proof thus thesis by Given; end;
+          thus thesis by Apply, OrderR, Thin, Cofinal;
+        end;
+        ForwardS: (comparable(S,x,y) implies ordered_pair(x,y) in S)
+        proof
+          Apply: (partial_order_on(A,S) & antichain(S,C) & cofinal_in(S,U,C)
+            implies (comparable(S,x,y) implies ordered_pair(x,y) in S))
+          proof thus thesis by Orient; end;
+          Cofinal: (cofinal_in(S,U,C))
+          proof thus thesis by Given; end;
+          thus thesis by Apply, OrderS, Other, Cofinal;
+        end;
+        thus thesis by Related, ForwardR, ForwardS;
+      end;
+
+      Witnesses: (for B being set st B c= C holds
+        (has_peer(R,B,x) iff has_upper(R,B,x) & has_upper(S,B,x)))
+      proof
+        let B be set;
+        assume Part: B c= C;
+        Necessary: (has_upper(R,B,x) implies has_peer(R,B,x))
+        proof
+          assume Upper: has_upper(R,B,x);
+          Found: (ex y being object st y in B & ordered_pair(x,y) in R)
+          proof thus thesis by Upper, UpperDef; end;
+          UsePoint: (for y being object st y in B holds
+            (ordered_pair(x,y) in R implies has_peer(R,B,x)))
+          proof
+            let y be object;
+            assume Member: y in B;
+            assume Edge: ordered_pair(x,y) in R;
+            Peer: (ex z being object st z in B & comparable(R,x,z))
+            proof
+              take y;
+              thus thesis by Member, Edge, ComparableDef;
+            end;
+            thus thesis by Peer, PeerDef;
+          end;
+          thus thesis by Found, UsePoint;
+        end;
+        Sufficient: (has_peer(R,B,x) implies has_upper(R,B,x) & has_upper(S,B,x))
+        proof
+          assume Peer: has_peer(R,B,x);
+          Found: (ex y being object st y in B & comparable(R,x,y))
+          proof thus thesis by Peer, PeerDef; end;
+          UsePoint: (for y being object st y in B holds
+            (comparable(R,x,y) implies has_upper(R,B,x) & has_upper(S,B,x)))
+          proof
+            let y be object;
+            assume Member: y in B;
+            assume Link: comparable(R,x,y);
+            Selected: (y in C)
+            proof thus thesis by Member, Part, SubsetDef; end;
+            Edges: (ordered_pair(x,y) in R & ordered_pair(x,y) in S)
+            proof thus thesis by Selected, Link, Transfer; end;
+            WitnessR: (ex z being object st z in B & ordered_pair(x,z) in R)
+            proof
+              take y;
+              thus thesis by Member, Edges;
+            end;
+            WitnessS: (ex z being object st z in B & ordered_pair(x,z) in S)
+            proof
+              take y;
+              thus thesis by Member, Edges;
+            end;
+            thus thesis by WitnessR, WitnessS, UpperDef;
+          end;
+          thus thesis by Found, UsePoint;
+        end;
+        thus thesis by Necessary, Sufficient;
+      end;
+      Apply: (set_intersection(C,W) c= C implies
+        (has_peer(R,set_intersection(C,W),x) iff
+          has_upper(R,set_intersection(C,W),x) & has_upper(S,set_intersection(C,W),x)))
+      proof thus thesis by Witnesses; end;
+      thus thesis by Apply, Retained;
+    end;
+    thus thesis by Each, CofinalDef, CoveredDef;
+  end;
+
+  Grow: (for X, Y being set holds for x being object st X c= Y & has_peer(R,X,x)
+    holds has_peer(R,Y,x))
+  proof
+    let X, Y be set;
+    let x be object;
+    assume Start: X c= Y & has_peer(R,X,x);
+    Found: (ex y being object st y in X & comparable(R,x,y))
+    proof thus thesis by Start, PeerDef; end;
+    Keep: (for y being object st y in X holds (comparable(R,x,y) implies has_peer(R,Y,x)))
+    proof
+      let y be object;
+      assume Member: y in X;
+      assume Link: comparable(R,x,y);
+      Larger: (y in Y)
+      proof thus thesis by Member, Start, SubsetDef; end;
+      Peer: (ex z being object st z in Y & comparable(R,x,z))
+      proof
+        take y;
+        thus thesis by Larger, Link;
+      end;
+      thus thesis by Peer, PeerDef;
+    end;
+    thus thesis by Found, Keep;
+  end;
+
+  let E be set;
+  assume Both: E c= difference_cut(C,V) & succeeds(R,S,C,V,D) & succeeds(R,S,C,V,E);
+  Supplied: (E c= difference_cut(C,V))
+  proof thus thesis by Both; end;
+  Common: (set_intersection(D,E) c= difference_cut(C,V))
+  proof thus thesis by Supplied, SubsetDef, SetIntersectionDef; end;
+
+  :: #281 Exact needs only the bound on I and the exact failure predicate.
+  :: Use it at a variable restriction X, keeping the original candidate pool.
+  Reduction: (for X, T being set holds for p being object st
+    X c= V & failure_set(R,C,X,set_intersection(D,E),T) & p in difference_cut(C,V) holds
+      (succeeds(R,S,C,X,binary_union(set_intersection(D,E),unordered_pair(p,p)))
+        iff meets_all(R,T,p)))
+  proof
+    let X, T be set;
+    let p be object;
+    assume Base: X c= V & failure_set(R,C,X,set_intersection(D,E),T) & p in difference_cut(C,V);
+    Restricted: (X c= U)
+    proof thus thesis by Base, Smaller, SubsetDef; end;
+    Points: (for x being object holds
+      (x in T iff x in X & not has_peer(R,set_intersection(C,X),x) &
+        not has_peer(R,set_intersection(D,E),x)))
+    proof thus thesis by Base, FailureSetDef; end;
+
+    :: #229 Test on X. Every H in the original pool still lies in C.
+    Test: (for H being set st H c= difference_cut(C,V) holds
+      (succeeds(R,S,C,X,H) iff fills_gaps(R,C,X,H)))
+    proof
+      let H be set;
+      assume Part: H c= difference_cut(C,V);
+      Added: (H c= C)
+      proof thus thesis by Part, SubsetDef, DifferenceDef; end;
+      Within: (binary_union(X,H) c= U)
+      proof thus thesis by Restricted, Added, Inside, SubsetDef, BinaryUnionDef; end;
+      TestDomain: (succeeds(R,S,C,X,H) iff
+        covered(R,binary_union(X,H),set_intersection(C,binary_union(X,H))))
+      proof
+        Apply: (binary_union(X,H) c= U implies
+          (cofinal_in(R,binary_union(X,H),set_intersection(C,binary_union(X,H))) &
+            cofinal_in(S,binary_union(X,H),set_intersection(C,binary_union(X,H)))
+            iff covered(R,binary_union(X,H),set_intersection(C,binary_union(X,H)))))
+        proof thus thesis by Restriction; end;
+        thus thesis by Within, Apply, SuccessDef;
+      end;
+      OldPart: (set_intersection(C,X) c= set_intersection(C,binary_union(X,H)))
+      proof thus thesis by SubsetDef, SetIntersectionDef, BinaryUnionDef; end;
+      NewPart: (H c= set_intersection(C,binary_union(X,H)))
+      proof thus thesis by Added, SubsetDef, SetIntersectionDef, BinaryUnionDef; end;
+
+      Split: (for x being object holds
+        (has_peer(R,set_intersection(C,binary_union(X,H)),x) iff
+          has_peer(R,set_intersection(C,X),x) or has_peer(R,H,x)))
+      proof
+        let x be object;
+        Extract: (has_peer(R,set_intersection(C,binary_union(X,H)),x) implies
+          has_peer(R,set_intersection(C,X),x) or has_peer(R,H,x))
+        proof
+          assume Peer: has_peer(R,set_intersection(C,binary_union(X,H)),x);
+          Found: (ex y being object st y in set_intersection(C,binary_union(X,H)) &
+            comparable(R,x,y))
+          proof thus thesis by Peer, PeerDef; end;
+          Locate: (for y being object st y in set_intersection(C,binary_union(X,H)) holds
+            (comparable(R,x,y) implies has_peer(R,set_intersection(C,X),x) or has_peer(R,H,x)))
+          proof
+            let y be object;
+            assume Member: y in set_intersection(C,binary_union(X,H));
+            assume Link: comparable(R,x,y);
+            Where: (y in set_intersection(C,X) or y in H)
+            proof thus thesis by Member, SetIntersectionDef, BinaryUnionDef; end;
+            Old: (y in set_intersection(C,X) implies has_peer(R,set_intersection(C,X),x))
+            proof
+              assume Here: y in set_intersection(C,X);
+              Witness: (ex z being object st z in set_intersection(C,X) & comparable(R,x,z))
+              proof
+                take y;
+                thus thesis by Here, Link;
+              end;
+              thus thesis by Witness, PeerDef;
+            end;
+            New: (y in H implies has_peer(R,H,x))
+            proof
+              assume Here: y in H;
+              Witness: (ex z being object st z in H & comparable(R,x,z))
+              proof
+                take y;
+                thus thesis by Here, Link;
+              end;
+              thus thesis by Witness, PeerDef;
+            end;
+            thus thesis by Where, Old, New;
+          end;
+          thus thesis by Found, Locate;
+        end;
+        KeepOld: (set_intersection(C,X) c= set_intersection(C,binary_union(X,H)) &
+          has_peer(R,set_intersection(C,X),x) implies
+            has_peer(R,set_intersection(C,binary_union(X,H)),x))
+        proof thus thesis by Grow; end;
+        KeepNew: (H c= set_intersection(C,binary_union(X,H)) & has_peer(R,H,x) implies
+          has_peer(R,set_intersection(C,binary_union(X,H)),x))
+        proof thus thesis by Grow; end;
+        thus thesis by Extract, KeepOld, OldPart, KeepNew, NewPart;
+      end;
+      Need: (covered(R,binary_union(X,H),set_intersection(C,binary_union(X,H))) implies
+        fills_gaps(R,C,X,H))
+      proof
+        assume Full: covered(R,binary_union(X,H),set_intersection(C,binary_union(X,H)));
+        Each: (for x being object st x in X holds
+          (not has_peer(R,set_intersection(C,X),x) implies has_peer(R,H,x)))
+        proof
+          let x be object;
+          assume Here: x in X;
+          InDomain: (x in binary_union(X,H))
+          proof thus thesis by Here, BinaryUnionDef; end;
+          Peer: (has_peer(R,set_intersection(C,binary_union(X,H)),x))
+          proof thus thesis by InDomain, Full, CoveredDef; end;
+          Cases: (has_peer(R,set_intersection(C,binary_union(X,H)),x) iff
+            has_peer(R,set_intersection(C,X),x) or has_peer(R,H,x))
+          proof thus thesis by Split; end;
+          thus thesis by Peer, Cases;
+        end;
+        thus thesis by Each, FillsDef;
+      end;
+      Enough: (fills_gaps(R,C,X,H) implies
+        covered(R,binary_union(X,H),set_intersection(C,binary_union(X,H))))
+      proof
+        assume Filled: fills_gaps(R,C,X,H);
+        Each: (for x being object st x in binary_union(X,H) holds
+          has_peer(R,set_intersection(C,binary_union(X,H)),x))
+        proof
+          let x be object;
+          assume Here: x in binary_union(X,H);
+          Cases: (has_peer(R,set_intersection(C,binary_union(X,H)),x) iff
+            has_peer(R,set_intersection(C,X),x) or has_peer(R,H,x))
+          proof thus thesis by Split; end;
+          Old: (x in X implies
+            (not has_peer(R,set_intersection(C,X),x) implies has_peer(R,H,x)))
+          proof thus thesis by Filled, FillsDef; end;
+          Self: (x in H implies has_peer(R,H,x))
+          proof
+            assume New: x in H;
+            Carrier: (x in A)
+            proof thus thesis by New, Added, Inside, Domain, SubsetDef; end;
+            Refl: (for a being object st a in A holds ordered_pair(a,a) in R)
+            proof thus thesis by OrderR, PartialOrderDef; end;
+            Edge: (ordered_pair(x,x) in R)
+            proof thus thesis by Carrier, Refl; end;
+            Witness: (ex y being object st y in H & comparable(R,x,y))
+            proof
+              take x;
+              thus thesis by New, Edge, ComparableDef;
+            end;
+            thus thesis by Witness, PeerDef;
+          end;
+          thus thesis by Here, BinaryUnionDef, Old, Self, Cases;
+        end;
+        thus thesis by Each, CoveredDef;
+      end;
+      thus thesis by TestDomain, Need, Enough;
+    end;
+
+    :: Fix y before considering any failed point. Apply #229 on the enlarged domain.
+    Exact: (for y being object st y in difference_cut(C,V) holds
+      (succeeds(R,S,C,X,binary_union(set_intersection(D,E),unordered_pair(y,y)))
+        iff meets_all(R,T,y)))
+    proof
+      let y be object;
+      assume Available: y in difference_cut(C,V);
+      Allowed: (binary_union(set_intersection(D,E),unordered_pair(y,y)) c= difference_cut(C,V))
+      proof
+        Each: (for z being object st z in binary_union(set_intersection(D,E),unordered_pair(y,y))
+          holds z in difference_cut(C,V))
+        proof
+          let z be object;
+          assume Member: z in binary_union(set_intersection(D,E),unordered_pair(y,y));
+          Cases: (z in set_intersection(D,E) or z = y)
+          proof thus thesis by Member, BinaryUnionDef, UnorderedPairDef; end;
+          Old: (z in set_intersection(D,E) implies z in difference_cut(C,V))
+          proof thus thesis by Common, SubsetDef; end;
+          New: (z = y implies z in difference_cut(C,V))
+          proof thus thesis by Available; end;
+          thus thesis by Cases, Old, New;
+        end;
+        thus thesis by Each, SubsetDef;
+      end;
+      Works: (succeeds(R,S,C,X,binary_union(set_intersection(D,E),unordered_pair(y,y))) iff
+        fills_gaps(R,C,X,binary_union(set_intersection(D,E),unordered_pair(y,y))))
+      proof
+        Apply: (binary_union(set_intersection(D,E),unordered_pair(y,y)) c= difference_cut(C,V) implies
+          (succeeds(R,S,C,X,binary_union(set_intersection(D,E),unordered_pair(y,y))) iff
+            fills_gaps(R,C,X,binary_union(set_intersection(D,E),unordered_pair(y,y)))))
+        proof thus thesis by Test; end;
+        thus thesis by Allowed, Apply;
+      end;
+
+      :: #265 Identify applies separately at every x in T with the same y.
+      Need: (fills_gaps(R,C,X,binary_union(set_intersection(D,E),unordered_pair(y,y))) implies
+        meets_all(R,T,y))
+      proof
+        assume Filled: fills_gaps(R,C,X,binary_union(set_intersection(D,E),unordered_pair(y,y)));
+        Each: (for x being object st x in T holds comparable(R,x,y))
+        proof
+          let x be object;
+          assume Failed: x in T;
+          Point: (x in T iff x in X & not has_peer(R,set_intersection(C,X),x) &
+            not has_peer(R,set_intersection(D,E),x))
+          proof thus thesis by Points; end;
+          Here: (x in X)
+          proof thus thesis by Failed, Point; end;
+          Missing: (not has_peer(R,set_intersection(C,X),x) & not has_peer(R,set_intersection(D,E),x))
+          proof thus thesis by Failed, Point; end;
+          Outside: (for z being object st comparable(R,x,z) holds not z in set_intersection(D,E))
+          proof
+            let z be object;
+            assume Link: comparable(R,x,z);
+            Kept: (z in set_intersection(D,E) implies has_peer(R,set_intersection(D,E),x))
+            proof
+              assume Member: z in set_intersection(D,E);
+              Witness: (ex w being object st w in set_intersection(D,E) & comparable(R,x,w))
+              proof
+                take z;
+                thus thesis by Member, Link;
+              end;
+              thus thesis by Witness, PeerDef;
+            end;
+            thus thesis by Missing, Kept;
+          end;
+          Peer: (has_peer(R,binary_union(set_intersection(D,E),unordered_pair(y,y)),x))
+          proof thus thesis by Here, Missing, Filled, FillsDef; end;
+          Found: (ex z being object st z in binary_union(set_intersection(D,E),unordered_pair(y,y)) &
+            comparable(R,x,z))
+          proof thus thesis by Peer, PeerDef; end;
+          Identify: (for z being object st z in binary_union(set_intersection(D,E),unordered_pair(y,y))
+            holds (comparable(R,x,z) implies comparable(R,x,y)))
+          proof
+            let z be object;
+            assume Member: z in binary_union(set_intersection(D,E),unordered_pair(y,y));
+            assume Link: comparable(R,x,z);
+            Rule: (comparable(R,x,z) implies not z in set_intersection(D,E))
+            proof thus thesis by Outside; end;
+            Same: (z = y)
+            proof thus thesis by Member, Link, Rule, BinaryUnionDef, UnorderedPairDef; end;
+            thus thesis by Same, Link;
+          end;
+          thus thesis by Found, Identify;
+        end;
+        thus thesis by Each, AllDef;
+      end;
+
+      Enough: (meets_all(R,T,y) implies
+        fills_gaps(R,C,X,binary_union(set_intersection(D,E),unordered_pair(y,y))))
+      proof
+        assume AllPoints: meets_all(R,T,y);
+        Hits: (for x being object st x in T holds comparable(R,x,y))
+        proof thus thesis by AllPoints, AllDef; end;
+        Larger: (set_intersection(D,E) c= binary_union(set_intersection(D,E),unordered_pair(y,y)))
+        proof thus thesis by SubsetDef, BinaryUnionDef; end;
+        Each: (for z being object st z in X holds
+          (not has_peer(R,set_intersection(C,X),z) implies
+            has_peer(R,binary_union(set_intersection(D,E),unordered_pair(y,y)),z)))
+        proof
+          let z be object;
+          assume Original: z in X;
+          assume Gap: not has_peer(R,set_intersection(C,X),z);
+          Retain: (has_peer(R,set_intersection(D,E),z) implies
+            has_peer(R,binary_union(set_intersection(D,E),unordered_pair(y,y)),z))
+          proof
+            Apply: (set_intersection(D,E) c= binary_union(set_intersection(D,E),unordered_pair(y,y)) &
+              has_peer(R,set_intersection(D,E),z) implies
+                has_peer(R,binary_union(set_intersection(D,E),unordered_pair(y,y)),z))
+            proof thus thesis by Grow; end;
+            thus thesis by Larger, Apply;
+          end;
+          Lost: (not has_peer(R,set_intersection(D,E),z) implies z in T)
+          proof
+            Point: (z in T iff z in X & not has_peer(R,set_intersection(C,X),z) &
+              not has_peer(R,set_intersection(D,E),z))
+            proof thus thesis by Points; end;
+            thus thesis by Original, Gap, Point;
+          end;
+          Insert: (z in T implies has_peer(R,binary_union(set_intersection(D,E),unordered_pair(y,y)),z))
+          proof
+            assume Failed: z in T;
+            Link: (comparable(R,z,y))
+            proof thus thesis by Failed, Hits; end;
+            Witness: (ex w being object st w in binary_union(set_intersection(D,E),unordered_pair(y,y)) &
+              comparable(R,z,w))
+            proof
+              take y;
+              thus thesis by Link, BinaryUnionDef, UnorderedPairDef;
+            end;
+            thus thesis by Witness, PeerDef;
+          end;
+          thus thesis by Retain, Lost, Insert;
+        end;
+        thus thesis by Each, FillsDef;
+      end;
+      thus thesis by Works, Need, Enough;
+    end;
+    thus thesis by Base, Exact;
+  end;
+
+  let W be set;
+  assume Recorded: failure_set(R,C,V,set_intersection(D,E),W);
+  Points: (for x being object holds
+    (x in W iff x in V & not has_peer(R,set_intersection(C,V),x) &
+      not has_peer(R,set_intersection(D,E),x)))
+  proof thus thesis by Recorded, FailureSetDef; end;
+
+  :: No lost point belongs to the old restricted antichain.
+  Safe: (for x being object st x in set_intersection(C,V) holds not x in W)
+  proof
+    let x be object;
+    assume Old: x in set_intersection(C,V);
+    Member: (x in C)
+    proof thus thesis by Old, SetIntersectionDef; end;
+    Carrier: (x in A)
+    proof thus thesis by Member, Inside, Domain, SubsetDef; end;
+    Refl: (for z being object st z in A holds ordered_pair(z,z) in R)
+    proof thus thesis by OrderR, PartialOrderDef; end;
+    Edge: (ordered_pair(x,x) in R)
+    proof thus thesis by Carrier, Refl; end;
+    Witness: (ex z being object st z in set_intersection(C,V) & comparable(R,x,z))
+    proof
+      take x;
+      thus thesis by Old, Edge, ComparableDef;
+    end;
+    Peer: (has_peer(R,set_intersection(C,V),x))
+    proof thus thesis by Witness, PeerDef; end;
+    Point: (x in W iff x in V & not has_peer(R,set_intersection(C,V),x) &
+      not has_peer(R,set_intersection(D,E),x))
+    proof thus thesis by Points; end;
+    thus thesis by Peer, Point;
+  end;
+
+  :: Removing W minus T preserves old peers and leaves exactly the losses in T.
+  Criterion: (for T being set holds
+    for y being object st T c= W & y in difference_cut(C,V) holds
+      (repairs(R,S,C,V,set_intersection(D,E),W,T,y) iff meets_all(R,T,y)))
+  proof
+    let T be set;
+    let y be object;
+    assume Request: T c= W & y in difference_cut(C,V);
+    Part: (T c= W)
+    proof thus thesis by Request; end;
+    SmallerDomain: (difference_cut(V,difference_cut(W,T)) c= V)
+    proof thus thesis by SubsetDef, DifferenceDef; end;
+    Keep: (set_intersection(C,V) c= set_intersection(C,difference_cut(V,difference_cut(W,T))))
+    proof
+      Each: (for x being object st x in set_intersection(C,V) holds
+        x in set_intersection(C,difference_cut(V,difference_cut(W,T))))
+      proof
+        let x be object;
+        assume Old: x in set_intersection(C,V);
+        Outside: (not x in W)
+        proof thus thesis by Old, Safe; end;
+        thus thesis by Old, Outside, SetIntersectionDef, DifferenceDef;
+      end;
+      thus thesis by Each, SubsetDef;
+    end;
+    Shrink: (set_intersection(C,difference_cut(V,difference_cut(W,T))) c= set_intersection(C,V))
+    proof thus thesis by SubsetDef, SetIntersectionDef, DifferenceDef; end;
+    Remaining: (for x being object holds
+      (x in T iff x in difference_cut(V,difference_cut(W,T)) &
+        not has_peer(R,set_intersection(C,difference_cut(V,difference_cut(W,T))),x) &
+        not has_peer(R,set_intersection(D,E),x)))
+    proof
+      let x be object;
+      Point: (x in W iff x in V & not has_peer(R,set_intersection(C,V),x) &
+        not has_peer(R,set_intersection(D,E),x))
+      proof thus thesis by Points; end;
+      Included: (x in T implies x in W)
+      proof thus thesis by Part, SubsetDef; end;
+      Locate: (x in T iff x in difference_cut(V,difference_cut(W,T)) &
+        not has_peer(R,set_intersection(C,V),x) & not has_peer(R,set_intersection(D,E),x))
+      proof thus thesis by Point, Included, DifferenceDef; end;
+      Preserve: (set_intersection(C,V) c= set_intersection(C,difference_cut(V,difference_cut(W,T))) &
+        has_peer(R,set_intersection(C,V),x) implies
+          has_peer(R,set_intersection(C,difference_cut(V,difference_cut(W,T))),x))
+      proof thus thesis by Grow; end;
+      Reflect: (set_intersection(C,difference_cut(V,difference_cut(W,T))) c= set_intersection(C,V) &
+        has_peer(R,set_intersection(C,difference_cut(V,difference_cut(W,T))),x) implies
+          has_peer(R,set_intersection(C,V),x))
+      proof thus thesis by Grow; end;
+      Same: (has_peer(R,set_intersection(C,V),x) iff
+        has_peer(R,set_intersection(C,difference_cut(V,difference_cut(W,T))),x))
+      proof thus thesis by Keep, Shrink, Preserve, Reflect; end;
+      thus thesis by Locate, Same;
+    end;
+    RecordedHere: (failure_set(R,C,difference_cut(V,difference_cut(W,T)),set_intersection(D,E),T))
+    proof thus thesis by Remaining, FailureSetDef; end;
+    Apply: (difference_cut(V,difference_cut(W,T)) c= V &
+      failure_set(R,C,difference_cut(V,difference_cut(W,T)),set_intersection(D,E),T) &
+      y in difference_cut(C,V) implies
+        (succeeds(R,S,C,difference_cut(V,difference_cut(W,T)),
+          binary_union(set_intersection(D,E),unordered_pair(y,y))) iff meets_all(R,T,y)))
+    proof thus thesis by Reduction; end;
+    thus thesis by SmallerDomain, RecordedHere, Request, Apply, RepairsDef;
+  end;
+
+  let a, b be object;
+  assume Candidates: a in difference_cut(C,V) & b in difference_cut(C,V);
+  PairTest: (for T being set st T c= W holds
+    (repairs(R,S,C,V,set_intersection(D,E),W,T,a) iff meets_all(R,T,a)) &
+    (repairs(R,S,C,V,set_intersection(D,E),W,T,b) iff meets_all(R,T,b)))
+  proof
+    let T be set;
+    assume Part: T c= W;
+    ApplyA: (T c= W & a in difference_cut(C,V) implies
+      (repairs(R,S,C,V,set_intersection(D,E),W,T,a) iff meets_all(R,T,a)))
+    proof thus thesis by Criterion; end;
+    ApplyB: (T c= W & b in difference_cut(C,V) implies
+      (repairs(R,S,C,V,set_intersection(D,E),W,T,b) iff meets_all(R,T,b)))
+    proof thus thesis by Criterion; end;
+    TestA: (repairs(R,S,C,V,set_intersection(D,E),W,T,a) iff meets_all(R,T,a))
+    proof thus thesis by Part, Candidates, ApplyA; end;
+    TestB: (repairs(R,S,C,V,set_intersection(D,E),W,T,b) iff meets_all(R,T,b))
+    proof thus thesis by Part, Candidates, ApplyB; end;
+    thus thesis by TestA, TestB;
+  end;
+
+  Forward: (neighborhood_included(R,W,a,b) implies
+    repair_dominates(R,S,C,V,set_intersection(D,E),W,b,a))
+  proof
+    assume Inclusion: neighborhood_included(R,W,a,b);
+    Links: (for x being object st x in W holds (comparable(R,x,a) implies comparable(R,x,b)))
+    proof thus thesis by Inclusion, InclusionDef; end;
+    Every: (for T being set st T c= W holds
+      (repairs(R,S,C,V,set_intersection(D,E),W,T,a) implies
+        repairs(R,S,C,V,set_intersection(D,E),W,T,b)))
+    proof
+      let T be set;
+      assume Part: T c= W;
+      assume First: repairs(R,S,C,V,set_intersection(D,E),W,T,a);
+      Apply: (T c= W implies
+        (repairs(R,S,C,V,set_intersection(D,E),W,T,a) iff meets_all(R,T,a)) &
+        (repairs(R,S,C,V,set_intersection(D,E),W,T,b) iff meets_all(R,T,b)))
+      proof thus thesis by PairTest; end;
+      AllA: (meets_all(R,T,a))
+      proof thus thesis by First, Part, Apply; end;
+      Each: (for x being object st x in T holds comparable(R,x,b))
+      proof
+        let x be object;
+        assume Requested: x in T;
+        Failed: (x in W)
+        proof thus thesis by Requested, Part, SubsetDef; end;
+        Hit: (comparable(R,x,a))
+        proof thus thesis by Requested, AllA, AllDef; end;
+        thus thesis by Failed, Hit, Links;
+      end;
+      AllB: (meets_all(R,T,b))
+      proof thus thesis by Each, AllDef; end;
+      thus thesis by AllB, Part, Apply;
+    end;
+    thus thesis by Every, DominanceDef;
+  end;
+
+  :: Test dominance only at the singleton of the point in question.
+  Converse: (repair_dominates(R,S,C,V,set_intersection(D,E),W,b,a) implies
+    neighborhood_included(R,W,a,b))
+  proof
+    assume Dominance: repair_dominates(R,S,C,V,set_intersection(D,E),W,b,a);
+    Every: (for T being set st T c= W holds
+      (repairs(R,S,C,V,set_intersection(D,E),W,T,a) implies
+        repairs(R,S,C,V,set_intersection(D,E),W,T,b)))
+    proof thus thesis by Dominance, DominanceDef; end;
+    Each: (for x being object st x in W holds (comparable(R,x,a) implies comparable(R,x,b)))
+    proof
+      let x be object;
+      assume Failed: x in W;
+      assume Hit: comparable(R,x,a);
+      Single: (unordered_pair(x,x) c= W)
+      proof thus thesis by Failed, SubsetDef, UnorderedPairDef; end;
+      Hits: (for z being object st z in unordered_pair(x,x) holds comparable(R,z,a))
+      proof thus thesis by Hit, UnorderedPairDef; end;
+      AllA: (meets_all(R,unordered_pair(x,x),a))
+      proof thus thesis by Hits, AllDef; end;
+      Apply: (unordered_pair(x,x) c= W implies
+        (repairs(R,S,C,V,set_intersection(D,E),W,unordered_pair(x,x),a) iff
+          meets_all(R,unordered_pair(x,x),a)) &
+        (repairs(R,S,C,V,set_intersection(D,E),W,unordered_pair(x,x),b) iff
+          meets_all(R,unordered_pair(x,x),b)))
+      proof thus thesis by PairTest; end;
+      First: (repairs(R,S,C,V,set_intersection(D,E),W,unordered_pair(x,x),a))
+      proof thus thesis by Single, AllA, Apply; end;
+      Transfer: (unordered_pair(x,x) c= W implies
+        (repairs(R,S,C,V,set_intersection(D,E),W,unordered_pair(x,x),a) implies
+          repairs(R,S,C,V,set_intersection(D,E),W,unordered_pair(x,x),b)))
+      proof thus thesis by Every; end;
+      Second: (repairs(R,S,C,V,set_intersection(D,E),W,unordered_pair(x,x),b))
+      proof thus thesis by Single, First, Transfer; end;
+      AllB: (meets_all(R,unordered_pair(x,x),b))
+      proof thus thesis by Single, Second, Apply; end;
+      Here: (x in unordered_pair(x,x))
+      proof thus thesis by UnorderedPairDef; end;
+      thus thesis by Here, AllB, AllDef;
+    end;
+    thus thesis by Each, InclusionDef;
+  end;
+  thus thesis by Forward, Converse;
+end;
