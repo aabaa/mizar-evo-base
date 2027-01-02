@@ -1,0 +1,3429 @@
+:: Original Base result N13M01. Simultaneous inclusion and exclusion.
+:: Recover the pair criterion of #290 and the triple implication of #303 locally.
+import .relations;
+import .subset;
+
+:: PairMapKernelIntersection (#138).
+definition
+  let B, F be set;
+  let x be object;
+  pred ValueDef: has_value(B,F,x) means
+    ex b being object st b in B & ordered_pair(x,b) in F;
+end;
+
+definition
+  let F be set;
+  pred SingleDef: single_valued(F) means
+    for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d;
+end;
+
+definition
+  let A, B, F be set;
+  pred MapDef: map_graph(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds has_value(B,F,x)) & single_valued(F);
+end;
+
+definition
+  let F, G, H be set;
+  pred RowsDef: pair_rows(F,G,H) means
+    for x, b, c being object holds
+      (ordered_pair(x,ordered_pair(b,c)) in H iff
+        ordered_pair(x,b) in F & ordered_pair(x,c) in G);
+end;
+
+definition
+  let B, F be set;
+  let x, y be object;
+  pred CommonDef: common_value(B,F,x,y) means
+    ex b being object st b in B & ordered_pair(x,b) in F & ordered_pair(y,b) in F;
+end;
+
+:: Only totality on S and uniqueness are needed for the preimage test.
+:: The graph itself can still have rows outside S.
+definition
+  let S, B, F be set;
+  pred TotalOnDef: total_on(S,B,F) means
+    (for x being object st x in S holds has_value(B,F,x)) & single_valued(F);
+end;
+
+:: For U contained in A, close U under sharing an output.
+definition
+  let A, F, U be set;
+  pred SaturatedDef: kernel_saturated(A,F,U) means
+    for u, x, y being object st u in U & x in A &
+      ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U;
+end;
+
+:: Bounded membership tests for direct and inverse image.
+definition
+  let B, F, U be set;
+  func ImageDef: image_in(B,F,U) -> set means
+    for y being object holds y in it iff y in B &
+      (ex u being object st u in U & ordered_pair(u,y) in F);
+end;
+
+definition
+  let A, F, V be set;
+  func InverseImageDef: inverse_image(A,F,V) -> set means
+    for x being object holds x in it iff x in A &
+      (ex y being object st y in V & ordered_pair(x,y) in F);
+end;
+
+:: The singleton guard holds for every V and lets the proof use V locally.
+definition
+  let A, B, F, U be set;
+  pred RepresentableDef: representable(A,B,F,U) means
+    ex V being set st V in {V} & V c= B & U = inverse_image(A,F,V);
+end;
+
+:: On a crossing from U to its exterior the retained map F agrees
+:: and the discarded map G distinguishes the two inputs.
+definition
+  let B, C, F, G, U be set;
+  let u, x be object;
+  pred ContrastDef: contrast(B,C,F,G,U,u,x) means
+    not x in U & common_value(B,F,u,x) & not common_value(C,G,u,x);
+end;
+
+definition
+  let D, B, C, F, G, U be set;
+  pred SurvivesDef: survives(D,B,C,F,G,U) means
+    ex u, x being object st u in set_intersection(U,D) & x in D & contrast(B,C,F,G,U,u,x);
+end;
+
+definition
+  let U be set;
+  let x, y be object;
+  pred SideDef: same_side(U,x,y) means
+    (x in U iff y in U);
+end;
+
+definition
+  let D, B, F, U be set;
+  pred ConsistentDef: consistent_on(D,B,F,U) means
+    for x, y being object st x in D & y in D & common_value(B,F,x,y)
+      holds same_side(U,x,y);
+end;
+
+:: A conflict with an existing point forbids the new point.
+definition
+  let D, B, F, U be set;
+  let x be object;
+  pred ConflictDef: conflicts(D,B,F,U,x) means
+    ex y being object st y in D & common_value(B,F,x,y) & not same_side(U,x,y);
+end;
+
+definition
+  let A, D, B, F, U be set;
+  pred BlockedDef: all_blocked(A,D,B,F,U) means
+    for x being object st x in A & not x in D holds conflicts(D,B,F,U,x);
+end;
+
+:: Compare with every successful extension, allowing a different target.
+definition
+  let A, D, B, F, U be set;
+  pred MaximalDef: maximal_domain(A,D,B,F,U) means
+    representable(D,B,F,set_intersection(U,D)) &
+    (for E being set st E c= A & D c= E & representable(E,B,F,set_intersection(U,E))
+      holds E c= D);
+end;
+
+definition
+  let D, B, F be set;
+  let x be object;
+  pred MetDef: fiber_met(D,B,F,x) means
+    ex y being object st y in D & common_value(B,F,x,y);
+end;
+
+:: Index nonempty fibers by their points. A retained y determines the side.
+definition
+  let A, D, B, F, U be set;
+  pred SidesDef: whole_sides(A,D,B,F,U) means
+    (for x being object st x in A holds fiber_met(D,B,F,x)) &
+    (for x, y being object st x in A & y in D & common_value(B,F,x,y)
+      holds (x in D iff same_side(U,x,y)));
+end;
+
+definition
+  let A, D be set;
+  let p be object;
+  func AdjoinDef: adjoin_point(A,D,p) -> set means
+    for x being object holds x in it iff x in A & (x in D or x = p);
+end;
+
+:: A fiber is pure when no point of A on the other side shares the output.
+definition
+  let A, B, F, U be set;
+  let x be object;
+  pred PureDef: pure_fiber(A,B,F,U,x) means
+    not conflicts(A,B,F,U,x);
+end;
+
+definition
+  let A, B, F, U be set;
+  let x be object;
+  pred CompulsoryDef: compulsory(A,B,F,U,x) means
+    for D being set st D c= A & maximal_domain(A,D,B,F,U) holds x in D;
+end;
+
+definition
+  let A, B, F, U be set;
+  func InsideFirstDef: inside_first(A,B,F,U) -> set means
+    for x being object holds x in it iff x in A & (x in U or pure_fiber(A,B,F,U,x));
+end;
+
+:: A local test for the two priority constructions.
+definition
+  let A, D, B, F, U be set;
+  pred SplitDef: splits_crossings(A,D,B,F,U) means
+    for x, y being object st x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y)
+      holds (x in D iff not y in D);
+end;
+
+definition
+  let A, D, B, F, U be set;
+  pred KeepsDef: keeps_pure(A,D,B,F,U) means
+    for x being object st x in A & pure_fiber(A,B,F,U,x) holds x in D;
+end;
+
+:: On a touched fiber keep every point compatible with D.
+:: Use the supplied default P only on fibers disjoint from D.
+definition
+  let A, D, P, B, F, U be set;
+  func CompleteDef: complete_domain(A,D,P,B,F,U) -> set means
+    for x being object holds x in it iff x in A &
+      ((fiber_met(D,B,F,x) & not conflicts(D,B,F,U,x)) or
+       (not fiber_met(D,B,F,x) & x in P));
+end;
+
+definition
+  let A, D, E, B, F, U be set;
+  pred ExtensionDef: maximal_extension(A,D,E,B,F,U) means
+    E c= A & D c= E & maximal_domain(A,E,B,F,U);
+end;
+
+:: This bounded union is D union E when both are contained in A.
+definition
+  let A, D, E be set;
+  func PoolDef: pooled_domain(A,D,E) -> set means
+    for x being object holds x in it iff x in A & (x in D or x in E);
+end;
+
+:: Each witness represents its domain's adopted side on the common mixed fiber.
+definition
+  let A, D, E, B, F, U be set;
+  pred AgreementDef: agree_on_mixed(A,D,E,B,F,U) means
+    for x, y being object st x in D & y in E & common_value(B,F,x,y) &
+      not pure_fiber(A,B,F,U,x) holds same_side(U,x,y);
+end;
+
+definition
+  let A, D, E, M, B, F, U be set;
+  pred JointDef: joint_maximal(A,D,E,M,B,F,U) means
+    M c= A & D c= M & E c= M & maximal_domain(A,M,B,F,U);
+end;
+
+definition
+  let A, D, E, B, F, U be set;
+  pred ExistsDef: jointly_extend(A,D,E,B,F,U) means
+    ex M being set st M in {M} & joint_maximal(A,D,E,M,B,F,U);
+end;
+
+:: Retain the success of the pool from the proof of the #290 criterion.
+definition
+  let A, D, E, B, F, U be set;
+  pred PairTestDef: pair_test(A,D,E,B,F,U) means
+    (jointly_extend(A,D,E,B,F,U) iff agree_on_mixed(A,D,E,B,F,U)) &
+    (agree_on_mixed(A,D,E,B,F,U) implies
+      representable(pooled_domain(A,D,E),B,F,set_intersection(U,pooled_domain(A,D,E))));
+end;
+
+definition
+  let A, D, B, F, U be set;
+  pred SuccessfulDef: successful(A,D,B,F,U) means
+    D c= A & representable(D,B,F,set_intersection(U,D));
+end;
+
+definition
+  let A, D, B, F, U be set;
+  let x, y be object;
+  pred RequestsDef: meets_requests(A,D,B,F,U,x,y) means
+    ex M being set st M in {M} & maximal_extension(A,D,M,B,F,U) & x in M & not y in M;
+end;
+
+definition
+  let A, B, F, U be set;
+  let y, z be object;
+  pred OppositeDef: opposite_point(A,B,F,U,y,z) means
+    z in A & common_value(B,F,y,z) & not same_side(U,y,z);
+end;
+
+:: The repeated unordered pair is the singleton, by UnorderedPairDef.
+definition
+  let A, D, B, F, U be set;
+  let x, z be object;
+  pred TestsDef: pair_tests(A,D,B,F,U,x,z) means
+    jointly_extend(A,D,unordered_pair(x,x),B,F,U) &
+    jointly_extend(A,D,unordered_pair(z,z),B,F,U) &
+    jointly_extend(A,unordered_pair(x,x),unordered_pair(z,z),B,F,U);
+end;
+
+definition
+  let A, D, B, F, U be set;
+  let x, y be object;
+  pred AllTestsDef: all_pair_tests(A,D,B,F,U,x,y) means
+    for z being object st opposite_point(A,B,F,U,y,z) holds pair_tests(A,D,B,F,U,x,z);
+end;
+
+theorem PairedObservationExtensionRequirements:
+  for A, U being set st U c= A holds
+  for B, C, F, G, H being set st map_graph(A,B,F) & map_graph(A,C,G) &
+    map_graph(A,cartesian_product(B,C),H) & pair_rows(F,G,H) &
+    representable(A,cartesian_product(B,C),H,U) holds
+  for D being set st D c= A & representable(D,B,F,set_intersection(U,D)) holds
+  for x, y being object st x in A & y in A & x <> y holds
+    (meets_requests(A,D,B,F,U,x,y) iff not pure_fiber(A,B,F,U,y) & all_pair_tests(A,D,B,F,U,x,y)) &
+    (for z being object st opposite_point(A,B,F,U,y,z) holds
+      (meets_requests(A,D,B,F,U,x,y) iff pair_tests(A,D,B,F,U,x,z))) &
+    (for z, w being object st opposite_point(A,B,F,U,y,z) & opposite_point(A,B,F,U,y,w) holds
+      (pair_tests(A,D,B,F,U,x,z) iff pair_tests(A,D,B,F,U,x,w))) &
+    (for M being set holds for z being object st maximal_extension(A,D,M,B,F,U) &
+      opposite_point(A,B,F,U,y,z) holds (not y in M iff z in M))
+proof
+  let A, U be set;
+  assume Inside: U c= A;
+
+  :: Any actual output of a member of T witnesses the forward inclusion.
+  Cover: (for S, T, B, F being set holds for x being object st
+    x in T & x in S & has_value(B,F,x) holds x in inverse_image(S,F,image_in(B,F,T)))
+  proof
+    let S, T, B, F be set;
+    let x be object;
+    assume Input: x in T & x in S & has_value(B,F,x);
+    Member: (x in T)
+    proof
+      thus thesis by Input;
+    end;
+    Point: (x in S)
+    proof
+      thus thesis by Input;
+    end;
+    Output: (ex y being object st y in B & ordered_pair(x,y) in F)
+    proof
+      thus thesis by Input, ValueDef;
+    end;
+    Each: (for y being object st y in B holds
+      (ordered_pair(x,y) in F implies x in inverse_image(S,F,image_in(B,F,T))))
+    proof
+      let y be object;
+      assume Value: y in B;
+      assume Edge: ordered_pair(x,y) in F;
+      Selected: (y in image_in(B,F,T))
+      proof
+        Hit: (ex u being object st u in T & ordered_pair(u,y) in F)
+        proof
+          take x;
+          thus thesis by Member, Edge;
+        end;
+        thus thesis by Value, Hit, ImageDef;
+      end;
+      Found: (ex z being object st z in image_in(B,F,T) & ordered_pair(x,z) in F)
+      proof
+        take y;
+        thus thesis by Selected, Edge;
+      end;
+      thus thesis by Point, Found, InverseImageDef;
+    end;
+    thus thesis by Output, Each;
+  end;
+
+  :: Local form of #233's criterion, retaining its actual output set.
+  Criterion: (for S, T, B, F being set st T c= S & total_on(S,B,F) holds
+    (representable(S,B,F,T) iff kernel_saturated(S,F,T)) &
+    (representable(S,B,F,T) iff T = inverse_image(S,F,image_in(B,F,T))))
+  proof
+    let S, T, B, F be set;
+    assume Data: T c= S & total_on(S,B,F);
+    Within: (T c= S)
+    proof
+      thus thesis by Data;
+    end;
+    Total: (for x being object st x in S holds has_value(B,F,x))
+    proof
+      thus thesis by Data, TotalOnDef;
+    end;
+    Single: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z)
+    proof
+      thus thesis by Data, TotalOnDef, SingleDef;
+    end;
+    Bound: (image_in(B,F,T) c= B)
+    proof
+      thus thesis by ImageDef, SubsetDef;
+    end;
+
+    Necessary: (representable(S,B,F,T) implies kernel_saturated(S,F,T))
+    proof
+      assume ExistsTarget: representable(S,B,F,T);
+      EveryTarget: (for V being set st V in {V} holds
+        (V c= B & T = inverse_image(S,F,V) implies kernel_saturated(S,F,T)))
+      proof
+        let V be set;
+        assume Guard: V in {V};
+        assume Given: V c= B & T = inverse_image(S,F,V);
+        :: The witness for u in the inverse image must be its given output y.
+        Selected: (for u, y being object st u in T & ordered_pair(u,y) in F holds y in V)
+        proof
+          let u, y be object;
+          assume Row: u in T & ordered_pair(u,y) in F;
+          Hit: (ex z being object st z in V & ordered_pair(u,z) in F)
+          proof
+            Preimage: (u in inverse_image(S,F,V))
+            proof
+              thus thesis by Row, Given;
+            end;
+            thus thesis by Preimage, InverseImageDef;
+          end;
+          Each: (for z being object st z in V holds (ordered_pair(u,z) in F implies y in V))
+          proof
+            let z be object;
+            assume Label: z in V;
+            assume Other: ordered_pair(u,z) in F;
+            Same: (y = z)
+            proof
+              Rule: (ordered_pair(u,y) in F & ordered_pair(u,z) in F implies y = z)
+              proof
+                thus thesis by Single;
+              end;
+              thus thesis by Row, Other, Rule;
+            end;
+            thus thesis by Label, Same;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        :: Every input over a selected value belongs to T.
+        Include: (for x, y being object st x in S & y in V & ordered_pair(x,y) in F
+          holds x in T)
+        proof
+          let x, y be object;
+          assume Row: x in S & y in V & ordered_pair(x,y) in F;
+          Hit: (ex z being object st z in V & ordered_pair(x,z) in F)
+          proof
+            take y;
+            thus thesis by Row;
+          end;
+          Preimage: (x in inverse_image(S,F,V))
+          proof
+            thus thesis by Row, Hit, InverseImageDef;
+          end;
+          thus thesis by Preimage, Given;
+        end;
+        Closed: (for u, x, y being object st u in T & x in S &
+          ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in T)
+        proof
+          let u, x, y be object;
+          assume Shared: u in T & x in S & ordered_pair(u,y) in F & ordered_pair(x,y) in F;
+          First: (u in T & ordered_pair(u,y) in F implies y in V)
+          proof
+            thus thesis by Selected;
+          end;
+          Second: (x in S & y in V & ordered_pair(x,y) in F implies x in T)
+          proof
+            thus thesis by Include;
+          end;
+          thus thesis by Shared, First, Second;
+        end;
+        thus thesis by Closed, SaturatedDef;
+      end;
+      thus thesis by ExistsTarget, RepresentableDef, EveryTarget;
+    end;
+
+    Canonical: (kernel_saturated(S,F,T) implies T = inverse_image(S,F,image_in(B,F,T)))
+    proof
+      assume Closed: kernel_saturated(S,F,T);
+      Members: (for x being object holds
+        (x in T iff x in inverse_image(S,F,image_in(B,F,T))))
+      proof
+        let x be object;
+        Into: (x in T implies x in inverse_image(S,F,image_in(B,F,T)))
+        proof
+          assume Member: x in T;
+          Point: (x in S)
+          proof
+            thus thesis by Member, Within, SubsetDef;
+          end;
+          Value: (x in S implies has_value(B,F,x))
+          proof
+            thus thesis by Total;
+          end;
+          Rule: (x in T & x in S & has_value(B,F,x) implies
+            x in inverse_image(S,F,image_in(B,F,T)))
+          proof
+            thus thesis by Cover;
+          end;
+          thus thesis by Member, Point, Value, Rule;
+        end;
+        Back: (x in inverse_image(S,F,image_in(B,F,T)) implies x in T)
+        proof
+          assume Inverse: x in inverse_image(S,F,image_in(B,F,T));
+          Point: (x in S)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Hit: (ex y being object st y in image_in(B,F,T) & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Each: (for y being object st y in image_in(B,F,T) holds
+            (ordered_pair(x,y) in F implies x in T))
+          proof
+            let y be object;
+            assume Selected: y in image_in(B,F,T);
+            assume Edge: ordered_pair(x,y) in F;
+            Origin: (ex u being object st u in T & ordered_pair(u,y) in F)
+            proof
+              thus thesis by Selected, ImageDef;
+            end;
+            Spread: (for u being object st u in T holds (ordered_pair(u,y) in F implies x in T))
+            proof
+              let u be object;
+              assume Member: u in T;
+              assume Other: ordered_pair(u,y) in F;
+              Rule: (u in T & x in S & ordered_pair(u,y) in F & ordered_pair(x,y) in F
+                implies x in T)
+              proof
+                SpreadLaw: (for a, b, c being object st a in T & b in S &
+                  ordered_pair(a,c) in F & ordered_pair(b,c) in F holds b in T)
+                proof
+                  thus thesis by Closed, SaturatedDef;
+                end;
+                thus thesis by SpreadLaw;
+              end;
+              thus thesis by Member, Point, Other, Edge, Rule;
+            end;
+            thus thesis by Origin, Spread;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Into, Back;
+      end;
+      thus thesis by Members;
+    end;
+    Realize: (T = inverse_image(S,F,image_in(B,F,T)) implies representable(S,B,F,T))
+    proof
+      assume Exact: T = inverse_image(S,F,image_in(B,F,T));
+      Witness: (ex V being set st V in {V} & V c= B & T = inverse_image(S,F,V))
+      proof
+        take image_in(B,F,T);
+        thus thesis by Bound, Exact;
+      end;
+      thus thesis by Witness, RepresentableDef;
+    end;
+    thus thesis by Necessary, Canonical, Realize;
+  end;
+
+  Product: (for S, T being set holds for x, y being object holds (ordered_pair(x,y) in
+    cartesian_product(S,T) iff x in S & y in T))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  let B, C, F, G, H be set;
+  assume Maps: map_graph(A,B,F) & map_graph(A,C,G) &
+    map_graph(A,cartesian_product(B,C),H) & pair_rows(F,G,H) &
+    representable(A,cartesian_product(B,C),H,U);
+  Rows: (for x, b, c being object holds
+    (ordered_pair(x,ordered_pair(b,c)) in H iff
+      ordered_pair(x,b) in F & ordered_pair(x,c) in G))
+  proof
+    thus thesis by Maps, RowsDef;
+  end;
+  ClosedH: (kernel_saturated(A,H,U))
+  proof
+    GraphH: (map_graph(A,cartesian_product(B,C),H))
+    proof
+      thus thesis by Maps;
+    end;
+    PairOn: (total_on(A,cartesian_product(B,C),H))
+    proof
+      thus thesis by GraphH, MapDef, TotalOnDef;
+    end;
+    TargetH: (representable(A,cartesian_product(B,C),H,U))
+    proof
+      thus thesis by Maps;
+    end;
+    PairTest: (U c= A & total_on(A,cartesian_product(B,C),H) implies
+      (representable(A,cartesian_product(B,C),H,U) iff kernel_saturated(A,H,U)) &
+      (representable(A,cartesian_product(B,C),H,U) iff
+        U = inverse_image(A,H,image_in(cartesian_product(B,C),H,U))))
+    proof
+      thus thesis by Criterion;
+    end;
+    thus thesis by Inside, PairOn, TargetH, PairTest;
+  end;
+  SpreadH: (for u, x, t being object st u in U & x in A &
+    ordered_pair(u,t) in H & ordered_pair(x,t) in H holds x in U)
+  proof
+    thus thesis by ClosedH, SaturatedDef;
+  end;
+
+  :: Combine the common values exactly as in #138. Here the shared
+  :: output propagates membership in U, without cancelling the inputs.
+  JointRows: (for u, x being object st u in U & x in A &
+    common_value(B,F,u,x) & common_value(C,G,u,x) holds x in U)
+  proof
+    let u, x be object;
+    assume Both: u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x);
+    Points: (u in U & x in A)
+    proof
+      thus thesis by Both;
+    end;
+    First: (common_value(B,F,u,x))
+    proof
+      thus thesis by Both;
+    end;
+    Second: (common_value(C,G,u,x))
+    proof
+      thus thesis by Both;
+    end;
+    FoundF: (ex b being object st b in B & ordered_pair(u,b) in F & ordered_pair(x,b) in F)
+    proof
+      thus thesis by First, CommonDef;
+    end;
+    EachFirst: (for b being object st b in B holds
+      (ordered_pair(u,b) in F & ordered_pair(x,b) in F implies x in U))
+    proof
+      let b be object;
+      assume Left: b in B;
+      assume FirstEdges: ordered_pair(u,b) in F & ordered_pair(x,b) in F;
+      FoundG: (ex c being object st c in C & ordered_pair(u,c) in G & ordered_pair(x,c) in G)
+      proof
+        thus thesis by Second, CommonDef;
+      end;
+      EachSecond: (for c being object st c in C holds
+        (ordered_pair(u,c) in G & ordered_pair(x,c) in G implies x in U))
+      proof
+        let c be object;
+        assume Right: c in C;
+        assume SecondEdges: ordered_pair(u,c) in G & ordered_pair(x,c) in G;
+        Start: (ordered_pair(u,ordered_pair(b,c)) in H)
+        proof
+          Test: (ordered_pair(u,ordered_pair(b,c)) in H iff
+            ordered_pair(u,b) in F & ordered_pair(u,c) in G)
+          proof
+            thus thesis by Rows;
+          end;
+          thus thesis by Test, FirstEdges, SecondEdges;
+        end;
+        Finish: (ordered_pair(x,ordered_pair(b,c)) in H)
+        proof
+          Test: (ordered_pair(x,ordered_pair(b,c)) in H iff
+            ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+          proof
+            thus thesis by Rows;
+          end;
+          thus thesis by Test, FirstEdges, SecondEdges;
+        end;
+        Rule: (u in U & x in A & ordered_pair(u,ordered_pair(b,c)) in H &
+          ordered_pair(x,ordered_pair(b,c)) in H implies x in U)
+        proof
+          thus thesis by SpreadH;
+        end;
+        thus thesis by Points, Start, Finish, Rule;
+      end;
+      thus thesis by FoundG, EachSecond;
+    end;
+    thus thesis by FoundF, EachFirst;
+  end;
+
+  MapF: (map_graph(A,B,F))
+  proof
+    thus thesis by Maps;
+  end;
+  BoundF: (F c= cartesian_product(A,B))
+  proof
+    thus thesis by MapF, MapDef;
+  end;
+  EndsF: (for x, b being object st ordered_pair(x,b) in F holds x in A & b in B)
+  proof
+    let x, b be object;
+    assume Edge: ordered_pair(x,b) in F;
+    Grid: (for p being object st p in F holds p in cartesian_product(A,B))
+    proof
+      thus thesis by BoundF, SubsetDef;
+    end;
+    Test: (ordered_pair(x,b) in F implies ordered_pair(x,b) in cartesian_product(A,B))
+    proof
+      thus thesis by Grid;
+    end;
+    Factors: (ordered_pair(x,b) in cartesian_product(A,B) iff x in A & b in B)
+    proof
+      thus thesis by Product;
+    end;
+    thus thesis by Edge, Test, Factors;
+  end;
+
+  :: Restrict the quantifier on inputs, leaving every output unchanged.
+  RestrictedTest: (for D, T being set st D c= A & T c= D holds
+    (representable(D,B,F,T) iff kernel_saturated(D,F,T)) &
+    (representable(D,B,F,T) iff T = inverse_image(D,F,image_in(B,F,T))))
+  proof
+    let D, T be set;
+    assume Bounds: D c= A & T c= D;
+    OnD: (total_on(D,B,F))
+    proof
+      Single: (single_valued(F))
+      proof
+        thus thesis by MapF, MapDef;
+      end;
+      Total: (for x being object st x in A holds has_value(B,F,x))
+      proof
+        thus thesis by MapF, MapDef;
+      end;
+      Subdomain: (D c= A)
+      proof
+        thus thesis by Bounds;
+      end;
+      Values: (for x being object st x in D holds has_value(B,F,x))
+      proof
+        let x be object;
+        assume Point: x in D;
+        Source: (x in A)
+        proof
+          thus thesis by Point, Subdomain, SubsetDef;
+        end;
+        Rule: (x in A implies has_value(B,F,x))
+        proof
+          thus thesis by Total;
+        end;
+        thus thesis by Source, Rule;
+      end;
+      thus thesis by Values, Single, TotalOnDef;
+    end;
+    Test: (T c= D & total_on(D,B,F) implies
+      (representable(D,B,F,T) iff kernel_saturated(D,F,T)) &
+      (representable(D,B,F,T) iff T = inverse_image(D,F,image_in(B,F,T))))
+    proof
+      thus thesis by Criterion;
+    end;
+    thus thesis by Bounds, OnD, Test;
+  end;
+
+  Restricted: (for D being set st D c= A holds
+    (representable(D,B,F,set_intersection(U,D)) iff not survives(D,B,C,F,G,U)))
+  proof
+    let D be set;
+    assume Subdomain: D c= A;
+    Trace: (set_intersection(U,D) c= D)
+    proof
+      thus thesis by SetIntersectionDef, SubsetDef;
+    end;
+    Represent: (representable(D,B,F,set_intersection(U,D)) iff
+      kernel_saturated(D,F,set_intersection(U,D)))
+    proof
+      Test: (D c= A & set_intersection(U,D) c= D implies
+        (representable(D,B,F,set_intersection(U,D)) iff
+          kernel_saturated(D,F,set_intersection(U,D))) &
+        (representable(D,B,F,set_intersection(U,D)) iff
+          set_intersection(U,D) = inverse_image(D,F,image_in(B,F,set_intersection(U,D)))))
+      proof
+        thus thesis by RestrictedTest;
+      end;
+      thus thesis by Subdomain, Trace, Test;
+    end;
+
+    :: The #233 crossing must have both endpoints in D.
+    Clear: (not survives(D,B,C,F,G,U) implies kernel_saturated(D,F,set_intersection(U,D)))
+    proof
+      assume None: not survives(D,B,C,F,G,U);
+      Spread: (for u, x, b being object st u in set_intersection(U,D) & x in D &
+        ordered_pair(u,b) in F & ordered_pair(x,b) in F holds x in set_intersection(U,D))
+      proof
+        let u, x, b be object;
+        assume Shared: u in set_intersection(U,D) & x in D &
+          ordered_pair(u,b) in F & ordered_pair(x,b) in F;
+        Points: (u in set_intersection(U,D) & x in D)
+        proof
+          thus thesis by Shared;
+        end;
+        Original: (u in U & x in A)
+        proof
+          Member: (u in U)
+          proof
+            thus thesis by Points, SetIntersectionDef;
+          end;
+          Here: (x in D)
+          proof
+            thus thesis by Points;
+          end;
+          Source: (x in A)
+          proof
+            thus thesis by Here, Subdomain, SubsetDef;
+          end;
+          thus thesis by Member, Source;
+        end;
+        Same: (common_value(B,F,u,x))
+        proof
+          Value: (b in B)
+          proof
+            Ends: (ordered_pair(u,b) in F implies u in A & b in B)
+            proof
+              thus thesis by EndsF;
+            end;
+            Edge: (ordered_pair(u,b) in F)
+            proof
+              thus thesis by Shared;
+            end;
+            thus thesis by Ends, Edge;
+          end;
+          Found: (ex d being object st d in B & ordered_pair(u,d) in F & ordered_pair(x,d) in F)
+          proof
+            take b;
+            thus thesis by Value, Shared;
+          end;
+          thus thesis by Found, CommonDef;
+        end;
+        Leak: (not x in U implies survives(D,B,C,F,G,U))
+        proof
+          assume Outside: not x in U;
+          Rule: (u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x)
+            implies x in U)
+          proof
+            thus thesis by JointRows;
+          end;
+          Different: (not common_value(C,G,u,x))
+          proof
+            thus thesis by Rule, Original, Same, Outside;
+          end;
+          Cross: (contrast(B,C,F,G,U,u,x))
+          proof
+            thus thesis by Outside, Same, Different, ContrastDef;
+          end;
+          Witness: (ex a, z being object st a in set_intersection(U,D) & z in D &
+            contrast(B,C,F,G,U,a,z))
+          proof
+            take u, x;
+            thus thesis by Points, Cross;
+          end;
+          thus thesis by Witness, SurvivesDef;
+        end;
+        MemberX: (x in U)
+        proof
+          thus thesis by Leak, None;
+        end;
+        thus thesis by Points, MemberX, SetIntersectionDef;
+      end;
+      thus thesis by Spread, SaturatedDef;
+    end;
+
+    :: A surviving pair directly contradicts saturation on D.
+    Blocked: (survives(D,B,C,F,G,U) implies not kernel_saturated(D,F,set_intersection(U,D)))
+    proof
+      assume ExistsPair: survives(D,B,C,F,G,U);
+      Found: (ex u, x being object st u in set_intersection(U,D) & x in D &
+        contrast(B,C,F,G,U,u,x))
+      proof
+        thus thesis by ExistsPair, SurvivesDef;
+      end;
+      EachPair: (for u being object st u in set_intersection(U,D) holds
+        for x being object st x in D holds
+          (contrast(B,C,F,G,U,u,x) implies not kernel_saturated(D,F,set_intersection(U,D))))
+      proof
+        let u be object;
+        assume Member: u in set_intersection(U,D);
+        let x be object;
+        assume Point: x in D;
+        assume Cross: contrast(B,C,F,G,U,u,x);
+        Force: (kernel_saturated(D,F,set_intersection(U,D)) implies x in set_intersection(U,D))
+        proof
+          assume Closed: kernel_saturated(D,F,set_intersection(U,D));
+          Same: (common_value(B,F,u,x))
+          proof
+            thus thesis by Cross, ContrastDef;
+          end;
+          Shared: (ex b being object st b in B & ordered_pair(u,b) in F & ordered_pair(x,b) in F)
+          proof
+            thus thesis by Same, CommonDef;
+          end;
+          Each: (for b being object st b in B holds
+            (ordered_pair(u,b) in F & ordered_pair(x,b) in F implies x in set_intersection(U,D)))
+          proof
+            let b be object;
+            assume Value: b in B;
+            assume Edges: ordered_pair(u,b) in F & ordered_pair(x,b) in F;
+            Spread: (for a, z, d being object st a in set_intersection(U,D) & z in D &
+              ordered_pair(a,d) in F & ordered_pair(z,d) in F holds z in set_intersection(U,D))
+            proof
+              thus thesis by Closed, SaturatedDef;
+            end;
+            Rule: (u in set_intersection(U,D) & x in D &
+              ordered_pair(u,b) in F & ordered_pair(x,b) in F implies x in set_intersection(U,D))
+            proof
+              thus thesis by Spread;
+            end;
+            thus thesis by Member, Point, Edges, Rule;
+          end;
+          thus thesis by Shared, Each;
+        end;
+        Outside: (not x in U)
+        proof
+          thus thesis by Cross, ContrastDef;
+        end;
+        thus thesis by Force, Outside, SetIntersectionDef;
+      end;
+      thus thesis by Found, EachPair;
+    end;
+    thus thesis by Represent, Clear, Blocked;
+  end;
+
+  :: Move an actual output across a shared fiber using uniqueness at x.
+  Move: (for x, y, b being object st common_value(B,F,x,y) & ordered_pair(x,b) in F
+    holds ordered_pair(y,b) in F)
+  proof
+    let x, y, b be object;
+    assume Data: common_value(B,F,x,y) & ordered_pair(x,b) in F;
+    Shared: (ex d being object st d in B & ordered_pair(x,d) in F & ordered_pair(y,d) in F)
+    proof
+      thus thesis by Data, CommonDef;
+    end;
+    Each: (for d being object st d in B holds
+      (ordered_pair(x,d) in F & ordered_pair(y,d) in F implies ordered_pair(y,b) in F))
+    proof
+      let d be object;
+      assume Value: d in B;
+      assume Edges: ordered_pair(x,d) in F & ordered_pair(y,d) in F;
+      Single: (for a, c, e being object st ordered_pair(a,c) in F & ordered_pair(a,e) in F
+        holds c = e)
+      proof
+        thus thesis by MapF, MapDef, SingleDef;
+      end;
+      Rule: (ordered_pair(x,b) in F & ordered_pair(x,d) in F implies b = d)
+      proof
+        thus thesis by Single;
+      end;
+      Equal: (b = d)
+      proof
+        thus thesis by Data, Edges, Rule;
+      end;
+      thus thesis by Edges, Equal;
+    end;
+    thus thesis by Shared, Each;
+  end;
+
+  Swap: (for x, y being object st common_value(B,F,x,y) holds common_value(B,F,y,x))
+  proof
+    let x, y be object;
+    assume Same: common_value(B,F,x,y);
+    Shared: (ex b being object st b in B & ordered_pair(x,b) in F & ordered_pair(y,b) in F)
+    proof
+      thus thesis by Same, CommonDef;
+    end;
+    Each: (for b being object st b in B holds
+      (ordered_pair(x,b) in F & ordered_pair(y,b) in F implies common_value(B,F,y,x)))
+    proof
+      let b be object;
+      assume Value: b in B;
+      assume Edges: ordered_pair(x,b) in F & ordered_pair(y,b) in F;
+      Found: (ex d being object st d in B & ordered_pair(y,d) in F & ordered_pair(x,d) in F)
+      proof
+        take b;
+        thus thesis by Value, Edges;
+      end;
+      thus thesis by Found, CommonDef;
+    end;
+    thus thesis by Shared, Each;
+  end;
+
+  Together: (for x, y, z being object st common_value(B,F,x,y) & common_value(B,F,x,z)
+    holds common_value(B,F,y,z))
+  proof
+    let x, y, z be object;
+    assume Both: common_value(B,F,x,y) & common_value(B,F,x,z);
+    Shared: (ex b being object st b in B & ordered_pair(x,b) in F & ordered_pair(y,b) in F)
+    proof
+      thus thesis by Both, CommonDef;
+    end;
+    Each: (for b being object st b in B holds
+      (ordered_pair(x,b) in F & ordered_pair(y,b) in F implies common_value(B,F,y,z)))
+    proof
+      let b be object;
+      assume Value: b in B;
+      assume Edges: ordered_pair(x,b) in F & ordered_pair(y,b) in F;
+      Rule: (common_value(B,F,x,z) & ordered_pair(x,b) in F implies ordered_pair(z,b) in F)
+      proof
+        thus thesis by Move;
+      end;
+      Last: (ordered_pair(z,b) in F)
+      proof
+        thus thesis by Rule, Edges, Both;
+      end;
+      Found: (ex d being object st d in B & ordered_pair(y,d) in F & ordered_pair(z,d) in F)
+      proof
+        take b;
+        thus thesis by Value, Edges, Last;
+      end;
+      thus thesis by Found, CommonDef;
+    end;
+    thus thesis by Shared, Each;
+  end;
+
+  :: Drop the G inequality from #237. In the forward direction #233's
+  :: joint row argument supplies it for any opposite pair with equal F.
+  TestDomain: (for S being set st S c= A holds
+    (representable(S,B,F,set_intersection(U,S)) iff consistent_on(S,B,F,U)))
+  proof
+    let S be set;
+    assume Bound: S c= A;
+    Test: (S c= A implies
+      (representable(S,B,F,set_intersection(U,S)) iff not survives(S,B,C,F,G,U)))
+    proof
+      thus thesis by Restricted;
+    end;
+    Forward: (not survives(S,B,C,F,G,U) implies consistent_on(S,B,F,U))
+    proof
+      assume Clear: not survives(S,B,C,F,G,U);
+      Directed: (for u, x being object st u in S & x in S & common_value(B,F,u,x)
+        holds (u in U implies x in U))
+      proof
+        let u, x be object;
+        assume Pair: u in S & x in S & common_value(B,F,u,x);
+        assume Member: u in U;
+        Here: (x in S)
+        proof
+          thus thesis by Pair;
+        end;
+        Source: (x in A)
+        proof
+          thus thesis by Here, Bound, SubsetDef;
+        end;
+        Leak: (not x in U implies survives(S,B,C,F,G,U))
+        proof
+          assume Outside: not x in U;
+          Same: (common_value(B,F,u,x))
+          proof
+            thus thesis by Pair;
+          end;
+          Rule: (u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x)
+            implies x in U)
+          proof
+            thus thesis by JointRows;
+          end;
+          Cross: (contrast(B,C,F,G,U,u,x))
+          proof
+            thus thesis by Member, Source, Outside, Same, Rule, ContrastDef;
+          end;
+          Kept: (u in set_intersection(U,S))
+          proof
+            thus thesis by Pair, Member, SetIntersectionDef;
+          end;
+          Found: (ex a, z being object st a in set_intersection(U,S) & z in S &
+            contrast(B,C,F,G,U,a,z))
+          proof
+            take u, x;
+            thus thesis by Kept, Here, Cross;
+          end;
+          thus thesis by Found, SurvivesDef;
+        end;
+        thus thesis by Clear, Leak;
+      end;
+      Agree: (for x, y being object st x in S & y in S & common_value(B,F,x,y)
+        holds same_side(U,x,y))
+      proof
+        let x, y be object;
+        assume Pair: x in S & y in S & common_value(B,F,x,y);
+        Reverse: (common_value(B,F,x,y) implies common_value(B,F,y,x))
+        proof
+          thus thesis by Swap;
+        end;
+        Left: (x in S & y in S & common_value(B,F,x,y) implies (x in U implies y in U))
+        proof
+          thus thesis by Directed;
+        end;
+        Right: (y in S & x in S & common_value(B,F,y,x) implies (y in U implies x in U))
+        proof
+          thus thesis by Directed;
+        end;
+        thus thesis by Pair, Reverse, Left, Right, SideDef;
+      end;
+      thus thesis by Agree, ConsistentDef;
+    end;
+    Back: (survives(S,B,C,F,G,U) implies not consistent_on(S,B,F,U))
+    proof
+      assume Leak: survives(S,B,C,F,G,U);
+      Found: (ex u, x being object st u in set_intersection(U,S) & x in S &
+        contrast(B,C,F,G,U,u,x))
+      proof
+        thus thesis by Leak, SurvivesDef;
+      end;
+      Each: (for u being object st u in set_intersection(U,S) holds
+        for x being object st x in S holds
+          (contrast(B,C,F,G,U,u,x) implies not consistent_on(S,B,F,U)))
+      proof
+        let u be object;
+        assume Kept: u in set_intersection(U,S);
+        let x be object;
+        assume Here: x in S;
+        assume Cross: contrast(B,C,F,G,U,u,x);
+        Force: (consistent_on(S,B,F,U) implies same_side(U,u,x))
+        proof
+          assume Good: consistent_on(S,B,F,U);
+          Agree: (for a, z being object st a in S & z in S & common_value(B,F,a,z)
+            holds same_side(U,a,z))
+          proof
+            thus thesis by Good, ConsistentDef;
+          end;
+          Rule: (u in S & x in S & common_value(B,F,u,x) implies same_side(U,u,x))
+          proof
+            thus thesis by Agree;
+          end;
+          Same: (common_value(B,F,u,x))
+          proof
+            thus thesis by Cross, ContrastDef;
+          end;
+          thus thesis by Kept, Here, Same, Rule, SetIntersectionDef;
+        end;
+        Different: (not same_side(U,u,x))
+        proof
+          thus thesis by Kept, Cross, ContrastDef, SetIntersectionDef, SideDef;
+        end;
+        thus thesis by Different, Force;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Bound, Test, Forward, Back;
+  end;
+
+  :: A consistent domain can contain neither orientation of a conflict.
+  Exclude: (for S, T being set holds for x being object st
+    T c= S & consistent_on(S,B,F,U) & x in S holds not conflicts(T,B,F,U,x))
+  proof
+    let S, T be set;
+    let x be object;
+    assume Data: T c= S & consistent_on(S,B,F,U) & x in S;
+    Bound: (T c= S)
+    proof
+      thus thesis by Data;
+    end;
+    Agree: (for a, z being object st a in S & z in S & common_value(B,F,a,z)
+      holds same_side(U,a,z))
+    proof
+      thus thesis by Data, ConsistentDef;
+    end;
+    :: Keep the witness local by proving that its existence excludes x.
+    Omit: (conflicts(T,B,F,U,x) implies not x in S)
+    proof
+      assume Bad: conflicts(T,B,F,U,x);
+      Found: (ex y being object st y in T & common_value(B,F,x,y) & not same_side(U,x,y))
+      proof
+        thus thesis by Bad, ConflictDef;
+      end;
+      Each: (for y being object st y in T holds
+        (common_value(B,F,x,y) & not same_side(U,x,y) implies not x in S))
+      proof
+        let y be object;
+        assume Point: y in T;
+        assume Opposite: common_value(B,F,x,y) & not same_side(U,x,y);
+        Here: (y in S)
+        proof
+          thus thesis by Point, Bound, SubsetDef;
+        end;
+        Rule: (x in S & y in S & common_value(B,F,x,y) implies same_side(U,x,y))
+        proof
+          thus thesis by Agree;
+        end;
+        thus thesis by Here, Opposite, Rule;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Data, Omit;
+  end;
+
+  :: #243, now available for every supplied domain in the same proof.
+  Classification: (for D being set st D c= A holds
+    (maximal_domain(A,D,B,F,U) iff
+      representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U)) &
+    (maximal_domain(A,D,B,F,U) iff whole_sides(A,D,B,F,U)))
+  proof
+    let D be set;
+    assume Domain: D c= A;
+    TestD: (D c= A implies
+      (representable(D,B,F,set_intersection(U,D)) iff consistent_on(D,B,F,U)))
+    proof
+      thus thesis by TestDomain;
+    end;
+
+    :: If p is unblocked, the old pairs and both orders of every new pair agree.
+    Extend: (for p being object st consistent_on(D,B,F,U) & not conflicts(D,B,F,U,p)
+      holds consistent_on(adjoin_point(A,D,p),B,F,U))
+    proof
+      let p be object;
+      assume Data: consistent_on(D,B,F,U) & not conflicts(D,B,F,U,p);
+      Old: (for a, z being object st a in D & z in D & common_value(B,F,a,z)
+        holds same_side(U,a,z))
+      proof
+        thus thesis by Data, ConsistentDef;
+      end;
+      New: (for z being object st z in D & common_value(B,F,p,z) holds same_side(U,p,z))
+      proof
+        let z be object;
+        assume Pair: z in D & common_value(B,F,p,z);
+        Bad: (not same_side(U,p,z) implies conflicts(D,B,F,U,p))
+        proof
+          assume Different: not same_side(U,p,z);
+          Found: (ex y being object st y in D & common_value(B,F,p,y) & not same_side(U,p,y))
+          proof
+            take z;
+            thus thesis by Pair, Different;
+          end;
+          thus thesis by Found, ConflictDef;
+        end;
+        thus thesis by Data, Bad;
+      end;
+      Agree: (for x, y being object st x in adjoin_point(A,D,p) & y in adjoin_point(A,D,p) &
+        common_value(B,F,x,y) holds same_side(U,x,y))
+      proof
+        let x, y be object;
+        assume Pair: x in adjoin_point(A,D,p) & y in adjoin_point(A,D,p) & common_value(B,F,x,y);
+        Same: (common_value(B,F,x,y))
+        proof
+          thus thesis by Pair;
+        end;
+        Cases: ((x in D or x = p) & (y in D or y = p))
+        proof
+          Points: (x in adjoin_point(A,D,p) & y in adjoin_point(A,D,p))
+          proof
+            thus thesis by Pair;
+          end;
+          thus thesis by Points, AdjoinDef;
+        end;
+        Prior: (x in D & y in D & common_value(B,F,x,y) implies same_side(U,x,y))
+        proof
+          thus thesis by Old;
+        end;
+        Left: (x = p & y in D implies same_side(U,x,y))
+        proof
+          assume Mixed: x = p & y in D;
+          Rule: (y in D & common_value(B,F,p,y) implies same_side(U,p,y))
+          proof
+            thus thesis by New;
+          end;
+          thus thesis by Mixed, Same, Rule;
+        end;
+        Right: (x in D & y = p implies same_side(U,x,y))
+        proof
+          assume Mixed: x in D & y = p;
+          Reverse: (common_value(B,F,x,y) implies common_value(B,F,y,x))
+          proof
+            thus thesis by Swap;
+          end;
+          Rule: (x in D & common_value(B,F,p,x) implies same_side(U,p,x))
+          proof
+            thus thesis by New;
+          end;
+          thus thesis by Mixed, Same, Reverse, Rule, SideDef;
+        end;
+        Diagonal: (x = p & y = p implies same_side(U,x,y))
+        proof
+          assume Equal: x = p & y = p;
+          thus thesis by Equal, SideDef;
+        end;
+        thus thesis by Cases, Same, Prior, Left, Right, Diagonal;
+      end;
+      thus thesis by Agree, ConsistentDef;
+    end;
+
+    Necessary: (maximal_domain(A,D,B,F,U) implies
+      representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U))
+    proof
+      assume Maximal: maximal_domain(A,D,B,F,U);
+      Works: (representable(D,B,F,set_intersection(U,D)))
+      proof
+        thus thesis by Maximal, MaximalDef;
+      end;
+      Limit: (for E being set st E c= A & D c= E & representable(E,B,F,set_intersection(U,E))
+        holds E c= D)
+      proof
+        thus thesis by Maximal, MaximalDef;
+      end;
+      Every: (for p being object st p in A & not p in D holds conflicts(D,B,F,U,p))
+      proof
+        let p be object;
+        assume Outside: p in A & not p in D;
+        Include: (not conflicts(D,B,F,U,p) implies p in D)
+        proof
+          assume Free: not conflicts(D,B,F,U,p);
+          Bound: (adjoin_point(A,D,p) c= A)
+          proof
+            thus thesis by AdjoinDef, SubsetDef;
+          end;
+          Keeps: (D c= adjoin_point(A,D,p))
+          proof
+            AllOld: (for x being object st x in D holds x in adjoin_point(A,D,p))
+            proof
+              let x be object;
+              assume Point: x in D;
+              Source: (x in A)
+              proof
+                thus thesis by Point, Domain, SubsetDef;
+              end;
+              thus thesis by Point, Source, AdjoinDef;
+            end;
+            thus thesis by AllOld, SubsetDef;
+          end;
+          Added: (p in adjoin_point(A,D,p))
+          proof
+            thus thesis by Outside, AdjoinDef;
+          end;
+          Good: (consistent_on(adjoin_point(A,D,p),B,F,U))
+          proof
+            Rule: (consistent_on(D,B,F,U) & not conflicts(D,B,F,U,p) implies
+              consistent_on(adjoin_point(A,D,p),B,F,U))
+            proof
+              thus thesis by Extend;
+            end;
+            thus thesis by Domain, Works, TestD, Free, Rule;
+          end;
+          Success: (representable(adjoin_point(A,D,p),B,F,set_intersection(U,adjoin_point(A,D,p))))
+          proof
+            Rule: (adjoin_point(A,D,p) c= A implies
+              (representable(adjoin_point(A,D,p),B,F,set_intersection(U,adjoin_point(A,D,p)))
+                iff consistent_on(adjoin_point(A,D,p),B,F,U)))
+            proof
+              thus thesis by TestDomain;
+            end;
+            thus thesis by Bound, Good, Rule;
+          end;
+          Small: (adjoin_point(A,D,p) c= D)
+          proof
+            Rule: (adjoin_point(A,D,p) c= A & D c= adjoin_point(A,D,p) &
+              representable(adjoin_point(A,D,p),B,F,set_intersection(U,adjoin_point(A,D,p)))
+              implies adjoin_point(A,D,p) c= D)
+            proof
+              thus thesis by Limit;
+            end;
+            thus thesis by Bound, Keeps, Success, Rule;
+          end;
+          thus thesis by Added, Small, SubsetDef;
+        end;
+        thus thesis by Outside, Include;
+      end;
+      AllBlocked: (all_blocked(A,D,B,F,U))
+      proof
+        thus thesis by Every, BlockedDef;
+      end;
+      thus thesis by Works, AllBlocked;
+    end;
+
+    Sufficient: (representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U)
+      implies maximal_domain(A,D,B,F,U))
+    proof
+      assume Data: representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U);
+      Every: (for x being object st x in A & not x in D holds conflicts(D,B,F,U,x))
+      proof
+        thus thesis by Data, BlockedDef;
+      end;
+      Limit: (for E being set st E c= A & D c= E & representable(E,B,F,set_intersection(U,E))
+        holds E c= D)
+      proof
+        let E be set;
+        assume Larger: E c= A & D c= E & representable(E,B,F,set_intersection(U,E));
+        Bound: (E c= A)
+        proof
+          thus thesis by Larger;
+        end;
+        Good: (consistent_on(E,B,F,U))
+        proof
+          Rule: (E c= A implies (representable(E,B,F,set_intersection(U,E)) iff consistent_on(E,B,F,U)))
+          proof
+            thus thesis by TestDomain;
+          end;
+          thus thesis by Larger, Rule;
+        end;
+        Points: (for x being object st x in E holds x in D)
+        proof
+          let x be object;
+          assume Here: x in E;
+          Source: (x in A)
+          proof
+            thus thesis by Here, Bound, SubsetDef;
+          end;
+          Free: (not conflicts(D,B,F,U,x))
+          proof
+            Rule: (D c= E & consistent_on(E,B,F,U) & x in E implies not conflicts(D,B,F,U,x))
+            proof
+              thus thesis by Exclude;
+            end;
+            thus thesis by Larger, Good, Here, Rule;
+          end;
+          Required: (x in A & not x in D implies conflicts(D,B,F,U,x))
+          proof
+            thus thesis by Every;
+          end;
+          thus thesis by Source, Free, Required;
+        end;
+        thus thesis by Points, SubsetDef;
+      end;
+      thus thesis by Data, Limit, MaximalDef;
+    end;
+
+    :: Meet each fiber, then use a blocker to force the rest of its chosen side.
+    Fill: (representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U)
+      implies whole_sides(A,D,B,F,U))
+    proof
+      assume Data: representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U);
+      Every: (for x being object st x in A & not x in D holds conflicts(D,B,F,U,x))
+      proof
+        thus thesis by Data, BlockedDef;
+      end;
+      Good: (consistent_on(D,B,F,U))
+      proof
+        thus thesis by Data, Domain, TestD;
+      end;
+      Agree: (for x, y being object st x in D & y in D & common_value(B,F,x,y)
+        holds same_side(U,x,y))
+      proof
+        thus thesis by Good, ConsistentDef;
+      end;
+      Meet: (for x being object st x in A holds fiber_met(D,B,F,x))
+      proof
+        let x be object;
+        assume Source: x in A;
+        InsideD: (x in D implies fiber_met(D,B,F,x))
+        proof
+          assume Here: x in D;
+          Total: (for z being object st z in A holds has_value(B,F,z))
+          proof
+            thus thesis by MapF, MapDef;
+          end;
+          Output: (ex b being object st b in B & ordered_pair(x,b) in F)
+          proof
+            Value: (has_value(B,F,x))
+            proof
+              Rule: (x in A implies has_value(B,F,x))
+              proof
+                thus thesis by Total;
+              end;
+              thus thesis by Source, Rule;
+            end;
+            thus thesis by Value, ValueDef;
+          end;
+          Each: (for b being object st b in B holds
+            (ordered_pair(x,b) in F implies common_value(B,F,x,x)))
+          proof
+            let b be object;
+            assume Label: b in B;
+            assume Edge: ordered_pair(x,b) in F;
+            Shared: (ex d being object st d in B & ordered_pair(x,d) in F & ordered_pair(x,d) in F)
+            proof
+              take b;
+              thus thesis by Label, Edge;
+            end;
+            thus thesis by Shared, CommonDef;
+          end;
+          Self: (common_value(B,F,x,x))
+          proof
+            thus thesis by Output, Each;
+          end;
+          Found: (ex y being object st y in D & common_value(B,F,x,y))
+          proof
+            take x;
+            thus thesis by Here, Self;
+          end;
+          thus thesis by Found, MetDef;
+        end;
+        OutsideD: (not x in D implies fiber_met(D,B,F,x))
+        proof
+          assume Missing: not x in D;
+          Bad: (conflicts(D,B,F,U,x))
+          proof
+            Rule: (x in A & not x in D implies conflicts(D,B,F,U,x))
+            proof
+              thus thesis by Every;
+            end;
+            thus thesis by Source, Missing, Rule;
+          end;
+          Found: (ex y being object st y in D & common_value(B,F,x,y) & not same_side(U,x,y))
+          proof
+            thus thesis by Bad, ConflictDef;
+          end;
+          Each: (for y being object st y in D holds
+            (common_value(B,F,x,y) & not same_side(U,x,y) implies fiber_met(D,B,F,x)))
+          proof
+            let y be object;
+            assume Here: y in D;
+            assume Pair: common_value(B,F,x,y) & not same_side(U,x,y);
+            Hit: (ex z being object st z in D & common_value(B,F,x,z))
+            proof
+              take y;
+              thus thesis by Here, Pair;
+            end;
+            thus thesis by Hit, MetDef;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by InsideD, OutsideD;
+      end;
+      Whole: (for x, y being object st x in A & y in D & common_value(B,F,x,y)
+        holds (x in D iff same_side(U,x,y)))
+      proof
+        let x, y be object;
+        assume Pair: x in A & y in D & common_value(B,F,x,y);
+        Kept: (x in D & y in D & common_value(B,F,x,y) implies same_side(U,x,y))
+        proof
+          thus thesis by Agree;
+        end;
+        Missing: (not x in D implies not same_side(U,x,y))
+        proof
+          assume Outside: not x in D;
+          Bad: (conflicts(D,B,F,U,x))
+          proof
+            Rule: (x in A & not x in D implies conflicts(D,B,F,U,x))
+            proof
+              thus thesis by Every;
+            end;
+            thus thesis by Pair, Outside, Rule;
+          end;
+          Found: (ex z being object st z in D & common_value(B,F,x,z) & not same_side(U,x,z))
+          proof
+            thus thesis by Bad, ConflictDef;
+          end;
+          Each: (for z being object st z in D holds
+            (common_value(B,F,x,z) & not same_side(U,x,z) implies not same_side(U,x,y)))
+          proof
+            let z be object;
+            assume Here: z in D;
+            assume Opposite: common_value(B,F,x,z) & not same_side(U,x,z);
+            Shared: (common_value(B,F,y,z))
+            proof
+              Rule: (common_value(B,F,x,y) & common_value(B,F,x,z) implies common_value(B,F,y,z))
+              proof
+                thus thesis by Together;
+              end;
+              thus thesis by Pair, Opposite, Rule;
+            end;
+            Match: (same_side(U,y,z))
+            proof
+              Rule: (y in D & z in D & common_value(B,F,y,z) implies same_side(U,y,z))
+              proof
+                thus thesis by Agree;
+              end;
+              thus thesis by Pair, Here, Shared, Rule;
+            end;
+            thus thesis by Match, Opposite, SideDef;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by Pair, Kept, Missing;
+      end;
+      thus thesis by Meet, Whole, SidesDef;
+    end;
+
+    :: Conversely the fiber description alone supplies success and every blocker.
+    Choose: (whole_sides(A,D,B,F,U) implies
+      representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U))
+    proof
+      assume Sides: whole_sides(A,D,B,F,U);
+      Whole: (for x, y being object st x in A & y in D & common_value(B,F,x,y)
+        holds (x in D iff same_side(U,x,y)))
+      proof
+        thus thesis by Sides, SidesDef;
+      end;
+      Meet: (for x being object st x in A holds fiber_met(D,B,F,x))
+      proof
+        thus thesis by Sides, SidesDef;
+      end;
+      Agree: (for x, y being object st x in D & y in D & common_value(B,F,x,y)
+        holds same_side(U,x,y))
+      proof
+        let x, y be object;
+        assume Pair: x in D & y in D & common_value(B,F,x,y);
+        Here: (x in D)
+        proof
+          thus thesis by Pair;
+        end;
+        Source: (x in A)
+        proof
+          thus thesis by Here, Domain, SubsetDef;
+        end;
+        Rule: (x in A & y in D & common_value(B,F,x,y) implies (x in D iff same_side(U,x,y)))
+        proof
+          thus thesis by Whole;
+        end;
+        thus thesis by Pair, Source, Rule;
+      end;
+      Good: (consistent_on(D,B,F,U))
+      proof
+        thus thesis by Agree, ConsistentDef;
+      end;
+      Every: (for x being object st x in A & not x in D holds conflicts(D,B,F,U,x))
+      proof
+        let x be object;
+        assume Outside: x in A & not x in D;
+        Hit: (fiber_met(D,B,F,x))
+        proof
+          Rule: (x in A implies fiber_met(D,B,F,x))
+          proof
+            thus thesis by Meet;
+          end;
+          thus thesis by Outside, Rule;
+        end;
+        Found: (ex y being object st y in D & common_value(B,F,x,y))
+        proof
+          thus thesis by Hit, MetDef;
+        end;
+        Each: (for y being object st y in D holds
+          (common_value(B,F,x,y) implies conflicts(D,B,F,U,x)))
+        proof
+          let y be object;
+          assume Point: y in D;
+          assume Same: common_value(B,F,x,y);
+          Rule: (x in A & y in D & common_value(B,F,x,y) implies (x in D iff same_side(U,x,y)))
+          proof
+            thus thesis by Whole;
+          end;
+          Opposite: (not same_side(U,x,y))
+          proof
+            thus thesis by Outside, Point, Same, Rule;
+          end;
+          Witness: (ex z being object st z in D & common_value(B,F,x,z) & not same_side(U,x,z))
+          proof
+            take y;
+            thus thesis by Point, Same, Opposite;
+          end;
+          thus thesis by Witness, ConflictDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      AllBlocked: (all_blocked(A,D,B,F,U))
+      proof
+        thus thesis by Every, BlockedDef;
+      end;
+      thus thesis by Good, Domain, TestD, AllBlocked;
+    end;
+    thus thesis by Necessary, Sufficient, Fill, Choose;
+  end;
+
+  :: A retained y determines the membership of every t in its fiber.
+  TraceSide: (for D being set holds for y, t being object st whole_sides(A,D,B,F,U) &
+    y in D & t in A & common_value(B,F,t,y) holds (t in D iff same_side(U,t,y)))
+  proof
+    let D be set;
+    let y, t be object;
+    assume Data: whole_sides(A,D,B,F,U) & y in D & t in A & common_value(B,F,t,y);
+    Whole: (for a, b being object st a in A & b in D & common_value(B,F,a,b)
+      holds (a in D iff same_side(U,a,b)))
+    proof
+      Sides: (whole_sides(A,D,B,F,U))
+      proof
+        thus thesis by Data;
+      end;
+      thus thesis by Sides, SidesDef;
+    end;
+    Test: (t in A & y in D & common_value(B,F,t,y) implies (t in D iff same_side(U,t,y)))
+    proof
+      thus thesis by Whole;
+    end;
+    thus thesis by Data, Test;
+  end;
+
+  :: Both endpoints of a crossing witness impurity of their shared fiber.
+  Mixed: (for x, y being object st x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y)
+    holds not pure_fiber(A,B,F,U,x) & not pure_fiber(A,B,F,U,y))
+  proof
+    let x, y be object;
+    assume Cross: x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y);
+    Left: (ex a being object st a in A & common_value(B,F,x,a) & not same_side(U,x,a))
+    proof
+      take y;
+      thus thesis by Cross;
+    end;
+    Right: (ex a being object st a in A & common_value(B,F,y,a) & not same_side(U,y,a))
+    proof
+      take x;
+      Reverse: (common_value(B,F,x,y) implies common_value(B,F,y,x))
+      proof
+        thus thesis by Swap;
+      end;
+      thus thesis by Cross, Reverse, SideDef;
+    end;
+    BadX: (conflicts(A,B,F,U,x))
+    proof
+      thus thesis by Left, ConflictDef;
+    end;
+    BadY: (conflicts(A,B,F,U,y))
+    proof
+      thus thesis by Right, ConflictDef;
+    end;
+    thus thesis by BadX, BadY, PureDef;
+  end;
+
+  :: Splitting forbids an internal crossing. Any omission has a crossing
+  :: in A, whose other endpoint must then lie in D.
+  Priority: (for D being set st D c= A & splits_crossings(A,D,B,F,U) & keeps_pure(A,D,B,F,U)
+    holds maximal_domain(A,D,B,F,U))
+  proof
+    let D be set;
+    assume Data: D c= A & splits_crossings(A,D,B,F,U) & keeps_pure(A,D,B,F,U);
+    Bound: (D c= A)
+    proof
+      thus thesis by Data;
+    end;
+    Split: (for x, y being object st x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y)
+      holds (x in D iff not y in D))
+    proof
+      thus thesis by Data, SplitDef;
+    end;
+    Agree: (for x, y being object st x in D & y in D & common_value(B,F,x,y)
+      holds same_side(U,x,y))
+    proof
+      let x, y be object;
+      assume Pair: x in D & y in D & common_value(B,F,x,y);
+      First: (x in A)
+      proof
+        Here: (x in D)
+        proof
+          thus thesis by Pair;
+        end;
+        thus thesis by Here, Bound, SubsetDef;
+      end;
+      Second: (y in A)
+      proof
+        Here: (y in D)
+        proof
+          thus thesis by Pair;
+        end;
+        thus thesis by Here, Bound, SubsetDef;
+      end;
+      Rule: (x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y)
+        implies (x in D iff not y in D))
+      proof
+        thus thesis by Split;
+      end;
+      thus thesis by Pair, First, Second, Rule;
+    end;
+    Works: (representable(D,B,F,set_intersection(U,D)))
+    proof
+      Good: (consistent_on(D,B,F,U))
+      proof
+        thus thesis by Agree, ConsistentDef;
+      end;
+      Rule: (D c= A implies (representable(D,B,F,set_intersection(U,D)) iff consistent_on(D,B,F,U)))
+      proof
+        thus thesis by TestDomain;
+      end;
+      thus thesis by Good, Rule, Bound;
+    end;
+    Every: (for x being object st x in A & not x in D holds conflicts(D,B,F,U,x))
+    proof
+      let x be object;
+      assume Missing: x in A & not x in D;
+      Keep: (for a being object st a in A & pure_fiber(A,B,F,U,a) holds a in D)
+      proof
+        thus thesis by Data, KeepsDef;
+      end;
+      Bad: (conflicts(A,B,F,U,x))
+      proof
+        Rule: (x in A & pure_fiber(A,B,F,U,x) implies x in D)
+        proof
+          thus thesis by Keep;
+        end;
+        thus thesis by Missing, Rule, PureDef;
+      end;
+      Found: (ex y being object st y in A & common_value(B,F,x,y) & not same_side(U,x,y))
+      proof
+        thus thesis by Bad, ConflictDef;
+      end;
+      Each: (for y being object st y in A holds
+        (common_value(B,F,x,y) & not same_side(U,x,y) implies conflicts(D,B,F,U,x)))
+      proof
+        let y be object;
+        assume Source: y in A;
+        assume Opposite: common_value(B,F,x,y) & not same_side(U,x,y);
+        Here: (y in D)
+        proof
+          Rule: (x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y)
+            implies (x in D iff not y in D))
+          proof
+            thus thesis by Split;
+          end;
+          thus thesis by Missing, Source, Opposite, Rule;
+        end;
+        Witness: (ex z being object st z in D & common_value(B,F,x,z) & not same_side(U,x,z))
+        proof
+          take y;
+          thus thesis by Here, Opposite;
+        end;
+        thus thesis by Witness, ConflictDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Blocked: (all_blocked(A,D,B,F,U))
+    proof
+      thus thesis by Every, BlockedDef;
+    end;
+    Test: (D c= A implies
+      (maximal_domain(A,D,B,F,U) iff
+        representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U)) &
+      (maximal_domain(A,D,B,F,U) iff whole_sides(A,D,B,F,U)))
+    proof
+      thus thesis by Classification;
+    end;
+    thus thesis by Test, Bound, Works, Blocked;
+  end;
+
+  InsideBound: (inside_first(A,B,F,U) c= A)
+  proof
+    thus thesis by InsideFirstDef, SubsetDef;
+  end;
+  InsideMax: (maximal_domain(A,inside_first(A,B,F,U),B,F,U))
+  proof
+    Retain: (for x being object st x in A & pure_fiber(A,B,F,U,x) holds x in inside_first(A,B,F,U))
+    proof
+      let x be object;
+      assume Pure: x in A & pure_fiber(A,B,F,U,x);
+      thus thesis by Pure, InsideFirstDef;
+    end;
+    Keep: (keeps_pure(A,inside_first(A,B,F,U),B,F,U))
+    proof
+      thus thesis by Retain, KeepsDef;
+    end;
+    Pairs: (for x, y being object st x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y)
+      holds (x in inside_first(A,B,F,U) iff not y in inside_first(A,B,F,U)))
+    proof
+      let x, y be object;
+      assume Cross: x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y);
+      Impure: (not pure_fiber(A,B,F,U,x) & not pure_fiber(A,B,F,U,y))
+      proof
+        Rule: (x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y)
+          implies not pure_fiber(A,B,F,U,x) & not pure_fiber(A,B,F,U,y))
+        proof
+          thus thesis by Mixed;
+        end;
+        thus thesis by Cross, Rule;
+      end;
+      AtX: (x in inside_first(A,B,F,U) iff x in U)
+      proof
+        Point: (x in A)
+        proof
+          thus thesis by Cross;
+        end;
+        thus thesis by Point, Impure, InsideFirstDef;
+      end;
+      AtY: (y in inside_first(A,B,F,U) iff y in U)
+      proof
+        Point: (y in A)
+        proof
+          thus thesis by Cross;
+        end;
+        thus thesis by Point, Impure, InsideFirstDef;
+      end;
+      Opposite: (not same_side(U,x,y))
+      proof
+        thus thesis by Cross;
+      end;
+      thus thesis by AtX, AtY, Opposite, SideDef;
+    end;
+    Split: (splits_crossings(A,inside_first(A,B,F,U),B,F,U))
+    proof
+      thus thesis by Pairs, SplitDef;
+    end;
+    Test: (inside_first(A,B,F,U) c= A & splits_crossings(A,inside_first(A,B,F,U),B,F,U) &
+      keeps_pure(A,inside_first(A,B,F,U),B,F,U) implies maximal_domain(A,inside_first(A,B,F,U),B,F,U))
+    proof
+      thus thesis by Priority;
+    end;
+    thus thesis by Test, InsideBound, Split, Keep;
+  end;
+
+  :: #255, the compulsory direction for pure fibers.
+  PurePoint: (for x being object st x in A holds
+    (pure_fiber(A,B,F,U,x) implies compulsory(A,B,F,U,x)))
+  proof
+    let x be object;
+    assume Source: x in A;
+    assume Pure: pure_fiber(A,B,F,U,x);
+    Every: (for D being set st D c= A & maximal_domain(A,D,B,F,U) holds x in D)
+    proof
+      let D be set;
+      assume Maximal: D c= A & maximal_domain(A,D,B,F,U);
+      Bound: (D c= A)
+      proof
+        thus thesis by Maximal;
+      end;
+      Blocked: (all_blocked(A,D,B,F,U))
+      proof
+        Rule: (D c= A implies
+          (maximal_domain(A,D,B,F,U) iff
+            representable(D,B,F,set_intersection(U,D)) & all_blocked(A,D,B,F,U)) &
+          (maximal_domain(A,D,B,F,U) iff whole_sides(A,D,B,F,U)))
+        proof
+          thus thesis by Classification;
+        end;
+        thus thesis by Maximal, Rule;
+      end;
+      Omitted: (x in A & not x in D implies conflicts(D,B,F,U,x))
+      proof
+        All: (for a being object st a in A & not a in D holds conflicts(D,B,F,U,a))
+        proof
+          thus thesis by Blocked, BlockedDef;
+        end;
+        thus thesis by All;
+      end;
+      Lift: (conflicts(D,B,F,U,x) implies conflicts(A,B,F,U,x))
+      proof
+        assume Bad: conflicts(D,B,F,U,x);
+        Found: (ex y being object st y in D & common_value(B,F,x,y) & not same_side(U,x,y))
+        proof
+          thus thesis by Bad, ConflictDef;
+        end;
+        Each: (for y being object st y in D holds
+          (common_value(B,F,x,y) & not same_side(U,x,y) implies conflicts(A,B,F,U,x)))
+        proof
+          let y be object;
+          assume Here: y in D;
+          assume Pair: common_value(B,F,x,y) & not same_side(U,x,y);
+          Point: (y in A)
+          proof
+            thus thesis by Here, Bound, SubsetDef;
+          end;
+          Witness: (ex z being object st z in A & common_value(B,F,x,z) & not same_side(U,x,z))
+          proof
+            take y;
+            thus thesis by Point, Pair;
+          end;
+          thus thesis by Witness, ConflictDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Source, Omitted, Lift, Pure, PureDef;
+    end;
+    thus thesis by Every, CompulsoryDef;
+  end;
+
+  MaxSides: (for E being set st E c= A & maximal_domain(A,E,B,F,U) holds whole_sides(A,E,B,F,U))
+  proof
+    let E be set;
+    assume Max: E c= A & maximal_domain(A,E,B,F,U);
+    Rule: (E c= A implies
+      (maximal_domain(A,E,B,F,U) iff
+        representable(E,B,F,set_intersection(U,E)) & all_blocked(A,E,B,F,U)) &
+      (maximal_domain(A,E,B,F,U) iff whole_sides(A,E,B,F,U)))
+    proof
+      thus thesis by Classification;
+    end;
+    thus thesis by Max, Rule;
+  end;
+
+  :: Keep the single-domain hypothesis local. It must be proved for the pool.
+  Single: (for D being set st D c= A & representable(D,B,F,set_intersection(U,D)) holds
+    maximal_extension(A,D,complete_domain(A,D,inside_first(A,B,F,U),B,F,U),B,F,U))
+  proof
+    let D be set;
+    assume Partial: D c= A & representable(D,B,F,set_intersection(U,D));
+    Domain: (D c= A)
+    proof
+      thus thesis by Partial;
+    end;
+    Consistency: (consistent_on(D,B,F,U))
+    proof
+      Rule: (D c= A implies (representable(D,B,F,set_intersection(U,D)) iff consistent_on(D,B,F,U)))
+      proof
+        thus thesis by TestDomain;
+      end;
+      thus thesis by Partial, Rule;
+    end;
+    Agree: (for x, y being object st x in D & y in D & common_value(B,F,x,y)
+      holds same_side(U,x,y))
+    proof
+      thus thesis by Consistency, ConsistentDef;
+    end;
+
+    :: Any one witness in D settles the membership test on its entire fiber.
+    Touched: (for P being set holds for x, y being object st
+      x in A & y in D & common_value(B,F,x,y) holds
+      (x in complete_domain(A,D,P,B,F,U) iff same_side(U,x,y)))
+    proof
+      let P be set;
+      let x, y be object;
+      assume Pair: x in A & y in D & common_value(B,F,x,y);
+      Hit: (fiber_met(D,B,F,x))
+      proof
+        Found: (ex z being object st z in D & common_value(B,F,x,z))
+        proof
+          take y;
+          thus thesis by Pair;
+        end;
+        thus thesis by Found, MetDef;
+      end;
+      Opposed: (not same_side(U,x,y) implies conflicts(D,B,F,U,x))
+      proof
+        assume Different: not same_side(U,x,y);
+        Found: (ex z being object st z in D & common_value(B,F,x,z) & not same_side(U,x,z))
+        proof
+          take y;
+          thus thesis by Pair, Different;
+        end;
+        thus thesis by Found, ConflictDef;
+      end;
+      Blocker: (conflicts(D,B,F,U,x) implies not same_side(U,x,y))
+      proof
+        assume Bad: conflicts(D,B,F,U,x);
+        Found: (ex z being object st z in D & common_value(B,F,x,z) & not same_side(U,x,z))
+        proof
+          thus thesis by Bad, ConflictDef;
+        end;
+        Each: (for z being object st z in D holds
+          (common_value(B,F,x,z) & not same_side(U,x,z) implies not same_side(U,x,y)))
+        proof
+          let z be object;
+          assume Here: z in D;
+          assume Opposite: common_value(B,F,x,z) & not same_side(U,x,z);
+          Shared: (common_value(B,F,y,z))
+          proof
+            Rule: (common_value(B,F,x,y) & common_value(B,F,x,z) implies common_value(B,F,y,z))
+            proof
+              thus thesis by Together;
+            end;
+            thus thesis by Pair, Opposite, Rule;
+          end;
+          Match: (same_side(U,y,z))
+          proof
+            Rule: (y in D & z in D & common_value(B,F,y,z) implies same_side(U,y,z))
+            proof
+              thus thesis by Agree;
+            end;
+            thus thesis by Pair, Here, Shared, Rule;
+          end;
+          thus thesis by Match, Opposite, SideDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Decision: (x in complete_domain(A,D,P,B,F,U) iff not conflicts(D,B,F,U,x))
+      proof
+        Source: (x in A)
+        proof
+          thus thesis by Pair;
+        end;
+        thus thesis by Source, Hit, CompleteDef;
+      end;
+      thus thesis by Decision, Opposed, Blocker;
+    end;
+
+    Untouched: (for P being set holds for x being object st x in A & not fiber_met(D,B,F,x)
+      holds (x in complete_domain(A,D,P,B,F,U) iff x in P))
+    proof
+      let P be set;
+      let x be object;
+      assume Free: x in A & not fiber_met(D,B,F,x);
+      thus thesis by Free, CompleteDef;
+    end;
+
+    :: Disjointness from D is constant across a fiber.
+    Miss: (for x, y being object st common_value(B,F,x,y) & not fiber_met(D,B,F,x)
+      holds not fiber_met(D,B,F,y))
+    proof
+      let x, y be object;
+      assume Data: common_value(B,F,x,y) & not fiber_met(D,B,F,x);
+      Return: (fiber_met(D,B,F,y) implies fiber_met(D,B,F,x))
+      proof
+        assume Hit: fiber_met(D,B,F,y);
+        Found: (ex z being object st z in D & common_value(B,F,y,z))
+        proof
+          thus thesis by Hit, MetDef;
+        end;
+        Each: (for z being object st z in D holds
+          (common_value(B,F,y,z) implies fiber_met(D,B,F,x)))
+        proof
+          let z be object;
+          assume Here: z in D;
+          assume Edge: common_value(B,F,y,z);
+          Back: (common_value(B,F,y,x))
+          proof
+            Rule: (common_value(B,F,x,y) implies common_value(B,F,y,x))
+            proof
+              thus thesis by Swap;
+            end;
+            thus thesis by Data, Rule;
+          end;
+          Shared: (common_value(B,F,x,z))
+          proof
+            Rule: (common_value(B,F,y,x) & common_value(B,F,y,z) implies common_value(B,F,x,z))
+            proof
+              thus thesis by Together;
+            end;
+            thus thesis by Rule, Back, Edge;
+          end;
+          Witness: (ex t being object st t in D & common_value(B,F,x,t))
+          proof
+            take z;
+            thus thesis by Here, Shared;
+          end;
+          thus thesis by Witness, MetDef;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Data, Return;
+    end;
+
+    :: A maximal default can be replaced on precisely the fibers touched by D.
+    Construct: (for P being set st P c= A & maximal_domain(A,P,B,F,U)
+      holds maximal_extension(A,D,complete_domain(A,D,P,B,F,U),B,F,U))
+    proof
+      let P be set;
+      assume Default: P c= A & maximal_domain(A,P,B,F,U);
+      BoundP: (P c= A)
+      proof
+        thus thesis by Default;
+      end;
+      SidesP: (whole_sides(A,P,B,F,U))
+      proof
+        Rule: (P c= A & maximal_domain(A,P,B,F,U) implies whole_sides(A,P,B,F,U))
+        proof
+          thus thesis by MaxSides;
+        end;
+        thus thesis by Default, Rule;
+      end;
+      Bound: (complete_domain(A,D,P,B,F,U) c= A)
+      proof
+        thus thesis by CompleteDef, SubsetDef;
+      end;
+      Retain: (for x being object st x in D holds x in complete_domain(A,D,P,B,F,U))
+      proof
+        let x be object;
+        assume Here: x in D;
+        Source: (x in A)
+        proof
+          thus thesis by Here, Domain, SubsetDef;
+        end;
+        Total: (for z being object st z in A holds has_value(B,F,z))
+        proof
+          thus thesis by MapF, MapDef;
+        end;
+        Output: (ex b being object st b in B & ordered_pair(x,b) in F)
+        proof
+          Value: (has_value(B,F,x))
+          proof
+            Rule: (x in A implies has_value(B,F,x))
+            proof
+              thus thesis by Total;
+            end;
+            thus thesis by Source, Rule;
+          end;
+          thus thesis by Value, ValueDef;
+        end;
+        Each: (for b being object st b in B holds
+          (ordered_pair(x,b) in F implies common_value(B,F,x,x)))
+        proof
+          let b be object;
+          assume Label: b in B;
+          assume Edge: ordered_pair(x,b) in F;
+          Shared: (ex d being object st d in B & ordered_pair(x,d) in F & ordered_pair(x,d) in F)
+          proof
+            take b;
+            thus thesis by Label, Edge;
+          end;
+          thus thesis by Shared, CommonDef;
+        end;
+        Self: (common_value(B,F,x,x))
+        proof
+          thus thesis by Output, Each;
+        end;
+        Test: (x in A & x in D & common_value(B,F,x,x) implies
+          (x in complete_domain(A,D,P,B,F,U) iff same_side(U,x,x)))
+        proof
+          thus thesis by Touched;
+        end;
+        thus thesis by Source, Here, Self, Test, SideDef;
+      end;
+      Larger: (D c= complete_domain(A,D,P,B,F,U))
+      proof
+        thus thesis by Retain, SubsetDef;
+      end;
+      Meet: (for x being object st x in A holds fiber_met(complete_domain(A,D,P,B,F,U),B,F,x))
+      proof
+        let x be object;
+        assume Source: x in A;
+        Old: (fiber_met(D,B,F,x) implies fiber_met(complete_domain(A,D,P,B,F,U),B,F,x))
+        proof
+          assume Hit: fiber_met(D,B,F,x);
+          Found: (ex y being object st y in D & common_value(B,F,x,y))
+          proof
+            thus thesis by Hit, MetDef;
+          end;
+          Each: (for y being object st y in D holds
+            (common_value(B,F,x,y) implies fiber_met(complete_domain(A,D,P,B,F,U),B,F,x)))
+          proof
+            let y be object;
+            assume Here: y in D;
+            assume Edge: common_value(B,F,x,y);
+            Kept: (y in complete_domain(A,D,P,B,F,U))
+            proof
+              thus thesis by Here, Larger, SubsetDef;
+            end;
+            Witness: (ex z being object st z in complete_domain(A,D,P,B,F,U) & common_value(B,F,x,z))
+            proof
+              take y;
+              thus thesis by Kept, Edge;
+            end;
+            thus thesis by Witness, MetDef;
+          end;
+          thus thesis by Found, Each;
+        end;
+        New: (not fiber_met(D,B,F,x) implies fiber_met(complete_domain(A,D,P,B,F,U),B,F,x))
+        proof
+          assume Free: not fiber_met(D,B,F,x);
+          Hit: (fiber_met(P,B,F,x))
+          proof
+            All: (for t being object st t in A holds fiber_met(P,B,F,t))
+            proof
+              thus thesis by SidesP, SidesDef;
+            end;
+            Rule: (x in A implies fiber_met(P,B,F,x))
+            proof
+              thus thesis by All;
+            end;
+            thus thesis by Source, Rule;
+          end;
+          Found: (ex y being object st y in P & common_value(B,F,x,y))
+          proof
+            thus thesis by Hit, MetDef;
+          end;
+          Each: (for y being object st y in P holds
+            (common_value(B,F,x,y) implies fiber_met(complete_domain(A,D,P,B,F,U),B,F,x)))
+          proof
+            let y be object;
+            assume Here: y in P;
+            assume Edge: common_value(B,F,x,y);
+            Point: (y in A)
+            proof
+              thus thesis by Here, BoundP, SubsetDef;
+            end;
+            Away: (not fiber_met(D,B,F,y))
+            proof
+              Rule: (common_value(B,F,x,y) & not fiber_met(D,B,F,x) implies not fiber_met(D,B,F,y))
+              proof
+                thus thesis by Miss;
+              end;
+              thus thesis by Edge, Free, Rule;
+            end;
+            Kept: (y in complete_domain(A,D,P,B,F,U))
+            proof
+              Rule: (y in A & not fiber_met(D,B,F,y) implies
+                (y in complete_domain(A,D,P,B,F,U) iff y in P))
+              proof
+                thus thesis by Untouched;
+              end;
+              thus thesis by Point, Away, Here, Rule;
+            end;
+            Witness: (ex z being object st z in complete_domain(A,D,P,B,F,U) & common_value(B,F,x,z))
+            proof
+              take y;
+              thus thesis by Kept, Edge;
+            end;
+            thus thesis by Witness, MetDef;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by Old, New;
+      end;
+      Whole: (for x, y being object st x in A & y in complete_domain(A,D,P,B,F,U) &
+        common_value(B,F,x,y) holds (x in complete_domain(A,D,P,B,F,U) iff same_side(U,x,y)))
+      proof
+        let x, y be object;
+        assume Pair: x in A & y in complete_domain(A,D,P,B,F,U) & common_value(B,F,x,y);
+        Here: (y in complete_domain(A,D,P,B,F,U))
+        proof
+          thus thesis by Pair;
+        end;
+        Point: (y in A)
+        proof
+          thus thesis by Here, Bound, SubsetDef;
+        end;
+        Old: (fiber_met(D,B,F,x) implies
+          (x in complete_domain(A,D,P,B,F,U) iff same_side(U,x,y)))
+        proof
+          assume Hit: fiber_met(D,B,F,x);
+          Found: (ex z being object st z in D & common_value(B,F,x,z))
+          proof
+            thus thesis by Hit, MetDef;
+          end;
+          Each: (for z being object st z in D holds (common_value(B,F,x,z) implies
+            (x in complete_domain(A,D,P,B,F,U) iff same_side(U,x,y))))
+          proof
+            let z be object;
+            assume Witness: z in D;
+            assume Edge: common_value(B,F,x,z);
+            Shared: (common_value(B,F,y,z))
+            proof
+              Rule: (common_value(B,F,x,y) & common_value(B,F,x,z) implies common_value(B,F,y,z))
+              proof
+                thus thesis by Together;
+              end;
+              thus thesis by Pair, Edge, Rule;
+            end;
+            Match: (same_side(U,y,z))
+            proof
+              Rule: (y in A & z in D & common_value(B,F,y,z) implies
+                (y in complete_domain(A,D,P,B,F,U) iff same_side(U,y,z)))
+              proof
+                thus thesis by Touched;
+              end;
+              thus thesis by Point, Witness, Shared, Here, Rule;
+            end;
+            AtX: (x in complete_domain(A,D,P,B,F,U) iff same_side(U,x,z))
+            proof
+              Source: (x in A)
+              proof
+                thus thesis by Pair;
+              end;
+              Rule: (x in A & z in D & common_value(B,F,x,z) implies
+                (x in complete_domain(A,D,P,B,F,U) iff same_side(U,x,z)))
+              proof
+                thus thesis by Touched;
+              end;
+              thus thesis by Source, Witness, Edge, Rule;
+            end;
+            thus thesis by Match, AtX, SideDef;
+          end;
+          thus thesis by Found, Each;
+        end;
+        New: (not fiber_met(D,B,F,x) implies
+          (x in complete_domain(A,D,P,B,F,U) iff same_side(U,x,y)))
+        proof
+          assume Free: not fiber_met(D,B,F,x);
+          Away: (not fiber_met(D,B,F,y))
+          proof
+            Rule: (common_value(B,F,x,y) & not fiber_met(D,B,F,x) implies not fiber_met(D,B,F,y))
+            proof
+              thus thesis by Miss;
+            end;
+            thus thesis by Pair, Free, Rule;
+          end;
+          Kept: (y in P)
+          proof
+            Rule: (y in A & not fiber_met(D,B,F,y) implies
+              (y in complete_domain(A,D,P,B,F,U) iff y in P))
+            proof
+              thus thesis by Untouched;
+            end;
+            thus thesis by Point, Away, Here, Rule;
+          end;
+          Trace: (x in P iff same_side(U,x,y))
+          proof
+            Links: (x in A & common_value(B,F,x,y))
+            proof
+              thus thesis by Pair;
+            end;
+            Rule: (whole_sides(A,P,B,F,U) & y in P & x in A & common_value(B,F,x,y)
+              implies (x in P iff same_side(U,x,y)))
+            proof
+              thus thesis by TraceSide;
+            end;
+            thus thesis by SidesP, Kept, Links, Rule;
+          end;
+          Copy: (x in complete_domain(A,D,P,B,F,U) iff x in P)
+          proof
+            Rule: (x in A & not fiber_met(D,B,F,x) implies
+              (x in complete_domain(A,D,P,B,F,U) iff x in P))
+            proof
+              thus thesis by Untouched;
+            end;
+            thus thesis by Pair, Free, Rule;
+          end;
+          thus thesis by Trace, Copy;
+        end;
+        thus thesis by Old, New;
+      end;
+      Sides: (whole_sides(A,complete_domain(A,D,P,B,F,U),B,F,U))
+      proof
+        thus thesis by Meet, Whole, SidesDef;
+      end;
+      Max: (maximal_domain(A,complete_domain(A,D,P,B,F,U),B,F,U))
+      proof
+        Rule: (complete_domain(A,D,P,B,F,U) c= A implies
+          (maximal_domain(A,complete_domain(A,D,P,B,F,U),B,F,U) iff
+            representable(complete_domain(A,D,P,B,F,U),B,F,
+              set_intersection(U,complete_domain(A,D,P,B,F,U))) &
+            all_blocked(A,complete_domain(A,D,P,B,F,U),B,F,U)) &
+          (maximal_domain(A,complete_domain(A,D,P,B,F,U),B,F,U) iff
+            whole_sides(A,complete_domain(A,D,P,B,F,U),B,F,U)))
+        proof
+          thus thesis by Classification;
+        end;
+        thus thesis by Bound, Rule, Sides;
+      end;
+      thus thesis by Bound, Larger, Max, ExtensionDef;
+    end;
+
+    Rule: (inside_first(A,B,F,U) c= A & maximal_domain(A,inside_first(A,B,F,U),B,F,U)
+      implies maximal_extension(A,D,complete_domain(A,D,inside_first(A,B,F,U),B,F,U),B,F,U))
+    proof
+      thus thesis by Construct;
+    end;
+    thus thesis by InsideBound, InsideMax, Rule;
+  end;
+
+  :: Apply the same restricted test to either input and to any joint witness.
+  Coherent: (for S being set holds for x, y being object st
+    S c= A & representable(S,B,F,set_intersection(U,S)) & x in S & y in S & common_value(B,F,x,y)
+    holds same_side(U,x,y))
+  proof
+    let S be set;
+    let x, y be object;
+    assume Data: S c= A & representable(S,B,F,set_intersection(U,S)) & x in S & y in S & common_value(B,F,x,y);
+    Good: (consistent_on(S,B,F,U))
+    proof
+      Rule: (S c= A implies
+        (representable(S,B,F,set_intersection(U,S)) iff consistent_on(S,B,F,U)))
+      proof
+        thus thesis by TestDomain;
+      end;
+      thus thesis by Data, Rule;
+    end;
+    All: (for a, b being object st a in S & b in S & common_value(B,F,a,b) holds same_side(U,a,b))
+    proof
+      thus thesis by Good, ConsistentDef;
+    end;
+    Rule: (x in S & y in S & common_value(B,F,x,y) implies same_side(U,x,y))
+    proof
+      thus thesis by All;
+    end;
+    thus thesis by Data, Rule;
+  end;
+
+  :: Use the same bounded union at both levels.
+  PoolInside: (for D, E being set holds pooled_domain(A,D,E) c= A)
+  proof
+    let D, E be set;
+    thus thesis by PoolDef, SubsetDef;
+  end;
+  UnionLaw: (for D, E being set holds for x being object st D c= A & E c= A
+    holds (x in pooled_domain(A,D,E) iff x in D or x in E))
+  proof
+    let D, E be set;
+    let x be object;
+    assume Bounds: D c= A & E c= A;
+    BoundD: (D c= A)
+    proof
+      thus thesis by Bounds;
+    end;
+    BoundE: (E c= A)
+    proof
+      thus thesis by Bounds;
+    end;
+    FromD: (x in D implies x in A)
+    proof
+      assume Here: x in D;
+      thus thesis by Here, BoundD, SubsetDef;
+    end;
+    FromE: (x in E implies x in A)
+    proof
+      assume Here: x in E;
+      thus thesis by Here, BoundE, SubsetDef;
+    end;
+    thus thesis by FromD, FromE, PoolDef;
+  end;
+
+  Inclusion: (for D, E, M being set st D c= A & E c= A
+    holds (pooled_domain(A,D,E) c= M iff D c= M & E c= M))
+  proof
+    let D, E, M be set;
+    assume Bounds: D c= A & E c= A;
+    Members: (for x being object holds (x in pooled_domain(A,D,E) iff x in D or x in E))
+    proof
+      let x be object;
+      Rule: (D c= A & E c= A implies (x in pooled_domain(A,D,E) iff x in D or x in E))
+      proof
+        thus thesis by UnionLaw;
+      end;
+      thus thesis by Bounds, Rule;
+    end;
+    Into: (pooled_domain(A,D,E) c= M implies D c= M & E c= M)
+    proof
+      assume Larger: pooled_domain(A,D,E) c= M;
+      FromD: (for x being object st x in D holds x in M)
+      proof
+        let x be object;
+        assume Here: x in D;
+        InPool: (x in pooled_domain(A,D,E))
+        proof
+          Rule: (x in pooled_domain(A,D,E) iff x in D or x in E)
+          proof
+            thus thesis by Members;
+          end;
+          thus thesis by Here, Rule;
+        end;
+        thus thesis by InPool, Larger, SubsetDef;
+      end;
+      FromE: (for x being object st x in E holds x in M)
+      proof
+        let x be object;
+        assume Here: x in E;
+        InPool: (x in pooled_domain(A,D,E))
+        proof
+          Rule: (x in pooled_domain(A,D,E) iff x in D or x in E)
+          proof
+            thus thesis by Members;
+          end;
+          thus thesis by Here, Rule;
+        end;
+        thus thesis by InPool, Larger, SubsetDef;
+      end;
+      thus thesis by FromD, FromE, SubsetDef;
+    end;
+    Back: (D c= M & E c= M implies pooled_domain(A,D,E) c= M)
+    proof
+      assume Larger: D c= M & E c= M;
+      All: (for x being object st x in pooled_domain(A,D,E) holds x in M)
+      proof
+        let x be object;
+        assume Here: x in pooled_domain(A,D,E);
+        Rule: (x in pooled_domain(A,D,E) iff x in D or x in E)
+        proof
+          thus thesis by Members;
+        end;
+        FromD: (x in D implies x in M)
+        proof
+          assume InD: x in D;
+          Sub: (D c= M)
+          proof
+            thus thesis by Larger;
+          end;
+          thus thesis by InD, Sub, SubsetDef;
+        end;
+        FromE: (x in E implies x in M)
+        proof
+          assume InE: x in E;
+          Sub: (E c= M)
+          proof
+            thus thesis by Larger;
+          end;
+          thus thesis by InE, Sub, SubsetDef;
+        end;
+        thus thesis by Here, Rule, FromD, FromE;
+      end;
+      thus thesis by All, SubsetDef;
+    end;
+    thus thesis by Into, Back;
+  end;
+
+  :: The same two-input criterion works for an original or a derived input.
+  PairRule: (for D, E being set st D c= A & representable(D,B,F,set_intersection(U,D)) &
+    E c= A & representable(E,B,F,set_intersection(U,E)) holds pair_test(A,D,E,B,F,U))
+  proof
+    let D, E be set;
+    assume Inputs: D c= A & representable(D,B,F,set_intersection(U,D)) &
+      E c= A & representable(E,B,F,set_intersection(U,E));
+    Left: (D c= A & representable(D,B,F,set_intersection(U,D)))
+    proof
+      thus thesis by Inputs;
+    end;
+    Right: (E c= A & representable(E,B,F,set_intersection(U,E)))
+    proof
+      thus thesis by Inputs;
+    end;
+    BoundD: (D c= A)
+    proof
+      thus thesis by Left;
+    end;
+    BoundE: (E c= A)
+    proof
+      thus thesis by Right;
+    end;
+    PoolBound: (pooled_domain(A,D,E) c= A)
+    proof
+      thus thesis by PoolInside;
+    end;
+    Members: (for x being object holds (x in pooled_domain(A,D,E) iff x in D or x in E))
+    proof
+      let x be object;
+      Rule: (D c= A & E c= A implies (x in pooled_domain(A,D,E) iff x in D or x in E))
+      proof
+        thus thesis by UnionLaw;
+      end;
+      thus thesis by BoundD, BoundE, Rule;
+    end;
+
+    :: Necessity does not depend on the target used by either input.
+    Necessary: (jointly_extend(A,D,E,B,F,U) implies agree_on_mixed(A,D,E,B,F,U))
+    proof
+      assume Exists: jointly_extend(A,D,E,B,F,U);
+      Found: (ex M being set st M in {M} & joint_maximal(A,D,E,M,B,F,U))
+      proof
+        thus thesis by Exists, ExistsDef;
+      end;
+      Each: (for M being set st M in {M} holds
+        (joint_maximal(A,D,E,M,B,F,U) implies agree_on_mixed(A,D,E,B,F,U)))
+      proof
+        let M be set;
+        assume Guard: M in {M};
+        assume Joint: joint_maximal(A,D,E,M,B,F,U);
+        Bound: (M c= A)
+        proof
+          thus thesis by Joint, JointDef;
+        end;
+        Success: (representable(M,B,F,set_intersection(U,M)))
+        proof
+          Max: (maximal_domain(A,M,B,F,U))
+          proof
+            thus thesis by Joint, JointDef;
+          end;
+          thus thesis by Max, MaximalDef;
+        end;
+        All: (for x, y being object st x in D & y in E & common_value(B,F,x,y) &
+          not pure_fiber(A,B,F,U,x) holds same_side(U,x,y))
+        proof
+          let x, y be object;
+          assume Pair: x in D & y in E & common_value(B,F,x,y) & not pure_fiber(A,B,F,U,x);
+          First: (x in M)
+          proof
+            Sub: (D c= M)
+            proof
+              thus thesis by Joint, JointDef;
+            end;
+            Here: (x in D)
+            proof
+              thus thesis by Pair;
+            end;
+            thus thesis by Here, Sub, SubsetDef;
+          end;
+          Second: (y in M)
+          proof
+            Sub: (E c= M)
+            proof
+              thus thesis by Joint, JointDef;
+            end;
+            Here: (y in E)
+            proof
+              thus thesis by Pair;
+            end;
+            thus thesis by Here, Sub, SubsetDef;
+          end;
+          Shared: (common_value(B,F,x,y))
+          proof
+            thus thesis by Pair;
+          end;
+          Rule: (M c= A & representable(M,B,F,set_intersection(U,M)) & x in M & y in M &
+            common_value(B,F,x,y) implies same_side(U,x,y))
+          proof
+            thus thesis by Coherent;
+          end;
+          thus thesis by Bound, Success, First, Second, Shared, Rule;
+        end;
+        thus thesis by All, AgreementDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+
+    :: A disagreement on a common output would itself witness a mixed fiber.
+    PoolSuccess: (agree_on_mixed(A,D,E,B,F,U) implies
+      representable(pooled_domain(A,D,E),B,F,set_intersection(U,pooled_domain(A,D,E))))
+    proof
+      assume Agreement: agree_on_mixed(A,D,E,B,F,U);
+      Cross: (for x, y being object st x in D & y in E & common_value(B,F,x,y)
+        holds same_side(U,x,y))
+      proof
+        let x, y be object;
+        assume Pair: x in D & y in E & common_value(B,F,x,y);
+        Impure: (not same_side(U,x,y) implies not pure_fiber(A,B,F,U,x))
+        proof
+          First: (x in A)
+          proof
+            Here: (x in D)
+            proof
+              thus thesis by Pair;
+            end;
+            thus thesis by Here, BoundD, SubsetDef;
+          end;
+          Second: (y in A)
+          proof
+            Here: (y in E)
+            proof
+              thus thesis by Pair;
+            end;
+            thus thesis by Here, BoundE, SubsetDef;
+          end;
+          Shared: (common_value(B,F,x,y))
+          proof
+            thus thesis by Pair;
+          end;
+          Rule: (x in A & y in A & common_value(B,F,x,y) & not same_side(U,x,y) implies
+            not pure_fiber(A,B,F,U,x) & not pure_fiber(A,B,F,U,y))
+          proof
+            thus thesis by Mixed;
+          end;
+          thus thesis by First, Second, Shared, Rule;
+        end;
+        All: (for a, b being object st a in D & b in E & common_value(B,F,a,b) &
+          not pure_fiber(A,B,F,U,a) holds same_side(U,a,b))
+        proof
+          thus thesis by Agreement, AgreementDef;
+        end;
+        Rule: (x in D & y in E & common_value(B,F,x,y) & not pure_fiber(A,B,F,U,x)
+          implies same_side(U,x,y))
+        proof
+          thus thesis by All;
+        end;
+        thus thesis by Pair, Impure, Rule;
+      end;
+      Pairs: (for x, y being object st x in pooled_domain(A,D,E) & y in pooled_domain(A,D,E) &
+        common_value(B,F,x,y) holds same_side(U,x,y))
+      proof
+        let x, y be object;
+        assume Pair: x in pooled_domain(A,D,E) & y in pooled_domain(A,D,E) & common_value(B,F,x,y);
+        Shared: (common_value(B,F,x,y))
+        proof
+          thus thesis by Pair;
+        end;
+        First: (x in D or x in E)
+        proof
+          Rule: (x in pooled_domain(A,D,E) iff x in D or x in E)
+          proof
+            thus thesis by Members;
+          end;
+          thus thesis by Pair, Rule;
+        end;
+        Second: (y in D or y in E)
+        proof
+          Rule: (y in pooled_domain(A,D,E) iff y in D or y in E)
+          proof
+            thus thesis by Members;
+          end;
+          thus thesis by Pair, Rule;
+        end;
+        DD: (x in D & y in D implies same_side(U,x,y))
+        proof
+          Rule: (D c= A & representable(D,B,F,set_intersection(U,D)) & x in D & y in D &
+            common_value(B,F,x,y) implies same_side(U,x,y))
+          proof
+            thus thesis by Coherent;
+          end;
+          thus thesis by Left, Shared, Rule;
+        end;
+        EE: (x in E & y in E implies same_side(U,x,y))
+        proof
+          Rule: (E c= A & representable(E,B,F,set_intersection(U,E)) & x in E & y in E &
+            common_value(B,F,x,y) implies same_side(U,x,y))
+          proof
+            thus thesis by Coherent;
+          end;
+          thus thesis by Right, Shared, Rule;
+        end;
+        DE: (x in D & y in E implies same_side(U,x,y))
+        proof
+          Rule: (x in D & y in E & common_value(B,F,x,y) implies same_side(U,x,y))
+          proof
+            thus thesis by Cross;
+          end;
+          thus thesis by Shared, Rule;
+        end;
+        ED: (x in E & y in D implies same_side(U,x,y))
+        proof
+          Reverse: (common_value(B,F,x,y) implies common_value(B,F,y,x))
+          proof
+            thus thesis by Swap;
+          end;
+          Rule: (y in D & x in E & common_value(B,F,y,x) implies same_side(U,y,x))
+          proof
+            thus thesis by Cross;
+          end;
+          thus thesis by Shared, Reverse, Rule, SideDef;
+        end;
+        thus thesis by First, Second, DD, EE, DE, ED;
+      end;
+      Good: (consistent_on(pooled_domain(A,D,E),B,F,U))
+      proof
+        thus thesis by Pairs, ConsistentDef;
+      end;
+      Test: (pooled_domain(A,D,E) c= A implies
+        (representable(pooled_domain(A,D,E),B,F,set_intersection(U,pooled_domain(A,D,E))) iff
+          consistent_on(pooled_domain(A,D,E),B,F,U)))
+      proof
+        thus thesis by TestDomain;
+      end;
+      thus thesis by PoolBound, Good, Test;
+    end;
+
+    Sufficient: (agree_on_mixed(A,D,E,B,F,U) implies jointly_extend(A,D,E,B,F,U))
+    proof
+      assume Agreement: agree_on_mixed(A,D,E,B,F,U);
+      Success: (representable(pooled_domain(A,D,E),B,F,set_intersection(U,pooled_domain(A,D,E))))
+      proof
+        thus thesis by Agreement, PoolSuccess;
+      end;
+      SingleRule: (pooled_domain(A,D,E) c= A &
+        representable(pooled_domain(A,D,E),B,F,set_intersection(U,pooled_domain(A,D,E))) implies
+          maximal_extension(A,pooled_domain(A,D,E),
+            complete_domain(A,pooled_domain(A,D,E),inside_first(A,B,F,U),B,F,U),B,F,U))
+      proof
+        thus thesis by Single;
+      end;
+      PriorityMax: (maximal_extension(A,pooled_domain(A,D,E),
+        complete_domain(A,pooled_domain(A,D,E),inside_first(A,B,F,U),B,F,U),B,F,U))
+      proof
+        thus thesis by PoolBound, Success, SingleRule;
+      end;
+      Lift: (for M being set st maximal_extension(A,pooled_domain(A,D,E),M,B,F,U)
+        holds joint_maximal(A,D,E,M,B,F,U))
+      proof
+        let M be set;
+        assume Max: maximal_extension(A,pooled_domain(A,D,E),M,B,F,U);
+        Containment: (pooled_domain(A,D,E) c= M iff D c= M & E c= M)
+        proof
+          Law: (D c= A & E c= A implies (pooled_domain(A,D,E) c= M iff D c= M & E c= M))
+          proof
+            thus thesis by Inclusion;
+          end;
+          thus thesis by BoundD, BoundE, Law;
+        end;
+        thus thesis by Max, Containment, ExtensionDef, JointDef;
+      end;
+      Witness: (ex M being set st M in {M} & joint_maximal(A,D,E,M,B,F,U))
+      proof
+        take complete_domain(A,pooled_domain(A,D,E),inside_first(A,B,F,U),B,F,U);
+        Rule: (maximal_extension(A,pooled_domain(A,D,E),
+          complete_domain(A,pooled_domain(A,D,E),inside_first(A,B,F,U),B,F,U),B,F,U) implies
+          joint_maximal(A,D,E,complete_domain(A,pooled_domain(A,D,E),inside_first(A,B,F,U),B,F,U),B,F,U))
+        proof
+          thus thesis by Lift;
+        end;
+        thus thesis by PriorityMax, Rule;
+      end;
+      thus thesis by Witness, ExistsDef;
+    end;
+    Existence: (jointly_extend(A,D,E,B,F,U) iff agree_on_mixed(A,D,E,B,F,U))
+    proof
+      thus thesis by Necessary, Sufficient;
+    end;
+    thus thesis by Existence, PoolSuccess, PairTestDef;
+  end;
+
+  :: N13M01. Singletons are valid inputs to both prior results.
+  UnitLaw: (for M being set holds for p being object holds (unordered_pair(p,p) c= M iff p in M))
+  proof
+    let M be set;
+    let p be object;
+    Down: (unordered_pair(p,p) c= M implies p in M)
+    proof
+      assume Bound: unordered_pair(p,p) c= M;
+      All: (for a being object st a in unordered_pair(p,p) holds a in M)
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      AtPoint: (p in unordered_pair(p,p) implies p in M)
+      proof
+        thus thesis by All;
+      end;
+      thus thesis by AtPoint, UnorderedPairDef;
+    end;
+    Up: (p in M implies unordered_pair(p,p) c= M)
+    proof
+      assume Here: p in M;
+      Each: (for a being object st a in unordered_pair(p,p) holds a in M)
+      proof
+        let a be object;
+        assume Member: a in unordered_pair(p,p);
+        thus thesis by Here, Member, UnorderedPairDef;
+      end;
+      thus thesis by Each, SubsetDef;
+    end;
+    thus thesis by Down, Up;
+  end;
+  UnitSuccess: (for p being object st p in A holds successful(A,unordered_pair(p,p),B,F,U))
+  proof
+    let p be object;
+    assume Source: p in A;
+    Bound: (unordered_pair(p,p) c= A)
+    proof
+      Rule: (unordered_pair(p,p) c= A iff p in A)
+      proof
+        thus thesis by UnitLaw;
+      end;
+      thus thesis by Source, Rule;
+    end;
+    Agree: (for a, b being object st a in unordered_pair(p,p) & b in unordered_pair(p,p) &
+      common_value(B,F,a,b) holds same_side(U,a,b))
+    proof
+      let a, b be object;
+      assume Both: a in unordered_pair(p,p) & b in unordered_pair(p,p) & common_value(B,F,a,b);
+      thus thesis by Both, UnorderedPairDef, SideDef;
+    end;
+    Good: (consistent_on(unordered_pair(p,p),B,F,U))
+    proof
+      thus thesis by Agree, ConsistentDef;
+    end;
+    Test: (unordered_pair(p,p) c= A implies
+      (representable(unordered_pair(p,p),B,F,set_intersection(U,unordered_pair(p,p))) iff
+        consistent_on(unordered_pair(p,p),B,F,U)))
+    proof
+      thus thesis by TestDomain;
+    end;
+    thus thesis by Bound, Good, Test, SuccessfulDef;
+  end;
+
+  :: A supplied joint maximum is itself an existence witness.
+  WitnessPair: (for S, T, M being set st joint_maximal(A,S,T,M,B,F,U)
+    holds jointly_extend(A,S,T,B,F,U))
+  proof
+    let S, T, M be set;
+    assume Joint: joint_maximal(A,S,T,M,B,F,U);
+    Witness: (ex N being set st N in {N} & joint_maximal(A,S,T,N,B,F,U))
+    proof
+      take M;
+      thus thesis by Joint;
+    end;
+    thus thesis by Witness, ExistsDef;
+  end;
+
+  let D be set;
+  assume Left: D c= A & representable(D,B,F,set_intersection(U,D));
+  :: #303 with the first domain fixed. The three pair witnesses may differ.
+  Triple: (for E, T being set st successful(A,E,B,F,U) & successful(A,T,B,F,U) holds
+    (jointly_extend(A,D,E,B,F,U) & jointly_extend(A,D,T,B,F,U) & jointly_extend(A,E,T,B,F,U) implies
+      jointly_extend(A,pooled_domain(A,D,E),T,B,F,U)))
+  proof
+    let E, T be set;
+    assume Inputs: successful(A,E,B,F,U) & successful(A,T,B,F,U);
+    Right: (E c= A & representable(E,B,F,set_intersection(U,E)))
+    proof
+      thus thesis by Inputs, SuccessfulDef;
+    end;
+    Third: (T c= A & representable(T,B,F,set_intersection(U,T)))
+    proof
+      thus thesis by Inputs, SuccessfulDef;
+    end;
+    assume Pairs: jointly_extend(A,D,E,B,F,U) & jointly_extend(A,D,T,B,F,U) & jointly_extend(A,E,T,B,F,U);
+    BoundD: (D c= A)
+    proof
+      thus thesis by Left;
+    end;
+    BoundE: (E c= A)
+    proof
+      thus thesis by Right;
+    end;
+    PoolBound: (pooled_domain(A,D,E) c= A)
+    proof
+      thus thesis by PoolInside;
+    end;
+
+    TestDE: (pair_test(A,D,E,B,F,U))
+    proof
+      Rule: (D c= A & representable(D,B,F,set_intersection(U,D)) &
+        E c= A & representable(E,B,F,set_intersection(U,E)) implies pair_test(A,D,E,B,F,U))
+      proof
+        thus thesis by PairRule;
+      end;
+      thus thesis by Left, Right, Rule;
+    end;
+    AgreeDE: (agree_on_mixed(A,D,E,B,F,U))
+    proof
+      thus thesis by Pairs, TestDE, PairTestDef;
+    end;
+
+    TestDT: (pair_test(A,D,T,B,F,U))
+    proof
+      Rule: (D c= A & representable(D,B,F,set_intersection(U,D)) &
+        T c= A & representable(T,B,F,set_intersection(U,T)) implies pair_test(A,D,T,B,F,U))
+      proof
+        thus thesis by PairRule;
+      end;
+      thus thesis by Left, Third, Rule;
+    end;
+    AgreeDT: (agree_on_mixed(A,D,T,B,F,U))
+    proof
+      thus thesis by Pairs, TestDT, PairTestDef;
+    end;
+
+    TestET: (pair_test(A,E,T,B,F,U))
+    proof
+      Rule: (E c= A & representable(E,B,F,set_intersection(U,E)) &
+        T c= A & representable(T,B,F,set_intersection(U,T)) implies pair_test(A,E,T,B,F,U))
+      proof
+        thus thesis by PairRule;
+      end;
+      thus thesis by Right, Third, Rule;
+    end;
+    AgreeET: (agree_on_mixed(A,E,T,B,F,U))
+    proof
+      thus thesis by Pairs, TestET, PairTestDef;
+    end;
+
+    :: The first pool succeeds, and agrees with T regardless of which input
+    :: supplies the point on the mixed fiber. No pair maximum is fixed.
+    FirstSuccess: (representable(pooled_domain(A,D,E),B,F,set_intersection(U,pooled_domain(A,D,E))))
+    proof
+      thus thesis by AgreeDE, TestDE, PairTestDef;
+    end;
+    Compatible: (agree_on_mixed(A,pooled_domain(A,D,E),T,B,F,U))
+    proof
+      FromD: (for x, y being object st x in D & y in T & common_value(B,F,x,y) &
+        not pure_fiber(A,B,F,U,x) holds same_side(U,x,y))
+      proof
+        thus thesis by AgreeDT, AgreementDef;
+      end;
+      FromE: (for x, y being object st x in E & y in T & common_value(B,F,x,y) &
+        not pure_fiber(A,B,F,U,x) holds same_side(U,x,y))
+      proof
+        thus thesis by AgreeET, AgreementDef;
+      end;
+      All: (for x, y being object st x in pooled_domain(A,D,E) & y in T & common_value(B,F,x,y) &
+        not pure_fiber(A,B,F,U,x) holds same_side(U,x,y))
+      proof
+        let x, y be object;
+        assume Pair: x in pooled_domain(A,D,E) & y in T & common_value(B,F,x,y) & not pure_fiber(A,B,F,U,x);
+        Source: (x in D or x in E)
+        proof
+          Here: (x in pooled_domain(A,D,E))
+          proof
+            thus thesis by Pair;
+          end;
+          Rule: (D c= A & E c= A implies (x in pooled_domain(A,D,E) iff x in D or x in E))
+          proof
+            thus thesis by UnionLaw;
+          end;
+          thus thesis by BoundD, BoundE, Here, Rule;
+        end;
+        CaseD: (x in D implies same_side(U,x,y))
+        proof
+          Rule: (x in D & y in T & common_value(B,F,x,y) & not pure_fiber(A,B,F,U,x)
+            implies same_side(U,x,y))
+          proof
+            thus thesis by FromD;
+          end;
+          thus thesis by Pair, Rule;
+        end;
+        CaseE: (x in E implies same_side(U,x,y))
+        proof
+          Rule: (x in E & y in T & common_value(B,F,x,y) & not pure_fiber(A,B,F,U,x)
+            implies same_side(U,x,y))
+          proof
+            thus thesis by FromE;
+          end;
+          thus thesis by Pair, Rule;
+        end;
+        thus thesis by Source, CaseD, CaseE;
+      end;
+      thus thesis by All, AgreementDef;
+    end;
+
+    :: Apply #290 in the other direction at the derived pair.
+    Combined: (pair_test(A,pooled_domain(A,D,E),T,B,F,U))
+    proof
+      Rule: (pooled_domain(A,D,E) c= A &
+        representable(pooled_domain(A,D,E),B,F,set_intersection(U,pooled_domain(A,D,E))) &
+        T c= A & representable(T,B,F,set_intersection(U,T)) implies pair_test(A,pooled_domain(A,D,E),T,B,F,U))
+      proof
+        thus thesis by PairRule;
+      end;
+      thus thesis by PoolBound, FirstSuccess, Third, Rule;
+    end;
+    thus thesis by Compatible, Combined, PairTestDef;
+  end;
+
+  :: Project the same supplied maximum onto each of the three pairs.
+  Project: (for E, T, M being set st maximal_extension(A,D,M,B,F,U) & E c= M & T c= M holds
+    jointly_extend(A,D,E,B,F,U) & jointly_extend(A,D,T,B,F,U) & jointly_extend(A,E,T,B,F,U))
+  proof
+    let E, T, M be set;
+    assume Data: maximal_extension(A,D,M,B,F,U) & E c= M & T c= M;
+    First: (jointly_extend(A,D,E,B,F,U))
+    proof
+      Rule: (joint_maximal(A,D,E,M,B,F,U) implies jointly_extend(A,D,E,B,F,U))
+      proof
+        thus thesis by WitnessPair;
+      end;
+      thus thesis by Data, Rule, ExtensionDef, JointDef;
+    end;
+    Second: (jointly_extend(A,D,T,B,F,U))
+    proof
+      Rule: (joint_maximal(A,D,T,M,B,F,U) implies jointly_extend(A,D,T,B,F,U))
+      proof
+        thus thesis by WitnessPair;
+      end;
+      thus thesis by Data, Rule, ExtensionDef, JointDef;
+    end;
+    Third: (jointly_extend(A,E,T,B,F,U))
+    proof
+      Rule: (joint_maximal(A,E,T,M,B,F,U) implies jointly_extend(A,E,T,B,F,U))
+      proof
+        thus thesis by WitnessPair;
+      end;
+      thus thesis by Data, Rule, ExtensionDef, JointDef;
+    end;
+    thus thesis by First, Second, Third;
+  end;
+
+  let x, y be object;
+  assume Points: x in A & y in A & x <> y;
+  Source: (y in A)
+  proof
+    thus thesis by Points;
+  end;
+  FirstInput: (successful(A,unordered_pair(x,x),B,F,U))
+  proof
+    Rule: (x in A implies successful(A,unordered_pair(x,x),B,F,U))
+    proof
+      thus thesis by UnitSuccess;
+    end;
+    thus thesis by Points, Rule;
+  end;
+
+  :: Containment in the first pool amounts to retaining D and x.
+  Unpack: (for M being set holds
+    (pooled_domain(A,D,unordered_pair(x,x)) c= M iff D c= M & x in M))
+  proof
+    let M be set;
+    Bound: (unordered_pair(x,x) c= A)
+    proof
+      thus thesis by FirstInput, SuccessfulDef;
+    end;
+    Pool: (pooled_domain(A,D,unordered_pair(x,x)) c= M iff D c= M & unordered_pair(x,x) c= M)
+    proof
+      Rule: (D c= A & unordered_pair(x,x) c= A implies
+        (pooled_domain(A,D,unordered_pair(x,x)) c= M iff D c= M & unordered_pair(x,x) c= M))
+      proof
+        thus thesis by Inclusion;
+      end;
+      thus thesis by Left, Bound, Rule;
+    end;
+    Unit: (unordered_pair(x,x) c= M iff x in M)
+    proof
+      thus thesis by UnitLaw;
+    end;
+    thus thesis by Pool, Unit;
+  end;
+
+  :: Pure fibers are compulsory. In particular the universal test alone
+  :: would give a spurious positive answer when there is no opposite point.
+  Impure: (meets_requests(A,D,B,F,U,x,y) implies not pure_fiber(A,B,F,U,y))
+  proof
+    assume Solved: meets_requests(A,D,B,F,U,x,y);
+    Found: (ex M being set st M in {M} & maximal_extension(A,D,M,B,F,U) & x in M & not y in M)
+    proof
+      thus thesis by Solved, RequestsDef;
+    end;
+    Each: (for M being set st M in {M} holds
+      (maximal_extension(A,D,M,B,F,U) & x in M & not y in M implies not pure_fiber(A,B,F,U,y)))
+    proof
+      let M be set;
+      assume Guard: M in {M};
+      assume Data: maximal_extension(A,D,M,B,F,U) & x in M & not y in M;
+      Mandatory: (pure_fiber(A,B,F,U,y) implies compulsory(A,B,F,U,y))
+      proof
+        Rule: (y in A implies (pure_fiber(A,B,F,U,y) implies compulsory(A,B,F,U,y)))
+        proof
+          thus thesis by PurePoint;
+        end;
+        thus thesis by Source, Rule;
+      end;
+      Retain: (compulsory(A,B,F,U,y) implies y in M)
+      proof
+        assume Required: compulsory(A,B,F,U,y);
+        All: (for S being set st S c= A & maximal_domain(A,S,B,F,U) holds y in S)
+        proof
+          thus thesis by Required, CompulsoryDef;
+        end;
+        Rule: (M c= A & maximal_domain(A,M,B,F,U) implies y in M)
+        proof
+          thus thesis by All;
+        end;
+        thus thesis by Data, Rule, ExtensionDef;
+      end;
+      thus thesis by Data, Mandatory, Retain;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: Maximality supplies a retained t on the fiber. Compare y and z
+  :: with that same t, whether it lies inside U or outside U.
+  Flip: (for M being set holds for z being object st maximal_extension(A,D,M,B,F,U) &
+    opposite_point(A,B,F,U,y,z) holds (not y in M iff z in M))
+  proof
+    let M be set;
+    let z be object;
+    assume Data: maximal_extension(A,D,M,B,F,U) & opposite_point(A,B,F,U,y,z);
+    Whole: (whole_sides(A,M,B,F,U))
+    proof
+      Rule: (M c= A & maximal_domain(A,M,B,F,U) implies whole_sides(A,M,B,F,U))
+      proof
+        thus thesis by MaxSides;
+      end;
+      thus thesis by Data, Rule, ExtensionDef;
+    end;
+    Crossing: (z in A & common_value(B,F,y,z) & not same_side(U,y,z))
+    proof
+      thus thesis by Data, OppositeDef;
+    end;
+    Hit: (fiber_met(M,B,F,y))
+    proof
+      All: (for a being object st a in A holds fiber_met(M,B,F,a))
+      proof
+        thus thesis by Whole, SidesDef;
+      end;
+      Rule: (y in A implies fiber_met(M,B,F,y))
+      proof
+        thus thesis by All;
+      end;
+      thus thesis by Source, Rule;
+    end;
+    Found: (ex t being object st t in M & common_value(B,F,y,t))
+    proof
+      thus thesis by Hit, MetDef;
+    end;
+    Each: (for t being object st t in M holds
+      (common_value(B,F,y,t) implies (not y in M iff z in M)))
+    proof
+      let t be object;
+      assume Here: t in M;
+      assume Edge: common_value(B,F,y,t);
+      Link: (common_value(B,F,z,t))
+      proof
+        Rule: (common_value(B,F,y,z) & common_value(B,F,y,t) implies common_value(B,F,z,t))
+        proof
+          thus thesis by Together;
+        end;
+        thus thesis by Crossing, Edge, Rule;
+      end;
+      AtY: (y in M iff same_side(U,y,t))
+      proof
+        Rule: (whole_sides(A,M,B,F,U) & t in M & y in A & common_value(B,F,y,t)
+          implies (y in M iff same_side(U,y,t)))
+        proof
+          thus thesis by TraceSide;
+        end;
+        thus thesis by Whole, Here, Source, Edge, Rule;
+      end;
+      AtZ: (z in M iff same_side(U,z,t))
+      proof
+        Point: (z in A)
+        proof
+          thus thesis by Crossing;
+        end;
+        Rule: (whole_sides(A,M,B,F,U) & t in M & z in A & common_value(B,F,z,t)
+          implies (z in M iff same_side(U,z,t)))
+        proof
+          thus thesis by TraceSide;
+        end;
+        thus thesis by Whole, Here, Point, Link, Rule;
+      end;
+      Different: (not same_side(U,y,z))
+      proof
+        thus thesis by Crossing;
+      end;
+      thus thesis by AtY, AtZ, Different, SideDef;
+    end;
+    thus thesis by Found, Each;
+  end;
+
+  :: The choice of z is arbitrary, including z = x.
+  Fixed: (for z being object st opposite_point(A,B,F,U,y,z) holds
+    (meets_requests(A,D,B,F,U,x,y) iff pair_tests(A,D,B,F,U,x,z)))
+  proof
+    let z be object;
+    assume Other: opposite_point(A,B,F,U,y,z);
+    Switch: (for M being set st maximal_extension(A,D,M,B,F,U) holds (not y in M iff z in M))
+    proof
+      let M be set;
+      assume Max: maximal_extension(A,D,M,B,F,U);
+      Rule: (maximal_extension(A,D,M,B,F,U) & opposite_point(A,B,F,U,y,z)
+        implies (not y in M iff z in M))
+      proof
+        thus thesis by Flip;
+      end;
+      thus thesis by Max, Other, Rule;
+    end;
+    Forward: (meets_requests(A,D,B,F,U,x,y) implies pair_tests(A,D,B,F,U,x,z))
+    proof
+      assume Solved: meets_requests(A,D,B,F,U,x,y);
+      Found: (ex M being set st M in {M} & maximal_extension(A,D,M,B,F,U) & x in M & not y in M)
+      proof
+        thus thesis by Solved, RequestsDef;
+      end;
+      Each: (for M being set st M in {M} holds
+        (maximal_extension(A,D,M,B,F,U) & x in M & not y in M implies pair_tests(A,D,B,F,U,x,z)))
+      proof
+        let M be set;
+        assume Guard: M in {M};
+        assume Data: maximal_extension(A,D,M,B,F,U) & x in M & not y in M;
+        Extra: (z in M)
+        proof
+          Rule: (maximal_extension(A,D,M,B,F,U) implies (not y in M iff z in M))
+          proof
+            thus thesis by Switch;
+          end;
+          thus thesis by Data, Rule;
+        end;
+        Inputs: (maximal_extension(A,D,M,B,F,U) & unordered_pair(x,x) c= M & unordered_pair(z,z) c= M)
+        proof
+          X: (unordered_pair(x,x) c= M iff x in M)
+          proof
+            thus thesis by UnitLaw;
+          end;
+          Z: (unordered_pair(z,z) c= M iff z in M)
+          proof
+            thus thesis by UnitLaw;
+          end;
+          thus thesis by Data, Extra, X, Z;
+        end;
+        Rule: (maximal_extension(A,D,M,B,F,U) & unordered_pair(x,x) c= M & unordered_pair(z,z) c= M implies
+          jointly_extend(A,D,unordered_pair(x,x),B,F,U) &
+          jointly_extend(A,D,unordered_pair(z,z),B,F,U) &
+          jointly_extend(A,unordered_pair(x,x),unordered_pair(z,z),B,F,U))
+        proof
+          thus thesis by Project;
+        end;
+        thus thesis by Inputs, Rule, TestsDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Back: (pair_tests(A,D,B,F,U,x,z) implies meets_requests(A,D,B,F,U,x,y))
+    proof
+      assume Tests: pair_tests(A,D,B,F,U,x,z);
+      LastInput: (successful(A,unordered_pair(z,z),B,F,U))
+      proof
+        Rule: (z in A implies successful(A,unordered_pair(z,z),B,F,U))
+        proof
+          thus thesis by UnitSuccess;
+        end;
+        thus thesis by Other, Rule, OppositeDef;
+      end;
+      Common: (jointly_extend(A,pooled_domain(A,D,unordered_pair(x,x)),unordered_pair(z,z),B,F,U))
+      proof
+        Rule: (successful(A,unordered_pair(x,x),B,F,U) & successful(A,unordered_pair(z,z),B,F,U) implies
+          (jointly_extend(A,D,unordered_pair(x,x),B,F,U) &
+            jointly_extend(A,D,unordered_pair(z,z),B,F,U) &
+            jointly_extend(A,unordered_pair(x,x),unordered_pair(z,z),B,F,U) implies
+            jointly_extend(A,pooled_domain(A,D,unordered_pair(x,x)),unordered_pair(z,z),B,F,U)))
+        proof
+          thus thesis by Triple;
+        end;
+        thus thesis by FirstInput, LastInput, Tests, Rule, TestsDef;
+      end;
+      Found: (ex M being set st M in {M} &
+        joint_maximal(A,pooled_domain(A,D,unordered_pair(x,x)),unordered_pair(z,z),M,B,F,U))
+      proof
+        thus thesis by Common, ExistsDef;
+      end;
+      Each: (for M being set st M in {M} holds
+        (joint_maximal(A,pooled_domain(A,D,unordered_pair(x,x)),unordered_pair(z,z),M,B,F,U)
+          implies meets_requests(A,D,B,F,U,x,y)))
+      proof
+        let M be set;
+        assume Guard: M in {M};
+        assume Joint: joint_maximal(A,pooled_domain(A,D,unordered_pair(x,x)),unordered_pair(z,z),M,B,F,U);
+        Retained: (D c= M & x in M)
+        proof
+          Pool: (pooled_domain(A,D,unordered_pair(x,x)) c= M iff D c= M & x in M)
+          proof
+            thus thesis by Unpack;
+          end;
+          thus thesis by Joint, Pool, JointDef;
+        end;
+        Ext: (maximal_extension(A,D,M,B,F,U))
+        proof
+          thus thesis by Joint, Retained, JointDef, ExtensionDef;
+        end;
+        Extra: (z in M)
+        proof
+          Unit: (unordered_pair(z,z) c= M iff z in M)
+          proof
+            thus thesis by UnitLaw;
+          end;
+          thus thesis by Joint, Unit, JointDef;
+        end;
+        Omit: (not y in M)
+        proof
+          Rule: (maximal_extension(A,D,M,B,F,U) implies (not y in M iff z in M))
+          proof
+            thus thesis by Switch;
+          end;
+          thus thesis by Ext, Extra, Rule;
+        end;
+        Witness: (ex N being set st N in {N} & maximal_extension(A,D,N,B,F,U) & x in N & not y in N)
+        proof
+          take M;
+          thus thesis by Guard, Ext, Retained, Omit;
+        end;
+        thus thesis by Witness, RequestsDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  Independent: (for z, w being object st opposite_point(A,B,F,U,y,z) & opposite_point(A,B,F,U,y,w) holds
+    (pair_tests(A,D,B,F,U,x,z) iff pair_tests(A,D,B,F,U,x,w)))
+  proof
+    let z, w be object;
+    assume Both: opposite_point(A,B,F,U,y,z) & opposite_point(A,B,F,U,y,w);
+    First: (opposite_point(A,B,F,U,y,z) implies (meets_requests(A,D,B,F,U,x,y) iff pair_tests(A,D,B,F,U,x,z)))
+    proof
+      thus thesis by Fixed;
+    end;
+    Second: (opposite_point(A,B,F,U,y,w) implies (meets_requests(A,D,B,F,U,x,y) iff pair_tests(A,D,B,F,U,x,w)))
+    proof
+      thus thesis by Fixed;
+    end;
+    thus thesis by Both, First, Second;
+  end;
+
+  Necessary: (meets_requests(A,D,B,F,U,x,y) implies all_pair_tests(A,D,B,F,U,x,y))
+  proof
+    assume Solved: meets_requests(A,D,B,F,U,x,y);
+    All: (for z being object st opposite_point(A,B,F,U,y,z) holds pair_tests(A,D,B,F,U,x,z))
+    proof
+      let z be object;
+      assume Other: opposite_point(A,B,F,U,y,z);
+      Rule: (opposite_point(A,B,F,U,y,z) implies (meets_requests(A,D,B,F,U,x,y) iff pair_tests(A,D,B,F,U,x,z)))
+      proof
+        thus thesis by Fixed;
+      end;
+      thus thesis by Solved, Other, Rule;
+    end;
+    thus thesis by All, AllTestsDef;
+  end;
+  Sufficient: (not pure_fiber(A,B,F,U,y) & all_pair_tests(A,D,B,F,U,x,y) implies meets_requests(A,D,B,F,U,x,y))
+  proof
+    assume Conditions: not pure_fiber(A,B,F,U,y) & all_pair_tests(A,D,B,F,U,x,y);
+    MixedFiber: (conflicts(A,B,F,U,y))
+    proof
+      thus thesis by Conditions, PureDef;
+    end;
+    Found: (ex z being object st z in A & common_value(B,F,y,z) & not same_side(U,y,z))
+    proof
+      thus thesis by MixedFiber, ConflictDef;
+    end;
+    All: (for z being object st opposite_point(A,B,F,U,y,z) holds pair_tests(A,D,B,F,U,x,z))
+    proof
+      thus thesis by Conditions, AllTestsDef;
+    end;
+    Each: (for z being object st z in A holds
+      (common_value(B,F,y,z) & not same_side(U,y,z) implies meets_requests(A,D,B,F,U,x,y)))
+    proof
+      let z be object;
+      assume Point: z in A;
+      assume Pair: common_value(B,F,y,z) & not same_side(U,y,z);
+      Other: (opposite_point(A,B,F,U,y,z))
+      proof
+        thus thesis by Point, Pair, OppositeDef;
+      end;
+      Tests: (opposite_point(A,B,F,U,y,z) implies pair_tests(A,D,B,F,U,x,z))
+      proof
+        thus thesis by All;
+      end;
+      Rule: (opposite_point(A,B,F,U,y,z) implies (meets_requests(A,D,B,F,U,x,y) iff pair_tests(A,D,B,F,U,x,z)))
+      proof
+        thus thesis by Fixed;
+      end;
+      thus thesis by Other, Tests, Rule;
+    end;
+    thus thesis by Found, Each;
+  end;
+  Exact: (meets_requests(A,D,B,F,U,x,y) iff not pure_fiber(A,B,F,U,y) & all_pair_tests(A,D,B,F,U,x,y))
+  proof
+    thus thesis by Impure, Necessary, Sufficient;
+  end;
+  thus thesis by Exact, Fixed, Independent, Flip;
+end;
