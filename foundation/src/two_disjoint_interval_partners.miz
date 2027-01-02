@@ -1,0 +1,660 @@
+:: N9M14. All increasing two-point transversals of three closed intervals.
+import .relations;
+import .subset;
+
+:: Base #225. The order, closed intervals and unrestricted two-point test.
+definition
+  let A, R, I be set;
+  let p, q be object;
+  pred IntervalLawDef: interval_law(A,R,I,p,q) means
+    for x being object holds
+      (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R);
+end;
+
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred EndsDef: endpoints(A,R,a,b) means a in A & b in A & le(R,a,b);
+end;
+
+definition
+  let A, R, I be set;
+  let a, b be object;
+  pred ClosedOnDef: closed_on(A,R,I,a,b) means
+    endpoints(A,R,a,b) & interval_law(A,R,I,a,b);
+end;
+
+:: The two choices range independently over A. They may coincide.
+definition
+  let I, J, K be set;
+  let x, y be object;
+  pred CoversDef: covers_three(I,J,K,x,y) means
+    (x in I or y in I) & (x in J or y in J) & (x in K or y in K);
+end;
+
+definition
+  let A, I, J, K be set;
+  let x be object;
+  pred PartnerDef: has_partner(A,I,J,K,x) means
+    ex y being object st y in A & covers_three(I,J,K,x,y);
+end;
+
+definition
+  let A, I, J, K be set;
+  pred TwoHitsDef: two_hits(A,I,J,K) means
+    ex x being object st x in A & has_partner(A,I,J,K,x);
+end;
+
+:: Base #239. Pointwise intersection of just the intervals missed by p.
+definition
+  let I, J, K be set;
+  let p, q be object;
+  pred RemainderDef: in_remainder(I,J,K,p,q) means
+    (not p in I implies q in I) &
+    (not p in J implies q in J) &
+    (not p in K implies q in K);
+end;
+
+:: Start with weak order. Strict separation will rule out ties.
+definition
+  let A, R be set;
+  let x, y be object;
+  pred AscendingDef: ascending(A,R,x,y) means x in A & y in A & le(R,x,y);
+end;
+
+definition
+  let A, R, I, J, K be set;
+  let x, y be object;
+  pred SortedHitDef: sorted_hit(A,R,I,J,K,x,y) means
+    ascending(A,R,x,y) & covers_three(I,J,K,x,y);
+end;
+
+definition
+  let I, J, K be set;
+  pred MeetsEitherDef: meets_either(I,J,K) means
+    has_point(set_intersection(I,K)) or has_point(set_intersection(J,K));
+end;
+
+definition
+  let A, R, I, J, K be set;
+  pred FullProductDef: full_product(A,R,I,J,K) means
+    for x, y being object st x in I & y in J holds sorted_hit(A,R,I,J,K,x,y);
+end;
+
+definition
+  let I, J, K be set;
+  pred ContainsSideDef: contains_side(I,J,K) means I c= K or J c= K;
+end;
+
+theorem TwoDisjointIntervalPartners:
+  for A, R being set st total_order_on(A,R) holds
+  for I, J, K being set holds for a, b, c, d, e, f being object st
+    closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) &
+    le(R,b,c) & not le(R,c,b)
+  holds
+    (for x, y being object holds
+      (covers_three(I,J,K,x,y) iff sorted_hit(A,R,I,J,K,x,y) or sorted_hit(A,R,I,J,K,y,x))) &
+    (for x, y being object holds
+      (sorted_hit(A,R,I,J,K,x,y) iff
+        (x in set_intersection(I,K) & y in J) or (x in I & y in set_intersection(J,K)))) &
+    (two_hits(A,I,J,K) iff meets_either(I,J,K)) &
+    (full_product(A,R,I,J,K) iff contains_side(I,J,K))
+proof
+  let A, R be set;
+  assume Order: total_order_on(A,R);
+  Loops: (for x being object st x in A holds le(R,x,x))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+  Chain: (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+
+  :: #225's interval law and lower endpoint argument.
+  Read: (for I being set holds for a, b, x being object st closed_on(A,R,I,a,b)
+    holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+  proof
+    let I be set;
+    let a, b, x be object;
+    assume Given: closed_on(A,R,I,a,b);
+    Law: (for t being object holds (t in I iff t in A & le(R,a,t) & le(R,t,b)))
+    proof
+      thus thesis by Given, ClosedOnDef, IntervalLawDef, LeDef;
+    end;
+    thus thesis by Law;
+  end;
+
+  Lower: (for I being set holds for a, b being object st closed_on(A,R,I,a,b)
+    holds a in A & a in I)
+  proof
+    let I be set;
+    let a, b be object;
+    assume Given: closed_on(A,R,I,a,b);
+    Ends: (a in A & le(R,a,b))
+    proof
+      thus thesis by Given, ClosedOnDef, EndsDef;
+    end;
+    Loop: (le(R,a,a))
+    proof
+      thus thesis by Ends, Loops;
+    end;
+    Rule: (closed_on(A,R,I,a,b) implies (a in I iff a in A & le(R,a,a) & le(R,a,b)))
+    proof
+      thus thesis by Read;
+    end;
+    thus thesis by Given, Ends, Loop, Rule;
+  end;
+
+  Share: (for I, J being set holds for x being object st x in I & x in J
+    holds has_point(set_intersection(I,J)))
+  proof
+    let I, J be set;
+    let x be object;
+    assume Both: x in I & x in J;
+    Witness: (ex t being object st t in set_intersection(I,J))
+    proof
+      take x;
+      thus thesis by Both, SetIntersectionDef;
+    end;
+    thus thesis by Witness, HasPointDef;
+  end;
+
+  let I, J, K be set;
+  let a, b, c, d, e, f be object;
+  assume Data: closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) &
+    le(R,b,c) & not le(R,c,b);
+  Gap: (le(R,b,c) & not le(R,c,b))
+  proof
+    thus thesis by Data;
+  end;
+  Left: (closed_on(A,R,I,a,b))
+  proof
+    thus thesis by Data;
+  end;
+  Right: (closed_on(A,R,J,c,d))
+  proof
+    thus thesis by Data;
+  end;
+  LawI: (for x being object holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+  proof
+    thus thesis by Left, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+  LowerI: (a in A & a in I)
+  proof
+    Rule: (closed_on(A,R,I,a,b) implies a in A & a in I)
+    proof
+      thus thesis by Lower;
+    end;
+    thus thesis by Left, Rule;
+  end;
+  LawJ: (for x being object holds (x in J iff x in A & le(R,c,x) & le(R,x,d)))
+  proof
+    thus thesis by Right, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+  LowerJ: (c in A & c in J)
+  proof
+    Rule: (closed_on(A,R,J,c,d) implies c in A & c in J)
+    proof
+      thus thesis by Lower;
+    end;
+    thus thesis by Right, Rule;
+  end;
+
+  :: If x is in I and y is in J, then x <= b < c <= y.
+  Across: (for x, y being object st x in I & y in J holds
+    ascending(A,R,x,y) & not le(R,y,x))
+  proof
+    let x, y be object;
+    assume Pair: x in I & y in J;
+    First: (x in A & le(R,x,b))
+    proof
+      Rule: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+      proof
+        thus thesis by LawI;
+      end;
+      thus thesis by Pair, Rule;
+    end;
+    Second: (y in A & le(R,c,y))
+    proof
+      Rule: (y in J iff y in A & le(R,c,y) & le(R,y,d))
+      proof
+        thus thesis by LawJ;
+      end;
+      thus thesis by Pair, Rule;
+    end;
+    Forward: (le(R,x,y))
+    proof
+      Step: (le(R,x,b) & le(R,b,c) implies le(R,x,c))
+      proof
+        thus thesis by Chain;
+      end;
+      Bound: (le(R,x,c))
+      proof
+        thus thesis by First, Gap, Step;
+      end;
+      Finish: (le(R,x,c) & le(R,c,y) implies le(R,x,y))
+      proof
+        thus thesis by Chain;
+      end;
+      thus thesis by Bound, Second, Finish;
+    end;
+    Strict: (not le(R,y,x))
+    proof
+      Step: (le(R,c,y) & le(R,y,x) implies le(R,c,x))
+      proof
+        thus thesis by Chain;
+      end;
+      Back: (le(R,y,x) implies le(R,c,x))
+      proof
+        thus thesis by Second, Step;
+      end;
+      Finish: (le(R,c,x) & le(R,x,b) implies le(R,c,b))
+      proof
+        thus thesis by Chain;
+      end;
+      thus thesis by Back, First, Finish, Gap;
+    end;
+    thus thesis by First, Second, Forward, Strict, AscendingDef;
+  end;
+  Separate: (for t being object holds not (t in I & t in J))
+  proof
+    let t be object;
+    Rule: (t in I & t in J implies ascending(A,R,t,t) & not le(R,t,t))
+    proof
+      thus thesis by Across;
+    end;
+    thus thesis by Rule, AscendingDef;
+  end;
+
+  :: Re-derive #239's missed-interval test before either coordinate is fixed.
+  Split: (for x, y being object st covers_three(I,J,K,x,y) holds
+    (x in I & y in J) or (y in I & x in J))
+  proof
+    let x, y be object;
+    assume Cover: covers_three(I,J,K,x,y);
+    Test: (covers_three(I,J,K,x,y) iff in_remainder(I,J,K,x,y))
+    proof
+      thus thesis by CoversDef, RemainderDef;
+    end;
+    Rest: (in_remainder(I,J,K,x,y))
+    proof
+      thus thesis by Cover, Test;
+    end;
+    MissX: (not (x in I & x in J))
+    proof
+      thus thesis by Separate;
+    end;
+    MissY: (not (y in I & y in J))
+    proof
+      thus thesis by Separate;
+    end;
+    thus thesis by Rest, RemainderDef, MissX, MissY;
+  end;
+
+  Orient: (for x, y being object holds
+    (sorted_hit(A,R,I,J,K,x,y) iff x in I & y in J & covers_three(I,J,K,x,y)))
+  proof
+    let x, y be object;
+    Direct: (x in I & y in J implies ascending(A,R,x,y) & not le(R,y,x))
+    proof
+      thus thesis by Across;
+    end;
+    Reverse: (y in I & x in J implies not le(R,x,y))
+    proof
+      Rule: (y in I & x in J implies ascending(A,R,y,x) & not le(R,x,y))
+      proof
+        thus thesis by Across;
+      end;
+      thus thesis by Rule;
+    end;
+    Only: (sorted_hit(A,R,I,J,K,x,y) implies x in I & y in J)
+    proof
+      Sorted: (sorted_hit(A,R,I,J,K,x,y) implies le(R,x,y) & covers_three(I,J,K,x,y))
+      proof
+        thus thesis by SortedHitDef, AscendingDef;
+      end;
+      Cases: (covers_three(I,J,K,x,y) implies (x in I & y in J) or (y in I & x in J))
+      proof
+        thus thesis by Split;
+      end;
+      Ordered: (le(R,x,y) & covers_three(I,J,K,x,y) implies x in I & y in J)
+      proof
+        thus thesis by Cases, Reverse;
+      end;
+      thus thesis by Sorted, Ordered;
+    end;
+    Sufficient: (x in I & y in J & covers_three(I,J,K,x,y) implies sorted_hit(A,R,I,J,K,x,y))
+    proof
+      thus thesis by Direct, SortedHitDef;
+    end;
+    Hit: (sorted_hit(A,R,I,J,K,x,y) implies covers_three(I,J,K,x,y))
+    proof
+      thus thesis by SortedHitDef;
+    end;
+    thus thesis by Only, Sufficient, Hit;
+  end;
+
+  :: The only remaining test in I x J is whether K is hit.
+  ProductTest: (for x, y being object holds
+    (sorted_hit(A,R,I,J,K,x,y) iff x in I & y in J & (x in K or y in K)))
+  proof
+    let x, y be object;
+    Rule: (sorted_hit(A,R,I,J,K,x,y) iff x in I & y in J & covers_three(I,J,K,x,y))
+    proof
+      thus thesis by Orient;
+    end;
+    Third: (x in I & y in J implies (covers_three(I,J,K,x,y) iff x in K or y in K))
+    proof
+      thus thesis by CoversDef;
+    end;
+    thus thesis by Rule, Third;
+  end;
+  Sort: (for x, y being object holds
+    (covers_three(I,J,K,x,y) iff sorted_hit(A,R,I,J,K,x,y) or sorted_hit(A,R,I,J,K,y,x)))
+  proof
+    let x, y be object;
+    Swap: (covers_three(I,J,K,x,y) iff covers_three(I,J,K,y,x))
+    proof
+      thus thesis by CoversDef;
+    end;
+    First: (sorted_hit(A,R,I,J,K,x,y) iff x in I & y in J & covers_three(I,J,K,x,y))
+    proof
+      thus thesis by Orient;
+    end;
+    Second: (sorted_hit(A,R,I,J,K,y,x) iff y in I & x in J & covers_three(I,J,K,x,y))
+    proof
+      Rule: (sorted_hit(A,R,I,J,K,y,x) iff y in I & x in J & covers_three(I,J,K,y,x))
+      proof
+        thus thesis by Orient;
+      end;
+      thus thesis by Rule, Swap;
+    end;
+    Cases: (covers_three(I,J,K,x,y) implies (x in I & y in J) or (y in I & x in J))
+    proof
+      thus thesis by Split;
+    end;
+    Remaining: (covers_three(I,J,K,x,y) & not sorted_hit(A,R,I,J,K,x,y) implies y in I & x in J)
+    proof
+      thus thesis by Cases, First;
+    end;
+    Back: (sorted_hit(A,R,I,J,K,x,y) implies covers_three(I,J,K,x,y))
+    proof
+      thus thesis by First;
+    end;
+    thus thesis by Remaining, Second, Back;
+  end;
+  Exact: (for x, y being object holds
+    (sorted_hit(A,R,I,J,K,x,y) iff
+      (x in set_intersection(I,K) & y in J) or (x in I & y in set_intersection(J,K))))
+  proof
+    let x, y be object;
+    Rule: (sorted_hit(A,R,I,J,K,x,y) iff x in I & y in J & (x in K or y in K))
+    proof
+      thus thesis by ProductTest;
+    end;
+    thus thesis by Rule, SetIntersectionDef;
+  end;
+
+  :: Specialize the intersection test of #225 to the two possible overlaps.
+  Overlap: (for x, y being object st sorted_hit(A,R,I,J,K,x,y) holds meets_either(I,J,K))
+  proof
+    let x, y be object;
+    assume Hit: sorted_hit(A,R,I,J,K,x,y);
+    Rule: (sorted_hit(A,R,I,J,K,x,y) iff x in I & y in J & (x in K or y in K))
+    proof
+      thus thesis by ProductTest;
+    end;
+    Points: (x in I & y in J & (x in K or y in K))
+    proof
+      thus thesis by Rule, Hit;
+    end;
+    IK: (x in I & x in K implies has_point(set_intersection(I,K)))
+    proof
+      thus thesis by Share;
+    end;
+    JK: (y in J & y in K implies has_point(set_intersection(J,K)))
+    proof
+      thus thesis by Share;
+    end;
+    thus thesis by Points, IK, JK, MeetsEitherDef;
+  end;
+  Necessary: (two_hits(A,I,J,K) implies meets_either(I,J,K))
+  proof
+    assume Two: two_hits(A,I,J,K);
+    EachFirst: (for x being object st x in A holds
+      (has_partner(A,I,J,K,x) implies meets_either(I,J,K)))
+    proof
+      let x be object;
+      assume CarrierX: x in A;
+      assume Partner: has_partner(A,I,J,K,x);
+      EachSecond: (for y being object st y in A holds
+        (covers_three(I,J,K,x,y) implies meets_either(I,J,K)))
+      proof
+        let y be object;
+        assume CarrierY: y in A;
+        assume Cover: covers_three(I,J,K,x,y);
+        Either: (covers_three(I,J,K,x,y) iff sorted_hit(A,R,I,J,K,x,y) or sorted_hit(A,R,I,J,K,y,x))
+        proof
+          thus thesis by Sort;
+        end;
+        First: (sorted_hit(A,R,I,J,K,x,y) implies meets_either(I,J,K))
+        proof
+          thus thesis by Overlap;
+        end;
+        Second: (sorted_hit(A,R,I,J,K,y,x) implies meets_either(I,J,K))
+        proof
+          thus thesis by Overlap;
+        end;
+        thus thesis by Cover, Either, First, Second;
+      end;
+      thus thesis by Partner, PartnerDef, EachSecond;
+    end;
+    thus thesis by Two, TwoHitsDef, EachFirst;
+  end;
+
+  :: From an intersecting pair, take its witness and the remaining lower end.
+  UseTwo: (for x, y being object st x in A & y in A & covers_three(I,J,K,x,y)
+    holds two_hits(A,I,J,K))
+  proof
+    let x, y be object;
+    assume Points: x in A & y in A & covers_three(I,J,K,x,y);
+    Second: (has_partner(A,I,J,K,x))
+    proof
+      Witness: (ex t being object st t in A & covers_three(I,J,K,x,t))
+      proof
+        take y;
+        thus thesis by Points;
+      end;
+      thus thesis by Witness, PartnerDef;
+    end;
+    First: (ex t being object st t in A & has_partner(A,I,J,K,t))
+    proof
+      take x;
+      thus thesis by Points, Second;
+    end;
+    thus thesis by First, TwoHitsDef;
+  end;
+  UseSorted: (for x, y being object st sorted_hit(A,R,I,J,K,x,y) holds two_hits(A,I,J,K))
+  proof
+    let x, y be object;
+    assume Hit: sorted_hit(A,R,I,J,K,x,y);
+    Rule: (x in A & y in A & covers_three(I,J,K,x,y) implies two_hits(A,I,J,K))
+    proof
+      thus thesis by UseTwo;
+    end;
+    thus thesis by Hit, SortedHitDef, AscendingDef, Rule;
+  end;
+  FromIK: (has_point(set_intersection(I,K)) implies two_hits(A,I,J,K))
+  proof
+    assume Found: has_point(set_intersection(I,K));
+    Each: (for x being object st x in set_intersection(I,K) holds two_hits(A,I,J,K))
+    proof
+      let x be object;
+      assume Point: x in set_intersection(I,K);
+      Last: (c in J)
+      proof
+        thus thesis by LowerJ;
+      end;
+      Test: (sorted_hit(A,R,I,J,K,x,c) iff
+        (x in set_intersection(I,K) & c in J) or (x in I & c in set_intersection(J,K)))
+      proof
+        thus thesis by Exact;
+      end;
+      Hit: (sorted_hit(A,R,I,J,K,x,c))
+      proof
+        thus thesis by Test, Point, Last;
+      end;
+      Rule: (sorted_hit(A,R,I,J,K,x,c) implies two_hits(A,I,J,K))
+      proof
+        thus thesis by UseSorted;
+      end;
+      thus thesis by Hit, Rule;
+    end;
+    thus thesis by Found, HasPointDef, Each;
+  end;
+  FromJK: (has_point(set_intersection(J,K)) implies two_hits(A,I,J,K))
+  proof
+    assume Found: has_point(set_intersection(J,K));
+    Each: (for y being object st y in set_intersection(J,K) holds two_hits(A,I,J,K))
+    proof
+      let y be object;
+      assume Point: y in set_intersection(J,K);
+      First: (a in I)
+      proof
+        thus thesis by LowerI;
+      end;
+      Test: (sorted_hit(A,R,I,J,K,a,y) iff
+        (a in set_intersection(I,K) & y in J) or (a in I & y in set_intersection(J,K)))
+      proof
+        thus thesis by Exact;
+      end;
+      Hit: (sorted_hit(A,R,I,J,K,a,y))
+      proof
+        thus thesis by Test, Point, First;
+      end;
+      Rule: (sorted_hit(A,R,I,J,K,a,y) implies two_hits(A,I,J,K))
+      proof
+        thus thesis by UseSorted;
+      end;
+      thus thesis by Hit, Rule;
+    end;
+    thus thesis by Found, HasPointDef, Each;
+  end;
+  Existence: (two_hits(A,I,J,K) iff meets_either(I,J,K))
+  proof
+    thus thesis by Necessary, FromIK, FromJK, MeetsEitherDef;
+  end;
+
+  :: On a full product, any y outside K forces every x in I into K.
+  Forced: (full_product(A,R,I,J,K) implies contains_side(I,J,K))
+  proof
+    assume Full: full_product(A,R,I,J,K);
+    Every: (for x, y being object st x in I & y in J holds sorted_hit(A,R,I,J,K,x,y))
+    proof
+      thus thesis by Full, FullProductDef;
+    end;
+    Other: (not I c= K implies J c= K)
+    proof
+      assume Partial: not I c= K;
+      AllJ: (for y being object st y in J holds y in K)
+      proof
+        let y be object;
+        assume RightPoint: y in J;
+        ForceI: (not y in K implies I c= K)
+        proof
+          assume Miss: not y in K;
+          AllI: (for x being object st x in I holds x in K)
+          proof
+            let x be object;
+            assume LeftPoint: x in I;
+            Rule: (x in I & y in J implies sorted_hit(A,R,I,J,K,x,y))
+            proof
+              thus thesis by Every;
+            end;
+            Test: (sorted_hit(A,R,I,J,K,x,y) iff x in I & y in J & (x in K or y in K))
+            proof
+              thus thesis by ProductTest;
+            end;
+            thus thesis by LeftPoint, RightPoint, Rule, Test, Miss;
+          end;
+          thus thesis by AllI, SubsetDef;
+        end;
+        thus thesis by ForceI, Partial;
+      end;
+      thus thesis by AllJ, SubsetDef;
+    end;
+    thus thesis by Other, ContainsSideDef;
+  end;
+  Sufficient: (contains_side(I,J,K) implies full_product(A,R,I,J,K))
+  proof
+    assume Side: contains_side(I,J,K);
+    Every: (for x, y being object st x in I & y in J holds sorted_hit(A,R,I,J,K,x,y))
+    proof
+      let x, y be object;
+      assume Pair: x in I & y in J;
+      First: (I c= K implies x in K)
+      proof
+        assume Included: I c= K;
+        AllI: (for t being object st t in I holds t in K)
+        proof
+          thus thesis by Included, SubsetDef;
+        end;
+        Rule: (x in I implies x in K)
+        proof
+          thus thesis by AllI;
+        end;
+        thus thesis by Pair, Rule;
+      end;
+      Second: (J c= K implies y in K)
+      proof
+        assume Included: J c= K;
+        AllJ: (for t being object st t in J holds t in K)
+        proof
+          thus thesis by Included, SubsetDef;
+        end;
+        Rule: (y in J implies y in K)
+        proof
+          thus thesis by AllJ;
+        end;
+        thus thesis by Pair, Rule;
+      end;
+      Third: (x in K or y in K)
+      proof
+        thus thesis by Side, ContainsSideDef, First, Second;
+      end;
+      Test: (sorted_hit(A,R,I,J,K,x,y) iff x in I & y in J & (x in K or y in K))
+      proof
+        thus thesis by ProductTest;
+      end;
+      thus thesis by Pair, Test, Third;
+    end;
+    thus thesis by Every, FullProductDef;
+  end;
+  FullTest: (full_product(A,R,I,J,K) iff contains_side(I,J,K))
+  proof
+    thus thesis by Forced, Sufficient;
+  end;
+  thus thesis by Sort, Exact, Existence, FullTest;
+end;
