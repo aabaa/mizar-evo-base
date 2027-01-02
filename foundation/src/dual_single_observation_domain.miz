@@ -1,0 +1,1135 @@
+:: Original Base result N10M13. Both single observations must work on one domain.
+:: Local derivations from #233 (94479ee) and #237 (3fe3c05).
+import .relations;
+import .subset;
+
+:: PairMapKernelIntersection (#138).
+definition
+  let B, F be set;
+  let x be object;
+  pred ValueDef: has_value(B,F,x) means
+    ex b being object st b in B & ordered_pair(x,b) in F;
+end;
+
+definition
+  let F be set;
+  pred SingleDef: single_valued(F) means
+    for x, b, d being object st ordered_pair(x,b) in F & ordered_pair(x,d) in F
+      holds b = d;
+end;
+
+definition
+  let A, B, F be set;
+  pred MapDef: map_graph(A,B,F) means
+    F c= cartesian_product(A,B) &
+    (for x being object st x in A holds has_value(B,F,x)) & single_valued(F);
+end;
+
+definition
+  let F, G, H be set;
+  pred RowsDef: pair_rows(F,G,H) means
+    for x, b, c being object holds
+      (ordered_pair(x,ordered_pair(b,c)) in H iff
+        ordered_pair(x,b) in F & ordered_pair(x,c) in G);
+end;
+
+definition
+  let B, F be set;
+  let x, y be object;
+  pred CommonDef: common_value(B,F,x,y) means
+    ex b being object st b in B & ordered_pair(x,b) in F & ordered_pair(y,b) in F;
+end;
+
+:: Only totality on S and uniqueness are needed for the preimage test.
+:: The graph itself can still have rows outside S.
+definition
+  let S, B, F be set;
+  pred TotalOnDef: total_on(S,B,F) means
+    (for x being object st x in S holds has_value(B,F,x)) & single_valued(F);
+end;
+
+:: For U contained in A, close U under sharing an output.
+definition
+  let A, F, U be set;
+  pred SaturatedDef: kernel_saturated(A,F,U) means
+    for u, x, y being object st u in U & x in A &
+      ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in U;
+end;
+
+:: Bounded membership tests for direct and inverse image.
+definition
+  let B, F, U be set;
+  func ImageDef: image_in(B,F,U) -> set means
+    for y being object holds y in it iff y in B &
+      (ex u being object st u in U & ordered_pair(u,y) in F);
+end;
+
+definition
+  let A, F, V be set;
+  func InverseImageDef: inverse_image(A,F,V) -> set means
+    for x being object holds x in it iff x in A &
+      (ex y being object st y in V & ordered_pair(x,y) in F);
+end;
+
+:: The singleton guard holds for every V and lets the proof use V locally.
+definition
+  let A, B, F, U be set;
+  pred RepresentableDef: representable(A,B,F,U) means
+    ex V being set st V in {V} & V c= B & U = inverse_image(A,F,V);
+end;
+
+:: On a crossing from U to its exterior the retained map F agrees
+:: and the discarded map G distinguishes the two inputs.
+definition
+  let B, C, F, G, U be set;
+  let u, x be object;
+  pred ContrastDef: contrast(B,C,F,G,U,u,x) means
+    not x in U & common_value(B,F,u,x) & not common_value(C,G,u,x);
+end;
+
+definition
+  let A, B, C, F, G, U be set;
+  pred JointDef: jointly_closed(A,B,C,F,G,U) means
+    for u, x being object st u in U & x in A &
+      common_value(B,F,u,x) & common_value(C,G,u,x) holds x in U;
+end;
+
+:: Exclude precisely the exterior inputs whose F output occurs on U.
+definition
+  let A, B, F, U be set;
+  func DomainDef: greatest_domain(A,B,F,U) -> set means
+    for x being object holds x in it iff x in A &
+      (x in U or not x in inverse_image(A,F,image_in(B,F,U)));
+end;
+
+definition
+  let A, B, F, U, M be set;
+  pred GreatestDef: greatest_for(A,B,F,U,M) means
+    M c= A & U c= M & representable(M,B,F,U) &
+    (for D being set st D c= A & U c= D & representable(D,B,F,U) holds D c= M);
+end;
+
+definition
+  let A, B, C, F, G, U be set;
+  let x be object;
+  pred AvoidDef: avoids_images(A,B,C,F,G,U,x) means
+    not x in inverse_image(A,F,image_in(B,F,U)) &
+    not x in inverse_image(A,G,image_in(C,G,U));
+end;
+
+:: Keep the exterior endpoint fixed. The other endpoint is a member of U.
+definition
+  let B, C, F, G, U be set;
+  let x be object;
+  pred CollisionDef: collision(B,C,F,G,U,x) means
+    ex u being object st u in U & contrast(B,C,F,G,U,u,x);
+end;
+
+definition
+  let A, B, C, F, G, U, M be set;
+  pred BothDef: greatest_both(A,B,C,F,G,U,M) means
+    M c= A & U c= M & representable(M,B,F,U) & representable(M,C,G,U) &
+    (for D being set st D c= A & U c= D & representable(D,B,F,U) &
+      representable(D,C,G,U) holds D c= M);
+end;
+
+theorem DualSingleObservationDomain:
+  for A, U being set st U c= A holds
+  for B, C, F, G, H being set st map_graph(A,B,F) & map_graph(A,C,G) &
+    map_graph(A,cartesian_product(B,C),H) & pair_rows(F,G,H) &
+    representable(A,cartesian_product(B,C),H,U) holds
+    greatest_for(A,B,F,U,greatest_domain(A,B,F,U)) &
+    greatest_for(A,C,G,U,greatest_domain(A,C,G,U)) &
+    greatest_both(A,B,C,F,G,U,
+      set_intersection(greatest_domain(A,B,F,U),greatest_domain(A,C,G,U))) &
+    (for x being object holds
+      (x in set_intersection(greatest_domain(A,B,F,U),greatest_domain(A,C,G,U)) iff
+        x in A & (x in U or avoids_images(A,B,C,F,G,U,x)))) &
+    jointly_closed(A,B,C,F,G,U) &
+    (for x being object st x in A &
+      not x in set_intersection(greatest_domain(A,B,F,U),greatest_domain(A,C,G,U))
+      holds collision(B,C,F,G,U,x) or collision(C,B,G,F,U,x))
+proof
+  let A, U be set;
+  assume Inside: U c= A;
+
+  :: Any actual output of a member of T witnesses the forward inclusion.
+  Cover: (for S, T, B, F being set holds for x being object st
+    x in T & x in S & has_value(B,F,x) holds x in inverse_image(S,F,image_in(B,F,T)))
+  proof
+    let S, T, B, F be set;
+    let x be object;
+    assume Input: x in T & x in S & has_value(B,F,x);
+    Member: (x in T)
+    proof
+      thus thesis by Input;
+    end;
+    Point: (x in S)
+    proof
+      thus thesis by Input;
+    end;
+    Output: (ex y being object st y in B & ordered_pair(x,y) in F)
+    proof
+      thus thesis by Input, ValueDef;
+    end;
+    Each: (for y being object st y in B holds
+      (ordered_pair(x,y) in F implies x in inverse_image(S,F,image_in(B,F,T))))
+    proof
+      let y be object;
+      assume Value: y in B;
+      assume Edge: ordered_pair(x,y) in F;
+      Selected: (y in image_in(B,F,T))
+      proof
+        Hit: (ex u being object st u in T & ordered_pair(u,y) in F)
+        proof
+          take x;
+          thus thesis by Member, Edge;
+        end;
+        thus thesis by Value, Hit, ImageDef;
+      end;
+      Found: (ex z being object st z in image_in(B,F,T) & ordered_pair(x,z) in F)
+      proof
+        take y;
+        thus thesis by Selected, Edge;
+      end;
+      thus thesis by Point, Found, InverseImageDef;
+    end;
+    thus thesis by Output, Each;
+  end;
+
+  :: Local form of #233's criterion, retaining its actual output set.
+  Criterion: (for S, T, B, F being set st T c= S & total_on(S,B,F) holds
+    (representable(S,B,F,T) iff kernel_saturated(S,F,T)) &
+    (representable(S,B,F,T) iff T = inverse_image(S,F,image_in(B,F,T))))
+  proof
+    let S, T, B, F be set;
+    assume Data: T c= S & total_on(S,B,F);
+    Within: (T c= S)
+    proof
+      thus thesis by Data;
+    end;
+    Total: (for x being object st x in S holds has_value(B,F,x))
+    proof
+      thus thesis by Data, TotalOnDef;
+    end;
+    Single: (for x, y, z being object st ordered_pair(x,y) in F & ordered_pair(x,z) in F
+      holds y = z)
+    proof
+      thus thesis by Data, TotalOnDef, SingleDef;
+    end;
+    Bound: (image_in(B,F,T) c= B)
+    proof
+      thus thesis by ImageDef, SubsetDef;
+    end;
+
+    Necessary: (representable(S,B,F,T) implies kernel_saturated(S,F,T))
+    proof
+      assume ExistsTarget: representable(S,B,F,T);
+      EveryTarget: (for V being set st V in {V} holds
+        (V c= B & T = inverse_image(S,F,V) implies kernel_saturated(S,F,T)))
+      proof
+        let V be set;
+        assume Guard: V in {V};
+        assume Given: V c= B & T = inverse_image(S,F,V);
+        :: The witness for u in the inverse image must be its given output y.
+        Selected: (for u, y being object st u in T & ordered_pair(u,y) in F holds y in V)
+        proof
+          let u, y be object;
+          assume Row: u in T & ordered_pair(u,y) in F;
+          Hit: (ex z being object st z in V & ordered_pair(u,z) in F)
+          proof
+            Preimage: (u in inverse_image(S,F,V))
+            proof
+              thus thesis by Row, Given;
+            end;
+            thus thesis by Preimage, InverseImageDef;
+          end;
+          Each: (for z being object st z in V holds (ordered_pair(u,z) in F implies y in V))
+          proof
+            let z be object;
+            assume Label: z in V;
+            assume Other: ordered_pair(u,z) in F;
+            Same: (y = z)
+            proof
+              Rule: (ordered_pair(u,y) in F & ordered_pair(u,z) in F implies y = z)
+              proof
+                thus thesis by Single;
+              end;
+              thus thesis by Row, Other, Rule;
+            end;
+            thus thesis by Label, Same;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        :: Every input over a selected value belongs to T.
+        Include: (for x, y being object st x in S & y in V & ordered_pair(x,y) in F
+          holds x in T)
+        proof
+          let x, y be object;
+          assume Row: x in S & y in V & ordered_pair(x,y) in F;
+          Hit: (ex z being object st z in V & ordered_pair(x,z) in F)
+          proof
+            take y;
+            thus thesis by Row;
+          end;
+          Preimage: (x in inverse_image(S,F,V))
+          proof
+            thus thesis by Row, Hit, InverseImageDef;
+          end;
+          thus thesis by Preimage, Given;
+        end;
+        Closed: (for u, x, y being object st u in T & x in S &
+          ordered_pair(u,y) in F & ordered_pair(x,y) in F holds x in T)
+        proof
+          let u, x, y be object;
+          assume Shared: u in T & x in S & ordered_pair(u,y) in F & ordered_pair(x,y) in F;
+          First: (u in T & ordered_pair(u,y) in F implies y in V)
+          proof
+            thus thesis by Selected;
+          end;
+          Second: (x in S & y in V & ordered_pair(x,y) in F implies x in T)
+          proof
+            thus thesis by Include;
+          end;
+          thus thesis by Shared, First, Second;
+        end;
+        thus thesis by Closed, SaturatedDef;
+      end;
+      thus thesis by ExistsTarget, RepresentableDef, EveryTarget;
+    end;
+
+    Canonical: (kernel_saturated(S,F,T) implies T = inverse_image(S,F,image_in(B,F,T)))
+    proof
+      assume Closed: kernel_saturated(S,F,T);
+      Members: (for x being object holds
+        (x in T iff x in inverse_image(S,F,image_in(B,F,T))))
+      proof
+        let x be object;
+        Into: (x in T implies x in inverse_image(S,F,image_in(B,F,T)))
+        proof
+          assume Member: x in T;
+          Point: (x in S)
+          proof
+            thus thesis by Member, Within, SubsetDef;
+          end;
+          Value: (x in S implies has_value(B,F,x))
+          proof
+            thus thesis by Total;
+          end;
+          Rule: (x in T & x in S & has_value(B,F,x) implies
+            x in inverse_image(S,F,image_in(B,F,T)))
+          proof
+            thus thesis by Cover;
+          end;
+          thus thesis by Member, Point, Value, Rule;
+        end;
+        Back: (x in inverse_image(S,F,image_in(B,F,T)) implies x in T)
+        proof
+          assume Inverse: x in inverse_image(S,F,image_in(B,F,T));
+          Point: (x in S)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Hit: (ex y being object st y in image_in(B,F,T) & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Each: (for y being object st y in image_in(B,F,T) holds
+            (ordered_pair(x,y) in F implies x in T))
+          proof
+            let y be object;
+            assume Selected: y in image_in(B,F,T);
+            assume Edge: ordered_pair(x,y) in F;
+            Origin: (ex u being object st u in T & ordered_pair(u,y) in F)
+            proof
+              thus thesis by Selected, ImageDef;
+            end;
+            Spread: (for u being object st u in T holds (ordered_pair(u,y) in F implies x in T))
+            proof
+              let u be object;
+              assume Member: u in T;
+              assume Other: ordered_pair(u,y) in F;
+              Rule: (u in T & x in S & ordered_pair(u,y) in F & ordered_pair(x,y) in F
+                implies x in T)
+              proof
+                SpreadLaw: (for a, b, c being object st a in T & b in S &
+                  ordered_pair(a,c) in F & ordered_pair(b,c) in F holds b in T)
+                proof
+                  thus thesis by Closed, SaturatedDef;
+                end;
+                thus thesis by SpreadLaw;
+              end;
+              thus thesis by Member, Point, Other, Edge, Rule;
+            end;
+            thus thesis by Origin, Spread;
+          end;
+          thus thesis by Hit, Each;
+        end;
+        thus thesis by Into, Back;
+      end;
+      thus thesis by Members;
+    end;
+    Realize: (T = inverse_image(S,F,image_in(B,F,T)) implies representable(S,B,F,T))
+    proof
+      assume Exact: T = inverse_image(S,F,image_in(B,F,T));
+      Witness: (ex V being set st V in {V} & V c= B & T = inverse_image(S,F,V))
+      proof
+        take image_in(B,F,T);
+        thus thesis by Bound, Exact;
+      end;
+      thus thesis by Witness, RepresentableDef;
+    end;
+    thus thesis by Necessary, Canonical, Realize;
+  end;
+
+  :: #237 with the observation left arbitrary. The image of all U works
+  :: on the greatest domain and bounds every successful retaining domain.
+  One: (for B, F being set st map_graph(A,B,F) holds
+    greatest_for(A,B,F,U,greatest_domain(A,B,F,U)))
+  proof
+    let B, F be set;
+    assume MapF: map_graph(A,B,F);
+    :: Restrict the quantifier on inputs, leaving every output unchanged.
+    RestrictedTest: (for D, T being set st D c= A & T c= D holds
+      (representable(D,B,F,T) iff kernel_saturated(D,F,T)) &
+      (representable(D,B,F,T) iff T = inverse_image(D,F,image_in(B,F,T))))
+    proof
+      let D, T be set;
+      assume Bounds: D c= A & T c= D;
+      OnD: (total_on(D,B,F))
+      proof
+        Single: (single_valued(F))
+        proof
+          thus thesis by MapF, MapDef;
+        end;
+        Total: (for x being object st x in A holds has_value(B,F,x))
+        proof
+          thus thesis by MapF, MapDef;
+        end;
+        Subdomain: (D c= A)
+        proof
+          thus thesis by Bounds;
+        end;
+        Values: (for x being object st x in D holds has_value(B,F,x))
+        proof
+          let x be object;
+          assume Point: x in D;
+          Source: (x in A)
+          proof
+            thus thesis by Point, Subdomain, SubsetDef;
+          end;
+          Rule: (x in A implies has_value(B,F,x))
+          proof
+            thus thesis by Total;
+          end;
+          thus thesis by Source, Rule;
+        end;
+        thus thesis by Values, Single, TotalOnDef;
+      end;
+      Test: (T c= D & total_on(D,B,F) implies
+        (representable(D,B,F,T) iff kernel_saturated(D,F,T)) &
+        (representable(D,B,F,T) iff T = inverse_image(D,F,image_in(B,F,T))))
+      proof
+        thus thesis by Criterion;
+      end;
+      thus thesis by Bounds, OnD, Test;
+    end;
+
+    ImageTest: (for D being set st D c= A & U c= D holds
+      (representable(D,B,F,U) iff U = inverse_image(D,F,image_in(B,F,U))))
+    proof
+      let D be set;
+      assume Bounds: D c= A & U c= D;
+      Test: (D c= A & U c= D implies
+        (representable(D,B,F,U) iff kernel_saturated(D,F,U)) &
+        (representable(D,B,F,U) iff U = inverse_image(D,F,image_in(B,F,U))))
+      proof
+        thus thesis by RestrictedTest;
+      end;
+      thus thesis by Bounds, Test;
+    end;
+
+    :: Restriction changes only the input membership test.
+    RestrictImage: (for D being set holds for x being object st x in D &
+      x in inverse_image(A,F,image_in(B,F,U)) holds x in inverse_image(D,F,image_in(B,F,U)))
+    proof
+      let D be set;
+      let x be object;
+      assume Both: x in D & x in inverse_image(A,F,image_in(B,F,U));
+      Point: (x in D)
+      proof
+        thus thesis by Both;
+      end;
+      Hit: (ex y being object st y in image_in(B,F,U) & ordered_pair(x,y) in F)
+      proof
+        thus thesis by Both, InverseImageDef;
+      end;
+      thus thesis by Point, Hit, InverseImageDef;
+    end;
+    Limited: (for D being set st D c= A & U c= D & representable(D,B,F,U)
+      holds D c= greatest_domain(A,B,F,U))
+    proof
+      let D be set;
+      assume Success: D c= A & U c= D & representable(D,B,F,U);
+      Subdomain: (D c= A)
+      proof
+        thus thesis by Success;
+      end;
+      Exact: (U = inverse_image(D,F,image_in(B,F,U)))
+      proof
+        Test: (D c= A & U c= D implies
+          (representable(D,B,F,U) iff U = inverse_image(D,F,image_in(B,F,U))))
+        proof
+          thus thesis by ImageTest;
+        end;
+        thus thesis by Success, Test;
+      end;
+      Include: (for x being object st x in D holds x in greatest_domain(A,B,F,U))
+      proof
+        let x be object;
+        assume Point: x in D;
+        Source: (x in A)
+        proof
+          thus thesis by Point, Subdomain, SubsetDef;
+        end;
+        Forced: (x in inverse_image(A,F,image_in(B,F,U)) implies x in U)
+        proof
+          assume Selected: x in inverse_image(A,F,image_in(B,F,U));
+          Local: (x in inverse_image(D,F,image_in(B,F,U)))
+          proof
+            Rule: (x in D & x in inverse_image(A,F,image_in(B,F,U)) implies
+              x in inverse_image(D,F,image_in(B,F,U)))
+            proof
+              thus thesis by RestrictImage;
+            end;
+            thus thesis by Point, Selected, Rule;
+          end;
+          thus thesis by Local, Exact;
+        end;
+        thus thesis by Source, Forced, DomainDef;
+      end;
+      thus thesis by Include, SubsetDef;
+    end;
+
+    Bounded: (greatest_domain(A,B,F,U) c= A)
+    proof
+      thus thesis by DomainDef, SubsetDef;
+    end;
+    Retains: (U c= greatest_domain(A,B,F,U))
+    proof
+      Include: (for x being object st x in U holds x in greatest_domain(A,B,F,U))
+      proof
+        let x be object;
+        assume Member: x in U;
+        Point: (x in A)
+        proof
+          thus thesis by Member, Inside, SubsetDef;
+        end;
+        thus thesis by Member, Point, DomainDef;
+      end;
+      thus thesis by Include, SubsetDef;
+    end;
+
+    :: On the proposed greatest domain every member has a selected output,
+    :: and the domain definition rules out any exterior input with one.
+    Realized: (U = inverse_image(greatest_domain(A,B,F,U),F,image_in(B,F,U)))
+    proof
+      Total: (for x being object st x in A holds has_value(B,F,x))
+      proof
+        thus thesis by MapF, MapDef;
+      end;
+      Members: (for x being object holds
+        (x in U iff x in inverse_image(greatest_domain(A,B,F,U),F,image_in(B,F,U))))
+      proof
+        let x be object;
+        Into: (x in U implies x in inverse_image(greatest_domain(A,B,F,U),F,image_in(B,F,U)))
+        proof
+          assume Member: x in U;
+          Kept: (x in greatest_domain(A,B,F,U))
+          proof
+            thus thesis by Member, Retains, SubsetDef;
+          end;
+          Source: (x in A)
+          proof
+            thus thesis by Member, Inside, SubsetDef;
+          end;
+          Value: (x in A implies has_value(B,F,x))
+          proof
+            thus thesis by Total;
+          end;
+          Rule: (x in U & x in greatest_domain(A,B,F,U) & has_value(B,F,x) implies
+            x in inverse_image(greatest_domain(A,B,F,U),F,image_in(B,F,U)))
+          proof
+            thus thesis by Cover;
+          end;
+          thus thesis by Member, Source, Kept, Value, Rule;
+        end;
+        Back: (x in inverse_image(greatest_domain(A,B,F,U),F,image_in(B,F,U)) implies x in U)
+        proof
+          assume Inverse: x in inverse_image(greatest_domain(A,B,F,U),F,image_in(B,F,U));
+          Local: (x in greatest_domain(A,B,F,U))
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Source: (x in A)
+          proof
+            thus thesis by Local, DomainDef;
+          end;
+          Hit: (ex y being object st y in image_in(B,F,U) & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Inverse, InverseImageDef;
+          end;
+          Ambient: (x in inverse_image(A,F,image_in(B,F,U)))
+          proof
+            thus thesis by Source, Hit, InverseImageDef;
+          end;
+          thus thesis by Local, Ambient, DomainDef;
+        end;
+        thus thesis by Into, Back;
+      end;
+      thus thesis by Members;
+    end;
+    Works: (representable(greatest_domain(A,B,F,U),B,F,U))
+    proof
+      Test: (greatest_domain(A,B,F,U) c= A & U c= greatest_domain(A,B,F,U) implies
+        (representable(greatest_domain(A,B,F,U),B,F,U) iff
+          U = inverse_image(greatest_domain(A,B,F,U),F,image_in(B,F,U))))
+      proof
+        thus thesis by ImageTest;
+      end;
+      thus thesis by Bounded, Retains, Realized, Test;
+    end;
+    thus thesis by Bounded, Retains, Works, Limited, GreatestDef;
+  end;
+
+  :: A target still works when only exterior points are removed.
+  Restrict: (for B, F, M, D being set st U c= D & D c= M &
+    representable(M,B,F,U) holds representable(D,B,F,U))
+  proof
+    let B, F, M, D be set;
+    assume Data: U c= D & D c= M & representable(M,B,F,U);
+    Keep: (U c= D)
+    proof
+      thus thesis by Data;
+    end;
+    Part: (D c= M)
+    proof
+      thus thesis by Data;
+    end;
+    Target: (representable(M,B,F,U))
+    proof
+      thus thesis by Data;
+    end;
+    Each: (for V being set st V in {V} holds
+      (V c= B & U = inverse_image(M,F,V) implies representable(D,B,F,U)))
+    proof
+      let V be set;
+      assume Guard: V in {V};
+      assume Given: V c= B & U = inverse_image(M,F,V);
+      Members: (for x being object holds (x in U iff x in inverse_image(D,F,V)))
+      proof
+        let x be object;
+        Into: (x in U implies x in inverse_image(D,F,V))
+        proof
+          assume Member: x in U;
+          Here: (x in D)
+          proof
+            thus thesis by Member, Keep, SubsetDef;
+          end;
+          Old: (x in inverse_image(M,F,V))
+          proof
+            thus thesis by Member, Given;
+          end;
+          Hit: (ex y being object st y in V & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Old, InverseImageDef;
+          end;
+          thus thesis by Here, Hit, InverseImageDef;
+        end;
+        Back: (x in inverse_image(D,F,V) implies x in U)
+        proof
+          assume Local: x in inverse_image(D,F,V);
+          Here: (x in D)
+          proof
+            thus thesis by Local, InverseImageDef;
+          end;
+          There: (x in M)
+          proof
+            thus thesis by Here, Part, SubsetDef;
+          end;
+          Hit: (ex y being object st y in V & ordered_pair(x,y) in F)
+          proof
+            thus thesis by Local, InverseImageDef;
+          end;
+          Old: (x in inverse_image(M,F,V))
+          proof
+            thus thesis by There, Hit, InverseImageDef;
+          end;
+          thus thesis by Old, Given;
+        end;
+        thus thesis by Into, Back;
+      end;
+      Exact: (U = inverse_image(D,F,V))
+      proof
+        thus thesis by Members;
+      end;
+      Witness: (ex W being set st W in {W} & W c= B & U = inverse_image(D,F,W))
+      proof
+        take V;
+        thus thesis by Given, Exact;
+      end;
+      thus thesis by Witness, RepresentableDef;
+    end;
+    thus thesis by Target, RepresentableDef, Each;
+  end;
+
+  :: Apply the two universal properties separately. Their targets may differ.
+  Meet: (for B, C, F, G, M, N being set st
+    greatest_for(A,B,F,U,M) & greatest_for(A,C,G,U,N) holds
+    greatest_both(A,B,C,F,G,U,set_intersection(M,N)))
+  proof
+    let B, C, F, G, M, N be set;
+    assume Maxima: greatest_for(A,B,F,U,M) & greatest_for(A,C,G,U,N);
+    First: (greatest_for(A,B,F,U,M))
+    proof
+      thus thesis by Maxima;
+    end;
+    Second: (greatest_for(A,C,G,U,N))
+    proof
+      thus thesis by Maxima;
+    end;
+    LeftPart: (set_intersection(M,N) c= M)
+    proof
+      thus thesis by SetIntersectionDef, SubsetDef;
+    end;
+    RightPart: (set_intersection(M,N) c= N)
+    proof
+      thus thesis by SetIntersectionDef, SubsetDef;
+    end;
+    Bounded: (set_intersection(M,N) c= A)
+    proof
+      Bound: (M c= A)
+      proof
+        thus thesis by First, GreatestDef;
+      end;
+      Include: (for x being object st x in set_intersection(M,N) holds x in A)
+      proof
+        let x be object;
+        assume Point: x in set_intersection(M,N);
+        Here: (x in M)
+        proof
+          thus thesis by Point, SetIntersectionDef;
+        end;
+        thus thesis by Here, Bound, SubsetDef;
+      end;
+      thus thesis by Include, SubsetDef;
+    end;
+    Intersect: (for T being set st T c= M & T c= N holds T c= set_intersection(M,N))
+    proof
+      let T be set;
+      assume Bounds: T c= M & T c= N;
+      Left: (T c= M)
+      proof
+        thus thesis by Bounds;
+      end;
+      Right: (T c= N)
+      proof
+        thus thesis by Bounds;
+      end;
+      Include: (for x being object st x in T holds x in set_intersection(M,N))
+      proof
+        let x be object;
+        assume Point: x in T;
+        Here: (x in M)
+        proof
+          thus thesis by Point, Left, SubsetDef;
+        end;
+        There: (x in N)
+        proof
+          thus thesis by Point, Right, SubsetDef;
+        end;
+        thus thesis by Here, There, SetIntersectionDef;
+      end;
+      thus thesis by Include, SubsetDef;
+    end;
+    Retains: (U c= set_intersection(M,N))
+    proof
+      Left: (U c= M)
+      proof
+        thus thesis by First, GreatestDef;
+      end;
+      Right: (U c= N)
+      proof
+        thus thesis by Second, GreatestDef;
+      end;
+      Rule: (U c= M & U c= N implies U c= set_intersection(M,N))
+      proof
+        thus thesis by Intersect;
+      end;
+      thus thesis by Left, Right, Rule;
+    end;
+    LeftWorks: (representable(set_intersection(M,N),B,F,U))
+    proof
+      Works: (representable(M,B,F,U))
+      proof
+        thus thesis by First, GreatestDef;
+      end;
+      Rule: (U c= set_intersection(M,N) & set_intersection(M,N) c= M &
+        representable(M,B,F,U) implies representable(set_intersection(M,N),B,F,U))
+      proof
+        thus thesis by Restrict;
+      end;
+      thus thesis by Retains, LeftPart, Works, Rule;
+    end;
+    RightWorks: (representable(set_intersection(M,N),C,G,U))
+    proof
+      Works: (representable(N,C,G,U))
+      proof
+        thus thesis by Second, GreatestDef;
+      end;
+      Rule: (U c= set_intersection(M,N) & set_intersection(M,N) c= N &
+        representable(N,C,G,U) implies representable(set_intersection(M,N),C,G,U))
+      proof
+        thus thesis by Restrict;
+      end;
+      thus thesis by Retains, RightPart, Works, Rule;
+    end;
+    Limited: (for D being set st D c= A & U c= D & representable(D,B,F,U) &
+      representable(D,C,G,U) holds D c= set_intersection(M,N))
+    proof
+      let D be set;
+      assume Success: D c= A & U c= D & representable(D,B,F,U) & representable(D,C,G,U);
+      Left: (D c= M)
+      proof
+        Limit: (for T being set st T c= A & U c= T & representable(T,B,F,U) holds T c= M)
+        proof
+          thus thesis by First, GreatestDef;
+        end;
+        Rule: (D c= A & U c= D & representable(D,B,F,U) implies D c= M)
+        proof
+          thus thesis by Limit;
+        end;
+        thus thesis by Success, Rule;
+      end;
+      Right: (D c= N)
+      proof
+        Limit: (for T being set st T c= A & U c= T & representable(T,C,G,U) holds T c= N)
+        proof
+          thus thesis by Second, GreatestDef;
+        end;
+        Rule: (D c= A & U c= D & representable(D,C,G,U) implies D c= N)
+        proof
+          thus thesis by Limit;
+        end;
+        thus thesis by Success, Rule;
+      end;
+      Combine: (D c= M & D c= N implies D c= set_intersection(M,N))
+      proof
+        thus thesis by Intersect;
+      end;
+      thus thesis by Left, Right, Combine;
+    end;
+    thus thesis by Bounded, Retains, LeftWorks, RightWorks, Limited, BothDef;
+  end;
+
+  :: Pointwise form of the #233 obstruction. The image supplies the
+  :: inside endpoint. Joint closure forces the other value to differ.
+  Leak: (for B, C, F, G being set holds for x being object st
+    jointly_closed(A,B,C,F,G,U) & x in A & not x in greatest_domain(A,B,F,U)
+    holds collision(B,C,F,G,U,x))
+  proof
+    let B, C, F, G be set;
+    let x be object;
+    assume Missing: jointly_closed(A,B,C,F,G,U) & x in A & not x in greatest_domain(A,B,F,U);
+    Point: (x in A)
+    proof
+      thus thesis by Missing;
+    end;
+    Outside: (not x in U)
+    proof
+      thus thesis by Missing, DomainDef;
+    end;
+    Selected: (x in inverse_image(A,F,image_in(B,F,U)))
+    proof
+      thus thesis by Missing, DomainDef;
+    end;
+    Joint: (for u, z being object st u in U & z in A &
+      common_value(B,F,u,z) & common_value(C,G,u,z) holds z in U)
+    proof
+      thus thesis by Missing, JointDef;
+    end;
+    Hit: (ex b being object st b in image_in(B,F,U) & ordered_pair(x,b) in F)
+    proof
+      thus thesis by Selected, InverseImageDef;
+    end;
+    EachValue: (for b being object st b in image_in(B,F,U) holds
+      (ordered_pair(x,b) in F implies collision(B,C,F,G,U,x)))
+    proof
+      let b be object;
+      assume Image: b in image_in(B,F,U);
+      assume Edge: ordered_pair(x,b) in F;
+      Value: (b in B)
+      proof
+        thus thesis by Image, ImageDef;
+      end;
+      Origin: (ex u being object st u in U & ordered_pair(u,b) in F)
+      proof
+        thus thesis by Image, ImageDef;
+      end;
+      EachInput: (for u being object st u in U holds
+        (ordered_pair(u,b) in F implies collision(B,C,F,G,U,x)))
+      proof
+        let u be object;
+        assume Member: u in U;
+        assume Other: ordered_pair(u,b) in F;
+        Same: (common_value(B,F,u,x))
+        proof
+          Found: (ex d being object st d in B & ordered_pair(u,d) in F & ordered_pair(x,d) in F)
+          proof
+            take b;
+            thus thesis by Value, Other, Edge;
+          end;
+          thus thesis by Found, CommonDef;
+        end;
+        Rule: (u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x)
+          implies x in U)
+        proof
+          thus thesis by Joint;
+        end;
+        Different: (not common_value(C,G,u,x))
+        proof
+          thus thesis by Rule, Member, Point, Same, Outside;
+        end;
+        Cross: (contrast(B,C,F,G,U,u,x))
+        proof
+          thus thesis by Outside, Same, Different, ContrastDef;
+        end;
+        Witness: (ex a being object st a in U & contrast(B,C,F,G,U,a,x))
+        proof
+          take u;
+          thus thesis by Member, Cross;
+        end;
+        thus thesis by Witness, CollisionDef;
+      end;
+      thus thesis by Origin, EachInput;
+    end;
+    thus thesis by Hit, EachValue;
+  end;
+
+  :: Derive #233 joint closure from the supplied pair target and pair rows.
+  let B, C, F, G, H be set;
+  assume Maps: map_graph(A,B,F) & map_graph(A,C,G) &
+    map_graph(A,cartesian_product(B,C),H) & pair_rows(F,G,H) &
+    representable(A,cartesian_product(B,C),H,U);
+  Rows: (for x, b, c being object holds
+    (ordered_pair(x,ordered_pair(b,c)) in H iff
+      ordered_pair(x,b) in F & ordered_pair(x,c) in G))
+  proof
+    thus thesis by Maps, RowsDef;
+  end;
+  ClosedH: (kernel_saturated(A,H,U))
+  proof
+    GraphH: (map_graph(A,cartesian_product(B,C),H))
+    proof
+      thus thesis by Maps;
+    end;
+    PairOn: (total_on(A,cartesian_product(B,C),H))
+    proof
+      thus thesis by GraphH, MapDef, TotalOnDef;
+    end;
+    TargetH: (representable(A,cartesian_product(B,C),H,U))
+    proof
+      thus thesis by Maps;
+    end;
+    PairTest: (U c= A & total_on(A,cartesian_product(B,C),H) implies
+      (representable(A,cartesian_product(B,C),H,U) iff kernel_saturated(A,H,U)) &
+      (representable(A,cartesian_product(B,C),H,U) iff
+        U = inverse_image(A,H,image_in(cartesian_product(B,C),H,U))))
+    proof
+      thus thesis by Criterion;
+    end;
+    thus thesis by Inside, PairOn, TargetH, PairTest;
+  end;
+  SpreadH: (for u, x, t being object st u in U & x in A &
+    ordered_pair(u,t) in H & ordered_pair(x,t) in H holds x in U)
+  proof
+    thus thesis by ClosedH, SaturatedDef;
+  end;
+
+  :: Combine the common values exactly as in #138. Here the shared
+  :: output propagates membership in U, without cancelling the inputs.
+  JointRows: (for u, x being object st u in U & x in A &
+    common_value(B,F,u,x) & common_value(C,G,u,x) holds x in U)
+  proof
+    let u, x be object;
+    assume Both: u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x);
+    Points: (u in U & x in A)
+    proof
+      thus thesis by Both;
+    end;
+    First: (common_value(B,F,u,x))
+    proof
+      thus thesis by Both;
+    end;
+    Second: (common_value(C,G,u,x))
+    proof
+      thus thesis by Both;
+    end;
+    FoundF: (ex b being object st b in B & ordered_pair(u,b) in F & ordered_pair(x,b) in F)
+    proof
+      thus thesis by First, CommonDef;
+    end;
+    EachFirst: (for b being object st b in B holds
+      (ordered_pair(u,b) in F & ordered_pair(x,b) in F implies x in U))
+    proof
+      let b be object;
+      assume Left: b in B;
+      assume FirstEdges: ordered_pair(u,b) in F & ordered_pair(x,b) in F;
+      FoundG: (ex c being object st c in C & ordered_pair(u,c) in G & ordered_pair(x,c) in G)
+      proof
+        thus thesis by Second, CommonDef;
+      end;
+      EachSecond: (for c being object st c in C holds
+        (ordered_pair(u,c) in G & ordered_pair(x,c) in G implies x in U))
+      proof
+        let c be object;
+        assume Right: c in C;
+        assume SecondEdges: ordered_pair(u,c) in G & ordered_pair(x,c) in G;
+        Start: (ordered_pair(u,ordered_pair(b,c)) in H)
+        proof
+          Test: (ordered_pair(u,ordered_pair(b,c)) in H iff
+            ordered_pair(u,b) in F & ordered_pair(u,c) in G)
+          proof
+            thus thesis by Rows;
+          end;
+          thus thesis by Test, FirstEdges, SecondEdges;
+        end;
+        Finish: (ordered_pair(x,ordered_pair(b,c)) in H)
+        proof
+          Test: (ordered_pair(x,ordered_pair(b,c)) in H iff
+            ordered_pair(x,b) in F & ordered_pair(x,c) in G)
+          proof
+            thus thesis by Rows;
+          end;
+          thus thesis by Test, FirstEdges, SecondEdges;
+        end;
+        Rule: (u in U & x in A & ordered_pair(u,ordered_pair(b,c)) in H &
+          ordered_pair(x,ordered_pair(b,c)) in H implies x in U)
+        proof
+          thus thesis by SpreadH;
+        end;
+        thus thesis by Points, Start, Finish, Rule;
+      end;
+      thus thesis by FoundG, EachSecond;
+    end;
+    thus thesis by FoundF, EachFirst;
+  end;
+
+  Forward: (jointly_closed(A,B,C,F,G,U))
+  proof
+    thus thesis by JointRows, JointDef;
+  end;
+  Swapped: (jointly_closed(A,C,B,G,F,U))
+  proof
+    Reverse: (for u, x being object st u in U & x in A &
+      common_value(C,G,u,x) & common_value(B,F,u,x) holds x in U)
+    proof
+      let u, x be object;
+      assume Both: u in U & x in A & common_value(C,G,u,x) & common_value(B,F,u,x);
+      Test: (u in U & x in A & common_value(B,F,u,x) & common_value(C,G,u,x)
+        implies x in U)
+      proof
+        thus thesis by JointRows;
+      end;
+      thus thesis by Both, Test;
+    end;
+    thus thesis by Reverse, JointDef;
+  end;
+
+  MaxF: (greatest_for(A,B,F,U,greatest_domain(A,B,F,U)))
+  proof
+    Graph: (map_graph(A,B,F))
+    proof
+      thus thesis by Maps;
+    end;
+    Rule: (map_graph(A,B,F) implies greatest_for(A,B,F,U,greatest_domain(A,B,F,U)))
+    proof
+      thus thesis by One;
+    end;
+    thus thesis by Graph, Rule;
+  end;
+  MaxG: (greatest_for(A,C,G,U,greatest_domain(A,C,G,U)))
+  proof
+    Graph: (map_graph(A,C,G))
+    proof
+      thus thesis by Maps;
+    end;
+    Rule: (map_graph(A,C,G) implies greatest_for(A,C,G,U,greatest_domain(A,C,G,U)))
+    proof
+      thus thesis by One;
+    end;
+    thus thesis by Graph, Rule;
+  end;
+  Greatest: (greatest_both(A,B,C,F,G,U,
+    set_intersection(greatest_domain(A,B,F,U),greatest_domain(A,C,G,U))))
+  proof
+    Rule: (greatest_for(A,B,F,U,greatest_domain(A,B,F,U)) &
+      greatest_for(A,C,G,U,greatest_domain(A,C,G,U)) implies
+      greatest_both(A,B,C,F,G,U,
+        set_intersection(greatest_domain(A,B,F,U),greatest_domain(A,C,G,U))))
+    proof
+      thus thesis by Meet;
+    end;
+    thus thesis by MaxF, MaxG, Rule;
+  end;
+
+  Formula: (for x being object holds
+    (x in set_intersection(greatest_domain(A,B,F,U),greatest_domain(A,C,G,U)) iff
+      x in A & (x in U or avoids_images(A,B,C,F,G,U,x))))
+  proof
+    let x be object;
+    Combine: (x in greatest_domain(A,B,F,U) & x in greatest_domain(A,C,G,U) iff
+      x in A & (x in U or avoids_images(A,B,C,F,G,U,x)))
+    proof
+      thus thesis by DomainDef, AvoidDef;
+    end;
+    thus thesis by Combine, SetIntersectionDef;
+  end;
+
+  Excluded: (for x being object st x in A &
+    not x in set_intersection(greatest_domain(A,B,F,U),greatest_domain(A,C,G,U))
+    holds collision(B,C,F,G,U,x) or collision(C,B,G,F,U,x))
+  proof
+    let x be object;
+    assume Omitted: x in A &
+      not x in set_intersection(greatest_domain(A,B,F,U),greatest_domain(A,C,G,U));
+    Point: (x in A)
+    proof
+      thus thesis by Omitted;
+    end;
+    Missing: (not x in greatest_domain(A,B,F,U) or not x in greatest_domain(A,C,G,U))
+    proof
+      thus thesis by Omitted, SetIntersectionDef;
+    end;
+    Left: (not x in greatest_domain(A,B,F,U) implies collision(B,C,F,G,U,x))
+    proof
+      Rule: (jointly_closed(A,B,C,F,G,U) & x in A &
+        not x in greatest_domain(A,B,F,U) implies collision(B,C,F,G,U,x))
+      proof
+        thus thesis by Leak;
+      end;
+      thus thesis by Forward, Point, Rule;
+    end;
+    Right: (not x in greatest_domain(A,C,G,U) implies collision(C,B,G,F,U,x))
+    proof
+      Rule: (jointly_closed(A,C,B,G,F,U) & x in A &
+        not x in greatest_domain(A,C,G,U) implies collision(C,B,G,F,U,x))
+      proof
+        thus thesis by Leak;
+      end;
+      thus thesis by Swapped, Point, Rule;
+    end;
+    thus thesis by Missing, Left, Right;
+  end;
+  thus thesis by MaxF, MaxG, Greatest, Formula, Forward, Excluded;
+end;
