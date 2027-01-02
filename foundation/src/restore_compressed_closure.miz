@@ -1,0 +1,352 @@
+:: N9M09. Original Base proof using #253 and #199.
+:: A and B are U' and V'. All three inputs use the same relation R.
+import .relations;
+import .subset;
+
+definition
+  let R, U be set;
+  let y be object;
+  pred SharedDef: shared_by(R,U,y) means
+    for u being object st u in U holds ordered_pair(u,y) in R;
+end;
+
+definition
+  let R, U, V be set;
+  let y be object;
+  pred UnionSharedDef: union_shared(R,U,V,y) means
+    for u being object st u in U or u in V holds ordered_pair(u,y) in R;
+  pred JointAttributeDef: joint_attribute(R,U,V,y) means
+    shared_by(R,U,y) & shared_by(R,V,y);
+end;
+
+definition
+  let R, U, V be set;
+  let x be object;
+  pred JointPointDef: joint_point(R,U,V,x) means
+    for y being object st joint_attribute(R,U,V,y) holds ordered_pair(x,y) in R;
+end;
+
+:: Sharing on (A union B) union {x} tests the surviving rows and x.
+definition
+  let R, A, B be set;
+  let x, y be object;
+  pred RestoredSharedDef: restored_shared(R,A,B,x,y) means
+    union_shared(R,A,B,y) & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, A, B be set;
+  let x, z be object;
+  pred RestoredPointDef: restored_point(R,A,B,x,z) means
+    for y being object st restored_shared(R,A,B,x,y) holds ordered_pair(z,y) in R;
+end;
+
+definition
+  let R, U, V, A, B be set;
+  let x be object;
+  pred RestoreDef: restores(R,U,V,A,B,x) means
+    for z being object holds (joint_point(R,U,V,z) iff restored_point(R,A,B,x,z));
+  pred MissDef: misses_every_new(R,U,V,A,B,x) means
+    for y being object st joint_attribute(R,A,B,y) & not joint_attribute(R,U,V,y)
+      holds not ordered_pair(x,y) in R;
+  pred ReverseDef: no_extra_tests(R,U,V,A,B,x) means
+    for y being object st restored_shared(R,A,B,x,y) holds joint_attribute(R,U,V,y);
+  pred KeepDef: keeps_points(R,U,V,A,B,x) means
+    for z being object st joint_point(R,U,V,z) holds restored_point(R,A,B,x,z);
+  pred LossDef: point_loss(R,U,V,A,B,x) means
+    ex z being object st joint_point(R,U,V,z) & not restored_point(R,A,B,x,z);
+end;
+
+theorem RestoreCompressedClosure:
+  for R, U, V, A, B being set st A c= U & B c= V holds
+    for x being object st (x in U or x in V) & not x in A & not x in B holds
+      (restores(R,U,V,A,B,x) iff misses_every_new(R,U,V,A,B,x)) &
+      (not restores(R,U,V,A,B,x) implies point_loss(R,U,V,A,B,x))
+proof
+  let R, U, V, A, B be set;
+  assume Sub: A c= U & B c= V;
+  let x be object;
+  assume Removed: (x in U or x in V) & not x in A & not x in B;
+
+  :: #199 Sharing with the membership disjunction for either union (#253).
+  Sharing: (for C, D being set holds for y being object holds
+    (joint_attribute(R,C,D,y) iff union_shared(R,C,D,y)))
+  proof
+    let C, D be set;
+    let y be object;
+    Combine: (joint_attribute(R,C,D,y) implies union_shared(R,C,D,y))
+    proof
+      assume Both: joint_attribute(R,C,D,y);
+      Left: (for a being object st a in C holds ordered_pair(a,y) in R)
+      proof thus thesis by Both, JointAttributeDef, SharedDef; end;
+      Right: (for a being object st a in D holds ordered_pair(a,y) in R)
+      proof thus thesis by Both, JointAttributeDef, SharedDef; end;
+      Rows: (for u being object st u in C or u in D holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        FromC: (u in C implies ordered_pair(u,y) in R)
+        proof thus thesis by Left; end;
+        FromD: (u in D implies ordered_pair(u,y) in R)
+        proof thus thesis by Right; end;
+        thus thesis by FromC, FromD;
+      end;
+      thus thesis by Rows, UnionSharedDef;
+    end;
+    Restrict: (union_shared(R,C,D,y) implies joint_attribute(R,C,D,y))
+    proof
+      assume AllRows: union_shared(R,C,D,y);
+      Rows: (for u being object st u in C or u in D holds ordered_pair(u,y) in R)
+      proof thus thesis by AllRows, UnionSharedDef; end;
+      Left: (for u being object st u in C holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        Rule: (u in C or u in D implies ordered_pair(u,y) in R)
+        proof thus thesis by Rows; end;
+        thus thesis by Rule;
+      end;
+      Right: (for u being object st u in D holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        Rule: (u in C or u in D implies ordered_pair(u,y) in R)
+        proof thus thesis by Rows; end;
+        thus thesis by Rule;
+      end;
+      thus thesis by Left, Right, JointAttributeDef, SharedDef;
+    end;
+    thus thesis by Combine, Restrict;
+  end;
+
+  :: #253 Own. Every original input point must pass the original tests.
+  Own: (for z being object st z in U or z in V holds joint_point(R,U,V,z))
+  proof
+    let z be object;
+    assume Member: z in U or z in V;
+    Tests: (for y being object st joint_attribute(R,U,V,y) holds ordered_pair(z,y) in R)
+    proof
+      let y be object;
+      assume Both: joint_attribute(R,U,V,y);
+      Rule: (joint_attribute(R,U,V,y) iff union_shared(R,U,V,y))
+      proof thus thesis by Sharing; end;
+      AllRows: (union_shared(R,U,V,y))
+      proof thus thesis by Rule, Both; end;
+      Rows: (for u being object st u in U or u in V holds ordered_pair(u,y) in R)
+      proof thus thesis by AllRows, UnionSharedDef; end;
+      Row: (z in U or z in V implies ordered_pair(z,y) in R)
+      proof thus thesis by Rows; end;
+      thus thesis by Row, Member;
+    end;
+    thus thesis by Tests, JointPointDef;
+  end;
+
+  :: #253 Restriction, on each side of the compressed union.
+  Restriction: (for C, D being set holds for y being object st C c= D & shared_by(R,D,y)
+    holds shared_by(R,C,y))
+  proof
+    let C, D be set;
+    let y be object;
+    assume Given: C c= D & shared_by(R,D,y);
+    Rows: (for u being object st u in C holds ordered_pair(u,y) in R)
+    proof
+      let u be object;
+      assume Member: u in C;
+      thus thesis by Given, SubsetDef, SharedDef, Member;
+    end;
+    thus thesis by Rows, SharedDef;
+  end;
+
+  :: The only way a compressed test survives the return is if x holds it.
+  ReturnTest: (for y being object holds
+    (restored_shared(R,A,B,x,y) iff joint_attribute(R,A,B,y) & ordered_pair(x,y) in R))
+  proof
+    let y be object;
+    Rule: (joint_attribute(R,A,B,y) iff union_shared(R,A,B,y))
+    proof thus thesis by Sharing; end;
+    thus thesis by Rule, RestoredSharedDef;
+  end;
+
+  :: A subset compression followed by returning an original row keeps all old tests.
+  Preserve: (for y being object st joint_attribute(R,U,V,y) holds restored_shared(R,A,B,x,y))
+  proof
+    let y be object;
+    Left: (A c= U & shared_by(R,U,y) implies shared_by(R,A,y))
+    proof thus thesis by Restriction; end;
+    Right: (B c= V & shared_by(R,V,y) implies shared_by(R,B,y))
+    proof thus thesis by Restriction; end;
+    Compressed: (joint_attribute(R,U,V,y) implies joint_attribute(R,A,B,y))
+    proof thus thesis by Sub, Left, Right, JointAttributeDef; end;
+    Original: (x in U or x in V implies joint_point(R,U,V,x))
+    proof thus thesis by Own; end;
+    Point: (joint_point(R,U,V,x))
+    proof thus thesis by Original, Removed; end;
+    Tests: (for b being object st joint_attribute(R,U,V,b) holds ordered_pair(x,b) in R)
+    proof thus thesis by Point, JointPointDef; end;
+    Edge: (joint_attribute(R,U,V,y) implies ordered_pair(x,y) in R)
+    proof thus thesis by Tests; end;
+    Rule: (restored_shared(R,A,B,x,y) iff joint_attribute(R,A,B,y) & ordered_pair(x,y) in R)
+    proof thus thesis by ReturnTest; end;
+    thus thesis by Compressed, Edge, Rule;
+  end;
+
+  :: #253 Lift with the reversed inclusion. Every restored point is an original closure point.
+  Smaller: (for z being object st restored_point(R,A,B,x,z) holds joint_point(R,U,V,z))
+  proof
+    let z be object;
+    assume Point: restored_point(R,A,B,x,z);
+    Tests: (for b being object st restored_shared(R,A,B,x,b) holds ordered_pair(z,b) in R)
+    proof thus thesis by Point, RestoredPointDef; end;
+    Edges: (for y being object st joint_attribute(R,U,V,y) holds ordered_pair(z,y) in R)
+    proof
+      let y be object;
+      Transfer: (joint_attribute(R,U,V,y) implies restored_shared(R,A,B,x,y))
+      proof thus thesis by Preserve; end;
+      Row: (restored_shared(R,A,B,x,y) implies ordered_pair(z,y) in R)
+      proof thus thesis by Tests; end;
+      thus thesis by Transfer, Row;
+    end;
+    thus thesis by Edges, JointPointDef;
+  end;
+
+  :: #253 Criterion, reverse direction. Test equality on each original row.
+  Recover: (restores(R,U,V,A,B,x) implies no_extra_tests(R,U,V,A,B,x))
+  proof
+    assume Same: restores(R,U,V,A,B,x);
+    Points: (for z being object holds (joint_point(R,U,V,z) iff restored_point(R,A,B,x,z)))
+    proof thus thesis by Same, RestoreDef; end;
+    Attributes: (for y being object st restored_shared(R,A,B,x,y) holds joint_attribute(R,U,V,y))
+    proof
+      let y be object;
+      assume Shared: restored_shared(R,A,B,x,y);
+      Rows: (for u being object st u in U or u in V holds ordered_pair(u,y) in R)
+      proof
+        let u be object;
+        Original: (u in U or u in V implies joint_point(R,U,V,u))
+        proof thus thesis by Own; end;
+        Move: (joint_point(R,U,V,u) iff restored_point(R,A,B,x,u))
+        proof thus thesis by Points; end;
+        assume Member: u in U or u in V;
+        Point: (restored_point(R,A,B,x,u))
+        proof thus thesis by Original, Move, Member; end;
+        Tests: (for b being object st restored_shared(R,A,B,x,b) holds ordered_pair(u,b) in R)
+        proof thus thesis by Point, RestoredPointDef; end;
+        Row: (restored_shared(R,A,B,x,y) implies ordered_pair(u,y) in R)
+        proof thus thesis by Tests; end;
+        thus thesis by Row, Shared;
+      end;
+      Rule: (joint_attribute(R,U,V,y) iff union_shared(R,U,V,y))
+      proof thus thesis by Sharing; end;
+      AllRows: (union_shared(R,U,V,y))
+      proof thus thesis by Rows, UnionSharedDef; end;
+      thus thesis by AllRows, Rule;
+    end;
+    thus thesis by Attributes, ReverseDef;
+  end;
+
+  :: #253 Equality. The other point inclusion now suffices.
+  Equality: (keeps_points(R,U,V,A,B,x) implies restores(R,U,V,A,B,x))
+  proof
+    assume Keep: keeps_points(R,U,V,A,B,x);
+    Forward: (for a being object st joint_point(R,U,V,a) holds restored_point(R,A,B,x,a))
+    proof thus thesis by Keep, KeepDef; end;
+    Equal: (for z being object holds (joint_point(R,U,V,z) iff restored_point(R,A,B,x,z)))
+    proof
+      let z be object;
+      Left: (joint_point(R,U,V,z) implies restored_point(R,A,B,x,z))
+      proof thus thesis by Forward; end;
+      Right: (restored_point(R,A,B,x,z) implies joint_point(R,U,V,z))
+      proof thus thesis by Smaller; end;
+      thus thesis by Left, Right;
+    end;
+    thus thesis by Equal, RestoreDef;
+  end;
+
+  :: #253 Lift, forward direction. Test any old point, including points outside W.
+  Lift: (no_extra_tests(R,U,V,A,B,x) implies restores(R,U,V,A,B,x))
+  proof
+    assume Back: no_extra_tests(R,U,V,A,B,x);
+    Attributes: (for b being object st restored_shared(R,A,B,x,b) holds joint_attribute(R,U,V,b))
+    proof thus thesis by Back, ReverseDef; end;
+    Points: (for z being object st joint_point(R,U,V,z) holds restored_point(R,A,B,x,z))
+    proof
+      let z be object;
+      assume Point: joint_point(R,U,V,z);
+      Tests: (for b being object st joint_attribute(R,U,V,b) holds ordered_pair(z,b) in R)
+      proof thus thesis by Point, JointPointDef; end;
+      Edges: (for y being object st restored_shared(R,A,B,x,y) holds ordered_pair(z,y) in R)
+      proof
+        let y be object;
+        Transfer: (restored_shared(R,A,B,x,y) implies joint_attribute(R,U,V,y))
+        proof thus thesis by Attributes; end;
+        Row: (joint_attribute(R,U,V,y) implies ordered_pair(z,y) in R)
+        proof thus thesis by Tests; end;
+        thus thesis by Transfer, Row;
+      end;
+      thus thesis by Edges, RestoredPointDef;
+    end;
+    Keep: (keeps_points(R,U,V,A,B,x))
+    proof thus thesis by Points, KeepDef; end;
+    thus thesis by Keep, Equality;
+  end;
+
+  Necessary: (no_extra_tests(R,U,V,A,B,x) implies misses_every_new(R,U,V,A,B,x))
+  proof
+    assume Back: no_extra_tests(R,U,V,A,B,x);
+    Attributes: (for b being object st restored_shared(R,A,B,x,b) holds joint_attribute(R,U,V,b))
+    proof thus thesis by Back, ReverseDef; end;
+    Misses: (for y being object st joint_attribute(R,A,B,y) & not joint_attribute(R,U,V,y)
+      holds not ordered_pair(x,y) in R)
+    proof
+      let y be object;
+      Transfer: (restored_shared(R,A,B,x,y) implies joint_attribute(R,U,V,y))
+      proof thus thesis by Attributes; end;
+      Rule: (restored_shared(R,A,B,x,y) iff joint_attribute(R,A,B,y) & ordered_pair(x,y) in R)
+      proof thus thesis by ReturnTest; end;
+      thus thesis by Transfer, Rule;
+    end;
+    thus thesis by Misses, MissDef;
+  end;
+
+  Sufficient: (misses_every_new(R,U,V,A,B,x) implies no_extra_tests(R,U,V,A,B,x))
+  proof
+    assume Absent: misses_every_new(R,U,V,A,B,x);
+    Misses: (for b being object st joint_attribute(R,A,B,b) & not joint_attribute(R,U,V,b)
+      holds not ordered_pair(x,b) in R)
+    proof thus thesis by Absent, MissDef; end;
+    Attributes: (for y being object st restored_shared(R,A,B,x,y) holds joint_attribute(R,U,V,y))
+    proof
+      let y be object;
+      Miss: (joint_attribute(R,A,B,y) & not joint_attribute(R,U,V,y)
+        implies not ordered_pair(x,y) in R)
+      proof thus thesis by Misses; end;
+      Rule: (restored_shared(R,A,B,x,y) iff joint_attribute(R,A,B,y) & ordered_pair(x,y) in R)
+      proof thus thesis by ReturnTest; end;
+      thus thesis by Miss, Rule;
+    end;
+    thus thesis by Attributes, ReverseDef;
+  end;
+
+  :: #253 NoLoss. Failure actually loses an old point.
+  NoLoss: (not point_loss(R,U,V,A,B,x) implies restores(R,U,V,A,B,x))
+  proof
+    assume None: not point_loss(R,U,V,A,B,x);
+    Points: (for u being object st joint_point(R,U,V,u) holds restored_point(R,A,B,x,u))
+    proof
+      let u be object;
+      assume Old: joint_point(R,U,V,u);
+      Detect: (not restored_point(R,A,B,x,u) implies point_loss(R,U,V,A,B,x))
+      proof
+        assume Lost: not restored_point(R,A,B,x,u);
+        Witness: (ex a being object st joint_point(R,U,V,a) & not restored_point(R,A,B,x,a))
+        proof
+          take u;
+          thus thesis by Old, Lost;
+        end;
+        thus thesis by Witness, LossDef;
+      end;
+      thus thesis by None, Detect;
+    end;
+    Keep: (keeps_points(R,U,V,A,B,x))
+    proof thus thesis by Points, KeepDef; end;
+    thus thesis by Keep, Equality;
+  end;
+  thus thesis by Recover, Lift, Necessary, Sufficient, NoLoss;
+end;
