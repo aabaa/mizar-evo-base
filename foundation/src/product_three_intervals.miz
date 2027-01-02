@@ -1,0 +1,2247 @@
+:: N5M11. Product intervals X, Y, Z. Designate Z for removal.
+import .relations;
+import .subset;
+
+:: ProductOrderIntervals (#138). LeDef and HasPointDef are shared with #211.
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred PartialOrderDef: partial_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z));
+end;
+
+definition
+  let A, R, B, S, P be set;
+  pred ProductOrderDef: product_order_on(A,R,B,S,P) means
+    P c= cartesian_product(cartesian_product(A,B),cartesian_product(A,B)) &
+    (for x, y, z, w being object holds
+      (le(P,ordered_pair(x,y),ordered_pair(z,w)) iff le(R,x,z) & le(S,y,w)));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  func IntervalDef: closed_interval(A,R,a,b) -> set means
+    for x being object holds x in it iff x in A & le(R,a,x) & le(R,x,b);
+end;
+
+:: ThreeIntervalIntersection (#211).
+definition
+  let A, R, I be set;
+  let p, q be object;
+  pred IntervalLawDef: interval_law(A,R,I,p,q) means
+    for x being object holds
+      (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R);
+end;
+
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+definition
+  let R, I be set;
+  let c, d be object;
+  pred EnclosesDef: encloses(R,I,c,d) means
+    for x being object st x in I holds ordered_pair(c,x) in R & ordered_pair(x,d) in R;
+end;
+
+definition
+  let R be set;
+  let a, b, c, d be object;
+  pred WithinDef: within_endpoints(R,a,b,c,d) means
+    ordered_pair(c,a) in R & ordered_pair(b,d) in R;
+end;
+
+definition
+  let I be set;
+  let a, b be object;
+  pred ContainsEndsDef: contains_ends(I,a,b) means a in I & b in I;
+end;
+
+:: Order and binary extrema as in B144.
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred EndsDef: endpoints(A,R,a,b) means a in A & b in A & le(R,a,b);
+end;
+
+definition
+  let A, R be set;
+  let a, c, p be object;
+  pred LargerDef: larger(A,R,a,c,p) means
+    p in A & le(R,a,p) & le(R,c,p) & (p = a or p = c);
+end;
+
+definition
+  let A, R be set;
+  let b, d, q be object;
+  pred SmallerDef: smaller(A,R,b,d,q) means
+    q in A & le(R,q,b) & le(R,q,d) & (q = b or q = d);
+end;
+
+definition
+  let A, R, I be set;
+  let a, b be object;
+  pred ClosedOnDef: closed_on(A,R,I,a,b) means
+    endpoints(A,R,a,b) & interval_law(A,R,I,a,b);
+end;
+
+definition
+  let A, R, I be set;
+  let a, b be object;
+  pred SpanDef: spans(A,R,I,a,b) means
+    closed_on(A,R,I,a,b) & contains_ends(I,a,b);
+end;
+
+definition
+  let R be set;
+  let a, b, c, d be object;
+  pred CrossDef: crosses(R,a,b,c,d) means le(R,a,d) & le(R,c,b);
+end;
+
+definition
+  let A, R be set;
+  let a, c be object;
+  private pred MaxExistsDef: max_exists(A,R,a,c) means
+    ex p being object st p in A & larger(A,R,a,c,p);
+end;
+
+definition
+  let A, R be set;
+  let b, d be object;
+  private pred MinExistsDef: min_exists(A,R,b,d) means
+    ex q being object st q in A & smaller(A,R,b,d,q);
+end;
+
+definition
+  let A, R be set;
+  let a, b, c, d, p, q be object;
+  private pred PicksDef: picks(A,R,a,b,c,d,p,q) means
+    larger(A,R,a,c,p) & smaller(A,R,b,d,q);
+end;
+
+definition
+  let A, R, I, J be set;
+  let a, b, c, d be object;
+  pred BoundsDef: intersection_bounds(A,R,I,J,a,b,c,d) means
+    ex u, v being object st larger(A,R,a,c,u) & smaller(A,R,b,d,v) &
+      spans(A,R,set_intersection(I,J),u,v);
+end;
+
+:: p,q bound I intersect J. The second binary choice gives
+:: max(max(a,c),e) and min(min(b,d),f) for the full intersection.
+definition
+  let A, R, I, J, K be set;
+  let a, b, c, d, e, f be object;
+  pred RecoveryDef: recovered(A,R,I,J,K,a,b,c,d,e,f) means
+    ex p, q being object st larger(A,R,a,c,p) & smaller(A,R,b,d,q) &
+      spans(A,R,set_intersection(I,J),p,q) &
+      intersection_bounds(A,R,set_intersection(I,J),K,p,q,e,f) &
+      (set_intersection(set_intersection(I,J),K) = set_intersection(I,J)
+        iff contains_ends(K,p,q));
+end;
+
+definition
+  let I, J, K be set;
+  pred OverlapsDef: pairwise_overlap(I,J,K) means
+    has_point(set_intersection(I,J)) & has_point(set_intersection(I,K)) &
+    has_point(set_intersection(J,K));
+end;
+
+:: Test both endpoints of a presentation of the retained intersection.
+:: The conclusion recovered supplies such a presentation on each axis.
+definition
+  let A, R, L, K be set;
+  pred EndsInsideDef: ends_inside(A,R,L,K) means
+    for p, q being object st spans(A,R,L,p,q) holds contains_ends(K,p,q);
+end;
+
+definition
+  let A, R, I, J be set;
+  let a, b, c, d be object;
+  private pred RealizedDef: realized(A,R,I,J,a,b,c,d) means
+    intersection_bounds(A,R,I,J,a,b,c,d) & has_point(set_intersection(I,J));
+end;
+
+definition
+  let A, R, I, J, K be set;
+  let a, b, c, d, e, f be object;
+  private pred AxisResultDef: axis_result(A,R,I,J,K,a,b,c,d,e,f) means
+    recovered(A,R,I,J,K,a,b,c,d,e,f) &
+    has_point(set_intersection(set_intersection(I,J),K)) &
+    (set_intersection(set_intersection(I,J),K) = set_intersection(I,J) iff
+      ends_inside(A,R,set_intersection(I,J),K));
+end;
+
+definition
+  let A, R be set;
+  private pred AxisLawDef: axis_law(A,R) means
+    for I, J, K being set holds for a, b, c, d, e, f being object st
+      closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) &
+      pairwise_overlap(I,J,K)
+    holds axis_result(A,R,I,J,K,a,b,c,d,e,f);
+end;
+
+:: The three supplied names denote actual cuts. No factorization is assumed.
+definition
+  let A, R, B, S, P, I, U, X be set;
+  let a, b, g, h be object;
+  pred BoxDef: ordered_box(A,R,B,S,P,I,U,X,a,b,g,h) means
+    endpoints(A,R,a,b) & endpoints(B,S,g,h) &
+    I = closed_interval(A,R,a,b) & U = closed_interval(B,S,g,h) &
+    X = closed_interval(cartesian_product(A,B),P,ordered_pair(a,g),ordered_pair(b,h));
+end;
+
+definition
+  let H, L, M be set;
+  private pred InhabitedDef: inhabited_rectangle(H,L,M) means
+    H = cartesian_product(L,M) & has_point(L) & has_point(M);
+end;
+
+definition
+  let A, R, B, S, P, L, M, H be set;
+  pred ProductSpanDef: product_span(A,R,B,S,P,L,M,H) means
+    for p, q, r, s being object st spans(A,R,L,p,q) & spans(B,S,M,r,s)
+    holds H = closed_interval(cartesian_product(A,B),P,ordered_pair(p,r),ordered_pair(q,s));
+end;
+
+definition
+  let A, R, B, S, P, L, M, H be set;
+  pred CommonBoxDef: common_box(A,R,B,S,P,L,M,H) means
+    H = cartesian_product(L,M) & has_point(H) & product_span(A,R,B,S,P,L,M,H);
+end;
+
+theorem ProductThreeIntervals:
+  for A, R, B, S, P being set st
+    total_order_on(A,R) & total_order_on(B,S) & product_order_on(A,R,B,S,P) holds
+  for I, J, K, U, V, W, X, Y, Z being set holds
+  for a, b, c, d, e, f, g, h, i, j, k, l being object st
+    ordered_box(A,R,B,S,P,I,U,X,a,b,g,h) &
+    ordered_box(A,R,B,S,P,J,V,Y,c,d,i,j) &
+    ordered_box(A,R,B,S,P,K,W,Z,e,f,k,l) & pairwise_overlap(X,Y,Z)
+  holds recovered(A,R,I,J,K,a,b,c,d,e,f) & recovered(B,S,U,V,W,g,h,i,j,k,l) &
+    common_box(A,R,B,S,P,set_intersection(set_intersection(I,J),K),
+      set_intersection(set_intersection(U,V),W),set_intersection(set_intersection(X,Y),Z)) &
+    (set_intersection(set_intersection(X,Y),Z) = set_intersection(X,Y) iff
+      ends_inside(A,R,set_intersection(I,J),K) & ends_inside(B,S,set_intersection(U,V),W))
+proof
+  :: The one-dimensional proof of #211, retaining the witnesses from Find.
+  Axis: (for A, R being set st total_order_on(A,R) holds axis_law(A,R))
+  proof
+    let A, R be set;
+    assume Order: total_order_on(A,R);
+    Partial: (partial_order_on(A,R))
+    proof
+      thus thesis by Order, TotalOrderDef, PartialOrderDef;
+    end;
+    Loops: (for x being object st x in A holds le(R,x,x))
+    proof
+      thus thesis by Partial, PartialOrderDef;
+    end;
+    Chain: (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z))
+    proof
+      thus thesis by Partial, PartialOrderDef;
+    end;
+    Compare: (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)))
+    proof
+      thus thesis by Order, TotalOrderDef;
+    end;
+
+    :: Existence is by totality, including ties.
+    Choices: (for a, c being object st a in A & c in A holds
+      max_exists(A,R,a,c) & min_exists(A,R,a,c))
+    proof
+      let a, c be object;
+      assume Points: a in A & c in A;
+      Either: (le(R,a,c) or le(R,c,a))
+      proof
+        Rule: (a in A & c in A implies (le(R,a,c) or le(R,c,a)))
+        proof
+          thus thesis by Compare;
+        end;
+        thus thesis by Points, Rule;
+      end;
+      AtA: (a in A & le(R,a,a))
+      proof
+        thus thesis by Points, Loops;
+      end;
+      AtC: (c in A & le(R,c,c))
+      proof
+        thus thesis by Points, Loops;
+      end;
+      Forward: (le(R,a,c) implies max_exists(A,R,a,c) & min_exists(A,R,a,c))
+      proof
+        assume Edge: le(R,a,c);
+        Max: (ex p being object st p in A & larger(A,R,a,c,p))
+        proof
+          take c;
+          thus thesis by AtC, Edge, LargerDef;
+        end;
+        Min: (ex q being object st q in A & smaller(A,R,a,c,q))
+        proof
+          take a;
+          thus thesis by AtA, Edge, SmallerDef;
+        end;
+        thus thesis by Max, Min, MaxExistsDef, MinExistsDef;
+      end;
+      Backward: (le(R,c,a) implies max_exists(A,R,a,c) & min_exists(A,R,a,c))
+      proof
+        assume Edge: le(R,c,a);
+        Max: (ex p being object st p in A & larger(A,R,a,c,p))
+        proof
+          take a;
+          thus thesis by AtA, Edge, LargerDef;
+        end;
+        Min: (ex q being object st q in A & smaller(A,R,a,c,q))
+        proof
+          take c;
+          thus thesis by AtC, Edge, SmallerDef;
+        end;
+        thus thesis by Max, Min, MaxExistsDef, MinExistsDef;
+      end;
+      thus thesis by Either, Forward, Backward;
+    end;
+
+    :: Test the chosen lower bound from above and the upper bound from below.
+    MaxTest: (for a, c, p, t being object st larger(A,R,a,c,p)
+      holds (le(R,p,t) iff le(R,a,t) & le(R,c,t)))
+    proof
+      let a, c, p, t be object;
+      assume Pick: larger(A,R,a,c,p);
+      Edges: (le(R,a,p) & le(R,c,p))
+      proof
+        thus thesis by Pick, LargerDef;
+      end;
+      OneOf: (p = a or p = c)
+      proof
+        thus thesis by Pick, LargerDef;
+      end;
+      First: (le(R,a,p) & le(R,p,t) implies le(R,a,t))
+      proof
+        thus thesis by Chain;
+      end;
+      Second: (le(R,c,p) & le(R,p,t) implies le(R,c,t))
+      proof
+        thus thesis by Chain;
+      end;
+      Back: (le(R,a,t) & le(R,c,t) implies le(R,p,t))
+      proof
+        Left: (p = a implies (le(R,p,t) iff le(R,a,t)))
+        proof
+          assume Same: p = a;
+          thus thesis by Same;
+        end;
+        Right: (p = c implies (le(R,p,t) iff le(R,c,t)))
+        proof
+          assume Same: p = c;
+          thus thesis by Same;
+        end;
+        thus thesis by OneOf, Left, Right;
+      end;
+      thus thesis by Edges, First, Second, Back;
+    end;
+
+    MinTest: (for b, d, q, t being object st smaller(A,R,b,d,q)
+      holds (le(R,t,q) iff le(R,t,b) & le(R,t,d)))
+    proof
+      let b, d, q, t be object;
+      assume Pick: smaller(A,R,b,d,q);
+      Edges: (le(R,q,b) & le(R,q,d))
+      proof
+        thus thesis by Pick, SmallerDef;
+      end;
+      OneOf: (q = b or q = d)
+      proof
+        thus thesis by Pick, SmallerDef;
+      end;
+      First: (le(R,t,q) & le(R,q,b) implies le(R,t,b))
+      proof
+        thus thesis by Chain;
+      end;
+      Second: (le(R,t,q) & le(R,q,d) implies le(R,t,d))
+      proof
+        thus thesis by Chain;
+      end;
+      Back: (le(R,t,b) & le(R,t,d) implies le(R,t,q))
+      proof
+        Left: (q = b implies (le(R,t,q) iff le(R,t,b)))
+        proof
+          assume Same: q = b;
+          thus thesis by Same;
+        end;
+        Right: (q = d implies (le(R,t,q) iff le(R,t,d)))
+        proof
+          assume Same: q = d;
+          thus thesis by Same;
+        end;
+        thus thesis by OneOf, Left, Right;
+      end;
+      thus thesis by Edges, First, Second, Back;
+    end;
+
+    :: Read each supplied interval through the pointwise law of #148.
+    Read: (for I being set holds for a, b, x being object st closed_on(A,R,I,a,b)
+      holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+    proof
+      let I be set;
+      let a, b, x be object;
+      assume Given: closed_on(A,R,I,a,b);
+      Law: (for t being object holds (t in I iff t in A & le(R,a,t) & le(R,t,b)))
+      proof
+        thus thesis by Given, ClosedOnDef, IntervalLawDef, LeDef;
+      end;
+      thus thesis by Law;
+    end;
+
+    :: Each overlap witness supplies both cross inequalities.
+    Cross: (for I, J being set holds for a, b, c, d being object st
+      closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & has_point(set_intersection(I,J))
+      holds crosses(R,a,b,c,d))
+    proof
+      let I, J be set;
+      let a, b, c, d be object;
+      assume Data: closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & has_point(set_intersection(I,J));
+      Found: (has_point(set_intersection(I,J)))
+      proof
+        thus thesis by Data;
+      end;
+      Each: (for x being object st x in set_intersection(I,J) holds crosses(R,a,b,c,d))
+      proof
+        let x be object;
+        assume Hit: x in set_intersection(I,J);
+        Left: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+        proof
+          Given: (closed_on(A,R,I,a,b))
+          proof
+            thus thesis by Data;
+          end;
+          Rule: (closed_on(A,R,I,a,b) implies
+            (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Given, Rule;
+        end;
+        InLeft: (le(R,a,x) & le(R,x,b))
+        proof
+          thus thesis by Hit, SetIntersectionDef, Left;
+        end;
+        Right: (x in J iff x in A & le(R,c,x) & le(R,x,d))
+        proof
+          Given: (closed_on(A,R,J,c,d))
+          proof
+            thus thesis by Data;
+          end;
+          Rule: (closed_on(A,R,J,c,d) implies
+            (x in J iff x in A & le(R,c,x) & le(R,x,d)))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Given, Rule;
+        end;
+        InRight: (le(R,c,x) & le(R,x,d))
+        proof
+          thus thesis by Hit, SetIntersectionDef, Right;
+        end;
+        Across: (le(R,a,x) & le(R,x,d) implies le(R,a,d))
+        proof
+          thus thesis by Chain;
+        end;
+        Return: (le(R,c,x) & le(R,x,b) implies le(R,c,b))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by InLeft, InRight, Across, Return, CrossDef;
+      end;
+      thus thesis by Found, HasPointDef, Each;
+    end;
+
+    :: Close a pair using the two cross inequalities, without choosing
+    :: any point in their intersection in advance.
+    Meet: (for I, J being set holds for a, b, c, d, p, q being object st
+      closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & crosses(R,a,b,c,d) &
+      picks(A,R,a,b,c,d,p,q)
+      holds spans(A,R,set_intersection(I,J),p,q))
+    proof
+      let I, J be set;
+      let a, b, c, d, p, q be object;
+      assume Data: closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & crosses(R,a,b,c,d) &
+        picks(A,R,a,b,c,d,p,q);
+      Max: (larger(A,R,a,c,p))
+      proof
+        thus thesis by Data, PicksDef;
+      end;
+      Min: (smaller(A,R,b,d,q))
+      proof
+        thus thesis by Data, PicksDef;
+      end;
+      Ends: (endpoints(A,R,p,q))
+      proof
+        Left: (closed_on(A,R,I,a,b))
+        proof
+          thus thesis by Data;
+        end;
+        Right: (closed_on(A,R,J,c,d))
+        proof
+          thus thesis by Data;
+        end;
+        AB: (le(R,a,b))
+        proof
+          thus thesis by Left, ClosedOnDef, EndsDef;
+        end;
+        CD: (le(R,c,d))
+        proof
+          thus thesis by Right, ClosedOnDef, EndsDef;
+        end;
+        Mixed: (le(R,a,d) & le(R,c,b))
+        proof
+          thus thesis by Data, CrossDef;
+        end;
+        PB: (le(R,p,b))
+        proof
+          Rule: (larger(A,R,a,c,p) implies (le(R,p,b) iff le(R,a,b) & le(R,c,b)))
+          proof
+            thus thesis by MaxTest;
+          end;
+          thus thesis by Max, AB, Mixed, Rule;
+        end;
+        PD: (le(R,p,d))
+        proof
+          Rule: (larger(A,R,a,c,p) implies (le(R,p,d) iff le(R,a,d) & le(R,c,d)))
+          proof
+            thus thesis by MaxTest;
+          end;
+          thus thesis by Max, CD, Mixed, Rule;
+        end;
+        PQ: (le(R,p,q))
+        proof
+          Rule: (smaller(A,R,b,d,q) implies (le(R,p,q) iff le(R,p,b) & le(R,p,d)))
+          proof
+            thus thesis by MinTest;
+          end;
+          thus thesis by Min, PB, PD, Rule;
+        end;
+        P: (p in A)
+        proof
+          thus thesis by Max, LargerDef;
+        end;
+        Q: (q in A)
+        proof
+          thus thesis by Min, SmallerDef;
+        end;
+        thus thesis by P, Q, PQ, EndsDef;
+      end;
+      Members: (for x being object holds
+        (x in set_intersection(I,J) iff x in A & le(R,p,x) & le(R,x,q)))
+      proof
+        let x be object;
+        Left: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+        proof
+          Given: (closed_on(A,R,I,a,b))
+          proof
+            thus thesis by Data;
+          end;
+          Rule: (closed_on(A,R,I,a,b) implies
+            (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Given, Rule;
+        end;
+        Right: (x in J iff x in A & le(R,c,x) & le(R,x,d))
+        proof
+          Given: (closed_on(A,R,J,c,d))
+          proof
+            thus thesis by Data;
+          end;
+          Rule: (closed_on(A,R,J,c,d) implies
+            (x in J iff x in A & le(R,c,x) & le(R,x,d)))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Given, Rule;
+        end;
+        Lower: (le(R,p,x) iff le(R,a,x) & le(R,c,x))
+        proof
+          Rule: (larger(A,R,a,c,p) implies (le(R,p,x) iff le(R,a,x) & le(R,c,x)))
+          proof
+            thus thesis by MaxTest;
+          end;
+          thus thesis by Max, Rule;
+        end;
+        Upper: (le(R,x,q) iff le(R,x,b) & le(R,x,d))
+        proof
+          Rule: (smaller(A,R,b,d,q) implies (le(R,x,q) iff le(R,x,b) & le(R,x,d)))
+          proof
+            thus thesis by MinTest;
+          end;
+          thus thesis by Min, Rule;
+        end;
+        Narrow: (x in set_intersection(I,J) implies x in A & le(R,p,x) & le(R,x,q))
+        proof
+          assume Hit: x in set_intersection(I,J);
+          First: (x in A & le(R,a,x) & le(R,x,b))
+          proof
+            thus thesis by Hit, SetIntersectionDef, Left;
+          end;
+          Last: (x in A & le(R,c,x) & le(R,x,d))
+          proof
+            thus thesis by Hit, SetIntersectionDef, Right;
+          end;
+          Low: (le(R,p,x))
+          proof
+            thus thesis by First, Last, Lower;
+          end;
+          High: (le(R,x,q))
+          proof
+            thus thesis by First, Last, Upper;
+          end;
+          thus thesis by First, Low, High;
+        end;
+        Expand: (x in A & le(R,p,x) & le(R,x,q) implies x in set_intersection(I,J))
+        proof
+          assume Between: x in A & le(R,p,x) & le(R,x,q);
+          Low: (le(R,a,x) & le(R,c,x))
+          proof
+            thus thesis by Between, Lower;
+          end;
+          High: (le(R,x,b) & le(R,x,d))
+          proof
+            thus thesis by Between, Upper;
+          end;
+          Point: (x in A)
+          proof
+            thus thesis by Between;
+          end;
+          InLeft: (x in I)
+          proof
+            thus thesis by Point, Low, High, Left;
+          end;
+          InRight: (x in J)
+          proof
+            thus thesis by Point, Low, High, Right;
+          end;
+          thus thesis by InLeft, InRight, SetIntersectionDef;
+        end;
+        thus thesis by Narrow, Expand;
+      end;
+      Law: (interval_law(A,R,set_intersection(I,J),p,q))
+      proof
+        thus thesis by Members, IntervalLawDef, LeDef;
+      end;
+      First: (p in set_intersection(I,J))
+      proof
+        Loop: (le(R,p,p))
+        proof
+          Rule: (p in A implies le(R,p,p))
+          proof
+            thus thesis by Loops;
+          end;
+          thus thesis by Ends, EndsDef, Rule;
+        end;
+        AtEnd: (p in set_intersection(I,J) iff p in A & le(R,p,p) & le(R,p,q))
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Ends, EndsDef, Loop, AtEnd;
+      end;
+      Last: (q in set_intersection(I,J))
+      proof
+        Loop: (le(R,q,q))
+        proof
+          Rule: (q in A implies le(R,q,q))
+          proof
+            thus thesis by Loops;
+          end;
+          thus thesis by Ends, EndsDef, Rule;
+        end;
+        AtEnd: (q in set_intersection(I,J) iff q in A & le(R,p,q) & le(R,q,q))
+        proof
+          thus thesis by Members;
+        end;
+        thus thesis by Ends, EndsDef, Loop, AtEnd;
+      end;
+      thus thesis by Ends, Law, First, Last, SpanDef, ClosedOnDef, ContainsEndsDef;
+    end;
+
+    :: Recover the guarded clause of IntervalEndpoints for the retained
+    :: interval P and use it to decide whether intersecting with K changes P.
+    Delete: (for P, K being set holds for p, q, e, f being object st
+      spans(A,R,P,p,q) & has_point(P) & closed_on(A,R,K,e,f)
+      holds (set_intersection(P,K) = P iff contains_ends(K,p,q)))
+    proof
+      let P, K be set;
+      let p, q, e, f be object;
+      assume Data: spans(A,R,P,p,q) & has_point(P) & closed_on(A,R,K,e,f);
+      Point: (has_point(P))
+      proof
+        thus thesis by Data;
+      end;
+      Inner: (closed_on(A,R,P,p,q))
+      proof
+        thus thesis by Data, SpanDef;
+      end;
+      Both: (p in P & q in P)
+      proof
+        thus thesis by Data, SpanDef, ContainsEndsDef;
+      end;
+      Outer: (closed_on(A,R,K,e,f))
+      proof
+        thus thesis by Data;
+      end;
+      Guarded: (encloses(R,P,e,f) iff (has_point(P) implies within_endpoints(R,p,q,e,f)))
+      proof
+        Necessary: (encloses(R,P,e,f) implies (has_point(P) implies within_endpoints(R,p,q,e,f)))
+        proof
+          assume All: encloses(R,P,e,f);
+          assume Inhabited: has_point(P);
+          Bounds: (for x being object st x in P holds
+            ordered_pair(e,x) in R & ordered_pair(x,f) in R)
+          proof
+            thus thesis by All, EnclosesDef;
+          end;
+          Low: (ordered_pair(e,p) in R)
+          proof
+            thus thesis by Both, Bounds;
+          end;
+          High: (ordered_pair(q,f) in R)
+          proof
+            thus thesis by Both, Bounds;
+          end;
+          thus thesis by Low, High, WithinDef;
+        end;
+        Sufficient: ((has_point(P) implies within_endpoints(R,p,q,e,f)) implies encloses(R,P,e,f))
+        proof
+          assume Test: has_point(P) implies within_endpoints(R,p,q,e,f);
+          Bounds: (for x being object st x in P holds le(R,e,x) & le(R,x,f))
+          proof
+            let x be object;
+            assume Hit: x in P;
+            Limits: (le(R,e,p) & le(R,q,f))
+            proof
+              thus thesis by Point, Test, WithinDef, LeDef;
+            end;
+            Inside: (le(R,p,x) & le(R,x,q))
+            proof
+              Rule: (closed_on(A,R,P,p,q) implies (x in P iff x in A & le(R,p,x) & le(R,x,q)))
+              proof
+                thus thesis by Read;
+              end;
+              thus thesis by Inner, Hit, Rule;
+            end;
+            Low: (le(R,e,p) & le(R,p,x) implies le(R,e,x))
+            proof
+              thus thesis by Chain;
+            end;
+            High: (le(R,x,q) & le(R,q,f) implies le(R,x,f))
+            proof
+              thus thesis by Chain;
+            end;
+            thus thesis by Limits, Inside, Low, High;
+          end;
+          thus thesis by Bounds, LeDef, EnclosesDef;
+        end;
+        thus thesis by Necessary, Sufficient;
+      end;
+      Stable: (set_intersection(P,K) = P iff encloses(R,P,e,f))
+      proof
+        Forward: (set_intersection(P,K) = P implies encloses(R,P,e,f))
+        proof
+          assume Same: set_intersection(P,K) = P;
+          All: (for x being object st x in P holds le(R,e,x) & le(R,x,f))
+          proof
+            let x be object;
+            assume Hit: x in P;
+            Common: (x in set_intersection(P,K))
+            proof
+              thus thesis by Hit, Same;
+            end;
+            Member: (x in K)
+            proof
+              thus thesis by Common, SetIntersectionDef;
+            end;
+            Rule: (closed_on(A,R,K,e,f) implies (x in K iff x in A & le(R,e,x) & le(R,x,f)))
+            proof
+              thus thesis by Read;
+            end;
+            thus thesis by Member, Outer, Rule;
+          end;
+          thus thesis by All, EnclosesDef, LeDef;
+        end;
+        Backward: (encloses(R,P,e,f) implies set_intersection(P,K) = P)
+        proof
+          assume All: encloses(R,P,e,f);
+          Bounds: (for x being object st x in P holds le(R,e,x) & le(R,x,f))
+          proof
+            thus thesis by All, EnclosesDef, LeDef;
+          end;
+          Same: (for x being object holds (x in set_intersection(P,K) iff x in P))
+          proof
+            let x be object;
+            Kept: (x in P implies x in K)
+            proof
+              assume Hit: x in P;
+              Carrier: (x in A)
+              proof
+                Rule: (closed_on(A,R,P,p,q) implies (x in P iff x in A & le(R,p,x) & le(R,x,q)))
+                proof
+                  thus thesis by Read;
+                end;
+                thus thesis by Inner, Hit, Rule;
+              end;
+              Edges: (le(R,e,x) & le(R,x,f))
+              proof
+                thus thesis by Hit, Bounds;
+              end;
+              Rule: (closed_on(A,R,K,e,f) implies (x in K iff x in A & le(R,e,x) & le(R,x,f)))
+              proof
+                thus thesis by Read;
+              end;
+              thus thesis by Outer, Carrier, Edges, Rule;
+            end;
+            thus thesis by Kept, SetIntersectionDef;
+          end;
+          thus thesis by Same;
+        end;
+        thus thesis by Forward, Backward;
+      end;
+      :: Apply equality to the two retained endpoints. In the opposite
+      :: direction use the guarded enclosure criterion just proved.
+      ToK: (set_intersection(P,K) = P implies contains_ends(K,p,q))
+      proof
+        assume Same: set_intersection(P,K) = P;
+        First: (p in set_intersection(P,K))
+        proof
+          thus thesis by Both, Same;
+        end;
+        Last: (q in set_intersection(P,K))
+        proof
+          thus thesis by Both, Same;
+        end;
+        thus thesis by First, Last, SetIntersectionDef, ContainsEndsDef;
+      end;
+      FromK: (contains_ends(K,p,q) implies encloses(R,P,e,f))
+      proof
+        assume Hit: contains_ends(K,p,q);
+        Low: (le(R,e,p))
+        proof
+          Rule: (closed_on(A,R,K,e,f) implies (p in K iff p in A & le(R,e,p) & le(R,p,f)))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Hit, ContainsEndsDef, Outer, Rule;
+        end;
+        High: (le(R,q,f))
+        proof
+          Rule: (closed_on(A,R,K,e,f) implies (q in K iff q in A & le(R,e,q) & le(R,q,f)))
+          proof
+            thus thesis by Read;
+          end;
+          thus thesis by Hit, ContainsEndsDef, Outer, Rule;
+        end;
+        Test: (within_endpoints(R,p,q,e,f))
+        proof
+          thus thesis by Low, High, WithinDef, LeDef;
+        end;
+        thus thesis by Test, Guarded;
+      end;
+      thus thesis by ToK, FromK, Stable;
+    end;
+
+    :: Jointly witness the new endpoints when intersecting with K.
+    Find: (for I, J being set holds for a, b, c, d being object st
+      closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & crosses(R,a,b,c,d)
+      holds realized(A,R,I,J,a,b,c,d))
+    proof
+      let I, J be set;
+      let a, b, c, d be object;
+      assume Data: closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & crosses(R,a,b,c,d);
+      Left: (closed_on(A,R,I,a,b))
+      proof
+        thus thesis by Data;
+      end;
+      Right: (closed_on(A,R,J,c,d))
+      proof
+        thus thesis by Data;
+      end;
+      Mixed: (crosses(R,a,b,c,d))
+      proof
+        thus thesis by Data;
+      end;
+      Lower: (max_exists(A,R,a,c))
+      proof
+        Points: (a in A & c in A)
+        proof
+          First: (a in A)
+          proof
+            thus thesis by Left, ClosedOnDef, EndsDef;
+          end;
+          Last: (c in A)
+          proof
+            thus thesis by Right, ClosedOnDef, EndsDef;
+          end;
+          thus thesis by First, Last;
+        end;
+        Rule: (a in A & c in A implies max_exists(A,R,a,c) & min_exists(A,R,a,c))
+        proof
+          thus thesis by Choices;
+        end;
+        thus thesis by Points, Rule;
+      end;
+      Upper: (min_exists(A,R,b,d))
+      proof
+        Points: (b in A & d in A)
+        proof
+          First: (b in A)
+          proof
+            thus thesis by Left, ClosedOnDef, EndsDef;
+          end;
+          Last: (d in A)
+          proof
+            thus thesis by Right, ClosedOnDef, EndsDef;
+          end;
+          thus thesis by First, Last;
+        end;
+        Rule: (b in A & d in A implies max_exists(A,R,b,d) & min_exists(A,R,b,d))
+        proof
+          thus thesis by Choices;
+        end;
+        thus thesis by Points, Rule;
+      end;
+      EachLower: (for p being object st p in A holds
+        (larger(A,R,a,c,p) implies realized(A,R,I,J,a,b,c,d)))
+      proof
+        let p be object;
+        assume CarrierP: p in A;
+        assume Max: larger(A,R,a,c,p);
+        EachUpper: (for q being object st q in A holds
+          (smaller(A,R,b,d,q) implies realized(A,R,I,J,a,b,c,d)))
+        proof
+          let q be object;
+          assume CarrierQ: q in A;
+          assume Min: smaller(A,R,b,d,q);
+          Pair: (spans(A,R,set_intersection(I,J),p,q))
+          proof
+            Rule: (closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & crosses(R,a,b,c,d) &
+              picks(A,R,a,b,c,d,p,q) implies spans(A,R,set_intersection(I,J),p,q))
+            proof
+              thus thesis by Meet;
+            end;
+            thus thesis by Left, Right, Mixed, Max, Min, Rule, PicksDef;
+          end;
+          Witness: (ex u, v being object st larger(A,R,a,c,u) & smaller(A,R,b,d,v) &
+            spans(A,R,set_intersection(I,J),u,v))
+          proof
+            take p, q;
+            thus thesis by Max, Min, Pair;
+          end;
+          Point: (ex x being object st x in set_intersection(I,J))
+          proof
+            take p;
+            thus thesis by Pair, SpanDef, ContainsEndsDef;
+          end;
+          thus thesis by Witness, BoundsDef, Point, HasPointDef, RealizedDef;
+        end;
+        thus thesis by Upper, MinExistsDef, EachUpper;
+      end;
+      thus thesis by Lower, MaxExistsDef, EachLower;
+    end;
+
+    Three: (for I, J, K being set holds for a, b, c, d, e, f being object st
+      closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) &
+      pairwise_overlap(I,J,K)
+      holds axis_result(A,R,I,J,K,a,b,c,d,e,f))
+    proof
+      let I, J, K be set;
+      let a, b, c, d, e, f be object;
+      assume Given: closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) &
+        pairwise_overlap(I,J,K);
+      Data: (closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) &
+        has_point(set_intersection(I,J)) & has_point(set_intersection(I,K)) &
+        has_point(set_intersection(J,K)))
+      proof
+        thus thesis by Given, OverlapsDef;
+      end;
+      Left: (closed_on(A,R,I,a,b))
+      proof
+        thus thesis by Data;
+      end;
+      Right: (closed_on(A,R,J,c,d))
+      proof
+        thus thesis by Data;
+      end;
+      Third: (closed_on(A,R,K,e,f))
+      proof
+        thus thesis by Data;
+      end;
+      PointIJ: (has_point(set_intersection(I,J)))
+      proof
+        thus thesis by Data;
+      end;
+      Mixed: (crosses(R,a,b,c,d))
+      proof
+        Rule: (closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & has_point(set_intersection(I,J))
+          implies crosses(R,a,b,c,d))
+        proof
+          thus thesis by Cross;
+        end;
+        thus thesis by Left, Right, PointIJ, Rule;
+      end;
+      PointIK: (has_point(set_intersection(I,K)))
+      proof
+        thus thesis by Data;
+      end;
+      AcrossI: (crosses(R,a,b,e,f))
+      proof
+        Rule: (closed_on(A,R,I,a,b) & closed_on(A,R,K,e,f) & has_point(set_intersection(I,K))
+          implies crosses(R,a,b,e,f))
+        proof
+          thus thesis by Cross;
+        end;
+        thus thesis by Left, Third, PointIK, Rule;
+      end;
+      PointJK: (has_point(set_intersection(J,K)))
+      proof
+        thus thesis by Data;
+      end;
+      AcrossJ: (crosses(R,c,d,e,f))
+      proof
+        Rule: (closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) & has_point(set_intersection(J,K))
+          implies crosses(R,c,d,e,f))
+        proof
+          thus thesis by Cross;
+        end;
+        thus thesis by Right, Third, PointJK, Rule;
+      end;
+      Lower: (max_exists(A,R,a,c))
+      proof
+        Points: (a in A & c in A)
+        proof
+          First: (a in A)
+          proof
+            thus thesis by Left, ClosedOnDef, EndsDef;
+          end;
+          Last: (c in A)
+          proof
+            thus thesis by Right, ClosedOnDef, EndsDef;
+          end;
+          thus thesis by First, Last;
+        end;
+        Rule: (a in A & c in A implies max_exists(A,R,a,c) & min_exists(A,R,a,c))
+        proof
+          thus thesis by Choices;
+        end;
+        thus thesis by Points, Rule;
+      end;
+      Upper: (min_exists(A,R,b,d))
+      proof
+        Points: (b in A & d in A)
+        proof
+          First: (b in A)
+          proof
+            thus thesis by Left, ClosedOnDef, EndsDef;
+          end;
+          Last: (d in A)
+          proof
+            thus thesis by Right, ClosedOnDef, EndsDef;
+          end;
+          thus thesis by First, Last;
+        end;
+        Rule: (b in A & d in A implies max_exists(A,R,b,d) & min_exists(A,R,b,d))
+        proof
+          thus thesis by Choices;
+        end;
+        thus thesis by Points, Rule;
+      end;
+      EachLower: (for p being object st p in A holds
+        (larger(A,R,a,c,p) implies axis_result(A,R,I,J,K,a,b,c,d,e,f)))
+      proof
+        let p be object;
+        assume CarrierP: p in A;
+        assume Max: larger(A,R,a,c,p);
+        EachUpper: (for q being object st q in A holds
+          (smaller(A,R,b,d,q) implies axis_result(A,R,I,J,K,a,b,c,d,e,f)))
+        proof
+          let q be object;
+          assume CarrierQ: q in A;
+          assume Min: smaller(A,R,b,d,q);
+          Pair: (spans(A,R,set_intersection(I,J),p,q))
+          proof
+            Rule: (closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & crosses(R,a,b,c,d) &
+              picks(A,R,a,b,c,d,p,q) implies spans(A,R,set_intersection(I,J),p,q))
+            proof
+              thus thesis by Meet;
+            end;
+            thus thesis by Left, Right, Mixed, Max, Min, Rule, PicksDef;
+          end;
+          :: The two other overlaps put p below f and q above e.
+          Across: (crosses(R,p,q,e,f))
+          proof
+            Low: (le(R,p,f))
+            proof
+              Rule: (larger(A,R,a,c,p) implies (le(R,p,f) iff le(R,a,f) & le(R,c,f)))
+              proof
+                thus thesis by MaxTest;
+              end;
+              thus thesis by AcrossI, AcrossJ, CrossDef, Max, Rule;
+            end;
+            High: (le(R,e,q))
+            proof
+              Rule: (smaller(A,R,b,d,q) implies (le(R,e,q) iff le(R,e,b) & le(R,e,d)))
+              proof
+                thus thesis by MinTest;
+              end;
+              thus thesis by AcrossI, AcrossJ, CrossDef, Min, Rule;
+            end;
+            thus thesis by Low, High, CrossDef;
+          end;
+          Triple: (realized(A,R,set_intersection(I,J),K,p,q,e,f))
+          proof
+            Retained: (closed_on(A,R,set_intersection(I,J),p,q))
+            proof
+              thus thesis by Pair, SpanDef;
+            end;
+            Rule: (closed_on(A,R,set_intersection(I,J),p,q) & closed_on(A,R,K,e,f) &
+              crosses(R,p,q,e,f) implies realized(A,R,set_intersection(I,J),K,p,q,e,f))
+            proof
+              thus thesis by Find;
+            end;
+            thus thesis by Retained, Third, Across, Rule;
+          end;
+          Removal: (set_intersection(set_intersection(I,J),K) = set_intersection(I,J)
+            iff contains_ends(K,p,q))
+          proof
+            Rule: (spans(A,R,set_intersection(I,J),p,q) & has_point(set_intersection(I,J)) &
+              closed_on(A,R,K,e,f) implies
+              (set_intersection(set_intersection(I,J),K) = set_intersection(I,J)
+                iff contains_ends(K,p,q)))
+            proof
+              thus thesis by Delete;
+            end;
+            thus thesis by Pair, PointIJ, Third, Rule;
+          end;
+          :: Keep the test independent of the chosen maximum and minimum.
+          Check: (set_intersection(set_intersection(I,J),K) = set_intersection(I,J) iff
+            ends_inside(A,R,set_intersection(I,J),K))
+          proof
+            Forward: (set_intersection(set_intersection(I,J),K) = set_intersection(I,J)
+              implies ends_inside(A,R,set_intersection(I,J),K))
+            proof
+              assume Same: set_intersection(set_intersection(I,J),K) = set_intersection(I,J);
+              Every: (for r, s being object st spans(A,R,set_intersection(I,J),r,s)
+                holds contains_ends(K,r,s))
+              proof
+                let r, s be object;
+                assume Bounds: spans(A,R,set_intersection(I,J),r,s);
+                Rule: (spans(A,R,set_intersection(I,J),r,s) & has_point(set_intersection(I,J)) &
+                  closed_on(A,R,K,e,f) implies
+                  (set_intersection(set_intersection(I,J),K) = set_intersection(I,J)
+                    iff contains_ends(K,r,s)))
+                proof
+                  thus thesis by Delete;
+                end;
+                thus thesis by Rule, Bounds, PointIJ, Third, Same;
+              end;
+              thus thesis by Every, EndsInsideDef;
+            end;
+            Backward: (ends_inside(A,R,set_intersection(I,J),K) implies
+              set_intersection(set_intersection(I,J),K) = set_intersection(I,J))
+            proof
+              assume All: ends_inside(A,R,set_intersection(I,J),K);
+              Every: (for r, s being object st spans(A,R,set_intersection(I,J),r,s)
+                holds contains_ends(K,r,s))
+              proof
+                thus thesis by All, EndsInsideDef;
+              end;
+              Test: (spans(A,R,set_intersection(I,J),p,q) implies contains_ends(K,p,q))
+              proof
+                thus thesis by Every;
+              end;
+              thus thesis by Test, Pair, Removal;
+            end;
+            thus thesis by Forward, Backward;
+          end;
+          BoundsFound: (intersection_bounds(A,R,set_intersection(I,J),K,p,q,e,f))
+          proof
+            thus thesis by Triple, RealizedDef;
+          end;
+          Witness: (ex r, s being object st larger(A,R,a,c,r) & smaller(A,R,b,d,s) &
+            spans(A,R,set_intersection(I,J),r,s) &
+            intersection_bounds(A,R,set_intersection(I,J),K,r,s,e,f) &
+            (set_intersection(set_intersection(I,J),K) = set_intersection(I,J)
+              iff contains_ends(K,r,s)))
+          proof
+            take p, q;
+            thus thesis by Max, Min, Pair, BoundsFound, Removal;
+          end;
+          thus thesis by Witness, RecoveryDef, Triple, RealizedDef, Check, AxisResultDef;
+        end;
+        thus thesis by Upper, MinExistsDef, EachUpper;
+      end;
+      thus thesis by Lower, MaxExistsDef, EachLower;
+    end;
+    thus thesis by Three, AxisLawDef;
+  end;
+
+  let A, R, B, S, P be set;
+  assume Orders: total_order_on(A,R) & total_order_on(B,S) & product_order_on(A,R,B,S,P);
+  :: The product comparison is used in both directions, as in #138.
+  Compare: (for x, y, z, w being object holds
+    (le(P,ordered_pair(x,y),ordered_pair(z,w)) iff le(R,x,z) & le(S,y,w)))
+  proof
+    thus thesis by Orders, ProductOrderDef;
+  end;
+  Product: (for X, Y being set holds for x, y being object holds
+    (ordered_pair(x,y) in cartesian_product(X,Y) iff x in X & y in Y))
+  proof
+    thus thesis by CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+  end;
+
+  :: Name the three cuts locally. No interval law is a premise of the theorem.
+  Cuts: (for I, J, K being set holds for a, u, b, v being object st I = closed_interval(A,R,a,b) &
+    J = closed_interval(B,S,u,v) &
+    K = closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v))
+    holds K = cartesian_product(I,J))
+  proof
+    let I, J, K be set;
+    let a, u, b, v be object;
+    assume Names: I = closed_interval(A,R,a,b) & J = closed_interval(B,S,u,v) &
+      K = closed_interval(cartesian_product(A,B),P,ordered_pair(a,u),ordered_pair(b,v));
+    First: (for x being object holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+    proof
+      thus thesis by Names, IntervalDef;
+    end;
+    Second: (for y being object holds (y in J iff y in B & le(S,u,y) & le(S,y,v)))
+    proof
+      thus thesis by Names, IntervalDef;
+    end;
+    Both: (for p being object holds (p in K iff p in cartesian_product(A,B) &
+      le(P,ordered_pair(a,u),p) & le(P,p,ordered_pair(b,v))))
+    proof
+      thus thesis by Names, IntervalDef;
+    end;
+
+    :: Split the two comparisons separately before reassembling each factor.
+    Pairs: (for x, y being object holds
+      (ordered_pair(x,y) in K iff ordered_pair(x,y) in cartesian_product(I,J)))
+    proof
+      let x, y be object;
+      Grid: (ordered_pair(x,y) in cartesian_product(A,B) iff x in A & y in B)
+      proof
+        thus thesis by Product;
+      end;
+      Box: (ordered_pair(x,y) in cartesian_product(I,J) iff x in I & y in J)
+      proof
+        thus thesis by Product;
+      end;
+      Left: (x in I iff x in A & le(R,a,x) & le(R,x,b))
+      proof
+        thus thesis by First;
+      end;
+      Right: (y in J iff y in B & le(S,u,y) & le(S,y,v))
+      proof
+        thus thesis by Second;
+      end;
+      Between: (ordered_pair(x,y) in K iff ordered_pair(x,y) in cartesian_product(A,B) &
+        le(P,ordered_pair(a,u),ordered_pair(x,y)) & le(P,ordered_pair(x,y),ordered_pair(b,v)))
+      proof
+        thus thesis by Both;
+      end;
+      Lower: (le(P,ordered_pair(a,u),ordered_pair(x,y)) iff le(R,a,x) & le(S,u,y))
+      proof
+        thus thesis by Compare;
+      end;
+      Upper: (le(P,ordered_pair(x,y),ordered_pair(b,v)) iff le(R,x,b) & le(S,y,v))
+      proof
+        thus thesis by Compare;
+      end;
+      Split: (ordered_pair(x,y) in K implies ordered_pair(x,y) in cartesian_product(I,J))
+      proof
+        assume Hit: ordered_pair(x,y) in K;
+        Point: (x in A & y in B)
+        proof
+          thus thesis by Hit, Between, Grid;
+        end;
+        Above: (le(R,a,x) & le(S,u,y))
+        proof
+          thus thesis by Hit, Between, Lower;
+        end;
+        Below: (le(R,x,b) & le(S,y,v))
+        proof
+          thus thesis by Hit, Between, Upper;
+        end;
+        InFirst: (x in I)
+        proof
+          Bounds: (le(R,a,x) & le(R,x,b))
+          proof
+            thus thesis by Above, Below;
+          end;
+          thus thesis by Point, Bounds, Left;
+        end;
+        InSecond: (y in J)
+        proof
+          Bounds: (le(S,u,y) & le(S,y,v))
+          proof
+            thus thesis by Above, Below;
+          end;
+          thus thesis by Point, Bounds, Right;
+        end;
+        thus thesis by InFirst, InSecond, Box;
+      end;
+      Assemble: (ordered_pair(x,y) in cartesian_product(I,J) implies ordered_pair(x,y) in K)
+      proof
+        assume Hit: ordered_pair(x,y) in cartesian_product(I,J);
+        InFirst: (x in I)
+        proof
+          thus thesis by Hit, Box;
+        end;
+        InSecond: (y in J)
+        proof
+          thus thesis by Hit, Box;
+        end;
+        X: (x in A & le(R,a,x) & le(R,x,b))
+        proof
+          thus thesis by InFirst, Left;
+        end;
+        Y: (y in B & le(S,u,y) & le(S,y,v))
+        proof
+          thus thesis by InSecond, Right;
+        end;
+        Point: (ordered_pair(x,y) in cartesian_product(A,B))
+        proof
+          Carriers: (x in A & y in B)
+          proof
+            thus thesis by X, Y;
+          end;
+          thus thesis by Carriers, Grid;
+        end;
+        Above: (le(P,ordered_pair(a,u),ordered_pair(x,y)))
+        proof
+          Bounds: (le(R,a,x) & le(S,u,y))
+          proof
+            thus thesis by X, Y;
+          end;
+          thus thesis by Bounds, Lower;
+        end;
+        Below: (le(P,ordered_pair(x,y),ordered_pair(b,v)))
+        proof
+          Bounds: (le(R,x,b) & le(S,y,v))
+          proof
+            thus thesis by X, Y;
+          end;
+          thus thesis by Bounds, Upper;
+        end;
+        thus thesis by Point, Above, Below, Between;
+      end;
+      thus thesis by Split, Assemble;
+    end;
+
+    :: Decode an arbitrary member on the side where it is known to lie.
+    Members: (for p being object holds (p in K iff p in cartesian_product(I,J)))
+    proof
+      let p be object;
+      Forward: (p in K implies p in cartesian_product(I,J))
+      proof
+        assume Hit: p in K;
+        Test: (p in K iff p in cartesian_product(A,B) &
+          le(P,ordered_pair(a,u),p) & le(P,p,ordered_pair(b,v)))
+        proof
+          thus thesis by Both;
+        end;
+        Point: (p in cartesian_product(A,B))
+        proof
+          thus thesis by Hit, Test;
+        end;
+        Found: (ex x, y being object st x in A & y in B & p = ordered_pair(x,y))
+        proof
+          thus thesis by Point, CartesianProductDef;
+        end;
+        Each: (for x being object st x in A holds for y being object st y in B holds
+          (p = ordered_pair(x,y) implies p in cartesian_product(I,J)))
+        proof
+          let x be object;
+          assume FirstPoint: x in A;
+          let y be object;
+          assume SecondPoint: y in B;
+          assume Code: p = ordered_pair(x,y);
+          Rule: (ordered_pair(x,y) in K iff ordered_pair(x,y) in cartesian_product(I,J))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Code, Hit, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Backward: (p in cartesian_product(I,J) implies p in K)
+      proof
+        assume Hit: p in cartesian_product(I,J);
+        Found: (ex x, y being object st x in I & y in J & p = ordered_pair(x,y))
+        proof
+          thus thesis by Hit, CartesianProductDef;
+        end;
+        Each: (for x being object st x in I holds for y being object st y in J holds
+          (p = ordered_pair(x,y) implies p in K))
+        proof
+          let x be object;
+          assume FirstPoint: x in I;
+          let y be object;
+          assume SecondPoint: y in J;
+          assume Code: p = ordered_pair(x,y);
+          Rule: (ordered_pair(x,y) in K iff ordered_pair(x,y) in cartesian_product(I,J))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Code, Hit, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Members;
+  end;
+
+  :: A rectangle has a point exactly when each side supplies one.
+  BoxTest: (for X, Y, Z being set st Z = cartesian_product(X,Y) holds
+    (has_point(Z) iff has_point(X) & has_point(Y)))
+  proof
+    let X, Y, Z be set;
+    assume Shape: Z = cartesian_product(X,Y);
+    Forward: (has_point(Z) implies has_point(X) & has_point(Y))
+    proof
+      assume Present: has_point(Z);
+      Member: (ex p being object st p in Z)
+      proof
+        thus thesis by Present, HasPointDef;
+      end;
+      Each: (for p being object st p in Z holds has_point(X) & has_point(Y))
+      proof
+        let p be object;
+        assume Hit: p in Z;
+        Point: (p in cartesian_product(X,Y))
+        proof
+          thus thesis by Shape, Hit;
+        end;
+        Found: (ex x, y being object st x in X & y in Y & p = ordered_pair(x,y))
+        proof
+          thus thesis by Point, CartesianProductDef;
+        end;
+        Project: (for x being object st x in X holds for y being object st y in Y holds
+          (p = ordered_pair(x,y) implies has_point(X) & has_point(Y)))
+        proof
+          let x be object;
+          assume Left: x in X;
+          let y be object;
+          assume Right: y in Y;
+          assume Code: p = ordered_pair(x,y);
+          First: (ex t being object st t in X)
+          proof
+            take x;
+            thus thesis by Left;
+          end;
+          Second: (ex t being object st t in Y)
+          proof
+            take y;
+            thus thesis by Right;
+          end;
+          thus thesis by First, Second, HasPointDef;
+        end;
+        thus thesis by Found, Project;
+      end;
+      thus thesis by Member, Each;
+    end;
+    Backward: (has_point(X) & has_point(Y) implies has_point(Z))
+    proof
+      assume Points: has_point(X) & has_point(Y);
+      First: (ex x being object st x in X)
+      proof
+        thus thesis by Points, HasPointDef;
+      end;
+      Second: (ex y being object st y in Y)
+      proof
+        thus thesis by Points, HasPointDef;
+      end;
+      EachFirst: (for x being object st x in X holds has_point(Z))
+      proof
+        let x be object;
+        assume Left: x in X;
+        EachSecond: (for y being object st y in Y holds has_point(Z))
+        proof
+          let y be object;
+          assume Right: y in Y;
+          Rule: (ordered_pair(x,y) in cartesian_product(X,Y) iff x in X & y in Y)
+          proof
+            thus thesis by Product;
+          end;
+          Witness: (ex p being object st p in Z)
+          proof
+            take ordered_pair(x,y);
+            thus thesis by Left, Right, Rule, Shape;
+          end;
+          thus thesis by Witness, HasPointDef;
+        end;
+        thus thesis by Second, EachSecond;
+      end;
+      thus thesis by First, EachFirst;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: Identify the supplied factor cut with the pointwise law used in #211.
+  ReadCut: (for C, D, L being set holds for p, q being object st
+    endpoints(C,D,p,q) & L = closed_interval(C,D,p,q) holds closed_on(C,D,L,p,q))
+  proof
+    let C, D, L be set;
+    let p, q be object;
+    assume Data: endpoints(C,D,p,q) & L = closed_interval(C,D,p,q);
+    Members: (for x being object holds (x in L iff x in C & le(D,p,x) & le(D,x,q)))
+    proof
+      thus thesis by Data, IntervalDef;
+    end;
+    Law: (interval_law(C,D,L,p,q))
+    proof
+      thus thesis by Members, IntervalLawDef, LeDef;
+    end;
+    thus thesis by Data, Law, ClosedOnDef;
+  end;
+
+  SplitBox: (for I, U, X being set holds for a, b, g, h being object st
+    ordered_box(A,R,B,S,P,I,U,X,a,b,g,h) holds
+    closed_on(A,R,I,a,b) & closed_on(B,S,U,g,h) & X = cartesian_product(I,U))
+  proof
+    let I, U, X be set;
+    let a, b, g, h be object;
+    assume Given: ordered_box(A,R,B,S,P,I,U,X,a,b,g,h);
+    Left: (closed_on(A,R,I,a,b))
+    proof
+      Rule: (endpoints(A,R,a,b) & I = closed_interval(A,R,a,b) implies closed_on(A,R,I,a,b))
+      proof
+        thus thesis by ReadCut;
+      end;
+      thus thesis by Given, BoxDef, Rule;
+    end;
+    Right: (closed_on(B,S,U,g,h))
+    proof
+      Rule: (endpoints(B,S,g,h) & U = closed_interval(B,S,g,h) implies closed_on(B,S,U,g,h))
+      proof
+        thus thesis by ReadCut;
+      end;
+      thus thesis by Given, BoxDef, Rule;
+    end;
+    Shape: (X = cartesian_product(I,U))
+    proof
+      Rule: (I = closed_interval(A,R,a,b) & U = closed_interval(B,S,g,h) &
+        X = closed_interval(cartesian_product(A,B),P,ordered_pair(a,g),ordered_pair(b,h))
+        implies X = cartesian_product(I,U))
+      proof
+        thus thesis by Cuts;
+      end;
+      thus thesis by Given, BoxDef, Rule;
+    end;
+    thus thesis by Left, Right, Shape;
+  end;
+
+  :: Use the same interval identity in reverse at the new bounds.
+  Identify: (for C, D, L being set holds for p, q being object st
+    spans(C,D,L,p,q) holds L = closed_interval(C,D,p,q))
+  proof
+    let C, D, L be set;
+    let p, q be object;
+    assume Span: spans(C,D,L,p,q);
+    Law: (for x being object holds (x in L iff x in C & le(D,p,x) & le(D,x,q)))
+    proof
+      thus thesis by Span, SpanDef, ClosedOnDef, IntervalLawDef, LeDef;
+    end;
+    Members: (for x being object holds (x in L iff x in closed_interval(C,D,p,q)))
+    proof
+      let x be object;
+      Rule: (x in L iff x in C & le(D,p,x) & le(D,x,q))
+      proof
+        thus thesis by Law;
+      end;
+      thus thesis by Rule, IntervalDef;
+    end;
+    thus thesis by Members;
+  end;
+
+  AssembleBox: (for L, M, H being set st inhabited_rectangle(H,L,M)
+    holds common_box(A,R,B,S,P,L,M,H))
+  proof
+    let L, M, H be set;
+    assume Data: inhabited_rectangle(H,L,M);
+    Shape: (H = cartesian_product(L,M))
+    proof
+      thus thesis by Data, InhabitedDef;
+    end;
+    Present: (has_point(H))
+    proof
+      Rule: (H = cartesian_product(L,M) implies (has_point(H) iff has_point(L) & has_point(M)))
+      proof
+        thus thesis by BoxTest;
+      end;
+      thus thesis by Data, InhabitedDef, Rule;
+    end;
+    Every: (for p, q, r, s being object st spans(A,R,L,p,q) & spans(B,S,M,r,s)
+      holds H = closed_interval(cartesian_product(A,B),P,ordered_pair(p,r),ordered_pair(q,s)))
+    proof
+      let p, q, r, s be object;
+      assume Bounds: spans(A,R,L,p,q) & spans(B,S,M,r,s);
+      Left: (L = closed_interval(A,R,p,q))
+      proof
+        Rule: (spans(A,R,L,p,q) implies L = closed_interval(A,R,p,q))
+        proof
+          thus thesis by Identify;
+        end;
+        thus thesis by Bounds, Rule;
+      end;
+      Right: (M = closed_interval(B,S,r,s))
+      proof
+        Rule: (spans(B,S,M,r,s) implies M = closed_interval(B,S,r,s))
+        proof
+          thus thesis by Identify;
+        end;
+        thus thesis by Bounds, Rule;
+      end;
+      Rule: (L = closed_interval(A,R,p,q) & M = closed_interval(B,S,r,s) &
+        closed_interval(cartesian_product(A,B),P,ordered_pair(p,r),ordered_pair(q,s)) =
+        closed_interval(cartesian_product(A,B),P,ordered_pair(p,r),ordered_pair(q,s))
+        implies closed_interval(cartesian_product(A,B),P,ordered_pair(p,r),ordered_pair(q,s)) =
+          cartesian_product(L,M))
+      proof
+        thus thesis by Cuts;
+      end;
+      thus thesis by Left, Right, Rule, Shape;
+    end;
+    Span: (product_span(A,R,B,S,P,L,M,H))
+    proof
+      thus thesis by Every, ProductSpanDef;
+    end;
+    thus thesis by Shape, Present, Span, CommonBoxDef;
+  end;
+
+  :: Distribute a binary intersection, including for objects that are not pairs.
+  Intersect: (for I, J, U, V, X, Y being set st
+    X = cartesian_product(I,U) & Y = cartesian_product(J,V)
+    holds set_intersection(X,Y) = cartesian_product(set_intersection(I,J),set_intersection(U,V)))
+  proof
+    let I, J, U, V, X, Y be set;
+    assume Shapes: X = cartesian_product(I,U) & Y = cartesian_product(J,V);
+    Pairs: (for x, y being object holds (ordered_pair(x,y) in set_intersection(X,Y) iff
+      ordered_pair(x,y) in cartesian_product(set_intersection(I,J),set_intersection(U,V))))
+    proof
+      let x, y be object;
+      First: (ordered_pair(x,y) in X iff x in I & y in U)
+      proof
+        Rule: (ordered_pair(x,y) in cartesian_product(I,U) iff x in I & y in U)
+        proof
+          thus thesis by Product;
+        end;
+        thus thesis by Shapes, Rule;
+      end;
+      Second: (ordered_pair(x,y) in Y iff x in J & y in V)
+      proof
+        Rule: (ordered_pair(x,y) in cartesian_product(J,V) iff x in J & y in V)
+        proof
+          thus thesis by Product;
+        end;
+        thus thesis by Shapes, Rule;
+      end;
+      Both: (ordered_pair(x,y) in set_intersection(X,Y) iff
+        x in set_intersection(I,J) & y in set_intersection(U,V))
+      proof
+        Forward: (ordered_pair(x,y) in set_intersection(X,Y) implies
+          x in set_intersection(I,J) & y in set_intersection(U,V))
+        proof
+          assume Hit: ordered_pair(x,y) in set_intersection(X,Y);
+          Left: (x in I & y in U)
+          proof
+            thus thesis by Hit, SetIntersectionDef, First;
+          end;
+          Right: (x in J & y in V)
+          proof
+            thus thesis by Hit, SetIntersectionDef, Second;
+          end;
+          thus thesis by Left, Right, SetIntersectionDef;
+        end;
+        Backward: (x in set_intersection(I,J) & y in set_intersection(U,V)
+          implies ordered_pair(x,y) in set_intersection(X,Y))
+        proof
+          assume Hit: x in set_intersection(I,J) & y in set_intersection(U,V);
+          Left: (ordered_pair(x,y) in X)
+          proof
+            thus thesis by Hit, SetIntersectionDef, First;
+          end;
+          Right: (ordered_pair(x,y) in Y)
+          proof
+            thus thesis by Hit, SetIntersectionDef, Second;
+          end;
+          thus thesis by Left, Right, SetIntersectionDef;
+        end;
+        thus thesis by Forward, Backward;
+      end;
+      Rule: (ordered_pair(x,y) in cartesian_product(set_intersection(I,J),set_intersection(U,V))
+        iff x in set_intersection(I,J) & y in set_intersection(U,V))
+      proof
+        thus thesis by Product;
+      end;
+      thus thesis by Both, Rule;
+    end;
+    Members: (for t being object holds (t in set_intersection(X,Y) iff
+      t in cartesian_product(set_intersection(I,J),set_intersection(U,V))))
+    proof
+      let t be object;
+      Forward: (t in set_intersection(X,Y) implies
+        t in cartesian_product(set_intersection(I,J),set_intersection(U,V)))
+      proof
+        assume Hit: t in set_intersection(X,Y);
+        Point: (t in cartesian_product(I,U))
+        proof
+          thus thesis by Hit, SetIntersectionDef, Shapes;
+        end;
+        Found: (ex x, y being object st x in I & y in U &
+          t = ordered_pair(x,y))
+        proof
+          thus thesis by Point, CartesianProductDef;
+        end;
+        Each: (for x being object st x in I holds for y being object st y in U
+          holds (t = ordered_pair(x,y) implies t in cartesian_product(set_intersection(I,J),set_intersection(U,V))))
+        proof
+          let x be object;
+          assume Left: x in I;
+          let y be object;
+          assume Right: y in U;
+          assume Code: t = ordered_pair(x,y);
+          Rule: (ordered_pair(x,y) in set_intersection(X,Y) iff
+            ordered_pair(x,y) in cartesian_product(set_intersection(I,J),set_intersection(U,V)))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Hit, Code, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      Backward: (t in cartesian_product(set_intersection(I,J),set_intersection(U,V)) implies
+        t in set_intersection(X,Y))
+      proof
+        assume Hit: t in cartesian_product(set_intersection(I,J),set_intersection(U,V));
+        Found: (ex x, y being object st x in set_intersection(I,J) & y in set_intersection(U,V) &
+          t = ordered_pair(x,y))
+        proof
+          thus thesis by Hit, CartesianProductDef;
+        end;
+        Each: (for x being object st x in set_intersection(I,J) holds for y being object st y in set_intersection(U,V)
+          holds (t = ordered_pair(x,y) implies t in set_intersection(X,Y)))
+        proof
+          let x be object;
+          assume Left: x in set_intersection(I,J);
+          let y be object;
+          assume Right: y in set_intersection(U,V);
+          assume Code: t = ordered_pair(x,y);
+          Rule: (ordered_pair(x,y) in set_intersection(X,Y) iff
+            ordered_pair(x,y) in cartesian_product(set_intersection(I,J),set_intersection(U,V)))
+          proof
+            thus thesis by Pairs;
+          end;
+          thus thesis by Hit, Code, Rule;
+        end;
+        thus thesis by Found, Each;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+    thus thesis by Members;
+  end;
+
+  :: A coordinate can be tested against the other side of the source
+  :: rectangle only after obtaining a point there.
+  Project: (for H, L, M, D, N, O being set st
+    inhabited_rectangle(H,L,M) & D = cartesian_product(N,O) & H = D
+    holds L c= N & M c= O)
+  proof
+    let H, L, M, D, N, O be set;
+    assume Data: inhabited_rectangle(H,L,M) & D = cartesian_product(N,O) & H = D;
+    Source: (H = cartesian_product(L,M))
+    proof
+      thus thesis by Data, InhabitedDef;
+    end;
+    Target: (D = cartesian_product(N,O))
+    proof
+      thus thesis by Data;
+    end;
+    Same: (H = D)
+    proof
+      thus thesis by Data;
+    end;
+    Lift: (for x, y being object st x in L & y in M holds x in N & y in O)
+    proof
+      let x, y be object;
+      assume Points: x in L & y in M;
+      InSource: (ordered_pair(x,y) in H)
+      proof
+        Rule: (ordered_pair(x,y) in cartesian_product(L,M) iff x in L & y in M)
+        proof
+          thus thesis by Product;
+        end;
+        thus thesis by Points, Rule, Source;
+      end;
+      InTarget: (ordered_pair(x,y) in D)
+      proof
+        thus thesis by InSource, Same;
+      end;
+      Rule: (ordered_pair(x,y) in cartesian_product(N,O) iff x in N & y in O)
+      proof
+        thus thesis by Product;
+      end;
+      thus thesis by InTarget, Target, Rule;
+    end;
+    Left: (for x being object st x in L holds x in N)
+    proof
+      let x be object;
+      assume Hit: x in L;
+      Other: (ex y being object st y in M)
+      proof
+        thus thesis by Data, InhabitedDef, HasPointDef;
+      end;
+      Each: (for y being object st y in M holds x in N)
+      proof
+        let y be object;
+        assume Witness: y in M;
+        Rule: (x in L & y in M implies x in N & y in O)
+        proof
+          thus thesis by Lift;
+        end;
+        thus thesis by Hit, Witness, Rule;
+      end;
+      thus thesis by Other, Each;
+    end;
+    Right: (for y being object st y in M holds y in O)
+    proof
+      let y be object;
+      assume Hit: y in M;
+      Other: (ex x being object st x in L)
+      proof
+        thus thesis by Data, InhabitedDef, HasPointDef;
+      end;
+      Each: (for x being object st x in L holds y in O)
+      proof
+        let x be object;
+        assume Witness: x in L;
+        Rule: (x in L & y in M implies x in N & y in O)
+        proof
+          thus thesis by Lift;
+        end;
+        thus thesis by Hit, Witness, Rule;
+      end;
+      thus thesis by Other, Each;
+    end;
+    thus thesis by Left, Right, SubsetDef;
+  end;
+
+  Cancel: (for H, L, M, D, N, O being set st
+    inhabited_rectangle(H,L,M) & inhabited_rectangle(D,N,O)
+    holds (D = H iff N = L & O = M))
+  proof
+    let H, L, M, D, N, O be set;
+    assume Data: inhabited_rectangle(H,L,M) & inhabited_rectangle(D,N,O);
+    First: (H = cartesian_product(L,M))
+    proof
+      thus thesis by Data, InhabitedDef;
+    end;
+    Second: (D = cartesian_product(N,O))
+    proof
+      thus thesis by Data, InhabitedDef;
+    end;
+    Necessary: (D = H implies N = L & O = M)
+    proof
+      assume Same: D = H;
+      Outward: (L c= N & M c= O)
+      proof
+        Rule: (inhabited_rectangle(H,L,M) & D = cartesian_product(N,O) & H = D
+          implies L c= N & M c= O)
+        proof
+          thus thesis by Project;
+        end;
+        thus thesis by Data, Same, Second, Rule;
+      end;
+      Inward: (N c= L & O c= M)
+      proof
+        Rule: (inhabited_rectangle(D,N,O) & H = cartesian_product(L,M) & D = H
+          implies N c= L & O c= M)
+        proof
+          thus thesis by Project;
+        end;
+        thus thesis by Data, Same, First, Rule;
+      end;
+      Horizontal: (N = L)
+      proof
+        Members: (for x being object holds (x in N iff x in L))
+        proof
+          let x be object;
+          Forward: (x in N implies x in L)
+          proof
+            Law: (for t being object st t in N holds t in L)
+            proof
+              thus thesis by Inward, SubsetDef;
+            end;
+            thus thesis by Law;
+          end;
+          Backward: (x in L implies x in N)
+          proof
+            Law: (for t being object st t in L holds t in N)
+            proof
+              thus thesis by Outward, SubsetDef;
+            end;
+            thus thesis by Law;
+          end;
+          thus thesis by Forward, Backward;
+        end;
+        thus thesis by Members;
+      end;
+      Vertical: (O = M)
+      proof
+        Members: (for y being object holds (y in O iff y in M))
+        proof
+          let y be object;
+          Forward: (y in O implies y in M)
+          proof
+            Law: (for t being object st t in O holds t in M)
+            proof
+              thus thesis by Inward, SubsetDef;
+            end;
+            thus thesis by Law;
+          end;
+          Backward: (y in M implies y in O)
+          proof
+            Law: (for t being object st t in M holds t in O)
+            proof
+              thus thesis by Outward, SubsetDef;
+            end;
+            thus thesis by Law;
+          end;
+          thus thesis by Forward, Backward;
+        end;
+        thus thesis by Members;
+      end;
+      thus thesis by Horizontal, Vertical;
+    end;
+    Sufficient: (N = L & O = M implies D = H)
+    proof
+      assume Same: N = L & O = M;
+      thus thesis by Same, First, Second;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  :: Apply the product identities before using totality on either axis.
+  let I, J, K, U, V, W, X, Y, Z be set;
+  let a, b, c, d, e, f, g, h, i, j, k, l be object;
+  assume Data: ordered_box(A,R,B,S,P,I,U,X,a,b,g,h) &
+    ordered_box(A,R,B,S,P,J,V,Y,c,d,i,j) &
+    ordered_box(A,R,B,S,P,K,W,Z,e,f,k,l) & pairwise_overlap(X,Y,Z);
+  BoxX: (closed_on(A,R,I,a,b) & closed_on(B,S,U,g,h) & X = cartesian_product(I,U))
+  proof
+    Given: (ordered_box(A,R,B,S,P,I,U,X,a,b,g,h))
+    proof
+      thus thesis by Data;
+    end;
+    Rule: (ordered_box(A,R,B,S,P,I,U,X,a,b,g,h) implies
+      closed_on(A,R,I,a,b) & closed_on(B,S,U,g,h) & X = cartesian_product(I,U))
+    proof
+      thus thesis by SplitBox;
+    end;
+    thus thesis by Given, Rule;
+  end;
+  ShapeX: (X = cartesian_product(I,U))
+  proof
+    thus thesis by BoxX;
+  end;
+  BoxY: (closed_on(A,R,J,c,d) & closed_on(B,S,V,i,j) & Y = cartesian_product(J,V))
+  proof
+    Given: (ordered_box(A,R,B,S,P,J,V,Y,c,d,i,j))
+    proof
+      thus thesis by Data;
+    end;
+    Rule: (ordered_box(A,R,B,S,P,J,V,Y,c,d,i,j) implies
+      closed_on(A,R,J,c,d) & closed_on(B,S,V,i,j) & Y = cartesian_product(J,V))
+    proof
+      thus thesis by SplitBox;
+    end;
+    thus thesis by Given, Rule;
+  end;
+  ShapeY: (Y = cartesian_product(J,V))
+  proof
+    thus thesis by BoxY;
+  end;
+  BoxZ: (closed_on(A,R,K,e,f) & closed_on(B,S,W,k,l) & Z = cartesian_product(K,W))
+  proof
+    Given: (ordered_box(A,R,B,S,P,K,W,Z,e,f,k,l))
+    proof
+      thus thesis by Data;
+    end;
+    Rule: (ordered_box(A,R,B,S,P,K,W,Z,e,f,k,l) implies
+      closed_on(A,R,K,e,f) & closed_on(B,S,W,k,l) & Z = cartesian_product(K,W))
+    proof
+      thus thesis by SplitBox;
+    end;
+    thus thesis by Given, Rule;
+  end;
+  ShapeZ: (Z = cartesian_product(K,W))
+  proof
+    thus thesis by BoxZ;
+  end;
+  Overlaps: (pairwise_overlap(X,Y,Z))
+  proof
+    thus thesis by Data;
+  end;
+  ShapeXY: (set_intersection(X,Y) =
+    cartesian_product(set_intersection(I,J),set_intersection(U,V)))
+  proof
+    Rule: (X = cartesian_product(I,U) & Y = cartesian_product(J,V) implies
+      set_intersection(X,Y) = cartesian_product(set_intersection(I,J),set_intersection(U,V)))
+    proof
+      thus thesis by Intersect;
+    end;
+    thus thesis by ShapeX, ShapeY, Rule;
+  end;
+  PointsXY: (has_point(set_intersection(I,J)) & has_point(set_intersection(U,V)))
+  proof
+    Hit: (has_point(set_intersection(X,Y)))
+    proof
+      thus thesis by Overlaps, OverlapsDef;
+    end;
+    Rule: (set_intersection(X,Y) = cartesian_product(set_intersection(I,J),set_intersection(U,V))
+      implies (has_point(set_intersection(X,Y)) iff
+        has_point(set_intersection(I,J)) & has_point(set_intersection(U,V))))
+    proof
+      thus thesis by BoxTest;
+    end;
+    thus thesis by ShapeXY, Hit, Rule;
+  end;
+  ShapeXZ: (set_intersection(X,Z) =
+    cartesian_product(set_intersection(I,K),set_intersection(U,W)))
+  proof
+    Rule: (X = cartesian_product(I,U) & Z = cartesian_product(K,W) implies
+      set_intersection(X,Z) = cartesian_product(set_intersection(I,K),set_intersection(U,W)))
+    proof
+      thus thesis by Intersect;
+    end;
+    thus thesis by ShapeX, ShapeZ, Rule;
+  end;
+  PointsXZ: (has_point(set_intersection(I,K)) & has_point(set_intersection(U,W)))
+  proof
+    Hit: (has_point(set_intersection(X,Z)))
+    proof
+      thus thesis by Overlaps, OverlapsDef;
+    end;
+    Rule: (set_intersection(X,Z) = cartesian_product(set_intersection(I,K),set_intersection(U,W))
+      implies (has_point(set_intersection(X,Z)) iff
+        has_point(set_intersection(I,K)) & has_point(set_intersection(U,W))))
+    proof
+      thus thesis by BoxTest;
+    end;
+    thus thesis by ShapeXZ, Hit, Rule;
+  end;
+  ShapeYZ: (set_intersection(Y,Z) =
+    cartesian_product(set_intersection(J,K),set_intersection(V,W)))
+  proof
+    Rule: (Y = cartesian_product(J,V) & Z = cartesian_product(K,W) implies
+      set_intersection(Y,Z) = cartesian_product(set_intersection(J,K),set_intersection(V,W)))
+    proof
+      thus thesis by Intersect;
+    end;
+    thus thesis by ShapeY, ShapeZ, Rule;
+  end;
+  PointsYZ: (has_point(set_intersection(J,K)) & has_point(set_intersection(V,W)))
+  proof
+    Hit: (has_point(set_intersection(Y,Z)))
+    proof
+      thus thesis by Overlaps, OverlapsDef;
+    end;
+    Rule: (set_intersection(Y,Z) = cartesian_product(set_intersection(J,K),set_intersection(V,W))
+      implies (has_point(set_intersection(Y,Z)) iff
+        has_point(set_intersection(J,K)) & has_point(set_intersection(V,W))))
+    proof
+      thus thesis by BoxTest;
+    end;
+    thus thesis by ShapeYZ, Hit, Rule;
+  end;
+
+  Horizontal: (axis_result(A,R,I,J,K,a,b,c,d,e,f))
+  proof
+    Law: (axis_law(A,R))
+    proof
+      Rule: (total_order_on(A,R) implies axis_law(A,R))
+      proof
+        thus thesis by Axis;
+      end;
+      thus thesis by Orders, Rule;
+    end;
+    Each: (for E, F, G being set holds for p, q, r, s, t, u being object st
+      closed_on(A,R,E,p,q) & closed_on(A,R,F,r,s) & closed_on(A,R,G,t,u) &
+      pairwise_overlap(E,F,G) holds axis_result(A,R,E,F,G,p,q,r,s,t,u))
+    proof
+      thus thesis by Law, AxisLawDef;
+    end;
+    First: (closed_on(A,R,I,a,b))
+    proof
+      thus thesis by BoxX;
+    end;
+    Second: (closed_on(A,R,J,c,d))
+    proof
+      thus thesis by BoxY;
+    end;
+    Third: (closed_on(A,R,K,e,f))
+    proof
+      thus thesis by BoxZ;
+    end;
+    Points: (pairwise_overlap(I,J,K))
+    proof
+      thus thesis by PointsXY, PointsXZ, PointsYZ, OverlapsDef;
+    end;
+    Rule: (closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f) &
+      pairwise_overlap(I,J,K) implies axis_result(A,R,I,J,K,a,b,c,d,e,f))
+    proof
+      thus thesis by Each;
+    end;
+    thus thesis by First, Second, Third, Points, Rule;
+  end;
+  BoundsA: (recovered(A,R,I,J,K,a,b,c,d,e,f))
+  proof
+    thus thesis by Horizontal, AxisResultDef;
+  end;
+  PointA: (has_point(set_intersection(set_intersection(I,J),K)))
+  proof
+    thus thesis by Horizontal, AxisResultDef;
+  end;
+  TestA: (set_intersection(set_intersection(I,J),K) = set_intersection(I,J) iff
+    ends_inside(A,R,set_intersection(I,J),K))
+  proof
+    thus thesis by Horizontal, AxisResultDef;
+  end;
+
+  Vertical: (axis_result(B,S,U,V,W,g,h,i,j,k,l))
+  proof
+    Law: (axis_law(B,S))
+    proof
+      Rule: (total_order_on(B,S) implies axis_law(B,S))
+      proof
+        thus thesis by Axis;
+      end;
+      thus thesis by Orders, Rule;
+    end;
+    Each: (for E, F, G being set holds for p, q, r, s, t, u being object st
+      closed_on(B,S,E,p,q) & closed_on(B,S,F,r,s) & closed_on(B,S,G,t,u) &
+      pairwise_overlap(E,F,G) holds axis_result(B,S,E,F,G,p,q,r,s,t,u))
+    proof
+      thus thesis by Law, AxisLawDef;
+    end;
+    First: (closed_on(B,S,U,g,h))
+    proof
+      thus thesis by BoxX;
+    end;
+    Second: (closed_on(B,S,V,i,j))
+    proof
+      thus thesis by BoxY;
+    end;
+    Third: (closed_on(B,S,W,k,l))
+    proof
+      thus thesis by BoxZ;
+    end;
+    Points: (pairwise_overlap(U,V,W))
+    proof
+      thus thesis by PointsXY, PointsXZ, PointsYZ, OverlapsDef;
+    end;
+    Rule: (closed_on(B,S,U,g,h) & closed_on(B,S,V,i,j) & closed_on(B,S,W,k,l) &
+      pairwise_overlap(U,V,W) implies axis_result(B,S,U,V,W,g,h,i,j,k,l))
+    proof
+      thus thesis by Each;
+    end;
+    thus thesis by First, Second, Third, Points, Rule;
+  end;
+  BoundsB: (recovered(B,S,U,V,W,g,h,i,j,k,l))
+  proof
+    thus thesis by Vertical, AxisResultDef;
+  end;
+  PointB: (has_point(set_intersection(set_intersection(U,V),W)))
+  proof
+    thus thesis by Vertical, AxisResultDef;
+  end;
+  TestB: (set_intersection(set_intersection(U,V),W) = set_intersection(U,V) iff
+    ends_inside(B,S,set_intersection(U,V),W))
+  proof
+    thus thesis by Vertical, AxisResultDef;
+  end;
+
+  Retained: (inhabited_rectangle(set_intersection(X,Y),
+    set_intersection(I,J),set_intersection(U,V)))
+  proof
+    thus thesis by ShapeXY, PointsXY, InhabitedDef;
+  end;
+  Full: (inhabited_rectangle(set_intersection(set_intersection(X,Y),Z),
+    set_intersection(set_intersection(I,J),K),set_intersection(set_intersection(U,V),W)))
+  proof
+    Shape: (set_intersection(set_intersection(X,Y),Z) =
+      cartesian_product(set_intersection(set_intersection(I,J),K),set_intersection(set_intersection(U,V),W)))
+    proof
+      Rule: (set_intersection(X,Y) = cartesian_product(set_intersection(I,J),set_intersection(U,V)) &
+        Z = cartesian_product(K,W) implies set_intersection(set_intersection(X,Y),Z) =
+          cartesian_product(set_intersection(set_intersection(I,J),K),set_intersection(set_intersection(U,V),W)))
+      proof
+        thus thesis by Intersect;
+      end;
+      thus thesis by ShapeXY, ShapeZ, Rule;
+    end;
+    thus thesis by Shape, PointA, PointB, InhabitedDef;
+  end;
+  Common: (common_box(A,R,B,S,P,set_intersection(set_intersection(I,J),K),
+    set_intersection(set_intersection(U,V),W),set_intersection(set_intersection(X,Y),Z)))
+  proof
+    Rule: (inhabited_rectangle(set_intersection(set_intersection(X,Y),Z),
+      set_intersection(set_intersection(I,J),K),set_intersection(set_intersection(U,V),W)) implies
+      common_box(A,R,B,S,P,set_intersection(set_intersection(I,J),K),
+        set_intersection(set_intersection(U,V),W),set_intersection(set_intersection(X,Y),Z)))
+    proof
+      thus thesis by AssembleBox;
+    end;
+    thus thesis by Full, Rule;
+  end;
+  Removal: (set_intersection(set_intersection(X,Y),Z) = set_intersection(X,Y) iff
+    ends_inside(A,R,set_intersection(I,J),K) & ends_inside(B,S,set_intersection(U,V),W))
+  proof
+    Axes: (set_intersection(set_intersection(X,Y),Z) = set_intersection(X,Y) iff
+      set_intersection(set_intersection(I,J),K) = set_intersection(I,J) &
+      set_intersection(set_intersection(U,V),W) = set_intersection(U,V))
+    proof
+      Rule: (inhabited_rectangle(set_intersection(X,Y),
+        set_intersection(I,J),set_intersection(U,V)) &
+        inhabited_rectangle(set_intersection(set_intersection(X,Y),Z),
+          set_intersection(set_intersection(I,J),K),set_intersection(set_intersection(U,V),W)) implies
+        (set_intersection(set_intersection(X,Y),Z) = set_intersection(X,Y) iff
+          set_intersection(set_intersection(I,J),K) = set_intersection(I,J) &
+          set_intersection(set_intersection(U,V),W) = set_intersection(U,V)))
+      proof
+        thus thesis by Cancel;
+      end;
+      thus thesis by Retained, Full, Rule;
+    end;
+    thus thesis by Axes, TestA, TestB;
+  end;
+  thus thesis by BoundsA, BoundsB, Common, Removal;
+end;
