@@ -1,0 +1,900 @@
+:: N5M05. Formal #39 (8293240391). Original Base comparison draft.
+:: Local derivations from Base #216 (88abcf2) and #202 (052b41a).
+import .relations;
+import .subset;
+
+definition
+  let x, z be object;
+  let B, R be set;
+  pred AgreementDef: agree(x,z,B,R) means
+    for w being object st w in B holds
+      (ordered_pair(x,w) in R iff ordered_pair(z,w) in R);
+  pred OverlapDef: overlap(x,z,B,R) means
+    ex c being object st c in B & (ordered_pair(x,c) in R & ordered_pair(z,c) in R);
+end;
+
+definition
+  let A, B, R be set;
+  pred RowLawDef: row_law(A,B,R) means
+    for x, z being object st x in A & z in A holds
+      (agree(x,z,B,R) or not overlap(x,z,B,R));
+end;
+
+definition
+  let B, C, S be set;
+  pred MapDef: total_map(B,C,S) means
+    (for b being object st b in B holds
+      (ex c being object st c in C & ordered_pair(b,c) in S)) &
+    (for b, c, d being object st ordered_pair(b,c) in S & ordered_pair(b,d) in S holds c = d);
+end;
+
+definition
+  let x, c be object;
+  let B, R, S be set;
+  pred PathDef: image_path(x,c,B,R,S) means
+    ex b being object st b in B & (ordered_pair(x,b) in R & ordered_pair(b,c) in S);
+end;
+
+definition
+  let B, R, S, T be set;
+  pred ExactDef: exact_image(B,R,S,T) means
+    for x, c being object holds (ordered_pair(x,c) in T iff image_path(x,c,B,R,S));
+end;
+
+definition
+  let A, B, C, R, S, T be set;
+  pred DataDef: supplied(A,B,C,R,S,T) means
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C) &
+    T c= cartesian_product(A,C) & total_map(B,C,S) & exact_image(B,R,S,T);
+end;
+
+:: RT2. Disjointness alone would allow two empty rows.
+definition
+  let x, z be object;
+  let B, R be set;
+  pred ApartDef: apart(x,z,B,R) means
+    not agree(x,z,B,R) & not overlap(x,z,B,R);
+end;
+
+definition
+  let x, z be object;
+  let C, T be set;
+  pred DifferenceDef: differs(x,z,C,T) means
+    ex d being object st d in C & not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T);
+end;
+
+definition
+  let x, z be object;
+  let C, T be set;
+  pred ViolationDef: violates(x,z,C,T) means
+    overlap(x,z,C,T) & not agree(x,z,C,T);
+end;
+
+definition
+  let D, E, U be set;
+  pred UnionDef: output_union(D,E,U) means
+    for c being object holds (c in U iff (c in D or c in E));
+end;
+
+definition
+  let x, z be object;
+  let D, E, T be set;
+  pred CrossDef: crossed(x,z,D,E,T) means
+    (overlap(x,z,D,T) & differs(x,z,E,T)) or
+    (overlap(x,z,E,T) & differs(x,z,D,T));
+end;
+
+definition
+  let x be object;
+  let A, D, E, T be set;
+  pred PartnerDef: has_crossing(x,A,D,E,T) means
+    ex z being object st z in A & crossed(x,z,D,E,T);
+end;
+
+definition
+  let A, D, E, T be set;
+  pred FailureDef: has_crossed_pair(A,D,E,T) means
+    ex x being object st x in A & has_crossing(x,A,D,E,T);
+end;
+
+definition
+  let C, D, E, U be set;
+  pred CutsDef: output_cuts(C,D,E,U) means
+    D c= C & E c= C & output_union(D,E,U);
+end;
+
+:: The pointwise and global conclusions of #216 used below.
+definition
+  let A, B, R, T, D, E, U be set;
+  pred DiagnosisDef: diagnosis(A,B,R,T,D,E,U) means
+    (for x, z being object st x in A & z in A holds
+      (violates(x,z,U,T) iff crossed(x,z,D,E,T)) &
+      (violates(x,z,U,T) implies apart(x,z,B,R))) &
+    (not row_law(A,U,T) iff has_crossed_pair(A,D,E,T));
+end;
+
+definition
+  let p, q be object;
+  let A, T be set;
+  pred BadPairDef: bad_pair(p,q,A,T) means
+    not p = q & not row_law(A,unordered_pair(p,q),T);
+end;
+
+definition
+  let p be object;
+  let A, D, T be set;
+  pred MateDef: has_mate(p,A,D,T) means
+    ex q being object st q in D & bad_pair(p,q,A,T);
+end;
+
+definition
+  let A, D, T be set;
+  pred FailingPairDef: has_failing_pair(A,D,T) means
+    ex p being object st p in D & has_mate(p,A,D,T);
+end;
+
+:: D is retained. Outputs of C outside D have been deleted.
+definition
+  let A, C, D, T be set;
+  pred HitDef: hits_all(A,C,D,T) means
+    for p, q being object st p in C & q in C holds
+      (bad_pair(p,q,A,T) implies (not p in D or not q in D));
+end;
+
+theorem TwoOutputFailure:
+  for A, B, C, R, S, T being set st supplied(A,B,C,R,S,T) & row_law(A,B,R) holds
+    (for p being object st p in C holds row_law(A,unordered_pair(p,p),T)) &
+    (for p, q being object st p in C & q in C holds
+      diagnosis(A,B,R,T,unordered_pair(p,p),unordered_pair(q,q),unordered_pair(p,q))) &
+    (for D being set st D c= C holds
+      (not row_law(A,D,T) iff has_failing_pair(A,D,T)) &
+      (row_law(A,D,T) iff hits_all(A,C,D,T)))
+proof
+  let A, B, C, R, S, T be set;
+  assume Given: supplied(A,B,C,R,S,T) & row_law(A,B,R);
+
+  :: #202 Exact through Match. Switch rows while keeping the middle point.
+  Exact: (exact_image(B,R,S,T))
+  proof thus thesis by Given, DataDef; end;
+  :: Use #126 locally at a possible distinguishing output d.
+  CopyPath: (for a, t, d being object st agree(a,t,B,R) & image_path(a,d,B,R,S) holds image_path(t,d,B,R,S))
+  proof
+    let a, t, d be object;
+    assume Start: agree(a,t,B,R) & image_path(a,d,B,R,S);
+    Route: (ex b being object st b in B & (ordered_pair(a,b) in R & ordered_pair(b,d) in S))
+    proof thus thesis by Start, PathDef; end;
+    Each: (for b being object st b in B holds
+      (ordered_pair(a,b) in R & ordered_pair(b,d) in S implies image_path(t,d,B,R,S)))
+    proof
+      let b be object;
+      assume Index: b in B;
+      assume Legs: ordered_pair(a,b) in R & ordered_pair(b,d) in S;
+      Test: (b in B implies (ordered_pair(a,b) in R iff ordered_pair(t,b) in R))
+      proof thus thesis by Start, AgreementDef; end;
+      Other: (ex u being object st u in B & (ordered_pair(t,u) in R & ordered_pair(u,d) in S))
+      proof
+        take b;
+        thus thesis by Index, Legs, Test;
+      end;
+      thus thesis by Other, PathDef;
+    end;
+    thus thesis by Route, Each;
+  end;
+  Match: (for x, z, d being object st agree(x,z,B,R) holds
+    (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+  proof
+    let x, z, d be object;
+    assume Same: agree(x,z,B,R);
+    Reverse: (for b being object st b in B holds
+      (ordered_pair(z,b) in R iff ordered_pair(x,b) in R))
+    proof
+      let b be object;
+      Test: (b in B implies (ordered_pair(x,b) in R iff ordered_pair(z,b) in R))
+      proof thus thesis by Same, AgreementDef; end;
+      thus thesis by Test;
+    end;
+    Swapped: (agree(z,x,B,R))
+    proof thus thesis by Reverse, AgreementDef; end;
+    Send: (agree(x,z,B,R) & image_path(x,d,B,R,S) implies image_path(z,d,B,R,S))
+    proof thus thesis by CopyPath; end;
+    Pull: (agree(z,x,B,R) & image_path(z,d,B,R,S) implies image_path(x,d,B,R,S))
+    proof thus thesis by CopyPath; end;
+    Paths: (image_path(x,d,B,R,S) iff image_path(z,d,B,R,S))
+    proof thus thesis by Same, Swapped, Send, Pull; end;
+    Left: (ordered_pair(x,d) in T iff image_path(x,d,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    Right: (ordered_pair(z,d) in T iff image_path(z,d,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    thus thesis by Paths, Left, Right;
+  end;
+
+  :: #202 Difference, uniformly for either cut.
+  Unequal: (for W being set holds for x, z being object st differs(x,z,W,T) holds not agree(x,z,W,T))
+  proof
+    let W be set;
+    let x, z be object;
+    assume Gap: differs(x,z,W,T);
+    Output: (ex d being object st d in W & not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+    proof thus thesis by Gap, DifferenceDef; end;
+    Each: (for d being object st d in W holds
+      (not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T) implies not agree(x,z,W,T)))
+    proof
+      let d be object;
+      assume Bound: d in W;
+      Equal: (agree(x,z,W,T) implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+      proof
+        assume Same: agree(x,z,W,T);
+        Test: (d in W implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+        proof thus thesis by Same, AgreementDef; end;
+        thus thesis by Bound, Test;
+      end;
+      thus thesis by Equal;
+    end;
+    thus thesis by Output, Each;
+  end;
+  Difference: (for W being set holds for x, z being object holds (differs(x,z,W,T) iff not agree(x,z,W,T)))
+  proof
+    let W be set;
+    let x, z be object;
+    Missing: (not differs(x,z,W,T) implies agree(x,z,W,T))
+    proof
+      assume None: not differs(x,z,W,T);
+      Tests: (for d being object st d in W holds
+        (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+      proof
+        let d be object;
+        assume Bound: d in W;
+        Detect: (not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T) implies differs(x,z,W,T))
+        proof
+          assume Only: not (ordered_pair(x,d) in T iff ordered_pair(z,d) in T);
+          Witness: (ex w being object st w in W &
+            not (ordered_pair(x,w) in T iff ordered_pair(z,w) in T))
+          proof
+            take d;
+            thus thesis by Bound, Only;
+          end;
+          thus thesis by Witness, DifferenceDef;
+        end;
+        thus thesis by None, Detect;
+      end;
+      thus thesis by Tests, AgreementDef;
+    end;
+    Found: (differs(x,z,W,T) implies not agree(x,z,W,T))
+    proof thus thesis by Unequal; end;
+    thus thesis by Found, Missing;
+  end;
+
+  :: A point in both rows supplies overlap on any domain containing it.
+  Meet: (for W being set holds for x, z, c being object st
+    c in W & (ordered_pair(x,c) in T & ordered_pair(z,c) in T) holds overlap(x,z,W,T))
+  proof
+    let W be set;
+    let x, z, c be object;
+    assume Both: c in W & (ordered_pair(x,c) in T & ordered_pair(z,c) in T);
+    Witness: (ex w being object st w in W & (ordered_pair(x,w) in T & ordered_pair(z,w) in T))
+    proof
+      take c;
+      thus thesis by Both;
+    end;
+    thus thesis by Witness, OverlapDef;
+  end;
+
+  :: Local row laws exclude the two same-side cases.
+  Local: (for W being set holds for x, z being object st
+    row_law(A,W,T) & x in A & z in A holds (agree(x,z,W,T) or not overlap(x,z,W,T)))
+  proof
+    let W be set;
+    let x, z be object;
+    assume Good: row_law(A,W,T) & x in A & z in A;
+    Rows: (for a, t being object st a in A & t in A holds
+      (agree(a,t,W,T) or not overlap(a,t,W,T)))
+    proof thus thesis by Good, RowLawDef; end;
+    Test: (x in A & z in A implies (agree(x,z,W,T) or not overlap(x,z,W,T)))
+    proof thus thesis by Rows; end;
+    thus thesis by Good, Test;
+  end;
+
+  :: #216 for any two safe cuts. Only the location exclusions are unused.
+  Recombine: (for D, E, U being set st output_cuts(C,D,E,U) holds
+    (row_law(A,D,T) & row_law(A,E,T) implies diagnosis(A,B,R,T,D,E,U)))
+  proof
+    let D, E, U be set;
+    assume Cuts: output_cuts(C,D,E,U);
+    assume Laws: row_law(A,D,T) & row_law(A,E,T);
+    Members: (for c being object holds (c in U iff (c in D or c in E)))
+    proof thus thesis by Cuts, CutsDef, UnionDef; end;
+
+    :: #202 Disjoint, applied on U.
+    Disjoint: (for x, z being object st x in A & z in A holds
+      (violates(x,z,U,T) implies apart(x,z,B,R)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Cases: (for a, t being object st a in A & t in A holds
+        (agree(a,t,B,R) or not overlap(a,t,B,R)))
+      proof thus thesis by Given, RowLawDef; end;
+      Source: (x in A & z in A implies (agree(x,z,B,R) or not overlap(x,z,B,R)))
+      proof thus thesis by Cases; end;
+      Choice: (agree(x,z,B,R) or apart(x,z,B,R))
+      proof thus thesis by Keys, Source, ApartDef; end;
+      Preserve: (agree(x,z,B,R) implies agree(x,z,U,T))
+      proof
+        assume Same: agree(x,z,B,R);
+        Tests: (for d being object st d in U holds
+          (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+        proof
+          let d be object;
+          assume Bound: d in U;
+          Equal: (agree(x,z,B,R) implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+          proof thus thesis by Match; end;
+          thus thesis by Same, Equal;
+        end;
+        thus thesis by Tests, AgreementDef;
+      end;
+      thus thesis by Choice, Preserve, ViolationDef;
+    end;
+
+    :: #202 NoNew uses this implication for the common output.
+    Lift: (for W being set holds for x, z being object st
+      W c= U & overlap(x,z,W,T) holds overlap(x,z,U,T))
+    proof
+      let W be set;
+      let x, z be object;
+      assume Shared: W c= U & overlap(x,z,W,T);
+      Cut: (W c= U)
+      proof thus thesis by Shared; end;
+      Column: (ex c being object st c in W & (ordered_pair(x,c) in T & ordered_pair(z,c) in T))
+      proof thus thesis by Shared, OverlapDef; end;
+      Each: (for c being object st c in W holds
+        (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies overlap(x,z,U,T)))
+      proof
+        let c be object;
+        assume Bound: c in W;
+        Inside: (c in W implies c in U)
+        proof thus thesis by Cut, SubsetDef; end;
+        Test: (c in U & (ordered_pair(x,c) in T & ordered_pair(z,c) in T) implies overlap(x,z,U,T))
+        proof thus thesis by Meet; end;
+        thus thesis by Bound, Inside, Test;
+      end;
+      thus thesis by Column, Each;
+    end;
+    InsideD: (D c= U)
+    proof
+      Points: (for c being object st c in D holds c in U)
+      proof
+        let c be object;
+        Rule: (c in U iff (c in D or c in E))
+        proof thus thesis by Members; end;
+        thus thesis by Rule;
+      end;
+      thus thesis by Points, SubsetDef;
+    end;
+    InsideE: (E c= U)
+    proof
+      Points: (for c being object st c in E holds c in U)
+      proof
+        let c be object;
+        Rule: (c in U iff (c in D or c in E))
+        proof thus thesis by Members; end;
+        thus thesis by Rule;
+      end;
+      thus thesis by Points, SubsetDef;
+    end;
+    Common: (for x, z being object holds
+      (overlap(x,z,U,T) iff (overlap(x,z,D,T) or overlap(x,z,E,T))))
+    proof
+      let x, z be object;
+      FromD: (D c= U & overlap(x,z,D,T) implies overlap(x,z,U,T))
+      proof thus thesis by Lift; end;
+      FromE: (E c= U & overlap(x,z,E,T) implies overlap(x,z,U,T))
+      proof thus thesis by Lift; end;
+      Split: (overlap(x,z,U,T) implies (overlap(x,z,D,T) or overlap(x,z,E,T)))
+      proof
+        assume Shared: overlap(x,z,U,T);
+        Column: (ex c being object st c in U & (ordered_pair(x,c) in T & ordered_pair(z,c) in T))
+        proof thus thesis by Shared, OverlapDef; end;
+        Each: (for c being object st c in U holds
+          (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies
+            (overlap(x,z,D,T) or overlap(x,z,E,T))))
+        proof
+          let c be object;
+          assume Bound: c in U;
+          Rule: (c in U iff (c in D or c in E))
+          proof thus thesis by Members; end;
+          Side: (c in D or c in E)
+          proof thus thesis by Bound, Rule; end;
+          Left: (c in D & (ordered_pair(x,c) in T & ordered_pair(z,c) in T) implies overlap(x,z,D,T))
+          proof thus thesis by Meet; end;
+          Right: (c in E & (ordered_pair(x,c) in T & ordered_pair(z,c) in T) implies overlap(x,z,E,T))
+          proof thus thesis by Meet; end;
+          thus thesis by Side, Left, Right;
+        end;
+        thus thesis by Column, Each;
+      end;
+      thus thesis by Split, InsideD, InsideE, FromD, FromE;
+    end;
+
+    Equal: (for x, z being object holds (agree(x,z,U,T) iff agree(x,z,D,T) & agree(x,z,E,T)))
+    proof
+      let x, z be object;
+      Restrict: (agree(x,z,U,T) implies agree(x,z,D,T) & agree(x,z,E,T))
+      proof
+        assume Same: agree(x,z,U,T);
+        OnD: (for c being object st c in D holds (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+        proof
+          let c be object;
+          Rule: (c in U iff (c in D or c in E))
+          proof thus thesis by Members; end;
+          Test: (c in U implies (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+          proof thus thesis by Same, AgreementDef; end;
+          thus thesis by Rule, Test;
+        end;
+        OnE: (for c being object st c in E holds (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+        proof
+          let c be object;
+          Rule: (c in U iff (c in D or c in E))
+          proof thus thesis by Members; end;
+          Test: (c in U implies (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+          proof thus thesis by Same, AgreementDef; end;
+          thus thesis by Rule, Test;
+        end;
+        thus thesis by OnD, OnE, AgreementDef;
+      end;
+      Combine: (agree(x,z,D,T) & agree(x,z,E,T) implies agree(x,z,U,T))
+      proof
+        assume Same: agree(x,z,D,T) & agree(x,z,E,T);
+        Left: (agree(x,z,D,T))
+        proof thus thesis by Same; end;
+        Right: (agree(x,z,E,T))
+        proof thus thesis by Same; end;
+        OnU: (for c being object st c in U holds (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+        proof
+          let c be object;
+          Rule: (c in U iff (c in D or c in E))
+          proof thus thesis by Members; end;
+          OnD: (c in D implies (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+          proof thus thesis by Left, AgreementDef; end;
+          OnE: (c in E implies (ordered_pair(x,c) in T iff ordered_pair(z,c) in T))
+          proof thus thesis by Right, AgreementDef; end;
+          thus thesis by Rule, OnD, OnE;
+        end;
+        thus thesis by OnU, AgreementDef;
+      end;
+      thus thesis by Restrict, Combine;
+    end;
+
+    Criterion: (for x, z being object st x in A & z in A holds
+      (violates(x,z,U,T) iff crossed(x,z,D,E,T)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      RuleD: (row_law(A,D,T) & x in A & z in A implies (agree(x,z,D,T) or not overlap(x,z,D,T)))
+      proof thus thesis by Local; end;
+      RuleE: (row_law(A,E,T) & x in A & z in A implies (agree(x,z,E,T) or not overlap(x,z,E,T)))
+      proof thus thesis by Local; end;
+      GoodD: (agree(x,z,D,T) or not overlap(x,z,D,T))
+      proof thus thesis by Laws, Keys, RuleD; end;
+      GoodE: (agree(x,z,E,T) or not overlap(x,z,E,T))
+      proof thus thesis by Laws, Keys, RuleE; end;
+      MeetTest: (overlap(x,z,U,T) iff (overlap(x,z,D,T) or overlap(x,z,E,T)))
+      proof thus thesis by Common; end;
+      SameTest: (agree(x,z,U,T) iff agree(x,z,D,T) & agree(x,z,E,T))
+      proof thus thesis by Equal; end;
+      Split: (violates(x,z,U,T) iff
+        ((overlap(x,z,D,T) & not agree(x,z,E,T)) or (overlap(x,z,E,T) & not agree(x,z,D,T))))
+      proof thus thesis by GoodD, GoodE, MeetTest, SameTest, ViolationDef; end;
+      GapD: (differs(x,z,D,T) iff not agree(x,z,D,T))
+      proof thus thesis by Difference; end;
+      GapE: (differs(x,z,E,T) iff not agree(x,z,E,T))
+      proof thus thesis by Difference; end;
+      Replace: (crossed(x,z,D,E,T) iff
+        ((overlap(x,z,D,T) & not agree(x,z,E,T)) or (overlap(x,z,E,T) & not agree(x,z,D,T))))
+      proof thus thesis by GapD, GapE, CrossDef; end;
+      thus thesis by Split, Replace;
+    end;
+    Pairs: (for x, z being object st x in A & z in A holds
+      (violates(x,z,U,T) iff crossed(x,z,D,E,T)) &
+      (violates(x,z,U,T) implies apart(x,z,B,R)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Test: (x in A & z in A implies (violates(x,z,U,T) iff crossed(x,z,D,E,T)))
+      proof thus thesis by Criterion; end;
+      Source: (x in A & z in A implies (violates(x,z,U,T) implies apart(x,z,B,R)))
+      proof thus thesis by Disjoint; end;
+      thus thesis by Keys, Test, Source;
+    end;
+
+    :: As in #202 Complete and Obstruction, bind both keys before testing the pair.
+    Complete: (not has_crossed_pair(A,D,E,T) implies row_law(A,U,T))
+    proof
+      assume Clear: not has_crossed_pair(A,D,E,T);
+      Rows: (for x, z being object st x in A & z in A holds
+        (agree(x,z,U,T) or not overlap(x,z,U,T)))
+      proof
+        let x, z be object;
+        assume Keys: x in A & z in A;
+        Test: (x in A & z in A implies (violates(x,z,U,T) iff crossed(x,z,D,E,T)))
+        proof thus thesis by Criterion; end;
+        Detect: (violates(x,z,U,T) implies has_crossed_pair(A,D,E,T))
+        proof
+          assume Bad: violates(x,z,U,T);
+          Second: (ex t being object st t in A & crossed(x,t,D,E,T))
+          proof
+            take z;
+            thus thesis by Keys, Test, Bad;
+          end;
+          Partner: (has_crossing(x,A,D,E,T))
+          proof thus thesis by Second, PartnerDef; end;
+          Witness: (ex a being object st a in A & has_crossing(a,A,D,E,T))
+          proof
+            take x;
+            thus thesis by Keys, Partner;
+          end;
+          thus thesis by Witness, FailureDef;
+        end;
+        thus thesis by Detect, Clear, ViolationDef;
+      end;
+      thus thesis by Rows, RowLawDef;
+    end;
+    Obstruction: (has_crossed_pair(A,D,E,T) implies not row_law(A,U,T))
+    proof
+      assume Failure: has_crossed_pair(A,D,E,T);
+      First: (ex x being object st x in A & has_crossing(x,A,D,E,T))
+      proof thus thesis by Failure, FailureDef; end;
+      Each: (for x being object st x in A holds
+        (has_crossing(x,A,D,E,T) implies not row_law(A,U,T)))
+      proof
+        let x be object;
+        assume Left: x in A;
+        assume Partner: has_crossing(x,A,D,E,T);
+        Second: (ex z being object st z in A & crossed(x,z,D,E,T))
+        proof thus thesis by Partner, PartnerDef; end;
+        Reject: (for z being object st z in A holds
+          (crossed(x,z,D,E,T) implies not row_law(A,U,T)))
+        proof
+          let z be object;
+          assume Right: z in A;
+          assume Bad: crossed(x,z,D,E,T);
+          Test: (x in A & z in A implies (violates(x,z,U,T) iff crossed(x,z,D,E,T)))
+          proof thus thesis by Criterion; end;
+          Broken: (violates(x,z,U,T))
+          proof thus thesis by Test, Left, Right, Bad; end;
+          Rule: (row_law(A,U,T) & x in A & z in A implies (agree(x,z,U,T) or not overlap(x,z,U,T)))
+          proof thus thesis by Local; end;
+          thus thesis by Left, Right, Broken, Rule, ViolationDef;
+        end;
+        thus thesis by Second, Reject;
+      end;
+      thus thesis by First, Each;
+    end;
+    FailureTest: (not row_law(A,U,T) iff has_crossed_pair(A,D,E,T))
+    proof thus thesis by Complete, Obstruction; end;
+    thus thesis by Pairs, FailureTest, DiagnosisDef;
+  end;
+
+  :: On a singleton the existential column tests reduce to two edge tests.
+  OneMeet: (for x, z, p being object holds
+    (overlap(x,z,unordered_pair(p,p),T) iff (ordered_pair(x,p) in T & ordered_pair(z,p) in T)))
+  proof thus thesis by OverlapDef, UnorderedPairDef; end;
+  OneGap: (for x, z, p being object holds
+    (differs(x,z,unordered_pair(p,p),T) iff not (ordered_pair(x,p) in T iff ordered_pair(z,p) in T)))
+  proof thus thesis by DifferenceDef, UnorderedPairDef; end;
+  Single: (for p being object st p in C holds row_law(A,unordered_pair(p,p),T))
+  proof
+    let p be object;
+    assume Output: p in C;
+    Rows: (for x, z being object st x in A & z in A holds
+      (agree(x,z,unordered_pair(p,p),T) or not overlap(x,z,unordered_pair(p,p),T)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Both: (overlap(x,z,unordered_pair(p,p),T) iff (ordered_pair(x,p) in T & ordered_pair(z,p) in T))
+      proof thus thesis by OneMeet; end;
+      Only: (differs(x,z,unordered_pair(p,p),T) iff not (ordered_pair(x,p) in T iff ordered_pair(z,p) in T))
+      proof thus thesis by OneGap; end;
+      Gap: (differs(x,z,unordered_pair(p,p),T) iff not agree(x,z,unordered_pair(p,p),T))
+      proof thus thesis by Difference; end;
+      thus thesis by Both, Only, Gap;
+    end;
+    thus thesis by Rows, RowLawDef;
+  end;
+  OneCut: (for p being object st p in C holds unordered_pair(p,p) c= C)
+  proof
+    let p be object;
+    assume Output: p in C;
+    Points: (for c being object st c in unordered_pair(p,p) holds c in C)
+    proof
+      let c be object;
+      assume Point: c in unordered_pair(p,p);
+      thus thesis by Point, Output, UnorderedPairDef;
+    end;
+    thus thesis by Points, SubsetDef;
+  end;
+
+  :: Apply #216 with the actual singleton domains and their exact union.
+  PairTest: (for p, q being object st p in C & q in C holds
+    diagnosis(A,B,R,T,unordered_pair(p,p),unordered_pair(q,q),unordered_pair(p,q)))
+  proof
+    let p, q be object;
+    assume Outputs: p in C & q in C;
+    First: (p in C implies unordered_pair(p,p) c= C)
+    proof thus thesis by OneCut; end;
+    Second: (q in C implies unordered_pair(q,q) c= C)
+    proof thus thesis by OneCut; end;
+    Joined: (output_union(unordered_pair(p,p),unordered_pair(q,q),unordered_pair(p,q)))
+    proof thus thesis by UnionDef, UnorderedPairDef; end;
+    Cuts: (output_cuts(C,unordered_pair(p,p),unordered_pair(q,q),unordered_pair(p,q)))
+    proof thus thesis by Outputs, First, Second, Joined, CutsDef; end;
+    Left: (p in C implies row_law(A,unordered_pair(p,p),T))
+    proof thus thesis by Single; end;
+    Right: (q in C implies row_law(A,unordered_pair(q,q),T))
+    proof thus thesis by Single; end;
+    Laws: (row_law(A,unordered_pair(p,p),T) & row_law(A,unordered_pair(q,q),T))
+    proof thus thesis by Outputs, Left, Right; end;
+    Apply: (output_cuts(C,unordered_pair(p,p),unordered_pair(q,q),unordered_pair(p,q)) implies
+      (row_law(A,unordered_pair(p,p),T) & row_law(A,unordered_pair(q,q),T) implies
+        diagnosis(A,B,R,T,unordered_pair(p,p),unordered_pair(q,q),unordered_pair(p,q))))
+    proof thus thesis by Recombine; end;
+    thus thesis by Cuts, Laws, Apply;
+  end;
+
+  Domains: (for D being set st D c= C holds
+    (not row_law(A,D,T) iff has_failing_pair(A,D,T)) &
+    (row_law(A,D,T) iff hits_all(A,C,D,T)))
+  proof
+    let D be set;
+    assume Cut: D c= C;
+    :: Package the two outputs before eliminating either existential.
+    StorePair: (for p, q being object st p in D & q in D holds
+      (bad_pair(p,q,A,T) implies has_failing_pair(A,D,T)))
+    proof
+      let p, q be object;
+      assume Kept: p in D & q in D;
+      assume Bad: bad_pair(p,q,A,T);
+      Second: (ex d being object st d in D & bad_pair(p,d,A,T))
+      proof
+        take q;
+        thus thesis by Kept, Bad;
+      end;
+      Mate: (has_mate(p,A,D,T))
+      proof thus thesis by Second, MateDef; end;
+      First: (ex c being object st c in D & has_mate(c,A,D,T))
+      proof
+        take p;
+        thus thesis by Kept, Mate;
+      end;
+      thus thesis by First, FailingPairDef;
+    end;
+
+    :: Choose p and q on the same two rows. The two edge tests force p and q apart.
+    Detect: (for x, z being object st x in A & z in A holds
+      (overlap(x,z,D,T) & differs(x,z,D,T) implies has_failing_pair(A,D,T)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      assume Mixed: overlap(x,z,D,T) & differs(x,z,D,T);
+      Shared: (ex p being object st p in D & (ordered_pair(x,p) in T & ordered_pair(z,p) in T))
+      proof thus thesis by Mixed, OverlapDef; end;
+      Gap: (ex q being object st q in D & not (ordered_pair(x,q) in T iff ordered_pair(z,q) in T))
+      proof thus thesis by Mixed, DifferenceDef; end;
+      Each: (for p being object st p in D holds
+        (ordered_pair(x,p) in T & ordered_pair(z,p) in T implies has_failing_pair(A,D,T)))
+      proof
+        let p be object;
+        assume Retained: p in D;
+        assume Common: ordered_pair(x,p) in T & ordered_pair(z,p) in T;
+        Find: (for q being object st q in D holds
+          (not (ordered_pair(x,q) in T iff ordered_pair(z,q) in T) implies has_failing_pair(A,D,T)))
+        proof
+          let q be object;
+          assume Kept: q in D;
+          assume Only: not (ordered_pair(x,q) in T iff ordered_pair(z,q) in T);
+          Bad: (bad_pair(p,q,A,T))
+          proof
+            Left: (p in D implies p in C)
+            proof thus thesis by Cut, SubsetDef; end;
+            Right: (q in D implies q in C)
+            proof thus thesis by Cut, SubsetDef; end;
+            Bounds: (p in C & q in C)
+            proof thus thesis by Retained, Kept, Left, Right; end;
+            Equal: (p = q implies (ordered_pair(x,q) in T & ordered_pair(z,q) in T))
+            proof thus thesis by Common; end;
+            Distinct: (not p = q)
+            proof thus thesis by Equal, Only; end;
+            First: (overlap(x,z,unordered_pair(p,p),T) iff (ordered_pair(x,p) in T & ordered_pair(z,p) in T))
+            proof thus thesis by OneMeet; end;
+            Second: (differs(x,z,unordered_pair(q,q),T) iff not (ordered_pair(x,q) in T iff ordered_pair(z,q) in T))
+            proof thus thesis by OneGap; end;
+            Together: (overlap(x,z,unordered_pair(p,p),T) & differs(x,z,unordered_pair(q,q),T))
+            proof thus thesis by Common, Only, First, Second; end;
+            Cross: (crossed(x,z,unordered_pair(p,p),unordered_pair(q,q),T))
+            proof thus thesis by Together, CrossDef; end;
+            Other: (ex t being object st t in A & crossed(x,t,unordered_pair(p,p),unordered_pair(q,q),T))
+            proof
+              take z;
+              thus thesis by Keys, Cross;
+            end;
+            Partner: (has_crossing(x,A,unordered_pair(p,p),unordered_pair(q,q),T))
+            proof thus thesis by Other, PartnerDef; end;
+            Witness: (ex a being object st a in A & has_crossing(a,A,unordered_pair(p,p),unordered_pair(q,q),T))
+            proof
+              take x;
+              thus thesis by Keys, Partner;
+            end;
+            Failure: (has_crossed_pair(A,unordered_pair(p,p),unordered_pair(q,q),T))
+            proof thus thesis by Witness, FailureDef; end;
+            Test: (p in C & q in C implies
+              diagnosis(A,B,R,T,unordered_pair(p,p),unordered_pair(q,q),unordered_pair(p,q)))
+            proof thus thesis by PairTest; end;
+            Diagnosis: (diagnosis(A,B,R,T,unordered_pair(p,p),unordered_pair(q,q),unordered_pair(p,q)))
+            proof thus thesis by Bounds, Test; end;
+            Rule: (not row_law(A,unordered_pair(p,q),T) iff
+              has_crossed_pair(A,unordered_pair(p,p),unordered_pair(q,q),T))
+            proof thus thesis by Diagnosis, DiagnosisDef; end;
+            thus thesis by Distinct, Failure, Rule, BadPairDef;
+          end;
+          Save: (p in D & q in D implies
+            (bad_pair(p,q,A,T) implies has_failing_pair(A,D,T)))
+          proof thus thesis by StorePair; end;
+          thus thesis by Retained, Kept, Bad, Save;
+        end;
+        thus thesis by Gap, Find;
+      end;
+      thus thesis by Shared, Each;
+    end;
+    Complete: (not has_failing_pair(A,D,T) implies row_law(A,D,T))
+    proof
+      assume Clear: not has_failing_pair(A,D,T);
+      Rows: (for x, z being object st x in A & z in A holds
+        (agree(x,z,D,T) or not overlap(x,z,D,T)))
+      proof
+        let x, z be object;
+        assume Keys: x in A & z in A;
+        Rule: (x in A & z in A implies
+          (overlap(x,z,D,T) & differs(x,z,D,T) implies has_failing_pair(A,D,T)))
+        proof thus thesis by Detect; end;
+        Gap: (differs(x,z,D,T) iff not agree(x,z,D,T))
+        proof thus thesis by Difference; end;
+        thus thesis by Keys, Rule, Gap, Clear;
+      end;
+      thus thesis by Rows, RowLawDef;
+    end;
+
+    :: #202 NoNew with W inside D. A retained pair cannot introduce failure.
+    Inherit: (for W being set st W c= D holds (row_law(A,D,T) implies row_law(A,W,T)))
+    proof
+      let W be set;
+      assume Smaller: W c= D;
+      assume Safe: row_law(A,D,T);
+      NoNew: (for x, z being object st violates(x,z,W,T) holds violates(x,z,D,T))
+      proof
+        let x, z be object;
+        assume Bad: violates(x,z,W,T);
+        Shared: (overlap(x,z,W,T))
+        proof thus thesis by Bad, ViolationDef; end;
+        Column: (ex c being object st c in W & (ordered_pair(x,c) in T & ordered_pair(z,c) in T))
+        proof thus thesis by Shared, OverlapDef; end;
+        Each: (for c being object st c in W holds
+          (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies overlap(x,z,D,T)))
+        proof
+          let c be object;
+          assume Bound: c in W;
+          assume Both: ordered_pair(x,c) in T & ordered_pair(z,c) in T;
+          Lift: (c in W implies c in D)
+          proof thus thesis by Smaller, SubsetDef; end;
+          Witness: (ex w being object st w in D & (ordered_pair(x,w) in T & ordered_pair(z,w) in T))
+          proof
+            take c;
+            thus thesis by Bound, Lift, Both;
+          end;
+          thus thesis by Witness, OverlapDef;
+        end;
+        Common: (overlap(x,z,D,T))
+        proof thus thesis by Column, Each; end;
+        Restrict: (agree(x,z,D,T) implies agree(x,z,W,T))
+        proof
+          assume Same: agree(x,z,D,T);
+          Tests: (for d being object st d in W holds
+            (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+          proof
+            let d be object;
+            assume Bound: d in W;
+            Lift: (d in W implies d in D)
+            proof thus thesis by Smaller, SubsetDef; end;
+            Test: (d in D implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+            proof thus thesis by Same, AgreementDef; end;
+            thus thesis by Bound, Lift, Test;
+          end;
+          thus thesis by Tests, AgreementDef;
+        end;
+        thus thesis by Bad, Common, Restrict, ViolationDef;
+      end;
+      Rows: (for x, z being object st x in A & z in A holds
+        (agree(x,z,W,T) or not overlap(x,z,W,T)))
+      proof
+        let x, z be object;
+        assume Keys: x in A & z in A;
+        Test: (row_law(A,D,T) & x in A & z in A implies (agree(x,z,D,T) or not overlap(x,z,D,T)))
+        proof thus thesis by Local; end;
+        Good: (agree(x,z,D,T) or not overlap(x,z,D,T))
+        proof thus thesis by Keys, Safe, Test; end;
+        Lift: (violates(x,z,W,T) implies violates(x,z,D,T))
+        proof thus thesis by NoNew; end;
+        thus thesis by Good, Lift, ViolationDef;
+      end;
+      thus thesis by Rows, RowLawDef;
+    end;
+    Necessary: (row_law(A,D,T) implies hits_all(A,C,D,T))
+    proof
+      assume Safe: row_law(A,D,T);
+      Pairs: (for p, q being object st p in C & q in C holds
+        (bad_pair(p,q,A,T) implies (not p in D or not q in D)))
+      proof
+        let p, q be object;
+        assume Outputs: p in C & q in C;
+        Inside: (p in D & q in D implies unordered_pair(p,q) c= D)
+        proof
+          assume Kept: p in D & q in D;
+          Points: (for c being object st c in unordered_pair(p,q) holds c in D)
+          proof
+            let c be object;
+            assume Member: c in unordered_pair(p,q);
+            thus thesis by Member, Kept, UnorderedPairDef;
+          end;
+          thus thesis by Points, SubsetDef;
+        end;
+        Test: (unordered_pair(p,q) c= D implies (row_law(A,D,T) implies row_law(A,unordered_pair(p,q),T)))
+        proof thus thesis by Inherit; end;
+        thus thesis by Inside, Safe, Test, BadPairDef;
+      end;
+      thus thesis by Pairs, HitDef;
+    end;
+
+    :: Every failing pair loses an endpoint, so no such pair remains in D.
+    Exclude: (has_failing_pair(A,D,T) implies not hits_all(A,C,D,T))
+    proof
+      assume Bad: has_failing_pair(A,D,T);
+      First: (ex p being object st p in D & has_mate(p,A,D,T))
+      proof thus thesis by Bad, FailingPairDef; end;
+      Each: (for p being object st p in D holds
+        (has_mate(p,A,D,T) implies not hits_all(A,C,D,T)))
+      proof
+        let p be object;
+        assume Left: p in D;
+        assume Mate: has_mate(p,A,D,T);
+        Second: (ex q being object st q in D & bad_pair(p,q,A,T))
+        proof thus thesis by Mate, MateDef; end;
+        Reject: (for q being object st q in D holds
+          (bad_pair(p,q,A,T) implies not hits_all(A,C,D,T)))
+        proof
+          let q be object;
+          assume Right: q in D;
+          assume Failure: bad_pair(p,q,A,T);
+          Cover: (hits_all(A,C,D,T) implies (not p in D or not q in D))
+          proof
+            assume Hits: hits_all(A,C,D,T);
+            Pairs: (for a, b being object st a in C & b in C holds
+              (bad_pair(a,b,A,T) implies (not a in D or not b in D)))
+            proof thus thesis by Hits, HitDef; end;
+            Test: (p in C & q in C implies
+              (bad_pair(p,q,A,T) implies (not p in D or not q in D)))
+            proof thus thesis by Pairs; end;
+            OnLeft: (p in D implies p in C)
+            proof thus thesis by Cut, SubsetDef; end;
+            OnRight: (q in D implies q in C)
+            proof thus thesis by Cut, SubsetDef; end;
+            Bounds: (p in C & q in C)
+            proof thus thesis by Left, Right, OnLeft, OnRight; end;
+            thus thesis by Bounds, Test, Failure;
+          end;
+          thus thesis by Left, Right, Cover;
+        end;
+        thus thesis by Second, Reject;
+      end;
+      thus thesis by First, Each;
+    end;
+    thus thesis by Complete, Necessary, Exclude;
+  end;
+  thus thesis by Single, PairTest, Domains;
+end;
