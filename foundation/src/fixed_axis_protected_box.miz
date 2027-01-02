@@ -1,0 +1,749 @@
+:: N8M12. Original Base result on a rectangular completion with fixed columns.
+import .relations;
+import .subset;
+
+:: #196. Supplied boxes, pointwise missing regions and coverage.
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+:: All equalities of boxes are tested at ordered pairs.
+definition
+  let R, I, J be set;
+  pred BoxDef: box_on(R,I,J) means
+    for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J));
+end;
+
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred AxesDef: on_axes(I,J,K,L,x,y) means
+    (x in I or x in K) & (y in J or y in L);
+end;
+
+:: The four coordinate tests inside BX1 MissingCrossDef, at a fixed pair.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred GapDef: cross_gap(I,J,K,L,x,y) means
+    x in I & not x in K & y in L & not y in J;
+end;
+
+definition
+  let D, I, J, K, L be set;
+  pred ContainsGapsDef: contains_gaps(D,I,J,K,L) means
+    for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+    holds ordered_pair(x,y) in D;
+end;
+
+:: No restriction on D outside the axes.
+definition
+  let D, R, S, I, J, K, L be set;
+  pred CoversDef: covers_axes(D,R,S,I,J,K,L) means
+    for x, y being object st on_axes(I,J,K,L,x,y) holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D);
+end;
+
+definition
+  let A, B be set;
+  let x be object;
+  pred DeltaDef: in_delta(A,B,x) means
+    (x in A & not x in B) or (x in B & not x in A);
+end;
+
+definition
+  let X, A, B be set;
+  pred IncludesDeltaDef: includes_delta(X,A,B) means
+    for x being object st in_delta(A,B,x) holds x in X;
+end;
+
+:: The least patch is a pair test. No difference set is postulated.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred PatchDef: in_patch(I,J,K,L,x,y) means
+    in_delta(I,K,x) & in_delta(J,L,y);
+end;
+
+:: A corner uses the two exclusive coordinates of the same box.
+definition
+  let I, J, K, L be set;
+  let x, y be object;
+  pred CornerDef: corner(I,J,K,L,x,y) means
+    x in I & not x in K & y in J & not y in L;
+end;
+
+definition
+  let U, I, K be set;
+  pred DeltaAxisDef: delta_axis(U,I,K) means
+    for x being object holds (x in U iff in_delta(I,K,x));
+end;
+
+definition
+  let B, R, S be set;
+  pred ProtectedDef: protected_by(B,R,S) means
+    for x, y being object st ordered_pair(x,y) in B holds
+      (ordered_pair(x,y) in R or ordered_pair(x,y) in S);
+end;
+
+definition
+  let D, B be set;
+  pred AvoidsDef: avoids(D,B) means
+    for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D;
+end;
+
+:: A row is available precisely when no protected point on it is in Y.
+definition
+  let B, Y be set;
+  let x be object;
+  pred AvailableDef: available(B,Y,x) means
+    for y being object st ordered_pair(x,y) in B holds not y in Y;
+end;
+
+definition
+  let X, B, Y be set;
+  pred SafeRowsDef: safe_rows(X,B,Y) means
+    for x being object st x in X holds available(B,Y,x);
+end;
+
+definition
+  let B, Y, I, K be set;
+  pred SparesDef: spares_delta(B,Y,I,K) means
+    for x being object st in_delta(I,K,x) holds available(B,Y,x);
+end;
+
+definition
+  let X, I, K be set;
+  pred BoundedDef: bounded_rows(X,I,K) means
+    for x being object st x in X holds (x in I or x in K);
+end;
+
+definition
+  let G, B, Y, I, K be set;
+  pred AllowedDef: allowed_rows(G,B,Y,I,K) means
+    for x being object holds (x in G iff ((x in I or x in K) & available(B,Y,x)));
+end;
+
+:: D is supplied with its box law separately.
+definition
+  let X, D, B, R, S, I, J, K, L be set;
+  pred SolutionDef: solution(X,D,B,R,S,I,J,K,L) means
+    bounded_rows(X,I,K) & covers_axes(D,R,S,I,J,K,L) & avoids(D,B);
+end;
+
+definition
+  let Y, B, R, S, I, J, K, L be set;
+  pred FeasibleDef: can_fix(Y,B,R,S,I,J,K,L) means
+    ex X, D being set st box_on(D,X,Y) & solution(X,D,B,R,S,I,J,K,L);
+end;
+
+:: The obstruction beyond #221 comes from selected shared columns.
+definition
+  let Y, I, J, K, L be set;
+  let x, y be object;
+  pred ExtraDef: extra_hit(Y,I,J,K,L,x,y) means
+    in_delta(I,K,x) & y in Y & y in J & y in L;
+end;
+
+theorem FixedAxisProtectedBox:
+  for I, J, K, L being set st has_point(I) & has_point(J) & has_point(K) & has_point(L) holds
+  for R, S being set st box_on(R,I,J) & box_on(S,K,L) holds
+  for a, b, c, d being object st cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d) holds
+  for Y, B being set st protected_by(B,R,S) holds
+    (for x, y being object st ordered_pair(x,y) in B holds
+      (includes_delta(Y,J,L) implies
+        ((in_delta(I,K,x) & y in Y) iff
+          (corner(I,J,K,L,x,y) or corner(K,L,I,J,x,y) or extra_hit(Y,I,J,K,L,x,y))))) &
+    (for X, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & avoids(D,B) holds
+      includes_delta(X,I,K) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K)) &
+    (for U being set st delta_axis(U,I,K) holds
+      (for M being set st box_on(M,U,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K) holds
+        solution(U,M,B,R,S,I,J,K,L) & can_fix(Y,B,R,S,I,J,K,L)) &
+      (for G being set st allowed_rows(G,B,Y,I,K) holds
+        (for X, D being set st box_on(D,X,Y) holds
+          (solution(X,D,B,R,S,I,J,K,L) iff (includes_delta(Y,J,L) & U c= X & X c= G))) &
+        (spares_delta(B,Y,I,K) implies U c= G) &
+        (for N being set st box_on(N,G,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K) holds
+          solution(G,N,B,R,S,I,J,K,L))))
+proof
+  let I, J, K, L be set;
+  assume Points: has_point(I) & has_point(J) & has_point(K) & has_point(L);
+  let R, S be set;
+  assume Boxes: box_on(R,I,J) & box_on(S,K,L);
+  let a, b, c, d be object;
+  assume Witnesses: cross_gap(I,J,K,L,a,b) & cross_gap(K,L,I,J,c,d);
+  let Y, B be set;
+  assume Bound: protected_by(B,R,S);
+
+  LawR: (for x, y being object holds (ordered_pair(x,y) in R iff (x in I & y in J)))
+  proof thus thesis by Boxes, BoxDef; end;
+  LawS: (for x, y being object holds (ordered_pair(x,y) in S iff (x in K & y in L)))
+  proof thus thesis by Boxes, BoxDef; end;
+
+  :: Recover the pointwise equivalence in #196 Split from the two laws.
+  Missing: (for x, y being object holds
+    ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+      (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S)))
+  proof
+    let x, y be object;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    thus thesis by InR, InS, AxesDef, GapDef;
+  end;
+  Inside: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+    holds in_patch(I,J,K,L,x,y))
+  proof
+    let x, y be object;
+    thus thesis by GapDef, PatchDef, DeltaDef;
+  end;
+
+  :: Intersect the #206 pair test with each original separately.
+  Traces: (for x, y being object holds
+    ((ordered_pair(x,y) in R & in_patch(I,J,K,L,x,y)) iff corner(I,J,K,L,x,y)) &
+    ((ordered_pair(x,y) in S & in_patch(I,J,K,L,x,y)) iff corner(K,L,I,J,x,y)))
+  proof
+    let x, y be object;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    thus thesis by InR, InS, PatchDef, DeltaDef, CornerDef;
+  end;
+
+  :: #221 Within, expressed using its pair test for the free patch.
+  Old: (for x, y being object st ordered_pair(x,y) in B holds
+    (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+  proof thus thesis by Bound, ProtectedDef; end;
+  Within: (for x, y being object st ordered_pair(x,y) in B holds
+    (in_patch(I,J,K,L,x,y) iff (corner(I,J,K,L,x,y) or corner(K,L,I,J,x,y))))
+  proof
+    let x, y be object;
+    InOld: (ordered_pair(x,y) in B implies (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+    proof thus thesis by Old; end;
+    Parts: (((ordered_pair(x,y) in R & in_patch(I,J,K,L,x,y)) iff corner(I,J,K,L,x,y)) &
+      ((ordered_pair(x,y) in S & in_patch(I,J,K,L,x,y)) iff corner(K,L,I,J,x,y)))
+    proof thus thesis by Traces; end;
+    thus thesis by InOld, Parts;
+  end;
+
+  Split: (for x, y being object st ordered_pair(x,y) in B holds
+      (includes_delta(Y,J,L) implies
+        ((in_delta(I,K,x) & y in Y) iff
+          (corner(I,J,K,L,x,y) or corner(K,L,I,J,x,y) or extra_hit(Y,I,J,K,L,x,y)))))
+  proof
+    let x, y be object;
+    assume Point: ordered_pair(x,y) in B;
+    assume Enough: includes_delta(Y,J,L);
+    Columns: (for z being object st in_delta(J,L,z) holds z in Y)
+    proof thus thesis by Enough, IncludesDeltaDef; end;
+    InOld: (ordered_pair(x,y) in B implies (ordered_pair(x,y) in R or ordered_pair(x,y) in S))
+    proof thus thesis by Old; end;
+    InR: (ordered_pair(x,y) in R iff (x in I & y in J))
+    proof thus thesis by LawR; end;
+    InS: (ordered_pair(x,y) in S iff (x in K & y in L))
+    proof thus thesis by LawS; end;
+    Left: (ordered_pair(x,y) in R implies y in J)
+    proof thus thesis by InR; end;
+    Right: (ordered_pair(x,y) in S implies y in L)
+    proof thus thesis by InS; end;
+    Union: (y in J or y in L)
+    proof thus thesis by Point, InOld, Left, Right; end;
+    Column: (in_delta(J,L,y) implies y in Y)
+    proof thus thesis by Columns; end;
+    Cases: (y in Y iff (in_delta(J,L,y) or (y in Y & y in J & y in L)))
+    proof thus thesis by Union, Column, DeltaDef; end;
+    Hit: ((in_delta(I,K,x) & y in Y) iff (in_patch(I,J,K,L,x,y) or extra_hit(Y,I,J,K,L,x,y)))
+    proof thus thesis by Cases, PatchDef, ExtraDef; end;
+    Free: (ordered_pair(x,y) in B implies
+      (in_patch(I,J,K,L,x,y) iff (corner(I,J,K,L,x,y) or corner(K,L,I,J,x,y))))
+    proof thus thesis by Within; end;
+    Corners: (in_patch(I,J,K,L,x,y) iff (corner(I,J,K,L,x,y) or corner(K,L,I,J,x,y)))
+    proof thus thesis by Point, Free; end;
+    thus thesis by Corners, Hit;
+  end;
+
+  :: Both gap witnesses are needed to force all the rows and columns.
+  FirstGap: cross_gap(I,J,K,L,a,b)
+  proof thus thesis by Witnesses; end;
+  SecondGap: cross_gap(K,L,I,J,c,d)
+  proof thus thesis by Witnesses; end;
+  RowI: (a in I & not a in K)
+  proof thus thesis by FirstGap, GapDef; end;
+  ColL: (b in L & not b in J)
+  proof thus thesis by FirstGap, GapDef; end;
+  RowK: (c in K & not c in I)
+  proof thus thesis by SecondGap, GapDef; end;
+  ColJ: (d in J & not d in L)
+  proof thus thesis by SecondGap, GapDef; end;
+
+  :: #206 Criterion specialized to the fixed Y.
+  Coverage: (for X, D being set st box_on(D,X,Y) holds
+    (covers_axes(D,R,S,I,J,K,L) iff (includes_delta(X,I,K) & includes_delta(Y,J,L))))
+  proof
+    let X, D be set;
+    assume Box: box_on(D,X,Y);
+    LawD: (for x, y being object holds (ordered_pair(x,y) in D iff (x in X & y in Y)))
+    proof thus thesis by Box, BoxDef; end;
+
+    :: #196 Minimal, locally specialized to D. No upper bound on D.
+    Residual: (covers_axes(D,R,S,I,J,K,L) iff contains_gaps(D,I,J,K,L))
+    proof
+      Necessary: (covers_axes(D,R,S,I,J,K,L) implies contains_gaps(D,I,J,K,L))
+      proof
+        assume Full: covers_axes(D,R,S,I,J,K,L);
+        Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+          (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+        proof thus thesis by Full, CoversDef; end;
+        AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+          holds ordered_pair(x,y) in D)
+        proof
+          let x, y be object;
+          Here: (on_axes(I,J,K,L,x,y) implies
+            (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+          proof thus thesis by Cover; end;
+          Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+            (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+          proof thus thesis by Missing; end;
+          thus thesis by Here, Exact;
+        end;
+        thus thesis by AllGaps, ContainsGapsDef;
+      end;
+      Sufficient: (contains_gaps(D,I,J,K,L) implies covers_axes(D,R,S,I,J,K,L))
+      proof
+        assume Both: contains_gaps(D,I,J,K,L);
+        AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+          holds ordered_pair(x,y) in D)
+        proof thus thesis by Both, ContainsGapsDef; end;
+        Cover: (for x, y being object st on_axes(I,J,K,L,x,y) holds
+          (ordered_pair(x,y) in R or ordered_pair(x,y) in S or ordered_pair(x,y) in D))
+        proof
+          let x, y be object;
+          Here: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies ordered_pair(x,y) in D)
+          proof thus thesis by AllGaps; end;
+          Exact: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) iff
+            (on_axes(I,J,K,L,x,y) & not ordered_pair(x,y) in R & not ordered_pair(x,y) in S))
+          proof thus thesis by Missing; end;
+          thus thesis by Here, Exact;
+        end;
+        thus thesis by Cover, CoversDef;
+      end;
+      thus thesis by Necessary, Sufficient;
+    end;
+
+    Project: (contains_gaps(D,I,J,K,L) implies
+      (includes_delta(X,I,K) & includes_delta(Y,J,L)))
+    proof
+      assume Both: contains_gaps(D,I,J,K,L);
+      AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+        holds ordered_pair(x,y) in D)
+      proof thus thesis by Both, ContainsGapsDef; end;
+
+      :: For an arbitrary exclusive row, b or d supplies its missing column.
+      Rows: (for x being object st in_delta(I,K,x) holds x in X)
+      proof
+        let x be object;
+        assume Edge: in_delta(I,K,x);
+        Either: (cross_gap(I,J,K,L,x,b) or cross_gap(K,L,I,J,x,d))
+        proof thus thesis by Edge, ColL, ColJ, DeltaDef, GapDef; end;
+        AtB: ((cross_gap(I,J,K,L,x,b) or cross_gap(K,L,I,J,x,b)) implies ordered_pair(x,b) in D)
+        proof thus thesis by AllGaps; end;
+        AtD: ((cross_gap(I,J,K,L,x,d) or cross_gap(K,L,I,J,x,d)) implies ordered_pair(x,d) in D)
+        proof thus thesis by AllGaps; end;
+        Found: (ordered_pair(x,b) in D or ordered_pair(x,d) in D)
+        proof thus thesis by Either, AtB, AtD; end;
+        WithB: (ordered_pair(x,b) in D iff (x in X & b in Y))
+        proof thus thesis by LawD; end;
+        WithD: (ordered_pair(x,d) in D iff (x in X & d in Y))
+        proof thus thesis by LawD; end;
+        thus thesis by Found, WithB, WithD;
+      end;
+
+      :: For an arbitrary exclusive column the two possible rows are a and c.
+      Columns: (for y being object st in_delta(J,L,y) holds y in Y)
+      proof
+        let y be object;
+        assume Edge: in_delta(J,L,y);
+        Either: (cross_gap(I,J,K,L,a,y) or cross_gap(K,L,I,J,c,y))
+        proof thus thesis by Edge, RowI, RowK, DeltaDef, GapDef; end;
+        AtA: ((cross_gap(I,J,K,L,a,y) or cross_gap(K,L,I,J,a,y)) implies ordered_pair(a,y) in D)
+        proof thus thesis by AllGaps; end;
+        AtC: ((cross_gap(I,J,K,L,c,y) or cross_gap(K,L,I,J,c,y)) implies ordered_pair(c,y) in D)
+        proof thus thesis by AllGaps; end;
+        Found: (ordered_pair(a,y) in D or ordered_pair(c,y) in D)
+        proof thus thesis by Either, AtA, AtC; end;
+        WithA: (ordered_pair(a,y) in D iff (a in X & y in Y))
+        proof thus thesis by LawD; end;
+        WithC: (ordered_pair(c,y) in D iff (c in X & y in Y))
+        proof thus thesis by LawD; end;
+        thus thesis by Found, WithA, WithC;
+      end;
+      thus thesis by Rows, Columns, IncludesDeltaDef;
+    end;
+
+    Supply: (includes_delta(X,I,K) & includes_delta(Y,J,L) implies contains_gaps(D,I,J,K,L))
+    proof
+      assume Axes: includes_delta(X,I,K) & includes_delta(Y,J,L);
+      Rows: (for x being object st in_delta(I,K,x) holds x in X)
+      proof thus thesis by Axes, IncludesDeltaDef; end;
+      Columns: (for y being object st in_delta(J,L,y) holds y in Y)
+      proof thus thesis by Axes, IncludesDeltaDef; end;
+      AllGaps: (for x, y being object st (cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y))
+        holds ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Row: (in_delta(I,K,x) implies x in X)
+        proof thus thesis by Rows; end;
+        Column: (in_delta(J,L,y) implies y in Y)
+        proof thus thesis by Columns; end;
+        Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+        proof thus thesis by LawD; end;
+        Included: (in_patch(I,J,K,L,x,y) implies ordered_pair(x,y) in D)
+        proof thus thesis by Row, Column, Here, PatchDef; end;
+        Add: ((cross_gap(I,J,K,L,x,y) or cross_gap(K,L,I,J,x,y)) implies in_patch(I,J,K,L,x,y))
+        proof thus thesis by Inside; end;
+        thus thesis by Add, Included;
+      end;
+      thus thesis by AllGaps, ContainsGapsDef;
+    end;
+    thus thesis by Residual, Project, Supply;
+  end;
+
+  :: Project avoidance along exactly the supplied columns.
+  Safety: (for X, D being set st box_on(D,X,Y) holds
+    (avoids(D,B) iff safe_rows(X,B,Y)))
+  proof
+    let X, D be set;
+    assume Box: box_on(D,X,Y);
+    LawD: (for x, y being object holds (ordered_pair(x,y) in D iff (x in X & y in Y)))
+    proof thus thesis by Box, BoxDef; end;
+    Forward: (avoids(D,B) implies safe_rows(X,B,Y))
+    proof
+      assume Safe: avoids(D,B);
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof thus thesis by Safe, AvoidsDef; end;
+      AllRows: (for x being object st x in X holds available(B,Y,x))
+      proof
+        let x be object;
+        assume Row: x in X;
+        Clear: (for y being object st ordered_pair(x,y) in B holds not y in Y)
+        proof
+          let y be object;
+          Out: (ordered_pair(x,y) in B implies not ordered_pair(x,y) in D)
+          proof thus thesis by Apart; end;
+          Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+          proof thus thesis by LawD; end;
+          thus thesis by Row, Out, Here;
+        end;
+        thus thesis by Clear, AvailableDef;
+      end;
+      thus thesis by AllRows, SafeRowsDef;
+    end;
+    Reverse: (safe_rows(X,B,Y) implies avoids(D,B))
+    proof
+      assume Free: safe_rows(X,B,Y);
+      AllRows: (for x being object st x in X holds available(B,Y,x))
+      proof thus thesis by Free, SafeRowsDef; end;
+      Apart: (for x, y being object st ordered_pair(x,y) in B holds not ordered_pair(x,y) in D)
+      proof
+        let x, y be object;
+        Row: (x in X implies available(B,Y,x))
+        proof thus thesis by AllRows; end;
+        Exclude: (x in X implies (ordered_pair(x,y) in B implies not y in Y))
+        proof
+          assume Chosen: x in X;
+          FreeRow: available(B,Y,x)
+          proof thus thesis by Chosen, Row; end;
+          Clear: (for z being object st ordered_pair(x,z) in B holds not z in Y)
+          proof thus thesis by FreeRow, AvailableDef; end;
+          thus thesis by Clear;
+        end;
+        Here: (ordered_pair(x,y) in D iff (x in X & y in Y))
+        proof thus thesis by LawD; end;
+        thus thesis by Exclude, Here;
+      end;
+      thus thesis by Apart, AvoidsDef;
+    end;
+    thus thesis by Forward, Reverse;
+  end;
+
+  :: Necessity also applies to candidates extending beyond the row union.
+  Necessary: (for X, D being set st box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & avoids(D,B) holds
+      includes_delta(X,I,K) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K))
+  proof
+    let X, D be set;
+    assume Repair: box_on(D,X,Y) & covers_axes(D,R,S,I,J,K,L) & avoids(D,B);
+    Test: (box_on(D,X,Y) implies
+      (covers_axes(D,R,S,I,J,K,L) iff (includes_delta(X,I,K) & includes_delta(Y,J,L))))
+    proof thus thesis by Coverage; end;
+    Axes: (includes_delta(X,I,K) & includes_delta(Y,J,L))
+    proof thus thesis by Repair, Test; end;
+    Rows: (for x being object st in_delta(I,K,x) holds x in X)
+    proof thus thesis by Axes, IncludesDeltaDef; end;
+    Rule: (box_on(D,X,Y) implies
+      (avoids(D,B) iff safe_rows(X,B,Y)))
+    proof thus thesis by Safety; end;
+    ClearRows: safe_rows(X,B,Y)
+    proof thus thesis by Repair, Rule; end;
+    SafeRows: (for x being object st x in X holds available(B,Y,x))
+    proof thus thesis by ClearRows, SafeRowsDef; end;
+    Free: (for x being object st in_delta(I,K,x) holds available(B,Y,x))
+    proof
+      let x be object;
+      Pick: (in_delta(I,K,x) implies x in X)
+      proof thus thesis by Rows; end;
+      Clear: (x in X implies available(B,Y,x))
+      proof thus thesis by SafeRows; end;
+      thus thesis by Pick, Clear;
+    end;
+    thus thesis by Axes, Free, SparesDef;
+  end;
+
+  Bounds: (for U being set st delta_axis(U,I,K) holds
+      (for M being set st box_on(M,U,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K) holds
+        solution(U,M,B,R,S,I,J,K,L) & can_fix(Y,B,R,S,I,J,K,L)) &
+      (for G being set st allowed_rows(G,B,Y,I,K) holds
+        (for X, D being set st box_on(D,X,Y) holds
+          (solution(X,D,B,R,S,I,J,K,L) iff (includes_delta(Y,J,L) & U c= X & X c= G))) &
+        (spares_delta(B,Y,I,K) implies U c= G) &
+        (for N being set st box_on(N,G,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K) holds
+          solution(G,N,B,R,S,I,J,K,L))))
+  proof
+    let U be set;
+    assume ExactRows: delta_axis(U,I,K);
+    Least: (for x being object holds (x in U iff in_delta(I,K,x)))
+    proof thus thesis by ExactRows, DeltaAxisDef; end;
+    WithinRows: (for x being object st x in U holds (x in I or x in K))
+    proof
+      let x be object;
+      Edge: (x in U iff in_delta(I,K,x))
+      proof thus thesis by Least; end;
+      thus thesis by Edge, DeltaDef;
+    end;
+
+    :: The least product alone witnesses feasibility. No upper endpoint is needed here.
+    Minimum: (for M being set st box_on(M,U,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K) holds
+        solution(U,M,B,R,S,I,J,K,L) & can_fix(Y,B,R,S,I,J,K,L))
+    proof
+      let M be set;
+      assume Given: box_on(M,U,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K);
+      Rows: (for x being object st in_delta(I,K,x) holds x in U)
+      proof
+        let x be object;
+        Edge: (x in U iff in_delta(I,K,x))
+        proof thus thesis by Least; end;
+        thus thesis by Edge;
+      end;
+      Full: includes_delta(U,I,K)
+      proof thus thesis by Rows, IncludesDeltaDef; end;
+      Test: (box_on(M,U,Y) implies
+        (covers_axes(M,R,S,I,J,K,L) iff (includes_delta(U,I,K) & includes_delta(Y,J,L))))
+      proof thus thesis by Coverage; end;
+      Complete: covers_axes(M,R,S,I,J,K,L)
+      proof thus thesis by Given, Full, Test; end;
+      Free: (for x being object st in_delta(I,K,x) holds available(B,Y,x))
+      proof thus thesis by Given, SparesDef; end;
+      AllRows: (for x being object st x in U holds available(B,Y,x))
+      proof
+        let x be object;
+        Edge: (x in U iff in_delta(I,K,x))
+        proof thus thesis by Least; end;
+        Clear: (in_delta(I,K,x) implies available(B,Y,x))
+        proof thus thesis by Free; end;
+        thus thesis by Edge, Clear;
+      end;
+      ClearRows: safe_rows(U,B,Y)
+      proof thus thesis by AllRows, SafeRowsDef; end;
+      Rule: (box_on(M,U,Y) implies (avoids(M,B) iff safe_rows(U,B,Y)))
+      proof thus thesis by Safety; end;
+      Safe: avoids(M,B)
+      proof thus thesis by Given, ClearRows, Rule; end;
+      Limit: bounded_rows(U,I,K)
+      proof thus thesis by WithinRows, BoundedDef; end;
+      Works: solution(U,M,B,R,S,I,J,K,L)
+      proof thus thesis by Limit, Complete, Safe, SolutionDef; end;
+      Witness: (ex X, D being set st box_on(D,X,Y) & solution(X,D,B,R,S,I,J,K,L))
+      proof
+        take U, M;
+        thus thesis by Given, Works;
+      end;
+      thus thesis by Works, Witness, FeasibleDef;
+    end;
+
+    Interval: (for G being set st allowed_rows(G,B,Y,I,K) holds
+        (for X, D being set st box_on(D,X,Y) holds
+          (solution(X,D,B,R,S,I,J,K,L) iff (includes_delta(Y,J,L) & U c= X & X c= G))) &
+        (spares_delta(B,Y,I,K) implies U c= G) &
+        (for N being set st box_on(N,G,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K) holds
+          solution(G,N,B,R,S,I,J,K,L)))
+    proof
+      let G be set;
+      assume ExactLimit: allowed_rows(G,B,Y,I,K);
+      Greatest: (for x being object holds (x in G iff ((x in I or x in K) & available(B,Y,x))))
+      proof thus thesis by ExactLimit, AllowedDef; end;
+
+      Law: (for X, D being set st box_on(D,X,Y) holds
+          (solution(X,D,B,R,S,I,J,K,L) iff (includes_delta(Y,J,L) & U c= X & X c= G)))
+      proof
+        let X, D be set;
+        assume Box: box_on(D,X,Y);
+        Test: (box_on(D,X,Y) implies
+          (covers_axes(D,R,S,I,J,K,L) iff (includes_delta(X,I,K) & includes_delta(Y,J,L))))
+        proof thus thesis by Coverage; end;
+        Rule: (box_on(D,X,Y) implies
+          (avoids(D,B) iff safe_rows(X,B,Y)))
+        proof thus thesis by Safety; end;
+
+        Lower: (includes_delta(X,I,K) iff U c= X)
+        proof
+          Forward: (includes_delta(X,I,K) implies U c= X)
+          proof
+            assume Full: includes_delta(X,I,K);
+            Rows: (for x being object st in_delta(I,K,x) holds x in X)
+            proof thus thesis by Full, IncludesDeltaDef; end;
+            AllRows: (for x being object st x in U holds x in X)
+            proof
+              let x be object;
+              Edge: (x in U iff in_delta(I,K,x))
+              proof thus thesis by Least; end;
+              Pick: (in_delta(I,K,x) implies x in X)
+              proof thus thesis by Rows; end;
+              thus thesis by Edge, Pick;
+            end;
+            thus thesis by AllRows, SubsetDef;
+          end;
+          Reverse: (U c= X implies includes_delta(X,I,K))
+          proof
+            assume Full: U c= X;
+            AllRows: (for x being object st x in U holds x in X)
+            proof thus thesis by Full, SubsetDef; end;
+            Rows: (for x being object st in_delta(I,K,x) holds x in X)
+            proof
+              let x be object;
+              Edge: (x in U iff in_delta(I,K,x))
+              proof thus thesis by Least; end;
+              Pick: (x in U implies x in X)
+              proof thus thesis by AllRows; end;
+              thus thesis by Edge, Pick;
+            end;
+            thus thesis by Rows, IncludesDeltaDef;
+          end;
+          thus thesis by Forward, Reverse;
+        end;
+
+        Upper: ((bounded_rows(X,I,K) & avoids(D,B)) iff X c= G)
+        proof
+          Forward: (bounded_rows(X,I,K) & avoids(D,B) implies X c= G)
+          proof
+            assume Good: bounded_rows(X,I,K) & avoids(D,B);
+            BoundRows: (for x being object st x in X holds (x in I or x in K))
+            proof thus thesis by Good, BoundedDef; end;
+            ClearRows: safe_rows(X,B,Y)
+            proof thus thesis by Box, Good, Rule; end;
+            SafeRows: (for x being object st x in X holds available(B,Y,x))
+            proof thus thesis by ClearRows, SafeRowsDef; end;
+            AllRows: (for x being object st x in X holds x in G)
+            proof
+              let x be object;
+              Limit: (x in X implies (x in I or x in K))
+              proof thus thesis by BoundRows; end;
+              Safe: (x in X implies available(B,Y,x))
+              proof thus thesis by SafeRows; end;
+              Allowed: (x in G iff ((x in I or x in K) & available(B,Y,x)))
+              proof thus thesis by Greatest; end;
+              thus thesis by Limit, Safe, Allowed;
+            end;
+            thus thesis by AllRows, SubsetDef;
+          end;
+          Reverse: (X c= G implies (bounded_rows(X,I,K) & avoids(D,B)))
+          proof
+            assume Limit: X c= G;
+            AllRows: (for x being object st x in X holds x in G)
+            proof thus thesis by Limit, SubsetDef; end;
+            Good: (for x being object st x in X holds ((x in I or x in K) & available(B,Y,x)))
+            proof
+              let x be object;
+              Pick: (x in X implies x in G)
+              proof thus thesis by AllRows; end;
+              Allowed: (x in G iff ((x in I or x in K) & available(B,Y,x)))
+              proof thus thesis by Greatest; end;
+              thus thesis by Pick, Allowed;
+            end;
+            BoundRows: (for x being object st x in X holds (x in I or x in K))
+            proof
+              let x be object;
+              Row: (x in X implies ((x in I or x in K) & available(B,Y,x)))
+              proof thus thesis by Good; end;
+              thus thesis by Row;
+            end;
+            SafeRows: (for x being object st x in X holds available(B,Y,x))
+            proof
+              let x be object;
+              Row: (x in X implies ((x in I or x in K) & available(B,Y,x)))
+              proof thus thesis by Good; end;
+              thus thesis by Row;
+            end;
+            ClearRows: safe_rows(X,B,Y)
+            proof thus thesis by SafeRows, SafeRowsDef; end;
+            Safe: avoids(D,B)
+            proof thus thesis by Box, ClearRows, Rule; end;
+            thus thesis by Safe, BoundRows, BoundedDef;
+          end;
+          thus thesis by Forward, Reverse;
+        end;
+        Full: (covers_axes(D,R,S,I,J,K,L) iff (includes_delta(Y,J,L) & U c= X))
+        proof thus thesis by Box, Test, Lower; end;
+        thus thesis by Full, Upper, SolutionDef;
+      end;
+
+      Ordered: (spares_delta(B,Y,I,K) implies U c= G)
+      proof
+        assume Clear: spares_delta(B,Y,I,K);
+        Free: (for x being object st in_delta(I,K,x) holds available(B,Y,x))
+        proof thus thesis by Clear, SparesDef; end;
+        AllRows: (for x being object st x in U holds x in G)
+        proof
+          let x be object;
+          Edge: (x in U iff in_delta(I,K,x))
+          proof thus thesis by Least; end;
+          InsideRows: (x in U implies (x in I or x in K))
+          proof thus thesis by WithinRows; end;
+          Safe: (in_delta(I,K,x) implies available(B,Y,x))
+          proof thus thesis by Free; end;
+          Allowed: (x in G iff ((x in I or x in K) & available(B,Y,x)))
+          proof thus thesis by Greatest; end;
+          thus thesis by Edge, InsideRows, Safe, Allowed;
+        end;
+        thus thesis by AllRows, SubsetDef;
+      end;
+
+      Maximum: (for N being set st box_on(N,G,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K) holds
+          solution(G,N,B,R,S,I,J,K,L))
+      proof
+        let N be set;
+        assume Given: box_on(N,G,Y) & includes_delta(Y,J,L) & spares_delta(B,Y,I,K);
+        Large: (box_on(N,G,Y) implies
+          (solution(G,N,B,R,S,I,J,K,L) iff (includes_delta(Y,J,L) & U c= G & G c= G)))
+        proof thus thesis by Law; end;
+        Fits: U c= G
+        proof thus thesis by Given, Ordered; end;
+        Self: G c= G
+        proof
+          Each: (for x being object st x in G holds x in G)
+          proof
+            let x be object;
+            assume Here: x in G;
+            thus thesis by Here;
+          end;
+          thus thesis by Each, SubsetDef;
+        end;
+        thus thesis by Given, Large, Fits, Self;
+      end;
+      thus thesis by Law, Ordered, Maximum;
+    end;
+    thus thesis by Minimum, Interval;
+  end;
+  thus thesis by Split, Necessary, Bounds;
+end;
