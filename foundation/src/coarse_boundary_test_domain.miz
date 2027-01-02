@@ -1,0 +1,695 @@
+:: Original Base result N6M11. Bounded cuts and singleton classes from Base #222.
+import .relations;
+import .subset;
+
+definition
+  let A, E be set;
+  pred EquivalenceDef: equivalence_on(A,E) means
+    E c= cartesian_product(A,A) &
+    (for x being object st x in A holds ordered_pair(x,x) in E) &
+    (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E) &
+    (for x, y, z being object st ordered_pair(x,y) in E & ordered_pair(y,z) in E
+      holds ordered_pair(x,z) in E);
+end;
+
+definition
+  let A, E, U be set;
+  func UpperDef: upper_saturation(A,E,U) -> set means
+    for x being object holds x in it iff x in A &
+      (ex u being object st u in U & ordered_pair(x,u) in E);
+end;
+
+definition
+  let A, E, U be set;
+  func LowerDef: lower_saturation(A,E,U) -> set means
+    for x being object holds x in it iff x in A &
+      (for u being object st u in A & ordered_pair(x,u) in E holds u in U);
+end;
+
+:: RelativeComplement, with the left operand as the separation bound.
+definition
+  let S, T be set;
+  func DifferenceDef: difference_cut(S,T) -> set means
+    for x being object holds x in it iff x in S & not x in T;
+end;
+
+definition
+  let A, E, F, D be set;
+  private pred TestsDef: boundary_tests(A,E,F,D) means
+    for d being object st d in D holds
+      difference_cut(
+        upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+        lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+        difference_cut(
+          upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))));
+  private pred ClassesDef: class_tests(A,E,F,D) means
+    for d being object st d in D holds
+      upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d));
+  private pred PointwiseDef: pointwise_tests(A,E,F,D) means
+    for d being object st d in D holds
+      (difference_cut(
+        upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+        lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+        difference_cut(
+          upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))) iff
+       upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)));
+  private pred GapsDef: gaps_miss_domain(A,E,F,D) means
+    for x, y being object st ordered_pair(x,y) in F & not ordered_pair(x,y) in E holds
+      not x in upper_saturation(A,E,D) & not y in upper_saturation(A,E,D);
+end;
+
+definition
+  let A, E, D be set;
+  private pred CoverDef: meets_classes(A,E,D) means
+    for x being object st x in A holds x in upper_saturation(A,E,D);
+end;
+
+theorem CoarseBoundaryTestDomain:
+  for A, E, F, D being set st
+    equivalence_on(A,E) & equivalence_on(A,F) & E c= F & D c= A holds
+    (for d being object st d in D holds
+      (difference_cut(
+        upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+        lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+        difference_cut(
+          upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))) iff
+       upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))) &
+    ((for d being object st d in D holds
+       difference_cut(
+         upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+         lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+         difference_cut(
+           upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+           lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))))) iff
+     (for d being object st d in D holds
+       upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))) &
+    ((for d being object st d in D holds
+       difference_cut(
+         upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+         lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+         difference_cut(
+           upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+           lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))))) implies
+      (for x, y being object st ordered_pair(x,y) in F & not ordered_pair(x,y) in E holds
+        not x in upper_saturation(A,E,D) & not y in upper_saturation(A,E,D)) &
+      ((for x being object st x in A holds x in upper_saturation(A,E,D)) implies E = F))
+proof
+  Result: (for A, E, F, D being set st
+    equivalence_on(A,E) & equivalence_on(A,F) & E c= F & D c= A holds
+    pointwise_tests(A,E,F,D) &
+    (boundary_tests(A,E,F,D) iff class_tests(A,E,F,D)) &
+    (boundary_tests(A,E,F,D) implies
+      gaps_miss_domain(A,E,F,D) &
+      (meets_classes(A,E,D) implies E = F)))
+  proof
+    let A, E, F, D be set;
+    assume Data: equivalence_on(A,E) & equivalence_on(A,F) & E c= F & D c= A;
+    Fine: (equivalence_on(A,E))
+    proof
+      thus thesis by Data;
+    end;
+    Coarse: (equivalence_on(A,F))
+    proof
+      thus thesis by Data;
+    end;
+    Transfer: (for p being object st p in E holds p in F)
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    Loops: (for x being object st x in A holds ordered_pair(x,x) in E)
+    proof
+      thus thesis by Fine, EquivalenceDef;
+    end;
+    Domain: (for d being object st d in D holds d in A)
+    proof
+      thus thesis by Data, SubsetDef;
+    end;
+    SwapE: (for x, y being object st ordered_pair(x,y) in E holds ordered_pair(y,x) in E)
+    proof
+      thus thesis by Fine, EquivalenceDef;
+    end;
+    SwapF: (for x, y being object st ordered_pair(x,y) in F holds ordered_pair(y,x) in F)
+    proof
+      thus thesis by Coarse, EquivalenceDef;
+    end;
+    Column: (for R being set holds for x, a being object holds
+      (x in upper_saturation(A,R,unordered_pair(a,a)) iff x in A & ordered_pair(x,a) in R))
+    proof
+      let R be set;
+      let x, a be object;
+      thus thesis by UpperDef, UnorderedPairDef;
+    end;
+
+    :: A class has empty boundary for its own relation. A hit at u gives
+    :: x R u R d, so every neighbor v of x also belongs to the column of d.
+    Clean: (for R, U being set holds for d, x being object holds
+      equivalence_on(A,R) & U = upper_saturation(A,R,unordered_pair(d,d)) implies
+      not x in difference_cut(upper_saturation(A,R,U),lower_saturation(A,R,U)))
+    proof
+      let R, U be set;
+      let d, x be object;
+      assume Given: equivalence_on(A,R) & U = upper_saturation(A,R,unordered_pair(d,d));
+      Swap: (for a, b being object st ordered_pair(a,b) in R holds ordered_pair(b,a) in R)
+      proof
+        thus thesis by Given, EquivalenceDef;
+      end;
+      Chain: (for a, b, c being object st ordered_pair(a,b) in R & ordered_pair(b,c) in R
+        holds ordered_pair(a,c) in R)
+      proof
+        thus thesis by Given, EquivalenceDef;
+      end;
+      Whole: (x in upper_saturation(A,R,U) implies x in lower_saturation(A,R,U))
+      proof
+        assume Start: x in upper_saturation(A,R,U);
+        Point: (x in A)
+        proof
+          thus thesis by Start, UpperDef;
+        end;
+        Hit: (ex u being object st u in U & ordered_pair(x,u) in R)
+        proof
+          thus thesis by Start, UpperDef;
+        end;
+        Each: (for u being object st u in U holds
+          (ordered_pair(x,u) in R implies ordered_pair(x,d) in R))
+        proof
+          let u be object;
+          assume Member: u in U;
+          Identify: (u in upper_saturation(A,R,unordered_pair(d,d)) iff u in A & ordered_pair(u,d) in R)
+          proof
+            thus thesis by Column;
+          end;
+          Step: (ordered_pair(x,u) in R & ordered_pair(u,d) in R implies ordered_pair(x,d) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          Link: (ordered_pair(u,d) in R)
+          proof
+            thus thesis by Given, Member, Identify;
+          end;
+          thus thesis by Link, Step;
+        end;
+        Center: (ordered_pair(x,d) in R)
+        proof
+          thus thesis by Hit, Each;
+        end;
+        Class: (for v being object st v in A & ordered_pair(x,v) in R holds v in U)
+        proof
+          let v be object;
+          assume Neighbor: v in A & ordered_pair(x,v) in R;
+          Back: (ordered_pair(x,v) in R implies ordered_pair(v,x) in R)
+          proof
+            thus thesis by Swap;
+          end;
+          Step: (ordered_pair(v,x) in R & ordered_pair(x,d) in R implies ordered_pair(v,d) in R)
+          proof
+            thus thesis by Chain;
+          end;
+          Edge: (ordered_pair(v,d) in R)
+          proof
+            thus thesis by Neighbor, Back, Center, Step;
+          end;
+          Identify: (v in upper_saturation(A,R,unordered_pair(d,d)) iff v in A & ordered_pair(v,d) in R)
+          proof
+            thus thesis by Column;
+          end;
+          Member: (v in upper_saturation(A,R,unordered_pair(d,d)))
+          proof
+            thus thesis by Neighbor, Edge, Identify;
+          end;
+          thus thesis by Given, Member;
+        end;
+        thus thesis by Point, Class, LowerDef;
+      end;
+      thus thesis by Whole, DifferenceDef;
+    end;
+
+    :: Use only the test at d. The F-loop hits the input, so agreement
+    :: prevents any F-neighbor of d from lying outside its E-class.
+    Single: (for d being object st d in D holds
+      (difference_cut(
+        upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+        lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+        difference_cut(
+          upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))) iff
+       upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d))))
+    proof
+      let d be object;
+      assume Selected: d in D;
+      Point: (d in A)
+      proof
+        thus thesis by Selected, Domain;
+      end;
+      EmptyFine: (for x being object holds not x in difference_cut(
+        upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+        lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))))
+      proof
+        let x be object;
+        Rule: (equivalence_on(A,E) &
+          upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,E,unordered_pair(d,d)) implies
+          not x in difference_cut(
+            upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))))
+        proof
+          thus thesis by Clean;
+        end;
+        thus thesis by Fine, Rule;
+      end;
+      Detect: (difference_cut(
+        upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+        lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+        difference_cut(
+          upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))) implies
+        upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))
+      proof
+        assume Agree: difference_cut(
+          upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+          difference_cut(
+            upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))));
+        Loop: (ordered_pair(d,d) in E)
+        proof
+          thus thesis by Point, Loops;
+        end;
+        Inside: (d in upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))))
+        proof
+          Identify: (d in upper_saturation(A,E,unordered_pair(d,d)) iff d in A & ordered_pair(d,d) in E)
+          proof
+            thus thesis by Column;
+          end;
+          Move: (ordered_pair(d,d) in E implies ordered_pair(d,d) in F)
+          proof
+            thus thesis by Transfer;
+          end;
+          Hit: (ex u being object st u in upper_saturation(A,E,unordered_pair(d,d)) & ordered_pair(d,u) in F)
+          proof
+            take d;
+            thus thesis by Point, Loop, Identify, Move;
+          end;
+          thus thesis by Point, Hit, UpperDef;
+        end;
+        Exclude: (d in difference_cut(
+          upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))) implies d in {})
+        proof
+          assume NewPoint: d in difference_cut(
+            upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))));
+          OldPoint: (d in difference_cut(
+            upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))))
+          proof
+            thus thesis by NewPoint, Agree;
+          end;
+          Outside: (not d in difference_cut(
+            upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))))
+          proof
+            thus thesis by EmptyFine;
+          end;
+          thus thesis by OldPoint, Outside;
+        end;
+        Whole: (d in lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))))
+        proof
+          thus thesis by Inside, Exclude, DifferenceDef;
+        end;
+        Class: (for x being object st x in A & ordered_pair(d,x) in F holds
+          x in upper_saturation(A,E,unordered_pair(d,d)))
+        proof
+          thus thesis by Whole, LowerDef;
+        end;
+        Extent: (for x being object holds
+          x in upper_saturation(A,E,unordered_pair(d,d)) iff x in upper_saturation(A,F,unordered_pair(d,d)))
+        proof
+          let x be object;
+          Small: (x in upper_saturation(A,E,unordered_pair(d,d)) iff x in A & ordered_pair(x,d) in E)
+          proof
+            thus thesis by Column;
+          end;
+          Large: (x in upper_saturation(A,F,unordered_pair(d,d)) iff x in A & ordered_pair(x,d) in F)
+          proof
+            thus thesis by Column;
+          end;
+          Move: (ordered_pair(x,d) in E implies ordered_pair(x,d) in F)
+          proof
+            thus thesis by Transfer;
+          end;
+          Up: (x in upper_saturation(A,E,unordered_pair(d,d)) implies
+            x in upper_saturation(A,F,unordered_pair(d,d)))
+          proof
+            thus thesis by Small, Large, Move;
+          end;
+          Back: (ordered_pair(x,d) in F implies ordered_pair(d,x) in F)
+          proof
+            thus thesis by SwapF;
+          end;
+          Test: (x in A & ordered_pair(d,x) in F implies x in upper_saturation(A,E,unordered_pair(d,d)))
+          proof
+            thus thesis by Class;
+          end;
+          thus thesis by Up, Large, Back, Test;
+        end;
+        thus thesis by Extent;
+      end;
+      Converse: (upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)) implies
+        difference_cut(
+          upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+          difference_cut(
+            upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))))
+      proof
+        assume Same: upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d));
+        Extent: (for x being object holds
+          x in difference_cut(
+            upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) iff
+          x in difference_cut(
+            upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))))
+        proof
+          let x be object;
+          Small: (not x in difference_cut(
+            upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))))
+          proof
+            thus thesis by EmptyFine;
+          end;
+          Rule: (equivalence_on(A,F) &
+            upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)) implies
+            not x in difference_cut(
+              upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+              lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))))
+          proof
+            thus thesis by Clean;
+          end;
+          thus thesis by Small, Coarse, Same, Rule;
+        end;
+        thus thesis by Extent;
+      end;
+      thus thesis by Detect, Converse;
+    end;
+
+    Forward: (boundary_tests(A,E,F,D) implies class_tests(A,E,F,D))
+    proof
+      assume Passed: boundary_tests(A,E,F,D);
+      Tests: (for d being object st d in D holds
+        difference_cut(
+          upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+          difference_cut(
+            upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))))
+      proof
+        thus thesis by Passed, TestsDef;
+      end;
+      Classes: (for d being object st d in D holds
+        upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))
+      proof
+        let d be object;
+        Rule: (d in D implies
+          (difference_cut(
+            upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+            difference_cut(
+              upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+              lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))) iff
+           upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d))))
+        proof
+          thus thesis by Single;
+        end;
+        Apply: (d in D implies
+          difference_cut(
+            upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+            difference_cut(
+              upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+              lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))))
+        proof
+          thus thesis by Tests;
+        end;
+        thus thesis by Rule, Apply;
+      end;
+      thus thesis by Classes, ClassesDef;
+    end;
+    Reverse: (class_tests(A,E,F,D) implies boundary_tests(A,E,F,D))
+    proof
+      assume Same: class_tests(A,E,F,D);
+      Classes: (for d being object st d in D holds
+        upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))
+      proof
+        thus thesis by Same, ClassesDef;
+      end;
+      Tests: (for d being object st d in D holds
+        difference_cut(
+          upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+          lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+          difference_cut(
+            upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))))
+      proof
+        let d be object;
+        Rule: (d in D implies
+          (difference_cut(
+            upper_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d))),
+            lower_saturation(A,E,upper_saturation(A,E,unordered_pair(d,d)))) =
+            difference_cut(
+              upper_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d))),
+              lower_saturation(A,F,upper_saturation(A,E,unordered_pair(d,d)))) iff
+           upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d))))
+        proof
+          thus thesis by Single;
+        end;
+        Apply: (d in D implies
+          upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))
+        proof
+          thus thesis by Classes;
+        end;
+        thus thesis by Rule, Apply;
+      end;
+      thus thesis by Tests, TestsDef;
+    end;
+
+    Localize: (boundary_tests(A,E,F,D) implies
+      gaps_miss_domain(A,E,F,D) &
+      (meets_classes(A,E,D) implies E = F))
+    proof
+      assume Passed: boundary_tests(A,E,F,D);
+      Same: (class_tests(A,E,F,D))
+      proof
+        thus thesis by Passed, Forward;
+      end;
+      Classes: (for d being object st d in D holds
+        upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))
+      proof
+        thus thesis by Same, ClassesDef;
+      end;
+      ChainE: (for a, b, c being object st ordered_pair(a,b) in E & ordered_pair(b,c) in E
+        holds ordered_pair(a,c) in E)
+      proof
+        thus thesis by Fine, EquivalenceDef;
+      end;
+      ChainF: (for a, b, c being object st ordered_pair(a,b) in F & ordered_pair(b,c) in F
+        holds ordered_pair(a,c) in F)
+      proof
+        thus thesis by Coarse, EquivalenceDef;
+      end;
+      Bound: (F c= cartesian_product(A,A))
+      proof
+        thus thesis by Coarse, EquivalenceDef;
+      end;
+      Rows: (for p being object st p in F holds p in cartesian_product(A,A))
+      proof
+        thus thesis by Bound, SubsetDef;
+      end;
+      Ends: (for x, y being object st ordered_pair(x,y) in F holds x in A & y in A)
+      proof
+        let x, y be object;
+        assume Edge: ordered_pair(x,y) in F;
+        Limit: (ordered_pair(x,y) in F implies ordered_pair(x,y) in cartesian_product(A,A))
+        proof
+          thus thesis by Rows;
+        end;
+        thus thesis by Edge, Limit, CartesianProductDef, OrderedPairDef, UnorderedPairDef;
+      end;
+
+      :: If x E d with d selected, then y F x F d puts y in the
+      :: tested class of d. Return along d E y to obtain x E y.
+      Touch: (for x, y being object st ordered_pair(x,y) in F & x in upper_saturation(A,E,D)
+        holds ordered_pair(x,y) in E)
+      proof
+        let x, y be object;
+        assume Start: ordered_pair(x,y) in F & x in upper_saturation(A,E,D);
+        BoundPair: (ordered_pair(x,y) in F implies x in A & y in A)
+        proof
+          thus thesis by Ends;
+        end;
+        Point: (y in A)
+        proof
+          thus thesis by Start, BoundPair;
+        end;
+        Back: (ordered_pair(x,y) in F implies ordered_pair(y,x) in F)
+        proof
+          thus thesis by SwapF;
+        end;
+        ReverseEdge: (ordered_pair(y,x) in F)
+        proof
+          thus thesis by Start, Back;
+        end;
+        Hit: (ex d being object st d in D & ordered_pair(x,d) in E)
+        proof
+          thus thesis by Start, UpperDef;
+        end;
+        Each: (for d being object st d in D holds
+          (ordered_pair(x,d) in E implies ordered_pair(x,y) in E))
+        proof
+          let d be object;
+          assume Selected: d in D;
+          assume Link: ordered_pair(x,d) in E;
+          Apply: (d in D implies
+            upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))
+          proof
+            thus thesis by Classes;
+          end;
+          Equal: (upper_saturation(A,E,unordered_pair(d,d)) = upper_saturation(A,F,unordered_pair(d,d)))
+          proof
+            thus thesis by Selected, Apply;
+          end;
+          Move: (ordered_pair(x,d) in E implies ordered_pair(x,d) in F)
+          proof
+            thus thesis by Transfer;
+          end;
+          JoinF: (ordered_pair(y,x) in F & ordered_pair(x,d) in F implies ordered_pair(y,d) in F)
+          proof
+            thus thesis by ChainF;
+          end;
+          Large: (y in upper_saturation(A,F,unordered_pair(d,d)) iff y in A & ordered_pair(y,d) in F)
+          proof
+            thus thesis by Column;
+          end;
+          Arrive: (y in upper_saturation(A,F,unordered_pair(d,d)))
+          proof
+            thus thesis by Point, ReverseEdge, Link, Move, JoinF, Large;
+          end;
+          Return: (y in upper_saturation(A,E,unordered_pair(d,d)))
+          proof
+            thus thesis by Arrive, Equal;
+          end;
+          Small: (y in upper_saturation(A,E,unordered_pair(d,d)) iff y in A & ordered_pair(y,d) in E)
+          proof
+            thus thesis by Column;
+          end;
+          Turn: (ordered_pair(y,d) in E implies ordered_pair(d,y) in E)
+          proof
+            thus thesis by SwapE;
+          end;
+          Last: (ordered_pair(d,y) in E)
+          proof
+            thus thesis by Return, Small, Turn;
+          end;
+          JoinE: (ordered_pair(x,d) in E & ordered_pair(d,y) in E implies ordered_pair(x,y) in E)
+          proof
+            thus thesis by ChainE;
+          end;
+          thus thesis by Link, Last, JoinE;
+        end;
+        thus thesis by Hit, Each;
+      end;
+      Missing: (for x, y being object st ordered_pair(x,y) in F & not ordered_pair(x,y) in E holds
+        not x in upper_saturation(A,E,D) & not y in upper_saturation(A,E,D))
+      proof
+        let x, y be object;
+        assume Gap: ordered_pair(x,y) in F & not ordered_pair(x,y) in E;
+        Left: (ordered_pair(x,y) in F & x in upper_saturation(A,E,D) implies ordered_pair(x,y) in E)
+        proof
+          thus thesis by Touch;
+        end;
+        Right: (ordered_pair(y,x) in F & y in upper_saturation(A,E,D) implies ordered_pair(y,x) in E)
+        proof
+          thus thesis by Touch;
+        end;
+        Back: (ordered_pair(x,y) in F implies ordered_pair(y,x) in F)
+        proof
+          thus thesis by SwapF;
+        end;
+        Turn: (ordered_pair(y,x) in E implies ordered_pair(x,y) in E)
+        proof
+          thus thesis by SwapE;
+        end;
+        thus thesis by Gap, Left, Right, Back, Turn;
+      end;
+
+      Recover: (meets_classes(A,E,D) implies E = F)
+      proof
+        assume Full: meets_classes(A,E,D);
+        Cover: (for x being object st x in A holds x in upper_saturation(A,E,D))
+        proof
+          thus thesis by Full, CoverDef;
+        end;
+        Pairs: (for x, a being object holds
+          (ordered_pair(x,a) in F iff ordered_pair(x,a) in F & ordered_pair(x,a) in E))
+        proof
+          let x, a be object;
+          BoundPair: (ordered_pair(x,a) in F implies x in A & a in A)
+          proof
+            thus thesis by Ends;
+          end;
+          Apply: (x in A implies x in upper_saturation(A,E,D))
+          proof
+            thus thesis by Cover;
+          end;
+          Rule: (ordered_pair(x,a) in F & x in upper_saturation(A,E,D) implies ordered_pair(x,a) in E)
+          proof
+            thus thesis by Touch;
+          end;
+          thus thesis by BoundPair, Apply, Rule;
+        end;
+        :: The product bound makes the pair test exhaustive.
+        Members: (for p being object st p in F holds p in E)
+        proof
+          let p be object;
+          assume Member: p in F;
+          Inside: (p in cartesian_product(A,A))
+          proof
+            thus thesis by Member, Rows;
+          end;
+          Coordinates: (ex x, a being object st x in A & a in A & p = ordered_pair(x,a))
+          proof
+            thus thesis by Inside, CartesianProductDef;
+          end;
+          AtPair: (p in F iff p in F & p in E)
+          proof
+            thus thesis by Coordinates, Pairs;
+          end;
+          thus thesis by Member, AtPair;
+        end;
+        Extent: (for p being object holds p in E iff p in F)
+        proof
+          let p be object;
+          Up: (p in E implies p in F)
+          proof
+            thus thesis by Transfer;
+          end;
+          Down: (p in F implies p in E)
+          proof
+            thus thesis by Members;
+          end;
+          thus thesis by Up, Down;
+        end;
+        thus thesis by Extent;
+      end;
+      thus thesis by Missing, Recover, GapsDef;
+    end;
+    Pointwise: (pointwise_tests(A,E,F,D))
+    proof
+      thus thesis by Single, PointwiseDef;
+    end;
+    thus thesis by Pointwise, Forward, Reverse, Localize;
+  end;
+  thus thesis by Result, PointwiseDef, TestsDef, ClassesDef, GapsDef, CoverDef;
+end;
