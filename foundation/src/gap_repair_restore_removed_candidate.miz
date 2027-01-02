@@ -1,0 +1,1330 @@
+:: N13M06. Restore one removed candidate after a one-point repair.
+:: Local derivations from #292 (67c1b5a1) and #306 (d9843408).
+import .relations;
+import .subset;
+
+definition
+  let R, V be set;
+  let y be object;
+  pred HitDef: supplied_hit(R,V,y) means
+    ex x being object st x in V & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, X, Y be set;
+  let y be object;
+  pred GapDef: old_gap(R,X,Y,y) means
+    supplied_hit(R,X,y) & supplied_hit(R,Y,y) &
+    not (ex x being object st x in X & x in Y & ordered_pair(x,y) in R);
+end;
+
+definition
+  let R, X, Y, V be set;
+  pred CoverDef: covers_gaps(R,X,Y,V) means
+    for y being object st old_gap(R,X,Y,y) holds supplied_hit(R,V,y);
+end;
+
+:: Test the largest allowed choice omitting a, without naming a new set.
+definition
+  let R, A be set;
+  let a, y be object;
+  pred OtherDef: other_hit(R,A,a,y) means
+    ex x being object st x in A & x <> a & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R, X, Y, A be set;
+  let a be object;
+  pred WithoutDef: covers_without(R,X,Y,A,a) means
+    not (ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+      not other_hit(R,A,a,y));
+  pred SoleDef: sole_at_gap(R,X,Y,A,a) means
+    a in A & (ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+      ordered_pair(a,y) in R & not other_hit(R,A,a,y));
+end;
+
+:: Compare with every supplied cover V and every successful point deletion.
+definition
+  let R, X, Y, A be set;
+  let a be object;
+  pred ForcedDef: forced_in(R,X,Y,A,a) means
+    (for V being set st V c= A & covers_gaps(R,X,Y,V) holds a in V) &
+    (for d being object st d in A holds (covers_without(R,X,Y,A,d) implies a <> d));
+end;
+
+definition
+  let A be set;
+  let a, b be object;
+  pred CandidatesDef: candidate_pair(A,a,b) means a in A & b in A & a <> b;
+end;
+
+definition
+  let C, B be set;
+  let a, b be object;
+  pred RemainderDef: removes_both(C,B,a,b) means
+    for x being object holds (x in B iff x in C & x <> a & x <> b);
+end;
+
+definition
+  let R, X, Y, C be set;
+  let q be object;
+  pred AloneDef: fails_alone(R,X,Y,C,q) means
+    ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+      not supplied_hit(R,C,y) & not ordered_pair(q,y) in R;
+end;
+
+definition
+  let R, X, Y, C, B be set;
+  let e, f be object;
+  pred OutcomeDef: requires_both(R,X,Y,C,B,e,f) means
+    covers_gaps(R,X,Y,B) & fails_alone(R,X,Y,C,e) & fails_alone(R,X,Y,C,f);
+end;
+
+:: In the indicated pool C the only source of this old gap is c.
+definition
+  let R, X, Y, C be set;
+  let c, y be object;
+  pred OnlyDef: residual_only(R,X,Y,C,c,y) means
+    old_gap(R,X,Y,y) & ordered_pair(c,y) in R & not other_hit(R,C,c,y);
+end;
+
+definition
+  let R, A be set;
+  let a, b, y be object;
+  pred SpareDef: spare_hit(R,A,a,b,y) means
+    ex x being object st x in A & x <> a & x <> b & ordered_pair(x,y) in R;
+end;
+
+definition
+  let R be set;
+  let a, b, y be object;
+  pred BothDef: both_reach(R,a,b,y) means
+    ordered_pair(a,y) in R & ordered_pair(b,y) in R;
+end;
+
+definition
+  let R, X, Y, B be set;
+  let c, d be object;
+  pred ExactDef: exact_pair_gap(R,X,Y,B,c,d) means
+    ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+      both_reach(R,c,d,y) & not spare_hit(R,B,c,d,y);
+end;
+
+:: Keep the particular y from #292 ExactDef. A single successful
+:: repair must reach every such y with the same source g.
+definition
+  let R, X, Y, B be set;
+  let c, d, y be object;
+  pred LossDef: pair_loss(R,X,Y,B,c,d,y) means
+    y in graph_range(R) & old_gap(R,X,Y,y) &
+    both_reach(R,c,d,y) & not spare_hit(R,B,c,d,y);
+end;
+
+definition
+  let R, X, Y, B be set;
+  let c, d, g be object;
+  pred RestoreDef: restores_all(R,X,Y,B,c,d,g) means
+    for y being object st pair_loss(R,X,Y,B,c,d,y) holds ordered_pair(g,y) in R;
+end;
+
+definition
+  let D, T be set;
+  let g be object;
+  pred AddDef: adds_one(D,T,g) means
+    g in T & (for x being object holds (x in D iff x in T & x <> g));
+end;
+
+:: Track the source just added, and measure exclusivity before the next edit.
+definition
+  let R, X, Y, B, T be set;
+  let c, d, g be object;
+  pred TraceDef: only_losses(R,X,Y,B,T,c,d,g) means
+    for y being object st residual_only(R,X,Y,T,g,y) holds pair_loss(R,X,Y,B,c,d,y);
+end;
+
+definition
+  let R, X, Y, T be set;
+  let h, q be object;
+  pred TakeoverDef: takes_over(R,X,Y,T,h,q) means
+    for y being object st residual_only(R,X,Y,T,h,y) holds ordered_pair(q,y) in R;
+end;
+
+theorem GapRepairRestoreRemovedCandidate:
+  for R, X, Y, A, C, B being set st covers_gaps(R,X,Y,A) holds
+    for a, b, e, f being object st candidate_pair(A,a,b) & forced_in(R,X,Y,A,a) &
+      forced_in(R,X,Y,A,b) & removes_both(A,C,a,b) holds
+      (not e in A & not f in A & candidate_pair(B,e,f) & removes_both(B,C,e,f) implies
+        (requires_both(R,X,Y,C,B,e,f) implies
+          (for D being set holds for c, d being object st candidate_pair(C,c,d) &
+            removes_both(B,D,c,d) holds
+            (covers_without(R,X,Y,B,c) & covers_without(R,X,Y,B,d) implies
+              (not covers_gaps(R,X,Y,D) implies
+                (for q being object st (q = c or q = d) holds
+                  restores_all(R,X,Y,B,c,d,q) &
+                  (for U being set st adds_one(D,U,q) holds covers_gaps(R,X,Y,U)) &
+                  (for T being set holds for g being object st adds_one(D,T,g) &
+                    g <> c & g <> d & restores_all(R,X,Y,B,c,d,g) holds
+                    covers_gaps(R,X,Y,T) & forced_in(R,X,Y,T,g) &
+                    (for V being set st adds_one(T,V,q) holds
+                      covers_gaps(R,X,Y,V) & covers_without(R,X,Y,V,g) & not forced_in(R,X,Y,V,g) &
+                      (for h being object st h in T & h <> g & forced_in(R,X,Y,T,h) holds
+                        sole_at_gap(R,X,Y,T,h) &
+                        (covers_without(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)) &
+                        (not forced_in(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)))))))))))
+proof
+  let R, X, Y, A, C, B be set;
+  assume Original: covers_gaps(R,X,Y,A);
+  let a, b, e, f be object;
+  assume Prior: candidate_pair(A,a,b) & forced_in(R,X,Y,A,a) &
+    forced_in(R,X,Y,A,b) & removes_both(A,C,a,b);
+  assume Addition: not e in A & not f in A & candidate_pair(B,e,f) & removes_both(B,C,e,f);
+  assume Outcome: requires_both(R,X,Y,C,B,e,f);
+  let D be set;
+  let c, d be object;
+  assume PairData: candidate_pair(C,c,d) & removes_both(B,D,c,d);
+  assume Singles: covers_without(R,X,Y,B,c) & covers_without(R,X,Y,B,d);
+  assume Joint: not covers_gaps(R,X,Y,D);
+  let q be object;
+  assume Choice: q = c or q = d;
+
+  :: #292 Point applies only to a cover and a member of it.
+  Point: (for P being set holds for p being object st covers_gaps(R,X,Y,P) & p in P holds
+    (forced_in(R,X,Y,P,p) iff sole_at_gap(R,X,Y,P,p)) &
+    (forced_in(R,X,Y,P,p) iff not covers_without(R,X,Y,P,p)))
+  proof
+    let P be set;
+    let p be object;
+    assume Data: covers_gaps(R,X,Y,P) & p in P;
+    Pool: (covers_gaps(R,X,Y,P))
+    proof
+      thus thesis by Data;
+    end;
+    Candidate: (p in P)
+    proof
+      thus thesis by Data;
+    end;
+
+    :: A witness from any V either survives omission in P or puts p in V.
+    Split: (for V being set holds for y being object st V c= P & supplied_hit(R,V,y)
+      holds (other_hit(R,P,p,y) or (p in V & ordered_pair(p,y) in R)))
+    proof
+      let V be set;
+      let y be object;
+      assume Input: V c= P & supplied_hit(R,V,y);
+      Source: (ex x being object st x in V & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Input, HitDef;
+      end;
+      Classify: (for x being object st x in V holds
+        (ordered_pair(x,y) in R implies
+          (other_hit(R,P,p,y) or (p in V & ordered_pair(p,y) in R))))
+      proof
+        let x be object;
+        assume Chosen: x in V;
+        assume Edge: ordered_pair(x,y) in R;
+        Inside: (x in P)
+        proof
+          thus thesis by Chosen, Input, SubsetDef;
+        end;
+        Different: (x <> p implies other_hit(R,P,p,y))
+        proof
+          assume Distinct: x <> p;
+          Witness: (ex t being object st t in P & t <> p & ordered_pair(t,y) in R)
+          proof
+            take x;
+            thus thesis by Inside, Distinct, Edge;
+          end;
+          thus thesis by Witness, OtherDef;
+        end;
+        Equal: (x = p implies p in V & ordered_pair(p,y) in R)
+        proof
+          thus thesis by Chosen, Edge;
+        end;
+        thus thesis by Different, Equal;
+      end;
+      thus thesis by Source, Classify;
+    end;
+
+    Blocked: (forced_in(R,X,Y,P,p) implies not covers_without(R,X,Y,P,p))
+    proof
+      assume Forced: forced_in(R,X,Y,P,p);
+      Tests: (for w being object st w in P holds (covers_without(R,X,Y,P,w) implies p <> w))
+      proof
+        thus thesis by Forced, ForcedDef;
+      end;
+      Omit: (p in P implies (covers_without(R,X,Y,P,p) implies p <> p))
+      proof
+        thus thesis by Tests;
+      end;
+      thus thesis by Candidate, Omit;
+    end;
+
+    Need: (not covers_without(R,X,Y,P,p) implies sole_at_gap(R,X,Y,P,p))
+    proof
+      assume Failure: not covers_without(R,X,Y,P,p);
+      Supply: (for y being object st old_gap(R,X,Y,y) holds supplied_hit(R,P,y))
+      proof
+        thus thesis by Pool, CoverDef;
+      end;
+      Recover: (for y being object st y in graph_range(R) holds
+        (old_gap(R,X,Y,y) & not other_hit(R,P,p,y) implies sole_at_gap(R,X,Y,P,p)))
+      proof
+        let y be object;
+        assume Output: y in graph_range(R);
+        assume Miss: old_gap(R,X,Y,y) & not other_hit(R,P,p,y);
+        Rule: (old_gap(R,X,Y,y) implies supplied_hit(R,P,y))
+        proof
+          thus thesis by Supply;
+        end;
+        Self: (P c= P)
+        proof
+          thus thesis by SubsetDef;
+        end;
+        Cases: (P c= P & supplied_hit(R,P,y) implies
+          (other_hit(R,P,p,y) or (p in P & ordered_pair(p,y) in R)))
+        proof
+          thus thesis by Split;
+        end;
+        Edge: (ordered_pair(p,y) in R)
+        proof
+          thus thesis by Self, Rule, Miss, Cases;
+        end;
+        Witness: (ex z being object st z in graph_range(R) & old_gap(R,X,Y,z) &
+          ordered_pair(p,z) in R & not other_hit(R,P,p,z))
+        proof
+          take y;
+          thus thesis by Output, Miss, Edge;
+        end;
+        thus thesis by Candidate, Witness, SoleDef;
+      end;
+      thus thesis by Failure, WithoutDef, Recover;
+    end;
+
+    Enough: (sole_at_gap(R,X,Y,P,p) implies forced_in(R,X,Y,P,p))
+    proof
+      assume Sole: sole_at_gap(R,X,Y,P,p);
+      Found: (ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+        ordered_pair(p,y) in R & not other_hit(R,P,p,y))
+      proof
+        thus thesis by Sole, SoleDef;
+      end;
+      Transfer: (for y being object st y in graph_range(R) holds
+        (old_gap(R,X,Y,y) & not other_hit(R,P,p,y) implies forced_in(R,X,Y,P,p)))
+      proof
+        let y be object;
+        assume Output: y in graph_range(R);
+        assume Miss: old_gap(R,X,Y,y) & not other_hit(R,P,p,y);
+        Supplied: (for V being set st V c= P & covers_gaps(R,X,Y,V) holds p in V)
+        proof
+          let V be set;
+          assume Allowed: V c= P & covers_gaps(R,X,Y,V);
+          Supply: (for z being object st old_gap(R,X,Y,z) holds supplied_hit(R,V,z))
+          proof
+            thus thesis by Allowed, CoverDef;
+          end;
+          Rule: (old_gap(R,X,Y,y) implies supplied_hit(R,V,y))
+          proof
+            thus thesis by Supply;
+          end;
+          Cases: (V c= P & supplied_hit(R,V,y) implies
+            (other_hit(R,P,p,y) or (p in V & ordered_pair(p,y) in R)))
+          proof
+            thus thesis by Split;
+          end;
+          Hit: (V c= P & supplied_hit(R,V,y))
+          proof
+            thus thesis by Allowed, Miss, Rule;
+          end;
+          thus thesis by Hit, Cases, Miss;
+        end;
+        Lost: (ex z being object st z in graph_range(R) & old_gap(R,X,Y,z) &
+          not other_hit(R,P,p,z))
+        proof
+          take y;
+          thus thesis by Output, Miss;
+        end;
+        Failure: (not covers_without(R,X,Y,P,p))
+        proof
+          thus thesis by Lost, WithoutDef;
+        end;
+        Tests: (for w being object st w in P holds (covers_without(R,X,Y,P,w) implies p <> w))
+        proof
+          let w be object;
+          assume Member: w in P;
+          Same: (p = w implies not covers_without(R,X,Y,P,w))
+          proof
+            thus thesis by Failure;
+          end;
+          thus thesis by Same;
+        end;
+        thus thesis by Supplied, Tests, ForcedDef;
+      end;
+      thus thesis by Found, Transfer;
+    end;
+    thus thesis by Blocked, Need, Enough;
+  end;
+
+  Cover: (covers_gaps(R,X,Y,B))
+  proof
+    thus thesis by Outcome, OutcomeDef;
+  end;
+
+  Deleted: (for x being object holds (x in D iff x in B & x <> c & x <> d))
+  proof
+    thus thesis by PairData, RemainderDef;
+  end;
+  :: A spare hit is measured in all of B, including the two fresh points.
+  Spares: (for y being object holds
+    (supplied_hit(R,D,y) iff spare_hit(R,B,c,d,y)))
+  proof
+    let y be object;
+    Forward: (supplied_hit(R,D,y) implies spare_hit(R,B,c,d,y))
+    proof
+      assume Hit: supplied_hit(R,D,y);
+      Source: (ex x being object st x in D & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Hit, HitDef;
+      end;
+      Each: (for x being object st x in D holds
+        (ordered_pair(x,y) in R implies spare_hit(R,B,c,d,y)))
+      proof
+        let x be object;
+        assume Member: x in D;
+        assume Edge: ordered_pair(x,y) in R;
+        Rule: (x in D iff x in B & x <> c & x <> d)
+        proof
+          thus thesis by Deleted;
+        end;
+        Witness: (ex t being object st t in B & t <> c & t <> d & ordered_pair(t,y) in R)
+        proof
+          take x;
+          thus thesis by Member, Rule, Edge;
+        end;
+        thus thesis by Witness, SpareDef;
+      end;
+      thus thesis by Source, Each;
+    end;
+    Backward: (spare_hit(R,B,c,d,y) implies supplied_hit(R,D,y))
+    proof
+      assume Hit: spare_hit(R,B,c,d,y);
+      Source: (ex x being object st x in B & x <> c & x <> d & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Hit, SpareDef;
+      end;
+      Each: (for x being object st x in B holds
+        (x <> c & x <> d & ordered_pair(x,y) in R implies supplied_hit(R,D,y)))
+      proof
+        let x be object;
+        assume Member: x in B;
+        assume Edge: x <> c & x <> d & ordered_pair(x,y) in R;
+        Rule: (x in D iff x in B & x <> c & x <> d)
+        proof
+          thus thesis by Deleted;
+        end;
+        Witness: (ex t being object st t in D & ordered_pair(t,y) in R)
+        proof
+          take x;
+          thus thesis by Member, Rule, Edge;
+        end;
+        thus thesis by Witness, HitDef;
+      end;
+      thus thesis by Source, Each;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: #292 PartnerEdge with a rival in B directly from single deletion.
+  PartnerEdge: (for p, r, y being object st removes_both(B,D,p,r) &
+    not supplied_hit(R,D,y) holds (other_hit(R,B,p,y) implies ordered_pair(r,y) in R))
+  proof
+    let p, r, y be object;
+    assume Data: removes_both(B,D,p,r) & not supplied_hit(R,D,y);
+    assume Hit: other_hit(R,B,p,y);
+    Order: (for x being object holds (x in D iff x in B & x <> p & x <> r))
+    proof
+      thus thesis by Data, RemainderDef;
+    end;
+    Source: (ex x being object st x in B & x <> p & ordered_pair(x,y) in R)
+    proof
+      thus thesis by Hit, OtherDef;
+    end;
+    Each: (for x being object st x in B holds
+      (x <> p & ordered_pair(x,y) in R implies ordered_pair(r,y) in R))
+    proof
+      let x be object;
+      assume Member: x in B;
+      assume Edge: x <> p & ordered_pair(x,y) in R;
+      Third: (x <> r implies supplied_hit(R,D,y))
+      proof
+        assume Different: x <> r;
+        Rule: (x in D iff x in B & x <> p & x <> r)
+        proof
+          thus thesis by Order;
+        end;
+        Witness: (ex t being object st t in D & ordered_pair(t,y) in R)
+        proof
+          take x;
+          thus thesis by Rule, Member, Edge, Different;
+        end;
+        thus thesis by Witness, HitDef;
+      end;
+      Same: (x = r)
+      proof
+        thus thesis by Third, Data;
+      end;
+      thus thesis by Same, Edge;
+    end;
+    thus thesis by Source, Each;
+  end;
+
+  Reverse: (removes_both(B,D,d,c))
+  proof
+    All: (for x being object holds (x in D iff x in B & x <> d & x <> c))
+    proof
+      let x be object;
+      Rule: (x in D iff x in B & x <> c & x <> d)
+      proof
+        thus thesis by Deleted;
+      end;
+      thus thesis by Rule;
+    end;
+    thus thesis by All, RemainderDef;
+  end;
+  Supply: (for y being object st old_gap(R,X,Y,y) holds supplied_hit(R,B,y))
+  proof
+    thus thesis by Cover, CoverDef;
+  end;
+
+  Lost: (for y being object st old_gap(R,X,Y,y) holds
+    (not supplied_hit(R,D,y) implies pair_loss(R,X,Y,B,c,d,y)))
+  proof
+    let y be object;
+    assume Gap: old_gap(R,X,Y,y);
+    assume Missing: not supplied_hit(R,D,y);
+    Output: (y in graph_range(R))
+    proof
+      Rule: (old_gap(R,X,Y,y) implies supplied_hit(R,B,y))
+      proof
+        thus thesis by Supply;
+      end;
+      Hit: (supplied_hit(R,B,y))
+      proof
+        thus thesis by Rule, Gap;
+      end;
+      Source: (ex x being object st x in B & ordered_pair(x,y) in R)
+      proof
+        thus thesis by Hit, HitDef;
+      end;
+      Each: (for x being object st x in B holds
+        (ordered_pair(x,y) in R implies y in graph_range(R)))
+      proof
+        let x be object;
+        assume Member: x in B;
+        assume Edge: ordered_pair(x,y) in R;
+        Witness: (ex t being object st ordered_pair(t,y) in R)
+        proof
+          take x;
+          thus thesis by Edge;
+        end;
+        thus thesis by Witness, GraphRangeDef;
+      end;
+      thus thesis by Source, Each;
+    end;
+    Rival: (for p being object st covers_without(R,X,Y,B,p) holds other_hit(R,B,p,y))
+    proof
+      let p be object;
+      assume Safe: covers_without(R,X,Y,B,p);
+      Miss: (not other_hit(R,B,p,y) implies not covers_without(R,X,Y,B,p))
+      proof
+        assume Alone: not other_hit(R,B,p,y);
+        Witness: (ex z being object st z in graph_range(R) & old_gap(R,X,Y,z) &
+          not other_hit(R,B,p,z))
+        proof
+          take y;
+          thus thesis by Output, Gap, Alone;
+        end;
+        thus thesis by Witness, WithoutDef;
+      end;
+      thus thesis by Safe, Miss;
+    end;
+    Left: (ordered_pair(c,y) in R)
+    proof
+      Safe: (covers_without(R,X,Y,B,d) implies other_hit(R,B,d,y))
+      proof
+        thus thesis by Rival;
+      end;
+      Rule: (removes_both(B,D,d,c) & not supplied_hit(R,D,y) implies
+        (other_hit(R,B,d,y) implies ordered_pair(c,y) in R))
+      proof
+        thus thesis by PartnerEdge;
+      end;
+      thus thesis by Singles, Safe, Reverse, Missing, Rule;
+    end;
+    Right: (ordered_pair(d,y) in R)
+    proof
+      Safe: (covers_without(R,X,Y,B,c) implies other_hit(R,B,c,y))
+      proof
+        thus thesis by Rival;
+      end;
+      Rule: (removes_both(B,D,c,d) & not supplied_hit(R,D,y) implies
+        (other_hit(R,B,c,y) implies ordered_pair(d,y) in R))
+      proof
+        thus thesis by PartnerEdge;
+      end;
+      Order: (removes_both(B,D,c,d))
+      proof
+        thus thesis by PairData;
+      end;
+      thus thesis by Singles, Safe, Order, Missing, Rule;
+    end;
+    Paired: (both_reach(R,c,d,y))
+    proof
+      thus thesis by Left, Right, BothDef;
+    end;
+    Exposed: (not spare_hit(R,B,c,d,y))
+    proof
+      Rule: (supplied_hit(R,D,y) iff spare_hit(R,B,c,d,y))
+      proof
+        thus thesis by Spares;
+      end;
+      thus thesis by Missing, Rule;
+    end;
+    thus thesis by Output, Gap, Paired, Exposed, LossDef;
+  end;
+
+  Loss: (for y being object holds
+    (old_gap(R,X,Y,y) & not supplied_hit(R,D,y) iff pair_loss(R,X,Y,B,c,d,y)))
+  proof
+    let y be object;
+    Forward: (old_gap(R,X,Y,y) implies
+      (not supplied_hit(R,D,y) implies pair_loss(R,X,Y,B,c,d,y)))
+    proof
+      thus thesis by Lost;
+    end;
+    Backward: (pair_loss(R,X,Y,B,c,d,y) implies
+      old_gap(R,X,Y,y) & not supplied_hit(R,D,y))
+    proof
+      assume Exact: pair_loss(R,X,Y,B,c,d,y);
+      Test: (supplied_hit(R,D,y) iff spare_hit(R,B,c,d,y))
+      proof
+        thus thesis by Spares;
+      end;
+      thus thesis by Exact, LossDef, Test;
+    end;
+    thus thesis by Forward, Backward;
+  end;
+
+  :: #292 Sufficient turns failure into a witness, retaining both edges.
+  Obstruction: (for y being object st old_gap(R,X,Y,y) holds
+    (not supplied_hit(R,D,y) implies exact_pair_gap(R,X,Y,B,c,d)))
+  proof
+    let y be object;
+    assume Gap: old_gap(R,X,Y,y);
+    assume Missing: not supplied_hit(R,D,y);
+    Rule: (old_gap(R,X,Y,y) implies (not supplied_hit(R,D,y) implies pair_loss(R,X,Y,B,c,d,y)))
+    proof
+      thus thesis by Lost;
+    end;
+    Exact: (pair_loss(R,X,Y,B,c,d,y))
+    proof
+      thus thesis by Gap, Missing, Rule;
+    end;
+    Witness: (ex z being object st z in graph_range(R) & old_gap(R,X,Y,z) &
+      both_reach(R,c,d,z) & not spare_hit(R,B,c,d,z))
+    proof
+      take y;
+      thus thesis by Exact, LossDef;
+    end;
+    thus thesis by Witness, ExactDef;
+  end;
+  Sufficient: (not exact_pair_gap(R,X,Y,B,c,d) implies covers_gaps(R,X,Y,D))
+  proof
+    assume None: not exact_pair_gap(R,X,Y,B,c,d);
+    All: (for y being object st old_gap(R,X,Y,y) holds supplied_hit(R,D,y))
+    proof
+      let y be object;
+      assume Gap: old_gap(R,X,Y,y);
+      Rule: (old_gap(R,X,Y,y) implies (not supplied_hit(R,D,y) implies exact_pair_gap(R,X,Y,B,c,d)))
+      proof
+        thus thesis by Obstruction;
+      end;
+      thus thesis by Gap, Rule, None;
+    end;
+    thus thesis by All, CoverDef;
+  end;
+  Obstructed: (exact_pair_gap(R,X,Y,B,c,d))
+  proof
+    thus thesis by Joint, Sufficient;
+  end;
+
+  :: #306 Omit, Hits, Restoration and Essential for any single repair.
+  Repair: (for T being set holds for g being object st adds_one(D,T,g) &
+    restores_all(R,X,Y,B,c,d,g) holds covers_gaps(R,X,Y,T) &
+    forced_in(R,X,Y,T,g) & only_losses(R,X,Y,B,T,c,d,g))
+  proof
+    let T be set;
+    let g be object;
+    assume Input: adds_one(D,T,g) & restores_all(R,X,Y,B,c,d,g);
+    Edit: (adds_one(D,T,g))
+    proof
+      thus thesis by Input;
+    end;
+    Inserted: (g in T)
+    proof
+      thus thesis by Edit, AddDef;
+    end;
+    Updated: (for x being object holds (x in D iff x in T & x <> g))
+    proof
+      thus thesis by Edit, AddDef;
+    end;
+
+    :: Omitting g from T recovers exactly the hits of D.
+    Omit: (for y being object holds (other_hit(R,T,g,y) iff supplied_hit(R,D,y)))
+    proof
+      let y be object;
+      Forward: (other_hit(R,T,g,y) implies supplied_hit(R,D,y))
+      proof
+        assume Hit: other_hit(R,T,g,y);
+        Source: (ex x being object st x in T & x <> g & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, OtherDef;
+        end;
+        Each: (for x being object st x in T holds
+          (x <> g & ordered_pair(x,y) in R implies supplied_hit(R,D,y)))
+        proof
+          let x be object;
+          assume Member: x in T;
+          assume Edge: x <> g & ordered_pair(x,y) in R;
+          Rule: (x in D iff x in T & x <> g)
+          proof
+            thus thesis by Updated;
+          end;
+          Witness: (ex t being object st t in D & ordered_pair(t,y) in R)
+          proof
+            take x;
+            thus thesis by Rule, Member, Edge;
+          end;
+          thus thesis by Witness, HitDef;
+        end;
+        thus thesis by Source, Each;
+      end;
+      Backward: (supplied_hit(R,D,y) implies other_hit(R,T,g,y))
+      proof
+        assume Hit: supplied_hit(R,D,y);
+        Source: (ex x being object st x in D & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, HitDef;
+        end;
+        Each: (for x being object st x in D holds
+          (ordered_pair(x,y) in R implies other_hit(R,T,g,y)))
+        proof
+          let x be object;
+          assume Member: x in D;
+          assume Edge: ordered_pair(x,y) in R;
+          Rule: (x in D iff x in T & x <> g)
+          proof
+            thus thesis by Updated;
+          end;
+          Witness: (ex t being object st t in T & t <> g & ordered_pair(t,y) in R)
+          proof
+            take x;
+            thus thesis by Rule, Member, Edge;
+          end;
+          thus thesis by Witness, OtherDef;
+        end;
+        thus thesis by Source, Each;
+      end;
+      thus thesis by Forward, Backward;
+    end;
+
+    Hits: (for y being object holds (supplied_hit(R,T,y) iff
+      (supplied_hit(R,D,y) or ordered_pair(g,y) in R)))
+    proof
+      let y be object;
+      Forward: (supplied_hit(R,T,y) implies (other_hit(R,T,g,y) or ordered_pair(g,y) in R))
+      proof
+        assume Hit: supplied_hit(R,T,y);
+        Source: (ex x being object st x in T & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, HitDef;
+        end;
+        Each: (for x being object st x in T holds (ordered_pair(x,y) in R implies
+          (other_hit(R,T,g,y) or ordered_pair(g,y) in R)))
+        proof
+          let x be object;
+          assume Chosen: x in T;
+          assume Edge: ordered_pair(x,y) in R;
+          Away: (x <> g implies other_hit(R,T,g,y))
+          proof
+            assume Different: x <> g;
+            Witness: (ex t being object st t in T & t <> g & ordered_pair(t,y) in R)
+            proof
+              take x;
+              thus thesis by Chosen, Different, Edge;
+            end;
+            thus thesis by Witness, OtherDef;
+          end;
+          Same: (x = g implies ordered_pair(g,y) in R)
+          proof
+            thus thesis by Edge;
+          end;
+          thus thesis by Away, Same;
+        end;
+        thus thesis by Source, Each;
+      end;
+      Old: (supplied_hit(R,D,y) implies supplied_hit(R,T,y))
+      proof
+        assume Hit: supplied_hit(R,D,y);
+        Source: (ex x being object st x in D & ordered_pair(x,y) in R)
+        proof
+          thus thesis by Hit, HitDef;
+        end;
+        Each: (for x being object st x in D holds (ordered_pair(x,y) in R implies supplied_hit(R,T,y)))
+        proof
+          let x be object;
+          assume Member: x in D;
+          assume Edge: ordered_pair(x,y) in R;
+          Rule: (x in D iff x in T & x <> g)
+          proof
+            thus thesis by Updated;
+          end;
+          Witness: (ex t being object st t in T & ordered_pair(t,y) in R)
+          proof
+            take x;
+            thus thesis by Rule, Member, Edge;
+          end;
+          thus thesis by Witness, HitDef;
+        end;
+        thus thesis by Source, Each;
+      end;
+      Extra: (ordered_pair(g,y) in R implies supplied_hit(R,T,y))
+      proof
+        assume Edge: ordered_pair(g,y) in R;
+        Witness: (ex t being object st t in T & ordered_pair(t,y) in R)
+        proof
+          take g;
+          thus thesis by Inserted, Edge;
+        end;
+        thus thesis by Witness, HitDef;
+      end;
+      Rule: (other_hit(R,T,g,y) iff supplied_hit(R,D,y))
+      proof
+        thus thesis by Omit;
+      end;
+      thus thesis by Forward, Rule, Old, Extra;
+    end;
+
+    Success: (restores_all(R,X,Y,B,c,d,g) implies covers_gaps(R,X,Y,T))
+    proof
+      assume Restored: restores_all(R,X,Y,B,c,d,g);
+      Reach: (for y being object st pair_loss(R,X,Y,B,c,d,y) holds ordered_pair(g,y) in R)
+      proof
+        thus thesis by Restored, RestoreDef;
+      end;
+      All: (for y being object st old_gap(R,X,Y,y) holds supplied_hit(R,T,y))
+      proof
+        let y be object;
+        assume Gap: old_gap(R,X,Y,y);
+        Rule: (old_gap(R,X,Y,y) & not supplied_hit(R,D,y) iff pair_loss(R,X,Y,B,c,d,y))
+        proof
+          thus thesis by Loss;
+        end;
+        Edge: (pair_loss(R,X,Y,B,c,d,y) implies ordered_pair(g,y) in R)
+        proof
+          thus thesis by Reach;
+        end;
+        Cases: (supplied_hit(R,T,y) iff (supplied_hit(R,D,y) or ordered_pair(g,y) in R))
+        proof
+          thus thesis by Hits;
+        end;
+        thus thesis by Gap, Rule, Edge, Cases;
+      end;
+      thus thesis by All, CoverDef;
+    end;
+    Enough: (exact_pair_gap(R,X,Y,B,c,d) implies not covers_without(R,X,Y,T,g))
+    proof
+      assume Exact: exact_pair_gap(R,X,Y,B,c,d);
+      Found: (ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+        both_reach(R,c,d,y) & not spare_hit(R,B,c,d,y))
+      proof
+        thus thesis by Exact, ExactDef;
+      end;
+      Each: (for y being object st y in graph_range(R) holds
+        (old_gap(R,X,Y,y) & not spare_hit(R,B,c,d,y) implies not covers_without(R,X,Y,T,g)))
+      proof
+        let y be object;
+        assume Output: y in graph_range(R);
+        assume Miss: old_gap(R,X,Y,y) & not spare_hit(R,B,c,d,y);
+        Rule: (supplied_hit(R,D,y) iff spare_hit(R,B,c,d,y))
+        proof
+          thus thesis by Spares;
+        end;
+        Deletion: (other_hit(R,T,g,y) iff supplied_hit(R,D,y))
+        proof
+          thus thesis by Omit;
+        end;
+        Witness: (ex z being object st z in graph_range(R) & old_gap(R,X,Y,z) &
+          not other_hit(R,T,g,z))
+        proof
+          take y;
+          thus thesis by Output, Miss, Rule, Deletion;
+        end;
+        thus thesis by Witness, WithoutDef;
+      end;
+      thus thesis by Found, Each;
+    end;
+    Necessary: (forced_in(R,X,Y,T,g))
+    proof
+      Test: (covers_gaps(R,X,Y,T) & g in T implies
+        (forced_in(R,X,Y,T,g) iff sole_at_gap(R,X,Y,T,g)) &
+        (forced_in(R,X,Y,T,g) iff not covers_without(R,X,Y,T,g)))
+      proof
+        thus thesis by Point;
+      end;
+      Covered: (covers_gaps(R,X,Y,T))
+      proof
+        thus thesis by Input, Success;
+      end;
+      Blocked: (not covers_without(R,X,Y,T,g))
+      proof
+        thus thesis by Obstructed, Enough;
+      end;
+      thus thesis by Test, Inserted, Covered, Blocked;
+    end;
+    Trace: (only_losses(R,X,Y,B,T,c,d,g))
+    proof
+      All: (for y being object st residual_only(R,X,Y,T,g,y) holds pair_loss(R,X,Y,B,c,d,y))
+      proof
+        let y be object;
+        assume Exclusive: residual_only(R,X,Y,T,g,y);
+        Omitted: (other_hit(R,T,g,y) iff supplied_hit(R,D,y))
+        proof
+          thus thesis by Omit;
+        end;
+        Rule: (old_gap(R,X,Y,y) & not supplied_hit(R,D,y) iff pair_loss(R,X,Y,B,c,d,y))
+        proof
+          thus thesis by Loss;
+        end;
+        thus thesis by Exclusive, OnlyDef, Omitted, Rule;
+      end;
+      thus thesis by All, TraceDef;
+    end;
+    thus thesis by Input, Success, Necessary, Trace;
+  end;
+
+  :: Either old point reaches all losses, before any choice of g.
+  Alone: (restores_all(R,X,Y,B,c,d,q))
+  proof
+    All: (for y being object st pair_loss(R,X,Y,B,c,d,y) holds ordered_pair(q,y) in R)
+    proof
+      let y be object;
+      assume Exact: pair_loss(R,X,Y,B,c,d,y);
+      Both: (ordered_pair(c,y) in R & ordered_pair(d,y) in R)
+      proof
+        Edges: (both_reach(R,c,d,y))
+        proof
+          thus thesis by Exact, LossDef;
+        end;
+        thus thesis by Edges, BothDef;
+      end;
+      Left: (q = c implies ordered_pair(q,y) in R)
+      proof
+        thus thesis by Both;
+      end;
+      Right: (q = d implies ordered_pair(q,y) in R)
+      proof
+        thus thesis by Both;
+      end;
+      thus thesis by Choice, Left, Right;
+    end;
+    thus thesis by All, RestoreDef;
+  end;
+  Independent: (for U being set st adds_one(D,U,q) holds covers_gaps(R,X,Y,U))
+  proof
+    let U be set;
+    assume Edit: adds_one(D,U,q);
+    Rule: (adds_one(D,U,q) & restores_all(R,X,Y,B,c,d,q) implies covers_gaps(R,X,Y,U) &
+      forced_in(R,X,Y,U,q) & only_losses(R,X,Y,B,U,c,d,q))
+    proof
+      thus thesis by Repair;
+    end;
+    thus thesis by Edit, Alone, Rule;
+  end;
+
+  AfterRepair: (for T being set holds for g being object st adds_one(D,T,g) &
+    g <> c & g <> d & restores_all(R,X,Y,B,c,d,g) holds
+    covers_gaps(R,X,Y,T) & forced_in(R,X,Y,T,g) &
+    (for V being set st adds_one(T,V,q) holds
+      covers_gaps(R,X,Y,V) & covers_without(R,X,Y,V,g) & not forced_in(R,X,Y,V,g) &
+      (for h being object st h in T & h <> g & forced_in(R,X,Y,T,h) holds
+        sole_at_gap(R,X,Y,T,h) &
+        (covers_without(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)) &
+        (not forced_in(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)))))
+  proof
+    let T be set;
+    let g be object;
+    assume Given: adds_one(D,T,g) & g <> c & g <> d & restores_all(R,X,Y,B,c,d,g);
+    Base: (covers_gaps(R,X,Y,T) & forced_in(R,X,Y,T,g) & only_losses(R,X,Y,B,T,c,d,g))
+    proof
+      Input: (adds_one(D,T,g) & restores_all(R,X,Y,B,c,d,g))
+      proof
+        thus thesis by Given;
+      end;
+      Rule: (adds_one(D,T,g) & restores_all(R,X,Y,B,c,d,g) implies covers_gaps(R,X,Y,T) &
+        forced_in(R,X,Y,T,g) & only_losses(R,X,Y,B,T,c,d,g))
+      proof
+        thus thesis by Repair;
+      end;
+      thus thesis by Input, Rule;
+    end;
+    Restored: (for V being set st adds_one(T,V,q) holds
+      covers_gaps(R,X,Y,V) & covers_without(R,X,Y,V,g) & not forced_in(R,X,Y,V,g) &
+      (for h being object st h in T & h <> g & forced_in(R,X,Y,T,h) holds
+        sole_at_gap(R,X,Y,T,h) &
+        (covers_without(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)) &
+        (not forced_in(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q))))
+    proof
+      let V be set;
+      assume Edit: adds_one(T,V,q);
+      Inserted: (q in V)
+      proof
+        thus thesis by Edit, AddDef;
+      end;
+      Updated: (for x being object holds (x in T iff x in V & x <> q))
+      proof
+        thus thesis by Edit, AddDef;
+      end;
+      Covered: (covers_gaps(R,X,Y,V))
+      proof
+        Previous: (for y being object st old_gap(R,X,Y,y) holds supplied_hit(R,T,y))
+        proof
+          thus thesis by Base, CoverDef;
+        end;
+        All: (for y being object st old_gap(R,X,Y,y) holds supplied_hit(R,V,y))
+        proof
+          let y be object;
+          assume Gap: old_gap(R,X,Y,y);
+          Rule: (old_gap(R,X,Y,y) implies supplied_hit(R,T,y))
+          proof
+            thus thesis by Previous;
+          end;
+          Old: (supplied_hit(R,T,y) implies supplied_hit(R,V,y))
+          proof
+            assume Hit: supplied_hit(R,T,y);
+            Source: (ex x being object st x in T & ordered_pair(x,y) in R)
+            proof
+              thus thesis by Hit, HitDef;
+            end;
+            Each: (for x being object st x in T holds (ordered_pair(x,y) in R implies supplied_hit(R,V,y)))
+            proof
+              let x be object;
+              assume Member: x in T;
+              assume Edge: ordered_pair(x,y) in R;
+              Membership: (x in T iff x in V & x <> q)
+              proof
+                thus thesis by Updated;
+              end;
+              Witness: (ex t being object st t in V & ordered_pair(t,y) in R)
+              proof
+                take x;
+                thus thesis by Membership, Member, Edge;
+              end;
+              thus thesis by Witness, HitDef;
+            end;
+            thus thesis by Source, Each;
+          end;
+          thus thesis by Gap, Rule, Old;
+        end;
+        thus thesis by All, CoverDef;
+      end;
+
+      :: #306 Rivals, based at T this time. Include g in the general test.
+      Test: (for h being object st h in T holds
+        (covers_without(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)) &
+        (not forced_in(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)))
+      proof
+        let h be object;
+        assume Data: h in T;
+        Location: (h in T iff h in V & h <> q)
+        proof
+          thus thesis by Updated;
+        end;
+        Rivals: (for y being object holds (other_hit(R,V,h,y) iff
+          (other_hit(R,T,h,y) or ordered_pair(q,y) in R)))
+        proof
+          let y be object;
+          Restrict: (other_hit(R,V,h,y) implies (other_hit(R,T,h,y) or ordered_pair(q,y) in R))
+          proof
+            assume Hit: other_hit(R,V,h,y);
+            Source: (ex x being object st x in V & x <> h & ordered_pair(x,y) in R)
+            proof
+              thus thesis by Hit, OtherDef;
+            end;
+            Each: (for x being object st x in V holds (x <> h & ordered_pair(x,y) in R implies
+              (other_hit(R,T,h,y) or ordered_pair(q,y) in R)))
+            proof
+              let x be object;
+              assume Chosen: x in V;
+              assume Edge: x <> h & ordered_pair(x,y) in R;
+              Remaining: (x <> q implies other_hit(R,T,h,y))
+              proof
+                assume Away: x <> q;
+                Rule: (x in T iff x in V & x <> q)
+                proof
+                  thus thesis by Updated;
+                end;
+                Witness: (ex t being object st t in T & t <> h & ordered_pair(t,y) in R)
+                proof
+                  take x;
+                  thus thesis by Rule, Chosen, Away, Edge;
+                end;
+                thus thesis by Witness, OtherDef;
+              end;
+              Same: (x = q implies ordered_pair(q,y) in R)
+              proof
+                thus thesis by Edge;
+              end;
+              thus thesis by Remaining, Same;
+            end;
+            thus thesis by Source, Each;
+          end;
+          Lift: (other_hit(R,T,h,y) implies other_hit(R,V,h,y))
+          proof
+            assume Hit: other_hit(R,T,h,y);
+            Source: (ex x being object st x in T & x <> h & ordered_pair(x,y) in R)
+            proof
+              thus thesis by Hit, OtherDef;
+            end;
+            Each: (for x being object st x in T holds
+              (x <> h & ordered_pair(x,y) in R implies other_hit(R,V,h,y)))
+            proof
+              let x be object;
+              assume Chosen: x in T;
+              assume Edge: x <> h & ordered_pair(x,y) in R;
+              Rule: (x in T iff x in V & x <> q)
+              proof
+                thus thesis by Updated;
+              end;
+              Witness: (ex t being object st t in V & t <> h & ordered_pair(t,y) in R)
+              proof
+                take x;
+                thus thesis by Rule, Chosen, Edge;
+              end;
+              thus thesis by Witness, OtherDef;
+            end;
+            thus thesis by Source, Each;
+          end;
+          Extra: (ordered_pair(q,y) in R implies other_hit(R,V,h,y))
+          proof
+            assume Edge: ordered_pair(q,y) in R;
+            Different: (q <> h)
+            proof
+              thus thesis by Data, Location;
+            end;
+            Witness: (ex t being object st t in V & t <> h & ordered_pair(t,y) in R)
+            proof
+              take q;
+              thus thesis by Inserted, Different, Edge;
+            end;
+            thus thesis by Witness, OtherDef;
+          end;
+          thus thesis by Restrict, Lift, Extra;
+        end;
+
+        FinalGaps: (for y being object holds (residual_only(R,X,Y,V,h,y) iff
+          residual_only(R,X,Y,T,h,y) & not ordered_pair(q,y) in R))
+        proof
+          let y be object;
+          Rule: (other_hit(R,V,h,y) iff (other_hit(R,T,h,y) or ordered_pair(q,y) in R))
+          proof
+            thus thesis by Rivals;
+          end;
+          thus thesis by Rule, OnlyDef;
+        end;
+        Inside: (h in V)
+        proof
+          thus thesis by Data, Location;
+        end;
+        Criterion: ((forced_in(R,X,Y,V,h) iff sole_at_gap(R,X,Y,V,h)) &
+          (forced_in(R,X,Y,V,h) iff not covers_without(R,X,Y,V,h)))
+        proof
+          Rule: (covers_gaps(R,X,Y,V) & h in V implies
+            (forced_in(R,X,Y,V,h) iff sole_at_gap(R,X,Y,V,h)) &
+            (forced_in(R,X,Y,V,h) iff not covers_without(R,X,Y,V,h)))
+          proof
+            thus thesis by Point;
+          end;
+          thus thesis by Covered, Inside, Rule;
+        end;
+
+        :: A missed current witness stays exclusive in V.
+        Need: (not sole_at_gap(R,X,Y,V,h) implies takes_over(R,X,Y,T,h,q))
+        proof
+          assume None: not sole_at_gap(R,X,Y,V,h);
+          All: (for y being object st residual_only(R,X,Y,T,h,y) holds ordered_pair(q,y) in R)
+          proof
+            let y be object;
+            assume Private: residual_only(R,X,Y,T,h,y);
+            Rule: (residual_only(R,X,Y,V,h,y) iff
+              residual_only(R,X,Y,T,h,y) & not ordered_pair(q,y) in R)
+            proof
+              thus thesis by FinalGaps;
+            end;
+            Miss: (not ordered_pair(q,y) in R implies sole_at_gap(R,X,Y,V,h))
+            proof
+              assume Missing: not ordered_pair(q,y) in R;
+              Exclusive: (residual_only(R,X,Y,V,h,y))
+              proof
+                thus thesis by Private, Rule, Missing;
+              end;
+              Source: (ex x being object st ordered_pair(x,y) in R)
+              proof
+                take h;
+                thus thesis by Exclusive, OnlyDef;
+              end;
+              Output: (y in graph_range(R))
+              proof
+                thus thesis by Source, GraphRangeDef;
+              end;
+              Witness: (ex z being object st z in graph_range(R) & old_gap(R,X,Y,z) &
+                ordered_pair(h,z) in R & not other_hit(R,V,h,z))
+              proof
+                take y;
+                thus thesis by Output, Exclusive, OnlyDef;
+              end;
+              thus thesis by Inside, Witness, SoleDef;
+            end;
+            thus thesis by None, Miss;
+          end;
+          thus thesis by All, TakeoverDef;
+        end;
+
+        :: Conversely any witness left in V refutes takeover at the same y.
+        Obstacle: (sole_at_gap(R,X,Y,V,h) implies not takes_over(R,X,Y,T,h,q))
+        proof
+          assume Sole: sole_at_gap(R,X,Y,V,h);
+          Found: (ex y being object st y in graph_range(R) & old_gap(R,X,Y,y) &
+            ordered_pair(h,y) in R & not other_hit(R,V,h,y))
+          proof
+            thus thesis by Sole, SoleDef;
+          end;
+          Each: (for y being object st y in graph_range(R) holds
+            (old_gap(R,X,Y,y) & ordered_pair(h,y) in R & not other_hit(R,V,h,y) implies
+              not takes_over(R,X,Y,T,h,q)))
+          proof
+            let y be object;
+            assume Output: y in graph_range(R);
+            assume Private: old_gap(R,X,Y,y) & ordered_pair(h,y) in R & not other_hit(R,V,h,y);
+            Exclusive: (residual_only(R,X,Y,V,h,y))
+            proof
+              thus thesis by Private, OnlyDef;
+            end;
+            Rule: (residual_only(R,X,Y,V,h,y) iff
+              residual_only(R,X,Y,T,h,y) & not ordered_pair(q,y) in R)
+            proof
+              thus thesis by FinalGaps;
+            end;
+            Must: (takes_over(R,X,Y,T,h,q) implies ordered_pair(q,y) in R)
+            proof
+              assume Taken: takes_over(R,X,Y,T,h,q);
+              All: (for z being object st residual_only(R,X,Y,T,h,z) holds ordered_pair(q,z) in R)
+              proof
+                thus thesis by Taken, TakeoverDef;
+              end;
+              Hit: (residual_only(R,X,Y,T,h,y) implies ordered_pair(q,y) in R)
+              proof
+                thus thesis by All;
+              end;
+              thus thesis by Exclusive, Rule, Hit;
+            end;
+            thus thesis by Exclusive, Rule, Must;
+          end;
+          thus thesis by Found, Each;
+        end;
+        thus thesis by Criterion, Need, Obstacle;
+      end;
+
+      :: Every current exclusive gap of g was lost on joint deletion.
+      Taken: (takes_over(R,X,Y,T,g,q))
+      proof
+        Trace: (for y being object st residual_only(R,X,Y,T,g,y) holds pair_loss(R,X,Y,B,c,d,y))
+        proof
+          thus thesis by Base, TraceDef;
+        end;
+        Reach: (for y being object st pair_loss(R,X,Y,B,c,d,y) holds ordered_pair(q,y) in R)
+        proof
+          thus thesis by Alone, RestoreDef;
+        end;
+        All: (for y being object st residual_only(R,X,Y,T,g,y) holds ordered_pair(q,y) in R)
+        proof
+          let y be object;
+          assume Private: residual_only(R,X,Y,T,g,y);
+          LostHere: (residual_only(R,X,Y,T,g,y) implies pair_loss(R,X,Y,B,c,d,y))
+          proof
+            thus thesis by Trace;
+          end;
+          Hit: (pair_loss(R,X,Y,B,c,d,y) implies ordered_pair(q,y) in R)
+          proof
+            thus thesis by Reach;
+          end;
+          thus thesis by Private, LostHere, Hit;
+        end;
+        thus thesis by All, TakeoverDef;
+      end;
+      Redundant: (covers_without(R,X,Y,V,g) & not forced_in(R,X,Y,V,g))
+      proof
+        Member: (g in T)
+        proof
+          AdditionOfG: (adds_one(D,T,g))
+          proof
+            thus thesis by Given;
+          end;
+          thus thesis by AdditionOfG, AddDef;
+        end;
+        Rule: (g in T implies
+          (covers_without(R,X,Y,V,g) iff takes_over(R,X,Y,T,g,q)) &
+          (not forced_in(R,X,Y,V,g) iff takes_over(R,X,Y,T,g,q)))
+        proof
+          thus thesis by Test;
+        end;
+        thus thesis by Member, Rule, Taken;
+      end;
+      Others: (for h being object st h in T & h <> g & forced_in(R,X,Y,T,h) holds
+        sole_at_gap(R,X,Y,T,h) &
+        (covers_without(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)) &
+        (not forced_in(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)))
+      proof
+        let h be object;
+        assume Current: h in T & h <> g & forced_in(R,X,Y,T,h);
+        Before: (sole_at_gap(R,X,Y,T,h))
+        proof
+          Rule: (covers_gaps(R,X,Y,T) & h in T implies
+            (forced_in(R,X,Y,T,h) iff sole_at_gap(R,X,Y,T,h)) &
+            (forced_in(R,X,Y,T,h) iff not covers_without(R,X,Y,T,h)))
+          proof
+            thus thesis by Point;
+          end;
+          Ready: (covers_gaps(R,X,Y,T) & h in T)
+          proof
+            thus thesis by Base, Current;
+          end;
+          thus thesis by Rule, Ready, Current;
+        end;
+        Rule: (h in T implies
+          (covers_without(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)) &
+          (not forced_in(R,X,Y,V,h) iff takes_over(R,X,Y,T,h,q)))
+        proof
+          thus thesis by Test;
+        end;
+        Member: (h in T)
+        proof
+          thus thesis by Current;
+        end;
+        thus thesis by Before, Member, Rule;
+      end;
+      thus thesis by Covered, Redundant, Others;
+    end;
+    thus thesis by Base, Restored;
+  end;
+  thus thesis by Alone, Independent, AfterRepair;
+end;
