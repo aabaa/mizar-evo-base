@@ -1,0 +1,1203 @@
+:: N9M06. Original Base comparison draft. Local proof from the exact
+:: #242 (75e556d) and #256 (24d5c21) sources. No intermediate set needed.
+import .relations;
+import .subset;
+
+definition
+  let x, z be object;
+  let B, R be set;
+  pred AgreementDef: agree(x,z,B,R) means
+    for w being object st w in B holds
+      (ordered_pair(x,w) in R iff ordered_pair(z,w) in R);
+  pred OverlapDef: overlap(x,z,B,R) means
+    ex c being object st c in B & (ordered_pair(x,c) in R & ordered_pair(z,c) in R);
+end;
+
+definition
+  let A, B, R be set;
+  pred RowLawDef: row_law(A,B,R) means
+    for x, z being object st x in A & z in A holds
+      (agree(x,z,B,R) or not overlap(x,z,B,R));
+end;
+
+definition
+  let B, C, S be set;
+  pred MapDef: total_map(B,C,S) means
+    (for b being object st b in B holds
+      (ex c being object st c in C & ordered_pair(b,c) in S)) &
+    (for b, c, d being object st ordered_pair(b,c) in S & ordered_pair(b,d) in S holds c = d);
+end;
+
+definition
+  let x, c be object;
+  let B, R, S be set;
+  pred PathDef: image_path(x,c,B,R,S) means
+    ex b being object st b in B & (ordered_pair(x,b) in R & ordered_pair(b,c) in S);
+end;
+
+definition
+  let B, R, S, T be set;
+  pred ExactDef: exact_image(B,R,S,T) means
+    for x, c being object holds (ordered_pair(x,c) in T iff image_path(x,c,B,R,S));
+end;
+
+definition
+  let A, B, C, R, S, T be set;
+  pred DataDef: supplied(A,B,C,R,S,T) means
+    R c= cartesian_product(A,B) & S c= cartesian_product(B,C) &
+    T c= cartesian_product(A,C) & total_map(B,C,S) & exact_image(B,R,S,T);
+end;
+
+:: RT2. Disjointness alone would allow two empty rows.
+definition
+  let x, z be object;
+  let B, R be set;
+  pred ApartDef: apart(x,z,B,R) means
+    not agree(x,z,B,R) & not overlap(x,z,B,R);
+end;
+
+definition
+  let p, q be object;
+  let A, T be set;
+  pred BadPairDef: bad_pair(p,q,A,T) means
+    not p = q & not row_law(A,unordered_pair(p,q),T);
+end;
+
+definition
+  let p be object;
+  let A, D, T be set;
+  pred MateDef: has_mate(p,A,D,T) means
+    ex q being object st q in D & bad_pair(p,q,A,T);
+end;
+
+definition
+  let x, z be object;
+  let A, B, R be set;
+  pred KeysDef: separated(x,z,A,B,R) means x in A & z in A & apart(x,z,B,R);
+end;
+
+:: The ordered test from #228. On separated source rows a common c
+:: rules out a distinguishing d. Both orientations will be tested.
+definition
+  let c, d be object;
+  let A, B, R, T be set;
+  pred ColumnDef: fits(c,d,A,B,R,T) means
+    for x, z being object st separated(x,z,A,B,R) holds
+      (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies
+        (ordered_pair(x,d) in T iff ordered_pair(z,d) in T));
+end;
+
+definition
+  let c, p be object;
+  let D, H be set;
+  pred KeepDef: kept(c,p,D,H) means (c in D & not c in H) or c = p;
+end;
+
+definition
+  let A, B, R, T, W be set;
+  pred ColumnsDef: columns(A,B,R,T,W) means
+    for c, d being object st c in W & d in W holds fits(c,d,A,B,R,T);
+end;
+
+:: Test the edit pointwise, even when no set U is named.
+definition
+  let p be object;
+  let A, B, R, T, D, H be set;
+  pred SafeDef: safe_edit(p,A,B,R,T,D,H) means
+    for c, d being object st kept(c,p,D,H) & kept(d,p,D,H) holds fits(c,d,A,B,R,T);
+end;
+
+definition
+  let p be object;
+  let A, D, T, H be set;
+  pred RemoveDef: removes_mates(p,A,D,T,H) means
+    for q being object st q in D holds (bad_pair(p,q,A,T) implies q in H);
+  pred MatesDef: all_mates(p,A,D,T,H) means
+    for q being object holds (q in H iff q in D & bad_pair(p,q,A,T));
+end;
+
+:: Mark any point p of an extension E union {p}. Removing {p} first
+:: changes nothing because the edit puts p back. E may be D itself.
+definition
+  let A, B, C, R, T, D be set;
+  pred MaximalDef: maximal_safe(A,B,C,R,T,D) means
+    for E being set holds for p being object st D c= E & E c= C & p in C holds
+      (safe_edit(p,A,B,R,T,E,unordered_pair(p,p)) implies p in D);
+end;
+
+definition
+  let A, C, D, T be set;
+  pred BlockedDef: blocked(A,C,D,T) means
+    for p being object st p in C & not p in D holds has_mate(p,A,D,T);
+end;
+
+definition
+  let p, q be object;
+  let D, K, U be set;
+  pred ExchangeDef: exchanged(p,q,D,K,U) means
+    for x being object holds
+      (x in U iff (x in D & not x in K) or (x = p or x = q));
+end;
+
+definition
+  let x, p, q be object;
+  let C, D be set;
+  pred OtherDef: other_outsider(x,p,q,C,D) means
+    x in C & not x in D & not x = p & not x = q;
+end;
+
+definition
+  let p, q be object;
+  let A, C, D, T, K be set;
+  pred CoveredDef: covered(p,q,A,C,D,T,K) means
+    for x being object st other_outsider(x,p,q,C,D) holds
+      (removes_mates(x,A,D,T,K) implies (bad_pair(x,p,A,T) or bad_pair(x,q,A,T)));
+end;
+
+definition
+  let d, s, p, q be object;
+  let A, T be set;
+  pred OnlyNewDef: only_new_mate(d,s,p,q,A,T) means
+    bad_pair(d,s,A,T) & (bad_pair(d,p,A,T) implies p = s) & (bad_pair(d,q,A,T) implies q = s);
+end;
+
+:: The exact reverse conflict of #256, now in the simultaneous result.
+definition
+  let d, s be object;
+  let A, U, T be set;
+  pred DisplacedDef: displaced(d,s,A,U,T) means
+    not d in U & all_mates(d,A,U,T,unordered_pair(s,s));
+end;
+
+definition
+  let p, q be object;
+  let A, B, C, D, R, T, K, U be set;
+  pred CriterionDef: exchange_criterion(p,q,A,B,C,D,R,T,K,U) means
+    (row_law(A,U,T) iff not bad_pair(p,q,A,T)) &
+    (row_law(A,U,T) implies (maximal_safe(A,B,C,R,T,U) iff covered(p,q,A,C,D,T,K)));
+end;
+
+theorem TwoPointSafeExchange:
+  for A, B, C, R, S, T being set st supplied(A,B,C,R,S,T) & row_law(A,B,R) holds
+    for D being set st D c= C & row_law(A,D,T) & maximal_safe(A,B,C,R,T,D) holds
+      for p, q, b, c being object st p in C & not p in D & q in C & not q in D holds
+        (not b = c & all_mates(p,A,D,T,unordered_pair(b,b)) &
+          all_mates(q,A,D,T,unordered_pair(c,c)) implies
+        (for U being set st exchanged(p,q,D,unordered_pair(b,c),U) holds
+          U c= C & displaced(b,p,A,U,T) & displaced(c,q,A,U,T) &
+          (for x being object st other_outsider(x,p,q,C,D) holds
+            (removes_mates(x,A,D,T,unordered_pair(b,c)) implies has_mate(x,A,unordered_pair(b,c),T))) &
+          exchange_criterion(p,q,A,B,C,D,R,T,unordered_pair(b,c),U)))
+proof
+  let A, B, C, R, S, T be set;
+  assume Given: supplied(A,B,C,R,S,T) & row_law(A,B,R);
+
+  :: #202 Exact through Match. Switch rows while keeping the middle point.
+  Exact: (exact_image(B,R,S,T))
+  proof thus thesis by Given, DataDef; end;
+  :: Use #126 locally at a possible distinguishing output d.
+  CopyPath: (for a, t, d being object st agree(a,t,B,R) & image_path(a,d,B,R,S) holds image_path(t,d,B,R,S))
+  proof
+    let a, t, d be object;
+    assume Start: agree(a,t,B,R) & image_path(a,d,B,R,S);
+    Route: (ex b being object st b in B & (ordered_pair(a,b) in R & ordered_pair(b,d) in S))
+    proof thus thesis by Start, PathDef; end;
+    Each: (for b being object st b in B holds
+      (ordered_pair(a,b) in R & ordered_pair(b,d) in S implies image_path(t,d,B,R,S)))
+    proof
+      let b be object;
+      assume Index: b in B;
+      assume Legs: ordered_pair(a,b) in R & ordered_pair(b,d) in S;
+      Test: (b in B implies (ordered_pair(a,b) in R iff ordered_pair(t,b) in R))
+      proof thus thesis by Start, AgreementDef; end;
+      Other: (ex u being object st u in B & (ordered_pair(t,u) in R & ordered_pair(u,d) in S))
+      proof
+        take b;
+        thus thesis by Index, Legs, Test;
+      end;
+      thus thesis by Other, PathDef;
+    end;
+    thus thesis by Route, Each;
+  end;
+  Match: (for x, z, d being object st agree(x,z,B,R) holds
+    (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+  proof
+    let x, z, d be object;
+    assume Same: agree(x,z,B,R);
+    Reverse: (for b being object st b in B holds
+      (ordered_pair(z,b) in R iff ordered_pair(x,b) in R))
+    proof
+      let b be object;
+      Test: (b in B implies (ordered_pair(x,b) in R iff ordered_pair(z,b) in R))
+      proof thus thesis by Same, AgreementDef; end;
+      thus thesis by Test;
+    end;
+    Swapped: (agree(z,x,B,R))
+    proof thus thesis by Reverse, AgreementDef; end;
+    Send: (agree(x,z,B,R) & image_path(x,d,B,R,S) implies image_path(z,d,B,R,S))
+    proof thus thesis by CopyPath; end;
+    Pull: (agree(z,x,B,R) & image_path(z,d,B,R,S) implies image_path(x,d,B,R,S))
+    proof thus thesis by CopyPath; end;
+    Paths: (image_path(x,d,B,R,S) iff image_path(z,d,B,R,S))
+    proof thus thesis by Same, Swapped, Send, Pull; end;
+    Left: (ordered_pair(x,d) in T iff image_path(x,d,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    Right: (ordered_pair(z,d) in T iff image_path(z,d,B,R,S))
+    proof thus thesis by Exact, ExactDef; end;
+    thus thesis by Paths, Left, Right;
+  end;
+
+  :: A point in both rows supplies overlap on any domain containing it.
+  Meet: (for W being set holds for x, z, c being object st
+    c in W & (ordered_pair(x,c) in T & ordered_pair(z,c) in T) holds overlap(x,z,W,T))
+  proof
+    let W be set;
+    let x, z, c be object;
+    assume Both: c in W & (ordered_pair(x,c) in T & ordered_pair(z,c) in T);
+    Witness: (ex w being object st w in W & (ordered_pair(x,w) in T & ordered_pair(z,w) in T))
+    proof
+      take c;
+      thus thesis by Both;
+    end;
+    thus thesis by Witness, OverlapDef;
+  end;
+
+  :: Local row laws exclude the two same-side cases.
+  Local: (for W being set holds for x, z being object st
+    row_law(A,W,T) & x in A & z in A holds (agree(x,z,W,T) or not overlap(x,z,W,T)))
+  proof
+    let W be set;
+    let x, z be object;
+    assume Good: row_law(A,W,T) & x in A & z in A;
+    Rows: (for a, t being object st a in A & t in A holds
+      (agree(a,t,W,T) or not overlap(a,t,W,T)))
+    proof thus thesis by Good, RowLawDef; end;
+    Test: (x in A & z in A implies (agree(x,z,W,T) or not overlap(x,z,W,T)))
+    proof thus thesis by Rows; end;
+    thus thesis by Good, Test;
+  end;
+
+  :: #228 Detect and Complete in ordered-column form, before packaging
+  :: the two witnesses. Exactness handles agreement of the source rows.
+  Read: (for W being set holds for c, d being object st
+    row_law(A,W,T) & c in W & d in W holds fits(c,d,A,B,R,T))
+  proof
+    let W be set;
+    let c, d be object;
+    assume Cut: row_law(A,W,T) & c in W & d in W;
+    Rows: (for x, z being object st separated(x,z,A,B,R) holds
+      (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies
+        (ordered_pair(x,d) in T iff ordered_pair(z,d) in T)))
+    proof
+      let x, z be object;
+      assume Keys: separated(x,z,A,B,R);
+      assume Common: ordered_pair(x,c) in T & ordered_pair(z,c) in T;
+      Test: (row_law(A,W,T) & x in A & z in A implies (agree(x,z,W,T) or not overlap(x,z,W,T)))
+      proof thus thesis by Local; end;
+      Law: (row_law(A,W,T))
+      proof thus thesis by Cut; end;
+      Good: (agree(x,z,W,T) or not overlap(x,z,W,T))
+      proof thus thesis by Law, Keys, Test, KeysDef; end;
+      Lift: (c in W & (ordered_pair(x,c) in T & ordered_pair(z,c) in T) implies overlap(x,z,W,T))
+      proof thus thesis by Meet; end;
+      Shared: (overlap(x,z,W,T))
+      proof thus thesis by Cut, Common, Lift; end;
+      Same: (agree(x,z,W,T))
+      proof thus thesis by Shared, Good; end;
+      AtD: (d in W implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+      proof thus thesis by Same, AgreementDef; end;
+      thus thesis by Cut, AtD;
+    end;
+    thus thesis by Rows, ColumnDef;
+  end;
+
+  Complete: (for W being set st columns(A,B,R,T,W) holds row_law(A,W,T))
+  proof
+    let W be set;
+    assume Clear: columns(A,B,R,T,W);
+    AllColumns: (for a, b being object st a in W & b in W holds fits(a,b,A,B,R,T))
+    proof thus thesis by Clear, ColumnsDef; end;
+    Rows: (for x, z being object st x in A & z in A holds
+      (agree(x,z,W,T) or not overlap(x,z,W,T)))
+    proof
+      let x, z be object;
+      assume Keys: x in A & z in A;
+      Source: (x in A & z in A implies (agree(x,z,B,R) or not overlap(x,z,B,R)))
+      proof
+        Cases: (for a, t being object st a in A & t in A holds
+          (agree(a,t,B,R) or not overlap(a,t,B,R)))
+        proof thus thesis by Given, RowLawDef; end;
+        thus thesis by Cases;
+      end;
+      Choice: (agree(x,z,B,R) or apart(x,z,B,R))
+      proof thus thesis by Keys, Source, ApartDef; end;
+      Shared: (overlap(x,z,W,T) implies agree(x,z,W,T))
+      proof
+        assume Both: overlap(x,z,W,T);
+        Witness: (ex c being object st c in W & (ordered_pair(x,c) in T & ordered_pair(z,c) in T))
+        proof thus thesis by Both, OverlapDef; end;
+        Each: (for c being object st c in W holds
+          (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies agree(x,z,W,T)))
+        proof
+          let c be object;
+          assume Left: c in W;
+          assume Common: ordered_pair(x,c) in T & ordered_pair(z,c) in T;
+          Tests: (for d being object st d in W holds
+            (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+          proof
+            let d be object;
+            assume Right: d in W;
+            Rule: (c in W & d in W implies fits(c,d,A,B,R,T))
+            proof thus thesis by AllColumns; end;
+            Fit: (fits(c,d,A,B,R,T))
+            proof thus thesis by Left, Right, Rule; end;
+            AtRows: (for a, t being object st separated(a,t,A,B,R) holds
+              (ordered_pair(a,c) in T & ordered_pair(t,c) in T implies
+                (ordered_pair(a,d) in T iff ordered_pair(t,d) in T)))
+            proof thus thesis by Fit, ColumnDef; end;
+            Test: (separated(x,z,A,B,R) implies
+              (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies
+                (ordered_pair(x,d) in T iff ordered_pair(z,d) in T)))
+            proof thus thesis by AtRows; end;
+            Separated: (apart(x,z,B,R) implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+            proof
+              assume Apart: apart(x,z,B,R);
+              AtKeys: (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies
+                (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+              proof
+                Ready: (separated(x,z,A,B,R))
+                proof thus thesis by Keys, Apart, KeysDef; end;
+                thus thesis by Ready, Test;
+              end;
+              thus thesis by Common, AtKeys;
+            end;
+            Equal: (agree(x,z,B,R) implies (ordered_pair(x,d) in T iff ordered_pair(z,d) in T))
+            proof thus thesis by Match; end;
+            thus thesis by Choice, Separated, Equal;
+          end;
+          thus thesis by Tests, AgreementDef;
+        end;
+        thus thesis by Witness, Each;
+      end;
+      thus thesis by Shared;
+    end;
+    thus thesis by Rows, RowLawDef;
+  end;
+
+  :: #228 singleton safety and both orientations on the actual pair.
+  Self: (for c being object holds fits(c,c,A,B,R,T))
+  proof
+    let c be object;
+    Rows: (for x, z being object st separated(x,z,A,B,R) holds
+      (ordered_pair(x,c) in T & ordered_pair(z,c) in T implies
+        (ordered_pair(x,c) in T iff ordered_pair(z,c) in T)))
+    proof
+      let x, z be object;
+      assume Keys: separated(x,z,A,B,R);
+      assume Both: ordered_pair(x,c) in T & ordered_pair(z,c) in T;
+      thus thesis by Both;
+    end;
+    thus thesis by Rows, ColumnDef;
+  end;
+  Pair: (for p, q being object holds
+    (not bad_pair(p,q,A,T) iff fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T)))
+  proof
+    let p, q be object;
+    Diagonal: (p = q implies (fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T)))
+    proof
+      Same: (fits(p,p,A,B,R,T))
+      proof thus thesis by Self; end;
+      thus thesis by Same;
+    end;
+    Forward: (row_law(A,unordered_pair(p,q),T) implies
+      (fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T)))
+    proof
+      assume Safe: row_law(A,unordered_pair(p,q),T);
+      Points: (p in unordered_pair(p,q) & q in unordered_pair(p,q))
+      proof thus thesis by UnorderedPairDef; end;
+      Left: (row_law(A,unordered_pair(p,q),T) & p in unordered_pair(p,q) & q in unordered_pair(p,q)
+        implies fits(p,q,A,B,R,T))
+      proof thus thesis by Read; end;
+      Right: (row_law(A,unordered_pair(p,q),T) & q in unordered_pair(p,q) & p in unordered_pair(p,q)
+        implies fits(q,p,A,B,R,T))
+      proof thus thesis by Read; end;
+      thus thesis by Safe, Points, Left, Right;
+    end;
+    Back: (fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T) implies row_law(A,unordered_pair(p,q),T))
+    proof
+      assume Both: fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T);
+      Tests: (for c, d being object st c in unordered_pair(p,q) & d in unordered_pair(p,q)
+        holds fits(c,d,A,B,R,T))
+      proof
+        let c, d be object;
+        assume Members: c in unordered_pair(p,q) & d in unordered_pair(p,q);
+        First: (c = p or c = q)
+        proof thus thesis by Members, UnorderedPairDef; end;
+        Second: (d = p or d = q)
+        proof thus thesis by Members, UnorderedPairDef; end;
+        PP: (fits(p,p,A,B,R,T))
+        proof thus thesis by Self; end;
+        QQ: (fits(q,q,A,B,R,T))
+        proof thus thesis by Self; end;
+        P: (fits(p,d,A,B,R,T))
+        proof
+          AtP: (d = p implies fits(p,d,A,B,R,T))
+          proof thus thesis by PP; end;
+          AtQ: (d = q implies fits(p,d,A,B,R,T))
+          proof thus thesis by Both; end;
+          thus thesis by Second, AtP, AtQ;
+        end;
+        Q: (fits(q,d,A,B,R,T))
+        proof
+          AtP: (d = p implies fits(q,d,A,B,R,T))
+          proof thus thesis by Both; end;
+          AtQ: (d = q implies fits(q,d,A,B,R,T))
+          proof thus thesis by QQ; end;
+          thus thesis by Second, AtP, AtQ;
+        end;
+        FromP: (c = p implies fits(c,d,A,B,R,T))
+        proof thus thesis by P; end;
+        FromQ: (c = q implies fits(c,d,A,B,R,T))
+        proof thus thesis by Q; end;
+        thus thesis by First, FromP, FromQ;
+      end;
+      Clear: (columns(A,B,R,T,unordered_pair(p,q)))
+      proof thus thesis by Tests, ColumnsDef; end;
+      Apply: (columns(A,B,R,T,unordered_pair(p,q)) implies row_law(A,unordered_pair(p,q),T))
+      proof thus thesis by Complete; end;
+      thus thesis by Clear, Apply;
+    end;
+    thus thesis by Diagonal, Forward, Back, BadPairDef;
+  end;
+
+  :: #228 restricted to the two retained endpoints p and q.
+  Exclude: (for W, H being set holds for p, q being object st
+    safe_edit(p,A,B,R,T,W,H) & kept(q,p,W,H) holds not bad_pair(p,q,A,T))
+  proof
+    let W, H be set;
+    let p, q be object;
+    assume Safe: safe_edit(p,A,B,R,T,W,H) & kept(q,p,W,H);
+    AllColumns: (for a, b being object st kept(a,p,W,H) & kept(b,p,W,H) holds fits(a,b,A,B,R,T))
+    proof thus thesis by Safe, SafeDef; end;
+    Point: (kept(p,p,W,H))
+    proof thus thesis by KeepDef; end;
+    Left: (kept(p,p,W,H) & kept(q,p,W,H) implies fits(p,q,A,B,R,T))
+    proof thus thesis by AllColumns; end;
+    Right: (kept(q,p,W,H) & kept(p,p,W,H) implies fits(q,p,A,B,R,T))
+    proof thus thesis by AllColumns; end;
+    Test: (not bad_pair(p,q,A,T) iff fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T))
+    proof thus thesis by Pair; end;
+    thus thesis by Safe, Point, Left, Right, Test;
+  end;
+
+  :: The sufficiency step of #236 applies to any safe starting domain.
+  Enough: (for D, H being set holds for p being object st row_law(A,D,T) holds
+    (removes_mates(p,A,D,T,H) implies safe_edit(p,A,B,R,T,D,H)))
+  proof
+    let D, H be set;
+    let p be object;
+    assume Law: row_law(A,D,T);
+    assume Removed: removes_mates(p,A,D,T,H);
+    MustDelete: (for a being object st a in D holds (bad_pair(p,a,A,T) implies a in H))
+    proof thus thesis by Removed, RemoveDef; end;
+    WithPoint: (for q being object st kept(q,p,D,H) holds
+      (fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T)))
+    proof
+      let q be object;
+      assume Kept: kept(q,p,D,H);
+      Deleted: (q in D implies (bad_pair(p,q,A,T) implies q in H))
+      proof thus thesis by MustDelete; end;
+      Distinct: (bad_pair(p,q,A,T) implies not p = q)
+      proof thus thesis by BadPairDef; end;
+      Clear: (not bad_pair(p,q,A,T))
+      proof thus thesis by Kept, Deleted, Distinct, KeepDef; end;
+      Test: (not bad_pair(p,q,A,T) iff fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T))
+      proof thus thesis by Pair; end;
+      thus thesis by Clear, Test;
+    end;
+    Tests: (for c, d being object st kept(c,p,D,H) & kept(d,p,D,H) holds fits(c,d,A,B,R,T))
+    proof
+      let c, d be object;
+      assume Retained: kept(c,p,D,H) & kept(d,p,D,H);
+      Left: (c in D or c = p)
+      proof thus thesis by Retained, KeepDef; end;
+      Right: (d in D or d = p)
+      proof thus thesis by Retained, KeepDef; end;
+      Old: (c in D & d in D implies fits(c,d,A,B,R,T))
+      proof
+        Rule: (row_law(A,D,T) & c in D & d in D implies fits(c,d,A,B,R,T))
+        proof thus thesis by Read; end;
+        thus thesis by Law, Rule;
+      end;
+      First: (c = p implies fits(c,d,A,B,R,T))
+      proof
+        Rule: (kept(d,p,D,H) implies (fits(p,d,A,B,R,T) & fits(d,p,A,B,R,T)))
+        proof thus thesis by WithPoint; end;
+        New: (fits(p,d,A,B,R,T))
+        proof thus thesis by Retained, Rule; end;
+        thus thesis by New;
+      end;
+      Second: (d = p implies fits(c,d,A,B,R,T))
+      proof
+        Rule: (kept(c,p,D,H) implies (fits(p,c,A,B,R,T) & fits(c,p,A,B,R,T)))
+        proof thus thesis by WithPoint; end;
+        New: (fits(c,p,A,B,R,T))
+        proof thus thesis by Retained, Rule; end;
+        thus thesis by New;
+      end;
+      thus thesis by Left, Right, Old, First, Second;
+    end;
+    thus thesis by Tests, SafeDef;
+  end;
+
+  :: Recover #236's outsider test for use on both D and U.
+  MaxTest: (for D being set st D c= C & row_law(A,D,T) holds
+    (maximal_safe(A,B,C,R,T,D) iff blocked(A,C,D,T)))
+  proof
+    let D be set;
+    assume Start: D c= C & row_law(A,D,T);
+    Cut: (D c= C)
+    proof thus thesis by Start; end;
+    Law: (row_law(A,D,T))
+    proof thus thesis by Start; end;
+
+    :: A missing partner permits the strict extension D union {p}.
+    Required: (maximal_safe(A,B,C,R,T,D) implies blocked(A,C,D,T))
+    proof
+      assume Max: maximal_safe(A,B,C,R,T,D);
+      Extensions: (for W being set holds for a being object st D c= W & W c= C & a in C holds
+        (safe_edit(a,A,B,R,T,W,unordered_pair(a,a)) implies a in D))
+      proof thus thesis by Max, MaximalDef; end;
+      Reflexive: (D c= D)
+      proof thus thesis by SubsetDef; end;
+      Points: (for p being object st p in C & not p in D holds has_mate(p,A,D,T))
+      proof
+        let p be object;
+        assume Outside: p in C & not p in D;
+        Limit: (D c= D & D c= C & p in C implies
+          (safe_edit(p,A,B,R,T,D,unordered_pair(p,p)) implies p in D))
+        proof thus thesis by Extensions; end;
+        Impossible: (not safe_edit(p,A,B,R,T,D,unordered_pair(p,p)))
+        proof thus thesis by Reflexive, Cut, Outside, Limit; end;
+        Rule: (row_law(A,D,T) implies (removes_mates(p,A,D,T,unordered_pair(p,p))
+          implies safe_edit(p,A,B,R,T,D,unordered_pair(p,p))))
+        proof thus thesis by Enough; end;
+        Add: (removes_mates(p,A,D,T,unordered_pair(p,p)) implies safe_edit(p,A,B,R,T,D,unordered_pair(p,p)))
+        proof thus thesis by Law, Rule; end;
+        Vacuous: (not has_mate(p,A,D,T) implies removes_mates(p,A,D,T,unordered_pair(p,p)))
+        proof
+          assume None: not has_mate(p,A,D,T);
+          Each: (for q being object st q in D holds (bad_pair(p,q,A,T) implies q in unordered_pair(p,p)))
+          proof
+            let q be object;
+            assume Old: q in D;
+            Found: (bad_pair(p,q,A,T) implies has_mate(p,A,D,T))
+            proof
+              assume Bad: bad_pair(p,q,A,T);
+              Witness: (ex t being object st t in D & bad_pair(p,t,A,T))
+              proof
+                take q;
+                thus thesis by Old, Bad;
+              end;
+              thus thesis by Witness, MateDef;
+            end;
+            thus thesis by None, Found;
+          end;
+          thus thesis by Each, RemoveDef;
+        end;
+        thus thesis by Impossible, Add, Vacuous;
+      end;
+      thus thesis by Points, BlockedDef;
+    end;
+
+    :: Every strict extension would retain both p and its old partner.
+    Sufficient: (blocked(A,C,D,T) implies maximal_safe(A,B,C,R,T,D))
+    proof
+      assume All: blocked(A,C,D,T);
+      Extensions: (for E being set holds for p being object st D c= E & E c= C & p in C holds
+        (safe_edit(p,A,B,R,T,E,unordered_pair(p,p)) implies p in D))
+      proof
+        let E be set;
+        let p be object;
+        assume Bounds: D c= E & E c= C & p in C;
+        assume Safe: safe_edit(p,A,B,R,T,E,unordered_pair(p,p));
+        Points: (for a being object st a in C & not a in D holds has_mate(a,A,D,T))
+        proof thus thesis by All, BlockedDef; end;
+        Block: (p in C & not p in D implies has_mate(p,A,D,T))
+        proof thus thesis by Points; end;
+        Reject: (has_mate(p,A,D,T) implies p in D)
+        proof
+          assume Mate: has_mate(p,A,D,T);
+          Witness: (ex q being object st q in D & bad_pair(p,q,A,T))
+          proof thus thesis by Mate, MateDef; end;
+          Each: (for q being object st q in D holds (bad_pair(p,q,A,T) implies p in D))
+          proof
+            let q be object;
+            assume Old: q in D;
+            assume Bad: bad_pair(p,q,A,T);
+            Lift: (q in D implies q in E)
+            proof thus thesis by Bounds, SubsetDef; end;
+            Inside: (q in E)
+            proof thus thesis by Old, Lift; end;
+            Retained: (kept(q,p,E,unordered_pair(p,p)))
+            proof thus thesis by Inside, KeepDef, UnorderedPairDef; end;
+            Test: (safe_edit(p,A,B,R,T,E,unordered_pair(p,p)) & kept(q,p,E,unordered_pair(p,p))
+              implies not bad_pair(p,q,A,T))
+            proof thus thesis by Exclude; end;
+            thus thesis by Safe, Retained, Bad, Test;
+          end;
+          thus thesis by Witness, Each;
+        end;
+        thus thesis by Bounds, Block, Reject;
+      end;
+      thus thesis by Extensions, MaximalDef;
+    end;
+    thus thesis by Required, Sufficient;
+  end;
+
+  :: Symmetry follows by testing both orders, without identifying pair terms.
+  Symmetry: (for a, b being object holds (bad_pair(a,b,A,T) iff bad_pair(b,a,A,T)))
+  proof
+    let a, b be object;
+    AB: (not bad_pair(a,b,A,T) iff fits(a,b,A,B,R,T) & fits(b,a,A,B,R,T))
+    proof thus thesis by Pair; end;
+    BA: (not bad_pair(b,a,A,T) iff fits(b,a,A,B,R,T) & fits(a,b,A,B,R,T))
+    proof thus thesis by Pair; end;
+    thus thesis by AB, BA;
+  end;
+
+  let D be set;
+  assume Original: D c= C & row_law(A,D,T) & maximal_safe(A,B,C,R,T,D);
+  :: Old maximality forces a genuine witness, even if all of D went.
+  OldTest: (D c= C & row_law(A,D,T) implies (maximal_safe(A,B,C,R,T,D) iff blocked(A,C,D,T)))
+  proof thus thesis by MaxTest; end;
+  OldBlocked: (blocked(A,C,D,T))
+  proof thus thesis by Original, OldTest; end;
+  OldPoints: (for a being object st a in C & not a in D holds has_mate(a,A,D,T))
+  proof thus thesis by OldBlocked, BlockedDef; end;
+
+  :: #242. Deleting all opponents is sufficient. Extra deletions are
+  :: allowed. Both single insertions will use the same deletion {b,c}.
+  Single: (for H being set holds for s, d being object st
+    all_mates(s,A,D,T,unordered_pair(d,d)) & d in H holds safe_edit(s,A,B,R,T,D,H))
+  proof
+    let H be set;
+    let s, d be object;
+    assume Data: all_mates(s,A,D,T,unordered_pair(d,d)) & d in H;
+    ExactMates: (for a being object holds
+      (a in unordered_pair(d,d) iff a in D & bad_pair(s,a,A,T)))
+    proof thus thesis by Data, MatesDef; end;
+    Each: (for a being object st a in D holds (bad_pair(s,a,A,T) implies a in H))
+    proof
+      let a be object;
+      Test: (a in unordered_pair(d,d) iff a in D & bad_pair(s,a,A,T))
+      proof thus thesis by ExactMates; end;
+      Same: (a = d implies a in H)
+      proof thus thesis by Data; end;
+      thus thesis by Test, Same, UnorderedPairDef;
+    end;
+    Removed: (removes_mates(s,A,D,T,H))
+    proof thus thesis by Each, RemoveDef; end;
+    Rule: (row_law(A,D,T) implies (removes_mates(s,A,D,T,H) implies safe_edit(s,A,B,R,T,D,H)))
+    proof thus thesis by Enough; end;
+    thus thesis by Original, Removed, Rule;
+  end;
+
+  let p, q, b, c be object;
+  assume Outside: p in C & not p in D & q in C & not q in D;
+  assume Opponents: not b = c & all_mates(p,A,D,T,unordered_pair(b,b)) &
+    all_mates(q,A,D,T,unordered_pair(c,c));
+  let U be set;
+  assume Exchange: exchanged(p,q,D,unordered_pair(b,c),U);
+  Members: (for x being object holds
+    (x in U iff (x in D & not x in unordered_pair(b,c)) or (x = p or x = q)))
+  proof thus thesis by Exchange, ExchangeDef; end;
+  PIn: (p in U)
+  proof
+    Point: (p in U iff (p in D & not p in unordered_pair(b,c)) or (p = p or p = q))
+    proof thus thesis by Members; end;
+    thus thesis by Point;
+  end;
+  QIn: (q in U)
+  proof
+    Point: (q in U iff (q in D & not q in unordered_pair(b,c)) or (q = p or q = q))
+    proof thus thesis by Members; end;
+    thus thesis by Point;
+  end;
+  Bound: (U c= C)
+  proof
+    Each: (for x being object st x in U holds x in C)
+    proof
+      let x be object;
+      Point: (x in U iff (x in D & not x in unordered_pair(b,c)) or (x = p or x = q))
+      proof thus thesis by Members; end;
+      Cases: (x in U implies (x in D or (x = p or x = q)))
+      proof thus thesis by Point; end;
+      Old: (x in D implies x in C)
+      proof thus thesis by Original, SubsetDef; end;
+      First: (x = p implies x in C)
+      proof thus thesis by Outside; end;
+      Second: (x = q implies x in C)
+      proof thus thesis by Outside; end;
+      thus thesis by Cases, Old, First, Second;
+    end;
+    thus thesis by Each, SubsetDef;
+  end;
+
+  PMates: (for a being object holds (a in unordered_pair(b,b) iff a in D & bad_pair(p,a,A,T)))
+  proof thus thesis by Opponents, MatesDef; end;
+  QMates: (for a being object holds (a in unordered_pair(c,c) iff a in D & bad_pair(q,a,A,T)))
+  proof thus thesis by Opponents, MatesDef; end;
+  AtB: (b in D & bad_pair(p,b,A,T) & not bad_pair(q,b,A,T))
+  proof
+    First: (b in unordered_pair(b,b) iff b in D & bad_pair(p,b,A,T))
+    proof thus thesis by PMates; end;
+    Second: (b in unordered_pair(c,c) iff b in D & bad_pair(q,b,A,T))
+    proof thus thesis by QMates; end;
+    thus thesis by First, Second, Opponents, UnorderedPairDef;
+  end;
+  AtC: (c in D & bad_pair(q,c,A,T) & not bad_pair(p,c,A,T))
+  proof
+    First: (c in unordered_pair(b,b) iff c in D & bad_pair(p,c,A,T))
+    proof thus thesis by PMates; end;
+    Second: (c in unordered_pair(c,c) iff c in D & bad_pair(q,c,A,T))
+    proof thus thesis by QMates; end;
+    Different: (not c = b)
+    proof thus thesis by Opponents; end;
+    thus thesis by First, Second, Different, UnorderedPairDef;
+  end;
+  Distinct: (not p = q)
+  proof
+    Same: (p = q implies bad_pair(q,b,A,T))
+    proof thus thesis by AtB; end;
+    thus thesis by Same, AtB;
+  end;
+
+  :: The two single-edit tests cover every ordered pair except p,q and q,p.
+  Safety: (row_law(A,U,T) iff not bad_pair(p,q,A,T))
+  proof
+    Test: (not bad_pair(p,q,A,T) iff fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T))
+    proof thus thesis by Pair; end;
+    Forward: (row_law(A,U,T) implies not bad_pair(p,q,A,T))
+    proof
+      Left: (row_law(A,U,T) & p in U & q in U implies fits(p,q,A,B,R,T))
+      proof thus thesis by Read; end;
+      Right: (row_law(A,U,T) & q in U & p in U implies fits(q,p,A,B,R,T))
+      proof thus thesis by Read; end;
+      thus thesis by PIn, QIn, Left, Right, Test;
+    end;
+    Back: (not bad_pair(p,q,A,T) implies row_law(A,U,T))
+    proof
+      assume Compatible: not bad_pair(p,q,A,T);
+      Cross: (fits(p,q,A,B,R,T) & fits(q,p,A,B,R,T))
+      proof thus thesis by Compatible, Test; end;
+      WithP: (for x, y being object st kept(x,p,D,unordered_pair(b,c)) &
+        kept(y,p,D,unordered_pair(b,c)) holds fits(x,y,A,B,R,T))
+      proof
+        Rule: (all_mates(p,A,D,T,unordered_pair(b,b)) & b in unordered_pair(b,c)
+          implies safe_edit(p,A,B,R,T,D,unordered_pair(b,c)))
+        proof thus thesis by Single; end;
+        Deleted: (b in unordered_pair(b,c))
+        proof thus thesis by UnorderedPairDef; end;
+        Safe: (safe_edit(p,A,B,R,T,D,unordered_pair(b,c)))
+        proof thus thesis by Opponents, Deleted, Rule; end;
+        thus thesis by Safe, SafeDef;
+      end;
+      WithQ: (for x, y being object st kept(x,q,D,unordered_pair(b,c)) &
+        kept(y,q,D,unordered_pair(b,c)) holds fits(x,y,A,B,R,T))
+      proof
+        Rule: (all_mates(q,A,D,T,unordered_pair(c,c)) & c in unordered_pair(b,c)
+          implies safe_edit(q,A,B,R,T,D,unordered_pair(b,c)))
+        proof thus thesis by Single; end;
+        Deleted: (c in unordered_pair(b,c))
+        proof thus thesis by UnorderedPairDef; end;
+        Safe: (safe_edit(q,A,B,R,T,D,unordered_pair(b,c)))
+        proof thus thesis by Opponents, Deleted, Rule; end;
+        thus thesis by Safe, SafeDef;
+      end;
+      Split: (for x being object st x in U holds
+        (kept(x,p,D,unordered_pair(b,c)) or x = q) &
+        (kept(x,q,D,unordered_pair(b,c)) or x = p))
+      proof
+        let x be object;
+        Point: (x in U iff (x in D & not x in unordered_pair(b,c)) or (x = p or x = q))
+        proof thus thesis by Members; end;
+        thus thesis by Point, KeepDef;
+      end;
+      Tests: (for x, y being object st x in U & y in U holds fits(x,y,A,B,R,T))
+      proof
+        let x, y be object;
+        assume Both: x in U & y in U;
+        Left: (x in U implies (kept(x,p,D,unordered_pair(b,c)) or x = q) &
+          (kept(x,q,D,unordered_pair(b,c)) or x = p))
+        proof thus thesis by Split; end;
+        Right: (y in U implies (kept(y,p,D,unordered_pair(b,c)) or y = q) &
+          (kept(y,q,D,unordered_pair(b,c)) or y = p))
+        proof thus thesis by Split; end;
+        ViaP: (fits(x,y,A,B,R,T) or (x = q or y = q))
+        proof
+          X: (kept(x,p,D,unordered_pair(b,c)) or x = q)
+          proof thus thesis by Both, Left; end;
+          Y: (kept(y,p,D,unordered_pair(b,c)) or y = q)
+          proof thus thesis by Both, Right; end;
+          Rule: (kept(x,p,D,unordered_pair(b,c)) & kept(y,p,D,unordered_pair(b,c)) implies fits(x,y,A,B,R,T))
+          proof thus thesis by WithP; end;
+          thus thesis by X, Y, Rule;
+        end;
+        ViaQ: (fits(x,y,A,B,R,T) or (x = p or y = p))
+        proof
+          X: (kept(x,q,D,unordered_pair(b,c)) or x = p)
+          proof thus thesis by Both, Left; end;
+          Y: (kept(y,q,D,unordered_pair(b,c)) or y = p)
+          proof thus thesis by Both, Right; end;
+          Rule: (kept(x,q,D,unordered_pair(b,c)) & kept(y,q,D,unordered_pair(b,c)) implies fits(x,y,A,B,R,T))
+          proof thus thesis by WithQ; end;
+          thus thesis by X, Y, Rule;
+        end;
+        PQ: (x = p & y = q implies fits(x,y,A,B,R,T))
+        proof thus thesis by Cross; end;
+        QP: (x = q & y = p implies fits(x,y,A,B,R,T))
+        proof thus thesis by Cross; end;
+        XOnly: (x = p implies not x = q)
+        proof thus thesis by Distinct; end;
+        YOnly: (y = p implies not y = q)
+        proof thus thesis by Distinct; end;
+        thus thesis by ViaP, ViaQ, PQ, QP, XOnly, YOnly;
+      end;
+      Clear: (columns(A,B,R,T,U))
+      proof thus thesis by Tests, ColumnsDef; end;
+      Apply: (columns(A,B,R,T,U) implies row_law(A,U,T))
+      proof thus thesis by Complete; end;
+      thus thesis by Clear, Apply;
+    end;
+    thus thesis by Forward, Back;
+  end;
+
+  :: #256 OnlyP. Old survivors were safe with d. In the joint exchange
+  :: the other inserted output must also be ruled out.
+  Reverse: (for d, s being object st d in D & s in U & only_new_mate(d,s,p,q,A,T) holds
+    all_mates(d,A,U,T,unordered_pair(s,s)))
+  proof
+    let d, s be object;
+    assume Start: d in D & s in U & only_new_mate(d,s,p,q,A,T);
+    Unique: (only_new_mate(d,s,p,q,A,T))
+    proof thus thesis by Start; end;
+    Clash: (s in U & bad_pair(d,s,A,T))
+    proof
+      Inside: (s in U)
+      proof thus thesis by Start; end;
+      thus thesis by Inside, Unique, OnlyNewDef;
+    end;
+    AtP: (bad_pair(d,p,A,T) implies p = s)
+    proof thus thesis by Unique, OnlyNewDef; end;
+    AtQ: (bad_pair(d,q,A,T) implies q = s)
+    proof thus thesis by Unique, OnlyNewDef; end;
+    Each: (for a being object holds (a in unordered_pair(s,s) iff a in U & bad_pair(d,a,A,T)))
+    proof
+      let a be object;
+      Clear: (a in D implies not bad_pair(d,a,A,T))
+      proof
+        assume Inside: a in D;
+        Law: (row_law(A,D,T))
+        proof thus thesis by Original; end;
+        Old: (d in D)
+        proof thus thesis by Start; end;
+        Left: (row_law(A,D,T) & d in D & a in D implies fits(d,a,A,B,R,T))
+        proof thus thesis by Read; end;
+        Right: (row_law(A,D,T) & a in D & d in D implies fits(a,d,A,B,R,T))
+        proof thus thesis by Read; end;
+        Test: (not bad_pair(d,a,A,T) iff fits(d,a,A,B,R,T) & fits(a,d,A,B,R,T))
+        proof thus thesis by Pair; end;
+        thus thesis by Law, Old, Inside, Left, Right, Test;
+      end;
+      Cases: (a in U implies (a in D or (a = p or a = q)))
+      proof
+        Point: (a in U iff (a in D & not a in unordered_pair(b,c)) or (a = p or a = q))
+        proof thus thesis by Members; end;
+        thus thesis by Point;
+      end;
+      First: (a = p implies (bad_pair(d,a,A,T) implies a = s))
+      proof thus thesis by AtP; end;
+      Second: (a = q implies (bad_pair(d,a,A,T) implies a = s))
+      proof thus thesis by AtQ; end;
+      New: (a = s implies (a in U & bad_pair(d,a,A,T)))
+      proof thus thesis by Clash; end;
+      thus thesis by Clear, Cases, First, Second, New, UnorderedPairDef;
+    end;
+    thus thesis by Each, MatesDef;
+  end;
+  Gone: (for d being object st d in D & d in unordered_pair(b,c) holds not d in U)
+  proof
+    let d be object;
+    Point: (d in U iff (d in D & not d in unordered_pair(b,c)) or (d = p or d = q))
+    proof thus thesis by Members; end;
+    First: (d = p implies not d in D)
+    proof thus thesis by Outside; end;
+    Second: (d = q implies not d in D)
+    proof thus thesis by Outside; end;
+    thus thesis by Point, First, Second;
+  end;
+  RemovedB: (displaced(b,p,A,U,T))
+  proof
+    Absent: (not b in U)
+    proof
+      Rule: (b in D & b in unordered_pair(b,c) implies not b in U)
+      proof thus thesis by Gone; end;
+      thus thesis by AtB, Rule, UnorderedPairDef;
+    end;
+    First: (bad_pair(p,b,A,T) iff bad_pair(b,p,A,T))
+    proof thus thesis by Symmetry; end;
+    Second: (bad_pair(q,b,A,T) iff bad_pair(b,q,A,T))
+    proof thus thesis by Symmetry; end;
+    Unique: (only_new_mate(b,p,p,q,A,T))
+    proof thus thesis by AtB, First, Second, OnlyNewDef; end;
+    Rule: (b in D & p in U & only_new_mate(b,p,p,q,A,T) implies
+      all_mates(b,A,U,T,unordered_pair(p,p)))
+    proof thus thesis by Reverse; end;
+    Only: (all_mates(b,A,U,T,unordered_pair(p,p)))
+    proof thus thesis by AtB, PIn, Unique, Rule; end;
+    thus thesis by Absent, Only, DisplacedDef;
+  end;
+  RemovedC: (displaced(c,q,A,U,T))
+  proof
+    Absent: (not c in U)
+    proof
+      Rule: (c in D & c in unordered_pair(b,c) implies not c in U)
+      proof thus thesis by Gone; end;
+      thus thesis by AtC, Rule, UnorderedPairDef;
+    end;
+    First: (bad_pair(p,c,A,T) iff bad_pair(c,p,A,T))
+    proof thus thesis by Symmetry; end;
+    Second: (bad_pair(q,c,A,T) iff bad_pair(c,q,A,T))
+    proof thus thesis by Symmetry; end;
+    Unique: (only_new_mate(c,q,p,q,A,T))
+    proof thus thesis by AtC, First, Second, OnlyNewDef; end;
+    Rule: (c in D & q in U & only_new_mate(c,q,p,q,A,T) implies
+      all_mates(c,A,U,T,unordered_pair(q,q)))
+    proof thus thesis by Reverse; end;
+    Only: (all_mates(c,A,U,T,unordered_pair(q,q)))
+    proof thus thesis by AtC, QIn, Unique, Rule; end;
+    thus thesis by Absent, Only, DisplacedDef;
+  end;
+
+  :: #242 Nonempty. The containment test never passes vacuously for an
+  :: old outsider. Carry the same old witness into the deleted pair.
+  Nonempty: (for x being object st other_outsider(x,p,q,C,D) holds
+    (removes_mates(x,A,D,T,unordered_pair(b,c)) implies has_mate(x,A,unordered_pair(b,c),T)))
+  proof
+    let x be object;
+    assume Other: other_outsider(x,p,q,C,D);
+    assume Removed: removes_mates(x,A,D,T,unordered_pair(b,c));
+    External: (x in C & not x in D)
+    proof thus thesis by Other, OtherDef; end;
+    Rule: (x in C & not x in D implies has_mate(x,A,D,T))
+    proof thus thesis by OldPoints; end;
+    OldMate: (has_mate(x,A,D,T))
+    proof thus thesis by External, Rule; end;
+    Witness: (ex y being object st y in D & bad_pair(x,y,A,T))
+    proof thus thesis by OldMate, MateDef; end;
+    Each: (for y being object st y in D holds
+      (bad_pair(x,y,A,T) implies has_mate(x,A,unordered_pair(b,c),T)))
+    proof
+      let y be object;
+      assume Old: y in D;
+      assume Bad: bad_pair(x,y,A,T);
+      AllGone: (for a being object st a in D holds (bad_pair(x,a,A,T) implies a in unordered_pair(b,c)))
+      proof thus thesis by Removed, RemoveDef; end;
+      AtY: (y in D implies (bad_pair(x,y,A,T) implies y in unordered_pair(b,c)))
+      proof thus thesis by AllGone; end;
+      InPair: (ex a being object st a in unordered_pair(b,c) & bad_pair(x,a,A,T))
+      proof
+        take y;
+        thus thesis by Old, Bad, AtY;
+      end;
+      thus thesis by InPair, MateDef;
+    end;
+    thus thesis by Witness, Each;
+  end;
+
+  Found: (for x, y being object st y in U & bad_pair(x,y,A,T) holds has_mate(x,A,U,T))
+  proof
+    let x, y be object;
+    assume Contact: y in U & bad_pair(x,y,A,T);
+    Witness: (ex a being object st a in U & bad_pair(x,a,A,T))
+    proof
+      take y;
+      thus thesis by Contact;
+    end;
+    thus thesis by Witness, MateDef;
+  end;
+  :: Use the reverse singleton itself to block each removed point.
+  BlockRemoved: (for d, s being object st displaced(d,s,A,U,T) holds has_mate(d,A,U,T))
+  proof
+    let d, s be object;
+    assume Lost: displaced(d,s,A,U,T);
+    ExactSet: (all_mates(d,A,U,T,unordered_pair(s,s)))
+    proof thus thesis by Lost, DisplacedDef; end;
+    Each: (for a being object holds (a in unordered_pair(s,s) iff a in U & bad_pair(d,a,A,T)))
+    proof thus thesis by ExactSet, MatesDef; end;
+    AtS: (s in unordered_pair(s,s) iff s in U & bad_pair(d,s,A,T))
+    proof thus thesis by Each; end;
+    Rule: (s in U & bad_pair(d,s,A,T) implies has_mate(d,A,U,T))
+    proof thus thesis by Found; end;
+    thus thesis by AtS, Rule, UnorderedPairDef;
+  end;
+  BBlocked: (has_mate(b,A,U,T))
+  proof
+    Rule: (displaced(b,p,A,U,T) implies has_mate(b,A,U,T))
+    proof thus thesis by BlockRemoved; end;
+    thus thesis by RemovedB, Rule;
+  end;
+  CBlocked: (has_mate(c,A,U,T))
+  proof
+    Rule: (displaced(c,q,A,U,T) implies has_mate(c,A,U,T))
+    proof thus thesis by BlockRemoved; end;
+    thus thesis by RemovedC, Rule;
+  end;
+
+  :: #242 Classify with two inserted points. A missing opponent in U
+  :: forces every old opponent to have left. Conversely, under that
+  :: containment any witness in U must be one of the two new points.
+  Classify: (for x being object holds
+    (has_mate(x,A,U,T) iff not removes_mates(x,A,D,T,unordered_pair(b,c)) or
+      (bad_pair(x,p,A,T) or bad_pair(x,q,A,T))))
+  proof
+    let x be object;
+    Missing: (not has_mate(x,A,U,T) implies removes_mates(x,A,D,T,unordered_pair(b,c)))
+    proof
+      assume Free: not has_mate(x,A,U,T);
+      AllGone: (for y being object st y in D holds (bad_pair(x,y,A,T) implies y in unordered_pair(b,c)))
+      proof
+        let y be object;
+        Hit: (y in U & bad_pair(x,y,A,T) implies has_mate(x,A,U,T))
+        proof thus thesis by Found; end;
+        Survivor: (y in D & not y in unordered_pair(b,c) implies y in U)
+        proof
+          Point: (y in U iff (y in D & not y in unordered_pair(b,c)) or (y = p or y = q))
+          proof thus thesis by Members; end;
+          thus thesis by Point;
+        end;
+        thus thesis by Free, Hit, Survivor;
+      end;
+      thus thesis by AllGone, RemoveDef;
+    end;
+    New: (bad_pair(x,p,A,T) or bad_pair(x,q,A,T) implies has_mate(x,A,U,T))
+    proof
+      First: (p in U & bad_pair(x,p,A,T) implies has_mate(x,A,U,T))
+      proof thus thesis by Found; end;
+      Second: (q in U & bad_pair(x,q,A,T) implies has_mate(x,A,U,T))
+      proof thus thesis by Found; end;
+      thus thesis by PIn, QIn, First, Second;
+    end;
+    OnlyNew: (removes_mates(x,A,D,T,unordered_pair(b,c)) implies
+      (has_mate(x,A,U,T) implies (bad_pair(x,p,A,T) or bad_pair(x,q,A,T))))
+    proof
+      assume Removed: removes_mates(x,A,D,T,unordered_pair(b,c));
+      assume Mate: has_mate(x,A,U,T);
+      Witness: (ex y being object st y in U & bad_pair(x,y,A,T))
+      proof thus thesis by Mate, MateDef; end;
+      Each: (for y being object st y in U holds
+        (bad_pair(x,y,A,T) implies (bad_pair(x,p,A,T) or bad_pair(x,q,A,T))))
+      proof
+        let y be object;
+        assume Member: y in U;
+        assume Bad: bad_pair(x,y,A,T);
+        AllGone: (for a being object st a in D holds (bad_pair(x,a,A,T) implies a in unordered_pair(b,c)))
+        proof thus thesis by Removed, RemoveDef; end;
+        AtY: (y in D implies (bad_pair(x,y,A,T) implies y in unordered_pair(b,c)))
+        proof thus thesis by AllGone; end;
+        Point: (y in U iff (y in D & not y in unordered_pair(b,c)) or (y = p or y = q))
+        proof thus thesis by Members; end;
+        Either: (y = p or y = q)
+        proof thus thesis by Member, Bad, AtY, Point; end;
+        First: (y = p implies bad_pair(x,p,A,T))
+        proof thus thesis by Bad; end;
+        Second: (y = q implies bad_pair(x,q,A,T))
+        proof thus thesis by Bad; end;
+        thus thesis by Either, First, Second;
+      end;
+      thus thesis by Witness, Each;
+    end;
+    thus thesis by Missing, New, OnlyNew;
+  end;
+
+  Criterion: (exchange_criterion(p,q,A,B,C,D,R,T,unordered_pair(b,c),U))
+  proof
+    Required: (blocked(A,C,U,T) implies covered(p,q,A,C,D,T,unordered_pair(b,c)))
+    proof
+      assume All: blocked(A,C,U,T);
+      Points: (for a being object st a in C & not a in U holds has_mate(a,A,U,T))
+      proof thus thesis by All, BlockedDef; end;
+      Each: (for x being object st other_outsider(x,p,q,C,D) holds
+        (removes_mates(x,A,D,T,unordered_pair(b,c)) implies (bad_pair(x,p,A,T) or bad_pair(x,q,A,T))))
+      proof
+        let x be object;
+        assume Other: other_outsider(x,p,q,C,D);
+        External: (x in C & not x in U)
+        proof
+          Point: (x in U iff (x in D & not x in unordered_pair(b,c)) or (x = p or x = q))
+          proof thus thesis by Members; end;
+          thus thesis by Other, Point, OtherDef;
+        end;
+        Rule: (x in C & not x in U implies has_mate(x,A,U,T))
+        proof thus thesis by Points; end;
+        Hit: (has_mate(x,A,U,T))
+        proof thus thesis by External, Rule; end;
+        Test: (has_mate(x,A,U,T) iff not removes_mates(x,A,D,T,unordered_pair(b,c)) or
+          (bad_pair(x,p,A,T) or bad_pair(x,q,A,T)))
+        proof thus thesis by Classify; end;
+        thus thesis by Hit, Test;
+      end;
+      thus thesis by Each, CoveredDef;
+    end;
+    Sufficient: (covered(p,q,A,C,D,T,unordered_pair(b,c)) implies blocked(A,C,U,T))
+    proof
+      assume Cover: covered(p,q,A,C,D,T,unordered_pair(b,c));
+      Points: (for a being object st other_outsider(a,p,q,C,D) holds
+        (removes_mates(a,A,D,T,unordered_pair(b,c)) implies (bad_pair(a,p,A,T) or bad_pair(a,q,A,T))))
+      proof thus thesis by Cover, CoveredDef; end;
+      Each: (for x being object st x in C & not x in U holds has_mate(x,A,U,T))
+      proof
+        let x be object;
+        assume External: x in C & not x in U;
+        Point: (x in U iff (x in D & not x in unordered_pair(b,c)) or (x = p or x = q))
+        proof thus thesis by Members; end;
+        Old: (x in D implies has_mate(x,A,U,T))
+        proof
+          assume Inside: x in D;
+          Deleted: (x in unordered_pair(b,c))
+          proof thus thesis by External, Inside, Point; end;
+          First: (x = b implies has_mate(x,A,U,T))
+          proof thus thesis by BBlocked; end;
+          Second: (x = c implies has_mate(x,A,U,T))
+          proof thus thesis by CBlocked; end;
+          thus thesis by Deleted, First, Second, UnorderedPairDef;
+        end;
+        New: (not x in D implies has_mate(x,A,U,T))
+        proof
+          assume Missing: not x in D;
+          Other: (other_outsider(x,p,q,C,D))
+          proof thus thesis by External, Point, Missing, OtherDef; end;
+          Rule: (other_outsider(x,p,q,C,D) implies
+            (removes_mates(x,A,D,T,unordered_pair(b,c)) implies (bad_pair(x,p,A,T) or bad_pair(x,q,A,T))))
+          proof thus thesis by Points; end;
+          Test: (has_mate(x,A,U,T) iff not removes_mates(x,A,D,T,unordered_pair(b,c)) or
+            (bad_pair(x,p,A,T) or bad_pair(x,q,A,T)))
+          proof thus thesis by Classify; end;
+          thus thesis by Other, Rule, Test;
+        end;
+        thus thesis by Old, New;
+      end;
+      thus thesis by Each, BlockedDef;
+    end;
+    Maximality: (row_law(A,U,T) implies
+      (maximal_safe(A,B,C,R,T,U) iff covered(p,q,A,C,D,T,unordered_pair(b,c))))
+    proof
+      Test: (U c= C & row_law(A,U,T) implies (maximal_safe(A,B,C,R,T,U) iff blocked(A,C,U,T)))
+      proof thus thesis by MaxTest; end;
+      thus thesis by Bound, Test, Required, Sufficient;
+    end;
+    thus thesis by Safety, Maximality, CriterionDef;
+  end;
+  thus thesis by Bound, RemovedB, RemovedC, Nonempty, Criterion;
+end;
