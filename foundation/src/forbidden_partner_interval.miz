@@ -1,0 +1,689 @@
+:: N11M13. Excluding a closed interval from the partners of p.
+import .relations;
+import .subset;
+
+:: Total order and closed intervals as in Base #239 and #247.
+definition
+  let A, R, I be set;
+  let p, q be object;
+  pred IntervalLawDef: interval_law(A,R,I,p,q) means
+    for x being object holds
+      (x in I iff x in A & ordered_pair(p,x) in R & ordered_pair(x,q) in R);
+end;
+
+definition
+  let I be set;
+  pred HasPointDef: has_point(I) means ex x being object st x in I;
+end;
+
+definition
+  let R be set;
+  let x, y be object;
+  pred LeDef: le(R,x,y) means ordered_pair(x,y) in R;
+end;
+
+definition
+  let A, R be set;
+  pred TotalOrderDef: total_order_on(A,R) means
+    R c= cartesian_product(A,A) &
+    (for x being object st x in A holds le(R,x,x)) &
+    (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z)) &
+    (for x, y being object st le(R,x,y) & le(R,y,x) holds x = y) &
+    (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)));
+end;
+
+definition
+  let A, R be set;
+  let a, b be object;
+  pred EndsDef: endpoints(A,R,a,b) means a in A & b in A & le(R,a,b);
+end;
+
+definition
+  let A, R, I be set;
+  let a, b be object;
+  pred ClosedOnDef: closed_on(A,R,I,a,b) means
+    endpoints(A,R,a,b) & interval_law(A,R,I,a,b);
+end;
+
+:: Hitting and the pointwise intersection of Base #239.
+definition
+  let I, J, K be set;
+  pred OneHitDef: one_hit(I,J,K) means
+    has_point(set_intersection(set_intersection(I,J),K));
+end;
+
+:: The two choices range independently over A. They may coincide.
+definition
+  let I, J, K be set;
+  let x, y be object;
+  pred CoversDef: covers_three(I,J,K,x,y) means
+    (x in I or y in I) & (x in J or y in J) & (x in K or y in K);
+end;
+
+definition
+  let A, I, J, K be set;
+  let x be object;
+  pred PartnerDef: has_partner(A,I,J,K,x) means
+    ex y being object st y in A & covers_three(I,J,K,x,y);
+end;
+
+definition
+  let A, I, J, K be set;
+  pred TwoHitsDef: two_hits(A,I,J,K) means
+    ex x being object st x in A & has_partner(A,I,J,K,x);
+end;
+
+:: Pointwise intersection of just the intervals missed by p.
+definition
+  let I, J, K be set;
+  let p, q be object;
+  pred RemainderDef: in_remainder(I,J,K,p,q) means
+    (not p in I implies q in I) &
+    (not p in J implies q in J) &
+    (not p in K implies q in K);
+end;
+
+definition
+  let A, I, J, K be set;
+  let p be object;
+  pred ExactPartnersDef: exact_partners(A,I,J,K,p) means
+    for q being object holds
+      (q in A & covers_three(I,J,K,p,q) iff in_remainder(I,J,K,p,q)) &
+      (in_remainder(I,J,K,p,q) implies not (q = p));
+end;
+
+definition
+  let A, I, J, K be set;
+  let p, x be object;
+  pred IsPartnerDef: is_partner(A,I,J,K,p,x) means
+    x in A & covers_three(I,J,K,p,x);
+end;
+
+definition
+  let A, R, I, J, K be set;
+  let p, u, v be object;
+  pred PartnerLawDef: partner_law(A,R,I,J,K,p,u,v) means
+    for x being object holds
+      (is_partner(A,I,J,K,p,x) iff x in A & le(R,u,x) & le(R,x,v));
+end;
+
+:: Only the second point is subject to the ban.
+definition
+  let A, I, J, K, F be set;
+  let p, x be object;
+  pred AllowedDef: allowed(A,I,J,K,F,p,x) means
+    is_partner(A,I,J,K,p,x) & not x in F;
+end;
+
+:: R names the order. The partner endpoints are u and v.
+:: On A, failure of C <= x means x < C, and failure of x <= D means D < x.
+definition
+  let A, R be set;
+  let u, v, x be object;
+  pred InBandDef: in_band(A,R,u,v,x) means x in A & le(R,u,x) & le(R,x,v);
+end;
+
+definition
+  let A, R be set;
+  let u, v, C, x be object;
+  pred LeftPartDef: left_part(A,R,u,v,C,x) means
+    in_band(A,R,u,v,x) & not le(R,C,x);
+end;
+
+definition
+  let A, R be set;
+  let u, v, D, x be object;
+  pred RightPartDef: right_part(A,R,u,v,D,x) means
+    in_band(A,R,u,v,x) & not le(R,x,D);
+end;
+
+definition
+  let A, R, I, J, K, F be set;
+  let p, u, v, C, D be object;
+  pred SplitDef: allowed_split(A,R,I,J,K,F,p,u,v,C,D) means
+    for x being object holds
+      (allowed(A,I,J,K,F,p,x) iff (left_part(A,R,u,v,C,x) or right_part(A,R,u,v,D,x))) &
+      not (left_part(A,R,u,v,C,x) & right_part(A,R,u,v,D,x)) &
+      (allowed(A,I,J,K,F,p,x) implies not (x = p));
+end;
+
+definition
+  let A, I, J, K, F be set;
+  let p be object;
+  pred HasAllowedDef: has_allowed(A,I,J,K,F,p) means
+    ex x being object st x in A & allowed(A,I,J,K,F,p,x);
+end;
+
+definition
+  let A, R be set;
+  let u, v, C be object;
+  pred HasLeftDef: has_left(A,R,u,v,C) means
+    ex x being object st x in A & left_part(A,R,u,v,C,x);
+end;
+
+definition
+  let A, R be set;
+  let u, v, D be object;
+  pred HasRightDef: has_right(A,R,u,v,D) means
+    ex x being object st x in A & right_part(A,R,u,v,D,x);
+end;
+
+definition
+  let A, R, I, J, K, F be set;
+  let p, u, v, C, D be object;
+  pred CasesDef: allowed_cases(A,R,I,J,K,F,p,u,v,C,D) means
+    (not has_allowed(A,I,J,K,F,p) iff le(R,C,u) & le(R,v,D)) &
+    (has_left(A,R,u,v,C) & not has_right(A,R,u,v,D) iff not le(R,C,u) & le(R,v,D)) &
+    (not has_left(A,R,u,v,C) & has_right(A,R,u,v,D) iff le(R,C,u) & not le(R,v,D)) &
+    (has_left(A,R,u,v,C) & has_right(A,R,u,v,D) iff not le(R,C,u) & not le(R,v,D));
+end;
+
+definition
+  let A, R, I, J, K, F be set;
+  let p, u, v, C, D be object;
+  pred SurvivingEndsDef: surviving_ends(A,R,I,J,K,F,p,u,v,C,D) means
+    (has_left(A,R,u,v,C) implies left_part(A,R,u,v,C,u) & allowed(A,I,J,K,F,p,u)) &
+    (has_right(A,R,u,v,D) implies right_part(A,R,u,v,D,v) & allowed(A,I,J,K,F,p,v));
+end;
+
+definition
+  let A, R, I, J, K, F be set;
+  let p, u, v, C, D be object;
+  pred WitnessesDef: endpoint_witnesses(A,R,I,J,K,F,p,u,v,C,D) means
+    surviving_ends(A,R,I,J,K,F,p,u,v,C,D) &
+    (has_left(A,R,u,v,C) & has_right(A,R,u,v,D) implies not (u = v));
+end;
+
+theorem ForbiddenPartnerInterval:
+  for A, R being set st total_order_on(A,R) holds
+  for I, J, K being set holds for a, b, c, d, e, f being object st
+    closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f)
+  holds for p being object st p in A & not one_hit(I,J,K)
+  holds for u, v being object st endpoints(A,R,u,v) & partner_law(A,R,I,J,K,p,u,v)
+  holds for F being set holds for C, D being object st closed_on(A,R,F,C,D)
+  holds two_hits(A,I,J,K) & exact_partners(A,I,J,K,p) &
+    allowed_split(A,R,I,J,K,F,p,u,v,C,D) & allowed_cases(A,R,I,J,K,F,p,u,v,C,D) &
+    endpoint_witnesses(A,R,I,J,K,F,p,u,v,C,D)
+proof
+  let A, R be set;
+  assume Order: total_order_on(A,R);
+  Loops: (for x being object st x in A holds le(R,x,x))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+  Chain: (for x, y, z being object st le(R,x,y) & le(R,y,z) holds le(R,x,z))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+  Compare: (for x, y being object st x in A & y in A holds (le(R,x,y) or le(R,y,x)))
+  proof
+    thus thesis by Order, TotalOrderDef;
+  end;
+
+  let I, J, K be set;
+  let a, b, c, d, e, f be object;
+  assume Data: closed_on(A,R,I,a,b) & closed_on(A,R,J,c,d) & closed_on(A,R,K,e,f);
+  Left: (closed_on(A,R,I,a,b))
+  proof
+    thus thesis by Data;
+  end;
+  Right: (closed_on(A,R,J,c,d))
+  proof
+    thus thesis by Data;
+  end;
+  Third: (closed_on(A,R,K,e,f))
+  proof
+    thus thesis by Data;
+  end;
+  LawI: (for x being object holds (x in I iff x in A & le(R,a,x) & le(R,x,b)))
+  proof
+    thus thesis by Left, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+  LawJ: (for x being object holds (x in J iff x in A & le(R,c,x) & le(R,x,d)))
+  proof
+    thus thesis by Right, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+  LawK: (for x being object holds (x in K iff x in A & le(R,e,x) & le(R,x,f)))
+  proof
+    thus thesis by Third, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+  let p be object;
+  assume Fixed: p in A & not one_hit(I,J,K);
+  let u, v be object;
+  assume Span: endpoints(A,R,u,v) & partner_law(A,R,I,J,K,p,u,v);
+  Ends: (endpoints(A,R,u,v))
+  proof
+    thus thesis by Span;
+  end;
+  Pointwise: (for x being object holds
+    (is_partner(A,I,J,K,p,x) iff x in A & le(R,u,x) & le(R,x,v)))
+  proof
+    thus thesis by Span, PartnerLawDef;
+  end;
+
+  :: #247. The closed partner interval supplies actual partners.
+  First: (is_partner(A,I,J,K,p,u))
+  proof
+    Loop: (u in A implies le(R,u,u))
+    proof
+      thus thesis by Loops;
+    end;
+    AtU: (is_partner(A,I,J,K,p,u) iff u in A & le(R,u,u) & le(R,u,v))
+    proof
+      thus thesis by Pointwise;
+    end;
+    thus thesis by Ends, EndsDef, Loop, AtU;
+  end;
+  Last: (is_partner(A,I,J,K,p,v))
+  proof
+    Loop: (v in A implies le(R,v,v))
+    proof
+      thus thesis by Loops;
+    end;
+    AtV: (is_partner(A,I,J,K,p,v) iff v in A & le(R,u,v) & le(R,v,v))
+    proof
+      thus thesis by Pointwise;
+    end;
+    thus thesis by Ends, EndsDef, Loop, AtV;
+  end;
+  MinimumTwo: (two_hits(A,I,J,K))
+  proof
+    Partner: (has_partner(A,I,J,K,p))
+    proof
+      Witness: (ex y being object st y in A & covers_three(I,J,K,p,y))
+      proof
+        take u;
+        thus thesis by First, IsPartnerDef;
+      end;
+      thus thesis by Witness, PartnerDef;
+    end;
+    Pair: (ex x being object st x in A & has_partner(A,I,J,K,x))
+    proof
+      take p;
+      thus thesis by Fixed, Partner;
+    end;
+    thus thesis by Pair, TwoHitsDef;
+  end;
+
+  NoOne: (not one_hit(I,J,K))
+  proof
+    thus thesis by Fixed;
+  end;
+
+  NoTriple: (for x being object holds (not x in I or not x in J or not x in K))
+  proof
+    let x be object;
+    Common: (x in I & x in J & x in K implies one_hit(I,J,K))
+    proof
+      assume All: x in I & x in J & x in K;
+      Witness: (ex t being object st t in set_intersection(set_intersection(I,J),K))
+      proof
+        take x;
+        thus thesis by All, SetIntersectionDef;
+      end;
+      thus thesis by Witness, HasPointDef, OneHitDef;
+    end;
+    thus thesis by Common, NoOne;
+  end;
+  Miss: (not p in I or not p in J or not p in K)
+  proof
+    thus thesis by NoTriple;
+  end;
+
+  :: #239. Use a missed interval to recover the carrier guard.
+  Every: (for q being object holds
+    (q in A & covers_three(I,J,K,p,q) iff in_remainder(I,J,K,p,q)) &
+    (in_remainder(I,J,K,p,q) implies not (q = p)))
+  proof
+    let q be object;
+    Exact: (covers_three(I,J,K,p,q) iff in_remainder(I,J,K,p,q))
+    proof
+      thus thesis by CoversDef, RemainderDef;
+    end;
+    Carrier: (in_remainder(I,J,K,p,q) implies q in A)
+    proof
+      assume Rest: in_remainder(I,J,K,p,q);
+      Some: (q in I or q in J or q in K)
+      proof
+        thus thesis by Miss, Rest, RemainderDef;
+      end;
+      FromI: (q in I implies q in A)
+      proof
+        Law: (q in I iff q in A & le(R,a,q) & le(R,q,b))
+        proof
+          thus thesis by LawI;
+        end;
+        thus thesis by Law;
+      end;
+      FromJ: (q in J implies q in A)
+      proof
+        Law: (q in J iff q in A & le(R,c,q) & le(R,q,d))
+        proof
+          thus thesis by LawJ;
+        end;
+        thus thesis by Law;
+      end;
+      FromK: (q in K implies q in A)
+      proof
+        Law: (q in K iff q in A & le(R,e,q) & le(R,q,f))
+        proof
+          thus thesis by LawK;
+        end;
+        thus thesis by Law;
+      end;
+      thus thesis by Some, FromI, FromJ, FromK;
+    end;
+    Distinct: (in_remainder(I,J,K,p,q) implies not (q = p))
+    proof
+      Excluded: (not in_remainder(I,J,K,p,p))
+      proof
+        thus thesis by Miss, RemainderDef;
+      end;
+      Diagonal: (q = p implies (in_remainder(I,J,K,p,q) iff in_remainder(I,J,K,p,p)))
+      proof
+        assume Same: q = p;
+        thus thesis by Same;
+      end;
+      thus thesis by Excluded, Diagonal;
+    end;
+    thus thesis by Exact, Carrier, Distinct;
+  end;
+  Candidates: (exact_partners(A,I,J,K,p))
+  proof
+    thus thesis by Every, ExactPartnersDef;
+  end;
+
+  let F be set;
+  let C, D be object;
+  assume Ban: closed_on(A,R,F,C,D);
+  OrderedBan: (C in A & D in A & le(R,C,D))
+  proof
+    thus thesis by Ban, ClosedOnDef, EndsDef;
+  end;
+  LawF: (for x being object holds (x in F iff x in A & le(R,C,x) & le(R,x,D)))
+  proof
+    thus thesis by Ban, ClosedOnDef, IntervalLawDef, LeDef;
+  end;
+
+  :: Combine the missed-interval description with the supplied partner law.
+  Split: (for x being object holds
+    (allowed(A,I,J,K,F,p,x) iff (left_part(A,R,u,v,C,x) or right_part(A,R,u,v,D,x))) &
+    not (left_part(A,R,u,v,C,x) & right_part(A,R,u,v,D,x)) &
+    (allowed(A,I,J,K,F,p,x) implies not (x = p)))
+  proof
+    let x be object;
+    Rule: ((x in A & covers_three(I,J,K,p,x) iff in_remainder(I,J,K,p,x)) &
+      (in_remainder(I,J,K,p,x) implies not (x = p)))
+    proof
+      thus thesis by Every;
+    end;
+    Rest: (allowed(A,I,J,K,F,p,x) iff in_remainder(I,J,K,p,x) & not x in F)
+    proof
+      thus thesis by Rule, AllowedDef, IsPartnerDef;
+    end;
+    Bounds: (in_remainder(I,J,K,p,x) iff in_band(A,R,u,v,x))
+    proof
+      Choice: (is_partner(A,I,J,K,p,x) iff in_remainder(I,J,K,p,x))
+      proof
+        thus thesis by Rule, IsPartnerDef;
+      end;
+      Test: (is_partner(A,I,J,K,p,x) iff x in A & le(R,u,x) & le(R,x,v))
+      proof
+        thus thesis by Pointwise;
+      end;
+      thus thesis by Choice, Test, InBandDef;
+    end;
+    Outside: (allowed(A,I,J,K,F,p,x) iff in_band(A,R,u,v,x) & not x in F)
+    proof
+      thus thesis by Rest, Bounds;
+    end;
+    Parts: (allowed(A,I,J,K,F,p,x) iff
+      (left_part(A,R,u,v,C,x) or right_part(A,R,u,v,D,x)))
+    proof
+      Inside: (x in F iff x in A & le(R,C,x) & le(R,x,D))
+      proof
+        thus thesis by LawF;
+      end;
+      Carrier: (in_band(A,R,u,v,x) implies x in A)
+      proof
+        thus thesis by InBandDef;
+      end;
+      thus thesis by Outside, Inside, Carrier, LeftPartDef, RightPartDef;
+    end;
+    Separate: (not (left_part(A,R,u,v,C,x) & right_part(A,R,u,v,D,x)))
+    proof
+      Either: (in_band(A,R,u,v,x) implies (le(R,C,x) or le(R,x,C)))
+      proof
+        CompareCX: (C in A & x in A implies (le(R,C,x) or le(R,x,C)))
+        proof
+          thus thesis by Compare;
+        end;
+        Carrier: (in_band(A,R,u,v,x) implies x in A)
+        proof
+          thus thesis by InBandDef;
+        end;
+        Start: (C in A)
+        proof
+          thus thesis by OrderedBan;
+        end;
+        thus thesis by Carrier, Start, CompareCX;
+      end;
+      Across: (le(R,x,C) implies le(R,x,D))
+      proof
+        Trans: (le(R,x,C) & le(R,C,D) implies le(R,x,D))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by OrderedBan, Trans;
+      end;
+      thus thesis by Either, Across, LeftPartDef, RightPartDef;
+    end;
+    Different: (allowed(A,I,J,K,F,p,x) implies not (x = p))
+    proof
+      thus thesis by Rest, Rule;
+    end;
+    thus thesis by Parts, Separate, Different;
+  end;
+  Partition: (allowed_split(A,R,I,J,K,F,p,u,v,C,D))
+  proof
+    thus thesis by Split, SplitDef;
+  end;
+
+  :: A surviving point forces the extreme point on its side to survive.
+  AtLeft: (in_band(A,R,u,v,u))
+  proof
+    Test: (is_partner(A,I,J,K,p,u) iff u in A & le(R,u,u) & le(R,u,v))
+    proof
+      thus thesis by Pointwise;
+    end;
+    thus thesis by First, Test, InBandDef;
+  end;
+  AtRight: (in_band(A,R,u,v,v))
+  proof
+    Test: (is_partner(A,I,J,K,p,v) iff v in A & le(R,u,v) & le(R,v,v))
+    proof
+      thus thesis by Pointwise;
+    end;
+    thus thesis by Last, Test, InBandDef;
+  end;
+  LeftTest: (has_left(A,R,u,v,C) iff not le(R,C,u))
+  proof
+    Necessary: (has_left(A,R,u,v,C) implies not le(R,C,u))
+    proof
+      assume Found: has_left(A,R,u,v,C);
+      Each: (for x being object st x in A holds
+        (left_part(A,R,u,v,C,x) implies not le(R,C,u)))
+      proof
+        let x be object;
+        assume Carrier: x in A;
+        assume Part: left_part(A,R,u,v,C,x);
+        Trans: (le(R,C,u) & le(R,u,x) implies le(R,C,x))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Part, LeftPartDef, InBandDef, Trans;
+      end;
+      thus thesis by Found, HasLeftDef, Each;
+    end;
+    Sufficient: (not le(R,C,u) implies has_left(A,R,u,v,C))
+    proof
+      assume Strict: not le(R,C,u);
+      Witness: (ex x being object st x in A & left_part(A,R,u,v,C,x))
+      proof
+        take u;
+        thus thesis by AtLeft, InBandDef, Strict, LeftPartDef;
+      end;
+      thus thesis by Witness, HasLeftDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+  RightTest: (has_right(A,R,u,v,D) iff not le(R,v,D))
+  proof
+    Necessary: (has_right(A,R,u,v,D) implies not le(R,v,D))
+    proof
+      assume Found: has_right(A,R,u,v,D);
+      Each: (for x being object st x in A holds
+        (right_part(A,R,u,v,D,x) implies not le(R,v,D)))
+      proof
+        let x be object;
+        assume Carrier: x in A;
+        assume Part: right_part(A,R,u,v,D,x);
+        Trans: (le(R,x,v) & le(R,v,D) implies le(R,x,D))
+        proof
+          thus thesis by Chain;
+        end;
+        thus thesis by Part, RightPartDef, InBandDef, Trans;
+      end;
+      thus thesis by Found, HasRightDef, Each;
+    end;
+    Sufficient: (not le(R,v,D) implies has_right(A,R,u,v,D))
+    proof
+      assume Strict: not le(R,v,D);
+      Witness: (ex x being object st x in A & right_part(A,R,u,v,D,x))
+      proof
+        take v;
+        thus thesis by AtRight, InBandDef, Strict, RightPartDef;
+      end;
+      thus thesis by Witness, HasRightDef;
+    end;
+    thus thesis by Necessary, Sufficient;
+  end;
+
+  :: Use the split at the two endpoints, including when u = v.
+  SplitU: ((allowed(A,I,J,K,F,p,u) iff (left_part(A,R,u,v,C,u) or right_part(A,R,u,v,D,u))) &
+    not (left_part(A,R,u,v,C,u) & right_part(A,R,u,v,D,u)) &
+    (allowed(A,I,J,K,F,p,u) implies not (u = p)))
+  proof
+    thus thesis by Split;
+  end;
+  SplitV: ((allowed(A,I,J,K,F,p,v) iff (left_part(A,R,u,v,C,v) or right_part(A,R,u,v,D,v))) &
+    not (left_part(A,R,u,v,C,v) & right_part(A,R,u,v,D,v)) &
+    (allowed(A,I,J,K,F,p,v) implies not (v = p)))
+  proof
+    thus thesis by Split;
+  end;
+  UseU: (has_left(A,R,u,v,C) implies left_part(A,R,u,v,C,u) & allowed(A,I,J,K,F,p,u))
+  proof
+    AtU: (has_left(A,R,u,v,C) implies left_part(A,R,u,v,C,u))
+    proof
+      thus thesis by AtLeft, LeftTest, LeftPartDef;
+    end;
+    thus thesis by AtU, SplitU;
+  end;
+  UseV: (has_right(A,R,u,v,D) implies right_part(A,R,u,v,D,v) & allowed(A,I,J,K,F,p,v))
+  proof
+    AtV: (has_right(A,R,u,v,D) implies right_part(A,R,u,v,D,v))
+    proof
+      thus thesis by AtRight, RightTest, RightPartDef;
+    end;
+    thus thesis by AtV, SplitV;
+  end;
+  Witnesses: (endpoint_witnesses(A,R,I,J,K,F,p,u,v,C,D))
+  proof
+    Survive: (surviving_ends(A,R,I,J,K,F,p,u,v,C,D))
+    proof
+      thus thesis by UseU, UseV, SurvivingEndsDef;
+    end;
+    Different: (has_left(A,R,u,v,C) & has_right(A,R,u,v,D) implies not (u = v))
+    proof
+      assume Both: has_left(A,R,u,v,C) & has_right(A,R,u,v,D);
+      Exclusive: (not right_part(A,R,u,v,D,u))
+      proof
+        thus thesis by Both, UseU, SplitU;
+      end;
+      Transfer: (u = v implies (right_part(A,R,u,v,D,u) iff right_part(A,R,u,v,D,v)))
+      proof
+        assume Same: u = v;
+        thus thesis by Same;
+      end;
+      thus thesis by Exclusive, Both, UseV, Transfer;
+    end;
+    thus thesis by Survive, Different, WitnessesDef;
+  end;
+
+  :: Relate actual allowed solutions to nonemptiness of the two parts.
+  SomeSide: (has_allowed(A,I,J,K,F,p) implies (has_left(A,R,u,v,C) or has_right(A,R,u,v,D)))
+  proof
+    assume Found: has_allowed(A,I,J,K,F,p);
+    Each: (for x being object st x in A holds
+      (allowed(A,I,J,K,F,p,x) implies (has_left(A,R,u,v,C) or has_right(A,R,u,v,D))))
+    proof
+      let x be object;
+      assume Carrier: x in A;
+      assume Good: allowed(A,I,J,K,F,p,x);
+      Rule: ((allowed(A,I,J,K,F,p,x) iff (left_part(A,R,u,v,C,x) or right_part(A,R,u,v,D,x))) &
+        not (left_part(A,R,u,v,C,x) & right_part(A,R,u,v,D,x)) &
+        (allowed(A,I,J,K,F,p,x) implies not (x = p)))
+      proof
+        thus thesis by Split;
+      end;
+      FromLeft: (left_part(A,R,u,v,C,x) implies has_left(A,R,u,v,C))
+      proof
+        assume Part: left_part(A,R,u,v,C,x);
+        Witness: (ex t being object st t in A & left_part(A,R,u,v,C,t))
+        proof
+          take x;
+          thus thesis by Carrier, Part;
+        end;
+        thus thesis by Witness, HasLeftDef;
+      end;
+      FromRight: (right_part(A,R,u,v,D,x) implies has_right(A,R,u,v,D))
+      proof
+        assume Part: right_part(A,R,u,v,D,x);
+        Witness: (ex t being object st t in A & right_part(A,R,u,v,D,t))
+        proof
+          take x;
+          thus thesis by Carrier, Part;
+        end;
+        thus thesis by Witness, HasRightDef;
+      end;
+      thus thesis by Good, Rule, FromLeft, FromRight;
+    end;
+    thus thesis by Found, HasAllowedDef, Each;
+  end;
+  FromU: (has_left(A,R,u,v,C) implies has_allowed(A,I,J,K,F,p))
+  proof
+    assume Found: has_left(A,R,u,v,C);
+    Witness: (ex x being object st x in A & allowed(A,I,J,K,F,p,x))
+    proof
+      take u;
+      thus thesis by Found, UseU, Ends, EndsDef;
+    end;
+    thus thesis by Witness, HasAllowedDef;
+  end;
+  FromV: (has_right(A,R,u,v,D) implies has_allowed(A,I,J,K,F,p))
+  proof
+    assume Found: has_right(A,R,u,v,D);
+    Witness: (ex x being object st x in A & allowed(A,I,J,K,F,p,x))
+    proof
+      take v;
+      thus thesis by Found, UseV, Ends, EndsDef;
+    end;
+    thus thesis by Witness, HasAllowedDef;
+  end;
+  Cases: (allowed_cases(A,R,I,J,K,F,p,u,v,C,D))
+  proof
+    thus thesis by SomeSide, FromU, FromV, LeftTest, RightTest, CasesDef;
+  end;
+  thus thesis by MinimumTwo, Candidates, Partition, Cases, Witnesses;
+end;
